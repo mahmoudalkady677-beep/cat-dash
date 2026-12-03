@@ -317,7 +317,7 @@
     setCatHeld(true);
     // heroic grin + shout as he turns round with the cat
     var d = runnerById(curRunner());
-    heroSpeakText(L('متخافيش، إحنا في أمان! يلا نجري!', "Don't worry, I've got you! Let's run!"), d.male, null, 'rescue_' + (d.male ? 'm_' : 'f_') + (save.lang === 'en' ? 'en' : 'ar'), d.id);
+    heroSpeakText(L('متخافيش، إحنا في أمان! يلا نجري!', "Don't worry, I've got you! Let's run!"), d.male, null, (save.lang === 'en' ? 'rescue_' + (d.male ? 'm' : 'f') + '_en' : 'rescue_' + d.id + '_ar'), d.id);
     Sfx.runnerVoice(d.id);
   }
   function updateStory(dt) {
