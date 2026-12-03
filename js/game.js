@@ -281,7 +281,7 @@
   /* ---------- "Cat Rescue" cinematic (~3 s with the intro swing, every run): the cat is cornered at the curb by two
      barking street dogs and lets out a worried meow; the hero dashes in from the side, scoops her up, turns round
      with a grin and a shout, tosses her into the carrier and sprints off while the camera swings behind him ---------- */
-  var STORY_T = 0.95, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false, yaw: Math.PI };
+  var STORY_PRE = 1.9, STORY_T = STORY_PRE + 0.95, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false, meowed2: false, barkN: 0, yaw: Math.PI };
   var S_HX = 1.9, S_HX0 = -2.8, S_CAT = new T.Vector3(2.55, 0, 1.55), S_HOLD = new T.Vector3(S_HX, 1.02, 0.62);
   var S_DOG0 = [new T.Vector3(0.9, 0, 8.6), new T.Vector3(3.1, 0, 9.2)], S_DOG1 = [new T.Vector3(1.55, 0, 3.35), new T.Vector3(3.15, 0, 3.7)];
   var sayStoryCat = null;
@@ -293,12 +293,12 @@
     SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
     sayStoryCat = makeSpeech('#e8590c'); sayStoryCat.life = 0.9;
   }
-  function hideStory() { if (SC.root) SC.root.visible = false; if (sayStoryCat) sayStoryCat.sprite.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
+  function hideStory() { runner.root.visible = true; if (SC.root) SC.root.visible = false; if (sayStoryCat) sayStoryCat.sprite.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
     Ent.applySkin(SC.cat, skinById(curCat())); SC.cat.userData.fish.visible = false;
-    SC.root.visible = true; SC.t = 0; SC.cap = 0; SC.growled = SC.barked = SC.meowed = false; SC.yaw = -Math.PI / 2;
-    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false; P.x = S_HX0;
+    SC.root.visible = true; SC.t = 0; SC.cap = 0; SC.growled = SC.barked = SC.meowed = SC.meowed2 = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
+    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false; P.x = S_HX0; runner.root.visible = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     showScreen(null); $('hud').classList.add('hidden'); $('skipHint').classList.remove('hidden');
     Music.start();
@@ -321,15 +321,16 @@
     Sfx.runnerVoice(d.id);
   }
   function updateStory(dt) {
-    SC.t += dt; var t = SC.t, u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
+    SC.t += dt; var T0 = SC.t, t = Math.max(0, SC.t - STORY_PRE), u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
+    runner.root.visible = T0 >= STORY_PRE - 0.1;      // first the dogs corner the cat; only then does the hero come running in
     // the hero: sprints in from the side, brakes and turns to face the cat
     var run = smooth01(t / 0.6); P.x = S_HX0 + (S_HX - S_HX0) * (1 - Math.pow(1 - Math.min(1, t / 0.6), 2));
     SC.yaw = -Math.PI / 2 - Math.PI / 2 * smooth01((t - 0.42) / 0.22);
-    if (!SC.cap && t > 0.05) { SC.cap = 1; toast(L('أنقذ القطة!', 'Save the cat!'), true); }
+    if (!SC.cap && T0 > STORY_PRE + 0.05) { SC.cap = 1; toast(L('أنقذ القطة!', 'Save the cat!'), true); }
     // the cat: cowering against the curb (trembling, ears flat), then a leap into the hero's arms
     var x = S_CAT.x, y = 0.36, z = S_CAT.z, fa = Math.PI * 0.85, pitch = 0.15, amp = 0;
     if (t < 0.6) {
-      x += Math.sin(t * 70) * 0.012; u.head.rotation.y = -0.6 + Math.sin(t * 5) * 0.25; u.head.rotation.x = 0.15;
+      x += Math.sin(T0 * 70) * 0.014; y += Math.abs(Math.sin(T0 * 9)) * 0.03; u.head.rotation.y = -0.6 + Math.sin(T0 * 5) * 0.3; u.head.rotation.x = 0.15;
       for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.85;
     } else {
       var jk = smooth01((t - 0.6) / 0.33); x = S_CAT.x + (S_HOLD.x - S_CAT.x) * jk; z = S_CAT.z + (S_HOLD.z - S_CAT.z) * jk;
@@ -339,33 +340,35 @@
     }
     c.position.set(x, y, z); c.rotation.set(pitch, fa, 0);
     u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
-    u.tail.rotation.z = Math.sin(t * 13) * 0.4;
-    if (!SC.barked && t >= 0.12) { SC.barked = true; Sfx.bark(true); G.shake = 0.35; buzz(40); }
-    if (!SC.meowed && t >= 0.28) { SC.meowed = true; Sfx.meow(false); sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
-    if (!SC.growled && t >= 0.55) { SC.growled = true; Sfx.growl(); }
+    u.tail.rotation.z = Math.sin(T0 * 13) * 0.4;
+    var BARKS = [0.15, 0.8, 1.35, 1.85];            // the dogs keep barking at the cat while she shivers
+    if (SC.barkN < BARKS.length && T0 >= BARKS[SC.barkN]) { Sfx.bark(true); if (!SC.barkN) { G.shake = 0.35; buzz(40); } SC.barkN++; }
+    if (!SC.meowed && T0 >= 0.45) { SC.meowed = true; Sfx.meow(false); sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
+    if (!SC.meowed2 && T0 >= 1.3) { SC.meowed2 = true; Sfx.meow(false); sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
+    if (!SC.growled && T0 >= 1.2) { SC.growled = true; Sfx.growl(); }
     // the dogs: charge in and corner the cat, barking; they flinch back when the hero arrives
     SC.sd.forEach(function (d, k) {
-      var a = S_DOG0[k], b = S_DOG1[k], ck = smooth01(t / 0.45), back = smooth01((t - 0.6) / 0.3) * 0.35;
-      var p = tmpV.copy(a).lerp(b, ck); p.z += back;
+      var a = S_DOG0[k], b = S_DOG1[k], ck = smooth01(T0 / 0.9), back = smooth01((t - 0.6) / 0.3) * 0.35;
+      var p = tmpV.copy(a).lerp(b, ck); p.z += back - (t > 0 ? 0 : Math.sin(T0 * 8 + k * 2) * 0.1 * ck);
       d.root.position.set(p.x, 0, p.z);
       d.root.rotation.y = Math.atan2(S_CAT.x - p.x, S_CAT.z - p.z) + Math.PI;
-      d.bark = t > 0.1 ? 1 : 0; d.lunge = 0; d.bite = 0;
-      Ent.animDog(d, ck < 1 ? t : t * 0.4, k);
+      d.bark = T0 > 0.1 ? 1 : 0; d.lunge = 0; d.bite = 0;
+      Ent.animDog(d, ck < 1 ? T0 : T0 * 0.5, k);
     });
-    if (t >= STORY_T) endStoryToIntro();
+    if (T0 >= STORY_T) endStoryToIntro();
   }
   function storyBubble() {
-    var t = SC.t, d = SC.sd[0], d2 = SC.sd[1];
-    if (t > 0.12 && t < 0.62) { var bs = 0.8 + Math.min(0.3, (t - 0.12) * 2); bubble.visible = true; bubble.position.set(d.root.position.x - 0.7, 2.0 + (t - 0.12) * 0.5, d.root.position.z); bubble.scale.set(1.6 * bs, 0.8 * bs, 1); }
+    var t = SC.t, d = SC.sd[0], d2 = SC.sd[1], tt = Math.max(0, t - STORY_PRE);
+    if (t > 0.15 && tt < 0.62) { var bs = 0.9 + 0.12 * Math.sin(t * 13); bubble.visible = true; bubble.position.set(d.root.position.x - 0.7, 1.9 + 0.08 * Math.sin(t * 9), d.root.position.z); bubble.scale.set(1.6 * bs, 0.8 * bs, 1); }
     else bubble.visible = false;
-    if (t > 0.5) { var gs = 0.8 + Math.min(0.3, (t - 0.5) * 2); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x + 0.6, 2.0, d2.root.position.z); growlBubble.scale.set(1.5 * gs, 0.75 * gs, 1); }
+    if (t > 1.2) { var gs = 0.9 + 0.1 * Math.sin(t * 11); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x + 0.6, 1.9, d2.root.position.z); growlBubble.scale.set(1.5 * gs, 0.75 * gs, 1); }
     else growlBubble.visible = false;
     var o = sayStoryCat;
-    if (o.t > 0) { o.t -= 1 / 60; var k = 1 - o.t / o.life; o.sprite.visible = true; o.sprite.position.set(S_CAT.x + 0.2, 1.35 + k * 0.3, S_CAT.z); var sc = 0.6 + Math.min(0.25, k * 2); o.sprite.scale.set(2.2 * sc, 0.96 * sc, 1); }
+    if (o.t > 0) { o.t -= 1 / 60; var k = 1 - o.t / o.life; o.sprite.visible = true; o.sprite.position.set(S_CAT.x - 0.2, 1.3 + k * 0.3, S_CAT.z - 0.3); var sc = 0.6 + Math.min(0.25, k * 2); o.sprite.scale.set(2.2 * sc, 0.96 * sc, 1); }
     else o.sprite.visible = false;
   }
   function poseStory() {
-    var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = SC.t;
+    var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = Math.max(0, SC.t - STORY_PRE);
     var brake = smooth01((t - 0.5) / 0.12) * (1 - smooth01((t - 0.7) / 0.15)), reach = smooth01((t - 0.55) / 0.2), hold = smooth01((t - 0.85) / 0.1);
     if (t < 0.55) return;                                   // sprinting in: the normal run cycle
     runner.rig.position.y -= 0.12 * brake; runner.torso.rotation.x = 0.25 * brake;
@@ -1295,9 +1298,10 @@
     var b = G.camBlend; b = b * b * (3 - 2 * b);
     camPos.lerpVectors(menuPos, gamePos, b); camLook.lerpVectors(menuLook, gameLook, b);
     if (G.state === 'story') {
-      var sk = smooth01(SC.t / STORY_T), spor = aspect < 1;
-      tmpV.set(spor ? 0.6 : 0.2, spor ? 2.5 : 2.2, spor ? -4.6 : -3.6).lerp(introLook.set(spor ? 1.3 : 1.0, spor ? 2.1 : 1.9, spor ? -4.0 : -3.0), sk);
-      var sl = new T.Vector3(spor ? 2.0 : 1.6, 0.7, 2.0).lerp(new T.Vector3(spor ? 2.1 : 1.9, 1.0, 1.0), sk);
+      var sk = smooth01((SC.t - STORY_PRE * 0.55) / (STORY_T - STORY_PRE * 0.55)), spor = aspect < 1, push = Math.min(1, SC.t / STORY_PRE) * 0.5;
+      // close on the cornered cat and the barking dogs first, then it eases back to frame the hero scooping her up
+      tmpV.set(spor ? 0.3 : 0.4, spor ? 1.7 : 1.55, (spor ? -2.0 : -1.5) + push).lerp(introLook.set(spor ? -2.4 : -1.8, spor ? 1.8 : 1.6, spor ? -1.7 : -1.0), sk);   // ends beside the hero so his back doesn't hide the cat
+      var sl = new T.Vector3(2.4, 0.75, 2.6).lerp(new T.Vector3(2.2, 1.0, 1.0), sk);
       var se = smooth01(SC.t / 0.3);
       camPos.lerpVectors(IN.from, tmpV, se); camLook.lerpVectors(IN.fromLook, sl, se);
       G.camBlend = 1; b = 1;
@@ -1331,7 +1335,7 @@
   function updateVisuals(dt) {
     var mode = 'run', playing = G.state === 'playing' || G.state === 'paused' || G.state === 'ad';
     if (G.state === 'intro') mode = IN.t < 1.4 ? 'stand' : 'run';
-    else if (G.state === 'story') mode = SC.t < 0.55 ? 'run' : 'stand';
+    else if (G.state === 'story') mode = SC.t - STORY_PRE < 0.55 ? 'run' : 'stand';
     else if (G.state === 'dying' || G.state === 'over') mode = 'dead';
     else if (G.state === 'menu') mode = G.shopK > 0.5 ? 'stand' : 'idle';
     else if (P.slideT > 0 && P.grounded) mode = 'slide';

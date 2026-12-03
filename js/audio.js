@@ -552,7 +552,7 @@
       return L[i].replace('{cat}', catName || '');
     },
     /* speaks the text (if sound is on) and returns how long the speech bubble should stay up, in seconds */
-    RATE: { kid: 1.07, aria: 1.05, leo: 1.0, maya: 1.02, nova: 0.97, dash: 0.93 },   // small per-hero pitch so the six heroes don't sound identical
+    RATE: {},   // clips play at their natural speed and pitch (no pitch shifting: it made the Arabic sound unnatural)
     say: function (text, male, muted, lang, key, hero) {
       var dur = Math.max(2, 0.75 + text.length * 0.075);
       if (key && !muted) {
