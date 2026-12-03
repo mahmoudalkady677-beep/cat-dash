@@ -114,13 +114,47 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 .ui-btn.share{background:linear-gradient(#ff7aa8,#ff3d7a);box-shadow:0 5px 0 #8f1c46,0 8px 14px rgba(0,0,0,.35)}
 
 /* ---- entrance: splash + animated menu ---- */
-#splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#4aa3e8 0%,#1f63c9 55%,#12306b 100%);transition:opacity .6s ease,transform .6s ease}
+#splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:linear-gradient(180deg,#1b1f4a 0%,#4a2a6e 30%,#b8456b 55%,#ff8a3d 74%,#ffc45a 86%,#2a2238 86.2%);transition:opacity .6s ease,transform .6s ease}
 #splash.gone{opacity:0;transform:scale(1.08);pointer-events:none}
-.sp-in{text-align:center;width:min(86vw,420px)}
-.sp-logo{font-size:clamp(46px,16vw,96px);line-height:.95;letter-spacing:2px;color:var(--gold);-webkit-text-stroke:2px #6b3a00;paint-order:stroke fill;text-shadow:0 5px 0 #a35a00,0 9px 0 #5a2c00,0 14px 26px rgba(0,0,0,.5);animation:logoDrop .9s cubic-bezier(.2,1.4,.4,1) both}
-.sp-sub{margin-top:10px;font-size:clamp(14px,4.6vw,24px);letter-spacing:6px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);animation:fadeUp .6s .5s ease both}
-.sp-bar{margin:28px auto 0;width:70%;height:12px;border-radius:8px;background:rgba(0,0,0,.35);overflow:hidden;animation:fadeUp .5s .7s ease both}
-.sp-bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ffd34d,#ff9f1c);animation:spFill 1.25s .2s ease-out forwards}
+.sp-sky{position:absolute;inset:0;pointer-events:none}
+.sp-sun{position:absolute;left:50%;top:72%;width:46vmin;height:46vmin;margin:-23vmin 0 0 -23vmin;border-radius:50%;
+  background:radial-gradient(circle,#fff6c8 0%,#ffd45a 38%,rgba(255,170,60,.55) 52%,rgba(255,140,60,0) 70%);animation:sunRise 1.6s ease-out both}
+.sp-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:twinkle 1.8s ease-in-out infinite}
+.sp-star.s1{left:14%;top:10%}.sp-star.s2{left:78%;top:7%;animation-delay:.5s}.sp-star.s3{left:62%;top:18%;animation-delay:1s}.sp-star.s4{left:30%;top:22%;animation-delay:1.3s}
+.sp-city{position:absolute;left:0;width:100%;pointer-events:none}
+.sp-city.far{bottom:14%;height:26%;fill:#5a3a78;opacity:.85;animation:cityUp 1s .1s ease-out both}
+.sp-city.near{bottom:13.8%;height:22%;fill:#221a33;animation:cityUp 1s .25s ease-out both}
+.sp-win rect{fill:#ffd45a;opacity:.9;animation:winGlow 2.4s ease-in-out infinite}
+.sp-win rect:nth-child(3n){animation-delay:.8s;fill:#ffb347}.sp-win rect:nth-child(4n){animation-delay:1.5s}
+.sp-lights{position:absolute;left:0;top:calc(6% + var(--sat));width:100%;height:9%;pointer-events:none}
+.sp-lights circle{fill:#ffd45a;filter:drop-shadow(0 0 3px #ffb02e)}
+.sp-lights circle:nth-child(2n){fill:#ff6b9a}.sp-lights circle:nth-child(3n){fill:#6be4ff}
+.sp-road{position:absolute;left:0;right:0;bottom:0;height:14%;background:linear-gradient(#3a3346,#1f1a2b);border-top:3px solid #ffc83d}
+.sp-road::after{content:"";position:absolute;left:0;right:0;top:48%;height:5px;background:repeating-linear-gradient(90deg,#fff 0 34px,transparent 34px 70px);opacity:.8;animation:roadMove .5s linear infinite}
+.sp-in{position:relative;z-index:2;text-align:center;width:min(88vw,430px);margin-top:-12vh}
+.sp-badge{width:clamp(74px,22vw,110px);height:clamp(74px,22vw,110px);margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 35%,#ffe48a,#ffb020 70%,#c77a00);box-shadow:0 0 0 5px #fff4,0 0 30px rgba(255,200,61,.8),0 8px 18px rgba(0,0,0,.4);animation:logoDrop .8s cubic-bezier(.2,1.4,.4,1) both,floaty 2.6s 1s ease-in-out infinite}
+.sp-badge svg{display:block;width:clamp(56px,16.5vw,84px);height:clamp(56px,16.5vw,84px);margin:auto}
+.sp-logo{font-size:clamp(46px,15vw,92px);line-height:.95;letter-spacing:2px;color:var(--gold);-webkit-text-stroke:2px #6b3a00;paint-order:stroke fill;text-shadow:0 5px 0 #a35a00,0 9px 0 #5a2c00,0 14px 26px rgba(0,0,0,.5);animation:logoDrop .9s .15s cubic-bezier(.2,1.4,.4,1) both}
+.sp-sub{margin-top:12px;animation:fadeUp .6s .5s ease both}
+.sp-sub span{display:inline-block;padding:5px 16px;border-radius:999px;background:rgba(20,12,40,.55);border:2px solid rgba(255,200,61,.7);font-size:clamp(13px,4.2vw,21px);letter-spacing:5px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.sp-bar{position:relative;margin:30px auto 0;width:78%;height:16px;border-radius:10px;background:rgba(10,6,24,.6);border:2px solid rgba(255,255,255,.25);animation:fadeUp .5s .7s ease both}
+.sp-bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ffd34d,#ff9f1c);box-shadow:0 0 12px rgba(255,180,40,.8);animation:spFill 1.4s .3s ease-out forwards}
+.sp-runner{position:absolute;top:-30px;left:0;width:54px;height:34px;margin-left:-40px;animation:spRun 1.4s .3s ease-out forwards}
+.sp-runner svg{width:100%;height:100%;display:block;animation:catBob .26s ease-in-out infinite alternate}
+.sp-runner .lf{transform-origin:36px 27px;animation:legA .26s ease-in-out infinite alternate}
+.sp-runner .lb{transform-origin:16px 27px;animation:legB .26s ease-in-out infinite alternate}
+.sp-tip{display:inline-block;margin-top:16px;padding:5px 14px;border-radius:12px;background:rgba(20,12,40,.55);min-height:1.3em;font-size:clamp(12px,3.6vw,16px);color:#ffe9c2;text-shadow:0 2px 0 rgba(0,0,0,.5);transition:opacity .25s;animation:fadeUp .5s .9s ease both}
+@keyframes spRun{to{left:100%}}
+@keyframes catBob{to{transform:translateY(-3px)}}
+@keyframes legA{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+@keyframes legB{from{transform:rotate(30deg)}to{transform:rotate(-30deg)}}
+@keyframes sunRise{from{transform:translateY(18vmin);opacity:.3}to{transform:none;opacity:1}}
+@keyframes cityUp{from{transform:translateY(30%);opacity:0}to{transform:none}}
+@keyframes twinkle{50%{opacity:.2}}
+@keyframes winGlow{50%{opacity:.45}}
+@keyframes roadMove{to{background-position:-70px 0}}
 @keyframes spFill{to{width:100%}}
 @keyframes logoDrop{0%{opacity:0;transform:translateY(-60px) scale(.7)}100%{opacity:1;transform:none}}
 @keyframes fadeUp{0%{opacity:0;transform:translateY(18px)}100%{opacity:1;transform:none}}
@@ -272,4 +306,37 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
   .scard.locked .art{width:46px;height:46px}
   .scard .cbtn{padding:5px 4px;font-size:12px}
   .scard .cbtn.cash{margin-top:3px}
+}
+/* free trial: "TRY FREE RUN" in the shop and the unlock offer after the trial run */
+.try-btn{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);z-index:3;white-space:nowrap;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;letter-spacing:1px;color:#fff;cursor:pointer;
+  background:linear-gradient(#ff7aa8,#ff3d7a);box-shadow:0 3px 0 #8f1c46,0 0 14px rgba(255,61,122,.45);animation:tryPulse 1.4s ease-in-out infinite}
+@keyframes tryPulse{50%{transform:translateX(-50%) scale(1.07)}}
+.try-btn:active{transform:translate(-50%,2px);box-shadow:0 1px 0 #8f1c46}
+.trialrow{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center;width:100%;margin:8px 0 10px;padding:10px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,200,61,.22),rgba(255,255,255,.04));border:2px solid rgba(255,200,61,.7);box-shadow:0 0 18px rgba(255,200,61,.3)}
+.trial-art{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a4a70,#0e1a30 70%);overflow:hidden}
+.trial-art svg{width:100%;height:100%}
+.trial-txt{display:flex;flex-direction:column;text-align:left;min-width:0}
+.trial-txt b{font-size:16px;color:#ffd45a}.trial-txt small{font-size:11.5px;color:#c9d6ee}
+.trial-btns{grid-column:1/-1;display:flex;gap:8px}.trial-btns .cbtn{margin-top:0;flex:1}
+
+/* ---- menu polish: logo clear of the sound button, legible top, glass stats, NEW badge, play icon ---- */
+#screen-start::after{content:"";position:absolute;left:0;right:0;top:0;height:34%;background:linear-gradient(rgba(10,14,34,.55),rgba(10,14,34,0));pointer-events:none;z-index:0}
+#screen-start .title{margin-top:calc(46px + 1vh)}
+#screen-start .title h1{font-size:clamp(44px,13.5vw,86px)}
+#screen-start .title h2{display:inline-block;margin-top:10px;padding:5px 16px;border-radius:999px;background:rgba(10,14,34,.55);border:2px solid rgba(255,200,61,.7);font-size:clamp(13px,4.2vw,22px);letter-spacing:5px}
+#screen-start .stat{background:linear-gradient(160deg,rgba(40,62,104,.82),rgba(14,24,44,.86));border:1.5px solid rgba(255,255,255,.14);box-shadow:0 6px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.st-ic{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+#btnShop{position:relative}
+.newb{position:absolute;top:-10px;right:-6px;padding:3px 8px;border-radius:10px;font-size:12px;letter-spacing:1px;color:#fff;background:linear-gradient(#ff7aa8,#ff3d7a);box-shadow:0 3px 0 #8f1c46;animation:pulse 1.2s ease-in-out infinite}
+.play-ic{width:.9em;height:.9em;vertical-align:-.1em;margin-right:.35em}
+#screen-start .credits{font-size:9px;opacity:.6}
+@media (orientation:landscape) and (max-height:520px){#screen-start .title{margin-top:0}#screen-start .title h2{display:none}}
+@media (orientation:landscape) and (max-height:520px){
+  .sp-badge{width:clamp(50px,13vh,64px);height:clamp(50px,13vh,64px);margin-bottom:2px}
+  .sp-badge svg{width:clamp(38px,10vh,48px);height:clamp(38px,10vh,48px)}
+  .sp-logo{font-size:clamp(34px,13vh,58px)}
+  .sp-sub{margin-top:4px}
+  .sp-bar{margin-top:10px}
+  .sp-tip{margin-top:8px}
 }

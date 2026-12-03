@@ -87,7 +87,7 @@
 
   /* ---------- state ---------- */
   var G = {
-    shop: false, shopK: 0, spin: 0, spinV: 0, waveT: 0, stretchT: 0, danceT: 0, danceId: 'kid',
+    trial: null, shop: false, shopK: 0, spin: 0, spinV: 0, waveT: 0, stretchT: 0, danceT: 0, danceId: 'kid',
     state: 'menu', t: 0, speed: 8, dist: 0, score: 0, runCoins: 0, mult: 1, speedMul: 1,
     spawnGap: 0, nextPower: 180, powerCount: 0, revived: false, shake: 0, camBlend: 0, deadT: 0, manual: false,
     dogTimer: 0, dogZ: 16, barkT: 0, bubbleT: 0, biteT: 0, yellT: 0, yellK: 0, biteDog: 0, sadDone: false, hits: 0, stumbles: 0, near: 0, whisk: 0, whiskT: 0, whiskBest: 0, roll: 0, baseFov: 60, fov: 0
@@ -116,7 +116,9 @@
   function meowReach(l) { return 1 + 0.12 * (l == null ? upLevel('meow') : l); }                       // MEOW Power: +12% reach per level
   function meowStart(l) { return Math.min(3, 1 + Math.floor((l == null ? upLevel('meow') : l) / 2)); } // ...and extra starting charges at Lv2 / Lv4
   function runnerById(id) { for (var i = 0; i < Ent.RUNNERS.length; i++) if (Ent.RUNNERS[i].id === id) return Ent.RUNNERS[i]; return Ent.RUNNERS[0]; }
-  function perk(p) { return runnerById(save.runner).perk === p || skinById(save.skin).perk === p; }
+  function curRunner() { return G.trial ? G.trial.runner : save.runner; }
+  function curCat() { return G.trial ? G.trial.cat : save.skin; }
+  function perk(p) { return runnerById(curRunner()).perk === p || skinById(curCat()).perk === p; }
   function sm() { return G.mult * save.pm * (perk('score10') ? 1.1 : 1); }                          // run x permanent mission multiplier (x Skater Leo bonus)
   function fmt(n) { return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
@@ -215,7 +217,7 @@
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
-    Ent.applySkin(runner.cat, skinById(save.skin));
+    Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
   function startRun(forceStory) {
     if (forceStory !== false) { startStory(); return; }
@@ -256,7 +258,7 @@
   function hideStory() { if (SC.root) SC.root.visible = false; if (SC.handFish) SC.handFish.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
-    Ent.applySkin(SC.cat, skinById(save.skin)); SC.cat.userData.fish.visible = false;
+    Ent.applySkin(SC.cat, skinById(curCat())); SC.cat.userData.fish.visible = false;
     SC.root.visible = true; SC.handFish.visible = true; SC.t = 0; SC.cap = -1; SC.growled = SC.barked = SC.meowed = false;
     G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
@@ -507,6 +509,7 @@
     $('finalCoins').textContent = G.runCoins; $('contCost').textContent = CONT_COST;
     showScreen('over');
     startContinueCountdown();
+    showTrialOffer();
   }
   function revive(free) {                     // "Save Me": clears what is ahead and keeps running (free = rewarded-ad path)
     stopContinueCountdown();
@@ -772,8 +775,43 @@
   function refreshMusicBtn() { $('btnMusic').textContent = save.music ? 'MUSIC: ON' : 'MUSIC: OFF'; $('btnMusic').classList.toggle('off', !save.music); }
   btn('btnMusic', function () { save.music = !save.music; Music.setMuted(!save.music); persist(); refreshMusicBtn(); Sfx.click(); });
   btn('btnQuit', function () { Sfx.click(); goMenu(); });
-  btn('btnAgain', function () { Sfx.click(); stopContinueCountdown(); startRun(); });
-  btn('btnHome', function () { Sfx.click(); stopContinueCountdown(); goMenu(); });
+  btn('btnAgain', function () { Sfx.click(); stopContinueCountdown(); endTrial(); startRun(); });
+  btn('btnHome', function () { Sfx.click(); stopContinueCountdown(); endTrial(); goMenu(); });
+  /* ---------- free trial: play one full run with a locked hero or cat before paying for it ---------- */
+  function trialItem() { if (!G.trial) return null; return G.trial.kind === 'runner' ? runnerById(G.trial.runner) : skinById(G.trial.cat); }
+  function startTrial() {
+    var kind = shopTab === 'cats' ? 'cat' : 'runner', it = kind === 'cat' ? skinById(prev.cat) : runnerById(prev.runner);
+    if (itemState(kind, it).own) return;
+    G.trial = { kind: kind, runner: kind === 'runner' ? it.id : save.runner, cat: kind === 'cat' ? it.id : save.skin };
+    Sfx.click(); G.shop = false; pendingBuy = null; G.danceT = 0;
+    startRun();
+    setTimeout(function () { toast('FREE TRIAL: ' + it.name.toUpperCase(), true); }, 400);
+  }
+  function showTrialOffer() {
+    var it = trialItem(), row = $('trialRow');
+    if (!it) { row.classList.add('hidden'); return; }
+    var kind = G.trial.kind, own = itemState(kind, it).own;
+    row.classList.toggle('hidden', own);
+    if (own) return;
+    $('trialArt').innerHTML = kind === 'runner' ? runnerArt(it) : catArt(it);
+    $('trialName').textContent = 'LIKED ' + it.name.toUpperCase() + '?';
+    $('trialPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
+    $('trialCash').innerHTML = '<span class="cash-ic">EGP</span>' + fmt(it.egp);
+    $('trialCoins').innerHTML = '<i class="coin-ic"></i>' + fmt(it.cost);
+    $('trialCoins').classList.toggle('poor', save.coins < it.cost);
+  }
+  function endTrial() {
+    if (!G.trial) return;
+    G.trial = null; Sfx.catId = save.skin; $('trialRow').classList.add('hidden'); refreshSkinUI();
+  }
+  btn('trialCash', function () { if (G.trial) openPay(G.trial.kind + ':' + (G.trial.kind === 'runner' ? G.trial.runner : G.trial.cat)); });
+  btn('trialCoins', function () {
+    var it = trialItem(); if (!it) return;
+    if (save.coins < it.cost) { Sfx.deny(); toast('NEED ' + fmt(it.cost) + ' COINS', true); return; }
+    save.coins -= it.cost; (G.trial.kind === 'runner' ? save.ownedRunners : save.owned).push(it.id);
+    if (G.trial.kind === 'runner') save.runner = it.id; else { save.skin = it.id; }
+    persist(); Sfx.buy(); toast(it.name.toUpperCase() + ' UNLOCKED!', true); showTrialOffer();
+  });
   btn('btnShare', function () { Sfx.click(); shareScore(); });
   /* ---------- shop: 3D showcase on top, card carousel at the bottom (characters, cats, upgrades) ---------- */
   var shopTab = 'runners', prev = { runner: save.runner, cat: save.skin }, pendingBuy = null;
@@ -813,6 +851,8 @@
     else if (d.neon) v += '<path d="M50 72 V100 M18 100 Q20 82 34 76 M82 100 Q80 82 66 76" stroke="' + hex(d.neon) + '" stroke-width="2.5" fill="none"/><path d="M36 70 L50 80 L64 70" fill="none" stroke="#0f111c" stroke-width="5"/>';
     else if (d.gold) v += '<path d="M30 72 L50 90 L70 72" fill="none" stroke="#fff" stroke-width="5"/><circle cx="50" cy="94" r="6" fill="#ffd54a" stroke="#b07d00" stroke-width="1.5"/><path d="M40 72 L50 88 L60 72" fill="none" stroke="#d62839" stroke-width="2.5"/>';
     else v += '<path d="M34 70 Q50 84 66 70" fill="' + hex(d.topDk) + '"/><path d="M45 76 v12 M55 76 v12" stroke="#f6f6f6" stroke-width="2" stroke-linecap="round"/>';
+    if (d.scarf) v += '<ellipse cx="16" cy="80" rx="12" ry="7" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/><ellipse cx="84" cy="80" rx="12" ry="7" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/>';
+    if (d.skate) v += '<path d="M33 70 Q50 82 67 70" stroke="#1d4ed8" stroke-width="4" fill="none"/><circle cx="33" cy="72" r="6" fill="#f6f6f6" stroke="#1d4ed8" stroke-width="2.5"/><circle cx="67" cy="72" r="6" fill="#f6f6f6" stroke="#1d4ed8" stroke-width="2.5"/>';
     // neck, ears, face
     v += '<rect x="42" y="58" width="16" height="14" rx="5" fill="' + shade(d.skin, 0.85) + '"/><ellipse cx="24" cy="46" rx="5" ry="7" fill="' + sk + '"/><ellipse cx="76" cy="46" rx="5" ry="7" fill="' + sk + '"/>' +
       '<ellipse cx="50" cy="44" rx="26" ry="27" fill="url(#' + id + 'f)"/>';
@@ -826,6 +866,8 @@
     }
     if (d.visor) v += '<path d="M22 42 Q50 34 78 42 L77 54 Q50 47 23 54 Z" fill="' + hex(d.neon) + '" opacity=".9"/><path d="M26 45 Q50 39 74 45" stroke="#fff" stroke-width="2" opacity=".7" fill="none"/>';
     else v += '<path d="M33 41 l10 -2 M67 41 l-10 -2" stroke="' + hair + '" stroke-width="3" stroke-linecap="round"/><ellipse cx="39" cy="49" rx="6" ry="7" fill="#fff"/><ellipse cx="61" cy="49" rx="6" ry="7" fill="#fff"/><circle cx="40" cy="50" r="3.6" fill="#5a3a22"/><circle cx="60" cy="50" r="3.6" fill="#5a3a22"/><circle cx="41" cy="48.5" r="1.3" fill="#fff"/><circle cx="61" cy="48.5" r="1.3" fill="#fff"/>';
+    if (d.scarf) v += '<path d="M34 66 Q50 76 66 66 L66 72 Q50 82 34 72 Z" fill="#d62839"/><path d="M60 72 L70 92 L60 90 Z" fill="#d62839"/><path d="M61 88 L70 92" stroke="#ffcf40" stroke-width="2"/>';
+    if (d.catPhones) { var ng = hex(d.neon || 0x35f2ff); v += '<path d="M22 40 Q22 10 50 10 Q78 10 78 40" stroke="#1a1d2e" stroke-width="5" fill="none"/><path d="M26 22 L22 4 L38 14 Z M74 22 L78 4 L62 14 Z" fill="' + ng + '"/><path d="M27 19 L25 9 L34 15 Z M73 19 L75 9 L66 15 Z" fill="#1a1d2e"/><rect x="14" y="38" width="11" height="18" rx="5" fill="#1a1d2e" stroke="' + ng + '" stroke-width="2.5"/><rect x="75" y="38" width="11" height="18" rx="5" fill="#1a1d2e" stroke="' + ng + '" stroke-width="2.5"/>'; }
     v += '<ellipse cx="30" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/><ellipse cx="70" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/>' +
       '<path d="M40 60 Q50 70 60 60 Z" fill="#7a2a22"/><path d="M42 60.5 Q50 63.5 58 60.5" stroke="#fff" stroke-width="2.4" fill="none"/>';
     return v + '</svg>';
@@ -878,6 +920,7 @@
     if (list.indexOf(pi.id) < 0) list.push(pi.id);
     if (pi.kind === 'runner') { save.runner = pi.id; prev.runner = pi.id; } else { save.skin = pi.id; Sfx.catId = pi.id; prev.cat = pi.id; runner.react.meowT = 0.6; G.stretchT = 1.2; }
     pendingBuy = null; persist(); Sfx.buy(); toast(pi.name.toUpperCase() + ' UNLOCKED!', true); closePay(); renderShop(true);
+    if (G.state === 'over') { showTrialOffer(); return; }
     if (pi.kind === 'cat') setTimeout(function () { Sfx.catVoice(pi.id); }, 350); else dance(pi.id);
   }
   btn('payConfirm', function () { grantCash(payItem); });
@@ -895,9 +938,10 @@
   function setInfo() {
     var it, kind;
     if (shopTab === 'cats') { it = skinById(prev.cat); kind = 'cat'; } else { it = runnerById(prev.runner); kind = 'runner'; }
-    if (shopTab === 'ups') { $('shopName').textContent = 'POWER-UPS'; $('shopRole').textContent = ''; $('shopRarity').className = 'rar r-legendary'; $('shopRarity').textContent = 'UPGRADES'; $('shopPerk').textContent = 'Longer power-ups and a stronger MEOW, level by level.'; return; }
+    if (shopTab === 'ups') { $('shopTry').classList.add('hidden'); $('shopName').textContent = 'POWER-UPS'; $('shopRole').textContent = ''; $('shopRarity').className = 'rar r-legendary'; $('shopRarity').textContent = 'UPGRADES'; $('shopPerk').textContent = 'Longer power-ups and a stronger MEOW, level by level.'; return; }
     $('shopRarity').className = 'rar r-' + it.rarity; $('shopRarity').textContent = RAR[it.rarity];
     $('shopName').textContent = it.name; $('shopRole').textContent = it.role || ''; $('shopPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
+    $('shopTry').classList.toggle('hidden', itemState(kind, it).own);
   }
   function renderShop(keepScroll) {
     var body = $('shopBody'), sx = body.scrollLeft;
@@ -915,7 +959,7 @@
   function openShop() { shopTab = 'runners'; prev.runner = save.runner; prev.cat = save.skin; pendingBuy = null; G.shop = true; G.spinV = 0; showScreen('shop'); renderShop(); $('shopBody').scrollLeft = 0; }
   /* each hero has a signature ~2.5 s dance on the pedestal, with a catchphrase and a sound effect */
   var DANCE_LEN = 2.5;
-  function dance(id) { G.danceId = id; G.danceT = DANCE_LEN; G.waveT = 0; Sfx.runnerVoice(id); }
+  function dance(id) { G.danceId = id; G.danceT = DANCE_LEN; G.danceBeat = -1; G.waveT = 0; Sfx.runnerVoice(id); }
   window.__dance = dance;
   function closeShop() { G.shop = false; pendingBuy = null; showScreen('start'); refreshSkinUI(); }
   function buyOrSelect(key) {
@@ -953,7 +997,7 @@
   // stage: tap = the runner waves and the cat meows & stretches; drag = spin the pedestal
   (function () {
     var st = $('shopStage'), d = null;
-    st.addEventListener('pointerdown', function (e) { d = { x: e.clientX, x0: e.clientX, t: performance.now() }; });
+    st.addEventListener('pointerdown', function (e) { if (e.target.closest('#shopTry')) { d = null; return; } d = { x: e.clientX, x0: e.clientX, t: performance.now() }; });
     st.addEventListener('pointermove', function (e) { if (!d) return; var dx = e.clientX - d.x; d.x = e.clientX; G.spin += dx * 0.012; G.spinV = dx * 0.6; });
     function up(e) {
       if (!d) return; var moved = Math.abs(e.clientX - d.x0); d = null;
@@ -976,6 +1020,7 @@
     else { prev.runner = nx.id; dance(nx.id); }
     renderShop(true); scrollToCard('.scard[data-id="' + nx.id + '"]');
   }
+  btn('shopTry', startTrial);
   btn('shopPrev', function () { shopStep(-1); });
   btn('shopNext', function () { shopStep(1); });
   btn('btnShop', function () { Sfx.click(); openShop(); });
@@ -1192,13 +1237,15 @@
     R.meowT = Math.max(0, (R.meowT || 0) - dt); R.hurtT = Math.max(0, (R.hurtT || 0) - dt);
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
-    Ent.animRunner(runner, t, mode, G.speed);
+    Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
     if (G.state === 'intro') poseIntro(t); else if (G.state === 'story') poseStory();
     if (runner.stepped && G.state === 'playing' && P.grounded) {
       var fx = P.x + (runner._step % 2 ? 0.16 : -0.16);
       dust.burst(fx, 0.08, 0.25, 0xcdbfa6, 2 + (G.speed > 24 ? 1 : 0), 1.1, 1.0);
     }
     if (G.state === 'playing' && P.slideT > 0 && P.grounded && Math.random() < 0.7) dust.burst(P.x, 0.08, -0.3, 0xcdbfa6, 1, 1.6, 0.8);
+    var trail = runner.def && runner.def.trail;                                   // premium heroes leave their own coloured trail
+    if (trail && G.state === 'playing' && Math.random() < 0.55) particles.burst(P.x + (Math.random() - 0.5) * 0.35, P.y + 0.12 + Math.random() * 0.5, 0.45, trail, 1, 0.5, 0.6);
     runner.root.position.set(P.x, P.y, 0);
     runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12;
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
@@ -1206,14 +1253,23 @@
     pedestal.visible = G.shopK > 0.01;
     if (pedestal.visible) {
       var pk = G.shopK * G.shopK * (3 - 2 * G.shopK);
-      if (G.shop) { G.spin += (0.45 + G.spinV) * dt; G.spinV *= Math.exp(-dt * 2.5); }
+      if (G.shop && G.danceT > 0) { var tgtSpin = Math.round(G.spin / (Math.PI * 2)) * Math.PI * 2; G.spin += (tgtSpin - G.spin) * Math.min(1, dt * 7); G.spinV = 0; }   // dance faces the camera
+      else if (G.shop) { G.spin += (0.45 + G.spinV) * dt; G.spinV *= Math.exp(-dt * 2.5); }
       pedestal.position.set(0, 0, 0); pedestal.scale.set(1, Math.max(0.01, pk), 1); pedestal.rotation.y = G.spin;
       runner.root.position.y = PED_H * pk; runner.blob.visible = false;
       runner.root.rotation.y = runner.root.rotation.y * (1 - pk) + (G.spin + Math.PI) * pk;   // start facing the camera
       G.danceT = Math.max(0, G.danceT - dt);
       if (G.danceT > 0) runner.root.rotation.y += poseDance(G.danceId, DANCE_LEN - G.danceT, Math.min(1, G.danceT * 4, (DANCE_LEN - G.danceT) * 6)) * pk;
       else { runner.torso.rotation.z = 0; runner.rig.position.x = 0; }
-      shopGlow.material.opacity = (0.35 + Math.sin(t * 3) * 0.12) * pk;
+      var beat = G.danceT > 0 ? Math.pow(Math.max(0, Math.cos((DANCE_LEN - G.danceT) * Math.PI * 2 * 2.2)), 4) : 0;
+      shopGlow.material.opacity = (0.35 + Math.sin(t * 3) * 0.12 + beat * 0.5) * pk;
+      if (G.danceT > 0 && G.shop) {                // confetti and sparkles in the hero's colours on the beat
+        var dd = runnerById(G.danceId), bi = Math.floor((DANCE_LEN - G.danceT) / 0.45);
+        if (bi !== G.danceBeat) { G.danceBeat = bi; var cols = [dd.trail || dd.cap, dd.top, dd.shoe, 0xffffff];
+          for (var cf = 0; cf < 4; cf++) particles.burst((Math.random() - 0.5) * 1.6, PED_H + 1.6 + Math.random() * 1.2, (Math.random() - 0.5) * 1.0, cols[cf], 3, 2.2, 1.5); }
+      } else if (G.shop && runnerById(prev.runner).rarity !== 'common' && shopTab !== 'cats' && Math.random() < 0.08) {
+        var pd = runnerById(prev.runner); particles.burst((Math.random() - 0.5) * 1.4, PED_H + 0.3 + Math.random() * 2, (Math.random() - 0.5) * 0.8, pd.trail || pd.cap, 1, 0.4, 0.8);
+      }
       G.waveT = Math.max(0, G.waveT - dt); G.stretchT = Math.max(0, G.stretchT - dt);
       if (G.waveT > 0) {                        // wave with the right arm
         var wv = Math.min(1, G.waveT * 3, (1.8 - G.waveT) * 6), S1 = runner.shoulders[1], E1 = runner.elbows[1];
@@ -1330,7 +1386,7 @@
     world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10);
     Ent.updateFx(performance.now() / 1000, obstacles);
     if (G.state === 'menu') G.dogTimer = 0;
-    particles.update(dt, ws); dust.update(dt, ws);
+    particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws);
     lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.5, (G.speed - 20) / 14 * 0.5)) : 0);
     updateVisuals(dt);
     if (G.state === 'story') storyBubble();

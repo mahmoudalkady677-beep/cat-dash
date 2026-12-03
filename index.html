@@ -25,7 +25,20 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="splash"><div class="sp-in"><div class="sp-logo">CAT DASH</div><div class="sp-sub">STREET ESCAPE</div><div class="sp-bar"><i></i></div></div></div>
+<div id="splash">
+  <div class="sp-sky"><i class="sp-sun"></i><i class="sp-star s1"></i><i class="sp-star s2"></i><i class="sp-star s3"></i><i class="sp-star s4"></i></div>
+  <svg class="sp-city far" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V70h18V52h14v18h10V40h22v30h8V58h16v62zM84 120V48h10l6-14 6 14h10v72zM116 120V62h24V44h18v76zM158 120V30h4V18h2l2-6 2 6h2v12h4v90zM176 120V56h30v64zM206 120V36h12l12-12 12 12h12v84zM254 120V60h20V46h16v74zM290 120V26h4v-8h4v8h4v94zM302 120V64h28V50h22v70zM352 120V40h20v80zM372 120V58h28v62z"/></svg>
+  <svg class="sp-city near" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V64h40v56zM40 120V44h46v76zM86 120V72h30v48zM116 120V36h18l9-10 9 10h18v84zM170 120V58h44v62zM214 120V40h40v80zM254 120V68h34v52zM288 120V30h48v90zM336 120V56h30v64zM366 120V46h34v74z"/><g class="sp-win"><rect x="6" y="72" width="6" height="7"/><rect x="22" y="86" width="6" height="7"/><rect x="48" y="54" width="7" height="8"/><rect x="66" y="70" width="7" height="8"/><rect x="48" y="92" width="7" height="8"/><rect x="94" y="82" width="6" height="7"/><rect x="124" y="48" width="7" height="8"/><rect x="152" y="64" width="7" height="8"/><rect x="138" y="90" width="7" height="8"/><rect x="180" y="68" width="7" height="8"/><rect x="198" y="86" width="7" height="8"/><rect x="222" y="50" width="7" height="8"/><rect x="240" y="72" width="7" height="8"/><rect x="262" y="78" width="6" height="7"/><rect x="298" y="42" width="7" height="8"/><rect x="318" y="64" width="7" height="8"/><rect x="298" y="90" width="7" height="8"/><rect x="344" y="66" width="6" height="7"/><rect x="374" y="56" width="7" height="8"/><rect x="386" y="84" width="7" height="8"/></g></svg>
+  <svg class="sp-lights" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q100 34 200 10 Q300 34 400 6" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/><g><circle cx="25" cy="13" r="3"/><circle cx="60" cy="21" r="3"/><circle cx="95" cy="24" r="3"/><circle cx="130" cy="21" r="3"/><circle cx="165" cy="15" r="3"/><circle cx="235" cy="15" r="3"/><circle cx="270" cy="21" r="3"/><circle cx="305" cy="24" r="3"/><circle cx="340" cy="21" r="3"/><circle cx="375" cy="13" r="3"/></g></svg>
+  <div class="sp-road"></div>
+  <div class="sp-in">
+    <div class="sp-badge"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 46 L22 10 L44 28 Q50 26 56 28 L78 10 L82 46 Q86 82 50 86 Q14 82 18 46 Z" fill="#f2a24a"/><path d="M26 22 L28 36 L38 30 Z M74 22 L72 36 L62 30 Z" fill="#ffb3c1"/><path d="M40 30 l4 10 M50 28 v10 M60 30 l-4 10" stroke="#b45f1a" stroke-width="4" stroke-linecap="round"/><ellipse cx="38" cy="54" rx="7" ry="9" fill="#2a1a0a"/><ellipse cx="62" cy="54" rx="7" ry="9" fill="#2a1a0a"/><circle cx="40" cy="51" r="2.6" fill="#fff"/><circle cx="64" cy="51" r="2.6" fill="#fff"/><path d="M46 66 L54 66 L50 71 Z" fill="#ff7a9a"/><path d="M50 71 Q44 77 39 73 M50 71 Q56 77 61 73" stroke="#2a1a0a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M30 66 H12 M30 70 L14 76 M70 66 H88 M70 70 L86 76" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".85"/></svg></div>
+    <div class="sp-logo">CAT DASH</div>
+    <div class="sp-sub"><span>STREET ESCAPE</span></div>
+    <div class="sp-bar"><i></i><b class="sp-runner"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 20 Q0 12 6 4" stroke="#f2a24a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="22" rx="17" ry="9" fill="#f2a24a"/><circle cx="46" cy="15" r="10" fill="#f2a24a"/><path d="M39 9 L40 0 L47 6 Z M50 6 L56 0 L56 10 Z" fill="#f2a24a"/><circle cx="50" cy="14" r="2" fill="#2a1a0a"/><g class="legs" stroke="#e08a30" stroke-width="5" stroke-linecap="round"><path class="lf" d="M36 27 L42 37"/><path class="lb" d="M16 27 L10 37"/></g></svg></b></div>
+    <div class="sp-tip" id="spTip">Rescue the cat, outrun the dogs!</div>
+  </div>
+</div>
 <div id="app">
   <canvas id="view"></canvas>
   <div id="speedfx"></div>
@@ -72,16 +85,16 @@
     <div class="spacer"></div>
     <div class="start-bottom">
       <div class="stats">
-        <div class="stat"><small>BEST</small><b id="bestScore">0</b></div>
+        <div class="stat"><small><svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3v2a5 5 0 0 1-4.2 4.9A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1a5 5 0 0 1-2.8-3A5 5 0 0 1 4 8V6h3zm0 5V8H6a3 3 0 0 0 1 2.2zm10 0v2.2A3 3 0 0 0 18 8z" fill="#ffc83d"/></svg>BEST</small><b id="bestScore">0</b></div>
         <div class="stat"><small>TUNA COINS</small><b><i class="coin-ic"></i><span id="totalCoins">0</span></b></div>
       </div>
       <div class="menu-row">
-        <button id="btnShop" class="ui-btn menu-btn">SHOP</button>
+        <button id="btnShop" class="ui-btn menu-btn">SHOP<span class="newb">NEW</span></button>
         <button id="btnMissions" class="ui-btn menu-btn">MISSIONS<span class="pm" id="mScoreMult">x1</span></button>
       </div>
-      <button id="btnPlay" class="ui-btn big pulse">TAP TO RUN</button>
+      <button id="btnPlay" class="ui-btn big pulse"><svg class="play-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>TAP TO RUN</button>
       <p class="hint"><span class="touch-only">Swipe to dodge, jump and slide</span><span class="kb-only">&larr; &rarr; lanes &middot; &uarr;/Space jump &middot; &darr; slide</span></p>
-      <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; Cat SFX by SteveSmith (CC BY 3.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
+      <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
     </div>
   </section>
 
@@ -106,6 +119,11 @@
         <div class="contbar"><i id="contFill"></i></div>
         <button id="btnAd" class="ui-btn ad">&#9654; WATCH AD TO CONTINUE</button>
       </div>
+      <div id="trialRow" class="trialrow hidden">
+        <div id="trialArt" class="trial-art"></div>
+        <div class="trial-txt"><b id="trialName">LIKED HIM?</b><small id="trialPerk"></small></div>
+        <div class="trial-btns"><button id="trialCash" class="cbtn cash"></button><button id="trialCoins" class="cbtn buy"></button></div>
+      </div>
       <button id="btnAgain" class="ui-btn big">PLAY AGAIN</button>
       <button id="btnShare" class="ui-btn small share">&#10148; CHALLENGE A FRIEND</button>
       <button id="btnHome" class="ui-btn small">MENU</button>
@@ -119,7 +137,7 @@
       <div class="shop-title">SHOP</div>
       <div class="wallet"><i class="coin-ic"></i><span id="shopCoins">0</span></div>
     </div>
-    <div id="shopStage"><span class="tap-hint">TAP TO SAY HI &middot; DRAG TO SPIN</span></div>
+    <div id="shopStage"><button id="shopTry" class="try-btn hidden">&#9654; TRY FREE RUN</button><span class="tap-hint">TAP TO SAY HI &middot; DRAG TO SPIN</span></div>
     <div class="shop-dock">
       <div class="shop-info"><button id="shopPrev" class="navbtn" aria-label="Previous">&#9664;</button><div class="info-mid"><div class="info-row"><span id="shopRarity" class="rar">COMMON</span><b id="shopName">Ziko</b><span id="shopRole" class="role"></span></div><small id="shopPerk"></small></div><button id="shopNext" class="navbtn" aria-label="Next">&#9654;</button></div>
       <div class="tabs"><button id="tab-runners" class="tab on">CHARACTERS</button><button id="tab-cats" class="tab">CATS</button><button id="tab-ups" class="tab">UPGRADES</button></div>
@@ -172,7 +190,9 @@
 (function () {
   var t0 = Date.now(), sp = document.getElementById('splash'), done = false;
   function hide() { if (done || !sp) return; done = true; sp.className = 'gone'; setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700); }
-  function ready() { setTimeout(hide, Math.max(0, 1300 - (Date.now() - t0))); }
+  var tips = ['Swipe up to jump over cars', 'Swipe down to slide under barriers', 'Tap MEOW to blast obstacles away', 'Try any hero FREE before you buy'], ti = 0, tipEl = document.getElementById('spTip');
+  var tipT = setInterval(function () { if (!tipEl || done) return clearInterval(tipT); tipEl.style.opacity = 0; setTimeout(function () { tipEl.textContent = tips[ti++ % tips.length]; tipEl.style.opacity = 1; }, 250); }, 1100);
+  function ready() { setTimeout(hide, Math.max(0, 1600 - (Date.now() - t0))); }
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   setTimeout(hide, 5000);
 })();
