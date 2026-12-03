@@ -211,7 +211,7 @@
   function resetRun() {
     clearEntities(); sayBoy.t = sayCat.t = 0;
     G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
-    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
+    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(save.skin));
@@ -477,8 +477,60 @@
 
   /* ---------- spawner ---------- */
   function lx(l) { return l * LANE; }
+  /* ---- anti-overlap: nothing may spawn (or drive) into another object in its lane. Wide objects (laundry lines) block every lane. ---- */
+  var MIN_GAP_Z = 2.0, MIN_GAP_MOVING = 1.2;
+  function sameLane(a, b) { return a.hit.wide || b.hit.wide || a.lane === b.lane; }
+  function laneClear(o, z) {
+    for (var i = 0; i < obstacles.length; i++) {
+      var q = obstacles[i]; if (q.dead || !sameLane(q, o)) continue;
+      if (Math.abs(q.mesh.position.z - z) < q.hit.halfD + o.hit.halfD + MIN_GAP_Z) return false;
+    }
+    return true;
+  }
   function addObs(type, lane, z) {
-    var o = Ent.createObstacle(type); o.lane = lane; o.x = type === 'laundry' ? 0 : lx(lane); o.mesh.position.set(o.x, 0, z); scene.add(o.mesh); obstacles.push(o); return o;
+    var o = Ent.createObstacle(type); o.lane = type === 'laundry' ? 0 : lane; o.x = type === 'laundry' ? 0 : lx(lane);
+    if (!laneClear(o, z)) { o.skipped = true; return o; }                       // not placed: patterns may still set o.vz on it harmlessly
+    o.mesh.position.set(o.x, 0, z); scene.add(o.mesh); obstacles.push(o); return o;
+  }
+  /* moving vehicles brake behind whatever is ahead in their lane and never merge into it */
+  function keepDistance(dt) {
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i]; if (o.dead || !(o.vz0 || o.vz)) continue;
+      if (o.vz0 == null) o.vz0 = o.vz;
+      var lead = null, gap = 1e9, oz = o.mesh.position.z;
+      for (var j = 0; j < obstacles.length; j++) {
+        var a = obstacles[j]; if (a === o || a.dead || !sameLane(a, o)) continue;
+        var d = a.mesh.position.z - oz; if (d <= 0) continue;
+        d -= a.hit.halfD + o.hit.halfD; if (d < gap) { gap = d; lead = a; }
+      }
+      var want = o.vz0;
+      if (lead) {
+        var lv = lead.vz || 0, safe = MIN_GAP_MOVING + Math.max(0, o.vz - lv) * 0.35;
+        if (gap < safe + 3) want = Math.min(want, lv + Math.max(0, gap - MIN_GAP_MOVING) * 1.5);
+      }
+      o.vz += (want - o.vz) * Math.min(1, dt * (want < o.vz ? 9 : 2));
+      if (lead) {                                                              // hard guarantee: bounding boxes never touch
+        var minZ = lead.mesh.position.z - lead.hit.halfD - o.hit.halfD - MIN_GAP_MOVING;
+        if (oz > minZ) { o.mesh.position.z = minZ; o.vz = Math.min(o.vz, lead.vz || 0); }
+      }
+    }
+  }
+  /* ---- once-per-run street events ---- */
+  function spawnEvent(z) {
+    var left = Ent.EVENTS.filter(function (e) { return !G.evUsed[e]; });
+    if (!left.length) { G.nextEvent = 1e9; return false; }
+    var type = left[(Math.random() * left.length) | 0], lane = Math.random() < 0.5 ? -1 : 1, s = lane;
+    var o = Ent.createEvent(type, s); o.lane = lane; o.x = lx(lane);
+    var cz = z - o.hit.halfD;
+    if (!laneClear(o, cz)) return false;
+    o.mesh.position.set(o.x, 0, cz); scene.add(o.mesh); obstacles.push(o);
+    world.clearSide(s, cz, o.hit.halfD + 1.5);
+    G.evUsed[type] = true; G.evCount++;
+    G.nextEvent = G.dist + 800 + Math.random() * 400;                          // the next surprise is far away
+    coinLine(0, z, 10);
+    if (G.dist > 600 && Math.random() < 0.5) addObs(lowType(), -lane, z - 6);
+    else coinLine(-lane, z - 4, 6);
+    return true;
   }
   function coinLine(lane, z, n, y, kind) { for (var i = 0; i < n; i++) newPickup(kind || 'coin', lx(lane), y == null ? 0.85 : y, z - i * 2); return n * 2; }
   function coinArc(lane, z, n, peak) {
@@ -544,7 +596,7 @@
     var r = Math.random() * tot, sel = avail[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
     var o0 = obstacles.length, p0 = pickups.length;
-    sel.f(SPAWN_Z);
+    if (!(G.dist >= G.nextEvent && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
     for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, ob.mesh.position.z - ob.hit.halfD); if (ob.hit.tall) tall = true; }
@@ -590,7 +642,7 @@
     G.meow--; G.shockT = 0.7; G.shake = Math.max(G.shake, 0.55);
     Sfx.shock(); Sfx.meow(true); buzz([30, 30, 70]); runner.react.meowT = 0.7; sayCat.say('MEEEOW!'); flash(false);
     var reach = 38 * meowReach() * (perk('meowWide') ? 1.5 : 1);
-    obstacles.forEach(function (o) { if (o.mesh.position.z > -reach && o.mesh.position.z < 3 && (perk('meowWide') || Math.abs(o.x - P.x) < 3.2)) { particles.burst(o.mesh.position.x, 1, o.mesh.position.z, o.hit.color, 14, 6, 2); o.dead = true; G.score += 25 * sm(); } });
+    obstacles.forEach(function (o) { if (o.event) return; if (o.mesh.position.z > -reach && o.mesh.position.z < 3 && (perk('meowWide') || Math.abs(o.x - P.x) < 3.2)) { particles.burst(o.mesh.position.x, 1, o.mesh.position.z, o.hit.color, 14, 6, 2); o.dead = true; G.score += 25 * sm(); } });
     purge();
     if (G.dogTimer > 0) { G.dogTimer = 0; toast('DOGS SCARED!', true); } else toast('MEOW!', true);
     missionEvent('meow', 1);
@@ -901,7 +953,9 @@
 
     // move world entities
     var i, o, p;
+    keepDistance(dt);
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; }
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.event && !o.announced && o.mesh.position.z > -64) { o.announced = true; Sfx.siren(o.event); toast(Ent.EVENT_NAMES[o.event], true); } }
     var ph = P.slideT > 0 ? 0.7 : 1.7, y0 = P.y, y1 = P.y + ph;
     for (i = 0; i < obstacles.length; i++) {
       o = obstacles[i]; if (o.dead) continue;
@@ -1178,6 +1232,7 @@
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
     world.update(dt, ws);
     world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10);
+    Ent.updateFx(performance.now() / 1000, obstacles);
     if (G.state === 'menu') G.dogTimer = 0;
     particles.update(dt, ws); dust.update(dt, ws);
     lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.5, (G.speed - 20) / 14 * 0.5)) : 0);
@@ -1215,6 +1270,7 @@
     scene: scene, camera: camera, renderer: renderer,
     G: G, P: P, SC: SC, runner: runner, save: save, act: act, step: step, startRun: startRun, goMenu: goMenu,
     obstacles: function () { return obstacles; }, pickups: function () { return pickups; },
+    spawnEvent: function () { G.nextEvent = 0; return spawnEvent(SPAWN_Z); }, keepDistance: keepDistance, laneClear: laneClear,
     stepN: function (n, dt) { for (var i = 0; i < n; i++) step(dt || 1 / 60); renderer.render(scene, camera); },
     render: function () { renderer.render(scene, camera); },
     spawn: function (type, lane, z) { return addObs(type, lane, z); },

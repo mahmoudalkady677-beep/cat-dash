@@ -163,6 +163,15 @@
         this.play(pick, { vol: 0.85, rate: 0.96 + Math.random() * 0.12 });
       }
     },
+    /* distant sirens as a street event comes into view (soft, lowpassed so they sit behind the music) */
+    siren: function (kind) {
+      var f = { filter: 'lowpass', ff: 1800, attack: 0.05 };
+      function o(x) { var r = {}; for (var k in f) r[k] = f[k]; for (k in x) r[k] = x[k]; return r; }
+      if (kind === 'ambulance') for (var i = 0; i < 8; i++) this.tone(i % 2 ? 770 : 960, 0.34, o({ type: 'square', vol: 0.05, delay: i * 0.36 }));
+      else if (kind === 'police') for (var j = 0; j < 3; j++) { this.tone(620, 0.5, o({ to: 1250, type: 'sawtooth', vol: 0.045, delay: j * 1.0 })); this.tone(1250, 0.5, o({ to: 620, type: 'sawtooth', vol: 0.045, delay: j * 1.0 + 0.5 })); }
+      else if (kind === 'fire') for (var k = 0; k < 2; k++) { this.tone(380, 1.0, o({ to: 880, type: 'sawtooth', vol: 0.05, delay: k * 1.8 })); this.tone(880, 0.8, o({ to: 380, type: 'sawtooth', vol: 0.05, delay: k * 1.8 + 1.0 })); }
+      else { this.tone(392, 0.22, o({ type: 'square', vol: 0.05 })); this.tone(392, 0.4, o({ type: 'square', vol: 0.05, delay: 0.3 })); }   // car horn
+    },
     /* each shop cat has its own voice: list of [sample, playbackRate, volume, delay] (extra quiet copies = rasp / echo) */
     catVoice: function (voice) {
       this.init(); this.resume();
