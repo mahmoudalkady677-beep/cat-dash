@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16243a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cat Dash: Street Escape</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="speedfx"></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+  <div id="toast"></div>
+  <div id="skipHint" class="hidden">TAP TO SKIP &#9654;&#9654;</div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left">
+      <div id="score">0</div>
+      <div id="mult">x1</div>
+      <div id="whisk"></div>
+    </div>
+    <div id="hud-right">
+      <div id="coinbox"><i class="coin-ic"></i><span id="coinCount">0</span></div>
+      <button id="btnHudSound" class="ui-btn round" aria-label="Sound on/off">
+        <svg id="hudSndOn" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8c1.8 1.6 1.8 6.4 0 8M18.5 5.5c3.5 3.4 3.5 9.6 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <svg id="hudSndOff" viewBox="0 0 24 24" width="22" height="22" style="display:none"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btnPause" class="ui-btn round" aria-label="Pause">
+        <svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div id="powers">
+      <div class="pw" id="pw-magnet"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0z" fill="#ff4d5a"/><rect x="5" y="3" width="5" height="4" fill="#e8ecf4"/><rect x="14" y="3" width="5" height="4" fill="#e8ecf4"/></svg><b><i></i></b></div>
+      <div class="pw" id="pw-sneakers"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M2 15c0-3 2-3 4-3l3-4 3 2c1 1 3 2 6 3 3 1 4 2 4 4v1H2z" fill="#3aa0ff"/><rect x="2" y="17" width="20" height="3" rx="1.5" fill="#fff"/></svg><b><i></i></b></div>
+      <div class="pw" id="pw-shield"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#4de3d1"/><path d="M12 5l5 2v4c0 3.4-2.2 6-5 7.4V5z" fill="#c8fff7"/></svg><b><i style="width:100%"></i></b></div>
+    </div>
+  </div>
+
+  <!-- START -->
+  <section id="screen-start" class="screen">
+    <button id="btnSound" class="ui-btn round top-right" aria-label="Sound">
+      <svg id="sndOn" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8c1.8 1.6 1.8 6.4 0 8M18.5 5.5c3.5 3.4 3.5 9.6 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <svg id="sndOff" viewBox="0 0 24 24" width="22" height="22" style="display:none"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="title">
+      <h1>CAT DASH</h1>
+      <h2>STREET ESCAPE</h2>
+    </div>
+    <div class="spacer"></div>
+    <div class="start-bottom">
+      <div class="stats">
+        <div class="stat"><small>BEST</small><b id="bestScore">0</b></div>
+        <div class="stat"><small>TUNA COINS</small><b><i class="coin-ic"></i><span id="totalCoins">0</span></b></div>
+      </div>
+      <div class="skins">
+        <button id="skinPrev" class="ui-btn round" aria-label="Previous cat">&#8249;</button>
+        <div class="skin-card">
+          <div id="skinSw" class="swatch"></div>
+          <div id="skinName">Ginger</div>
+        </div>
+        <button id="skinNext" class="ui-btn round" aria-label="Next cat">&#8250;</button>
+      </div>
+      <button id="skinAct" class="ui-btn small">SELECTED</button>
+      <button id="btnPlay" class="ui-btn big pulse">TAP TO RUN</button>
+      <p class="hint"><span class="touch-only">Swipe to dodge, jump and slide</span><span class="kb-only">&larr; &rarr; lanes &middot; &uarr;/Space jump &middot; &darr; slide</span></p>
+      <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
+    </div>
+  </section>
+
+  <!-- PAUSE -->
+  <section id="screen-pause" class="screen hidden center">
+    <div class="panel">
+      <h3>PAUSED</h3>
+      <button id="btnResume" class="ui-btn big">RESUME</button>
+      <button id="btnMusic" class="ui-btn small">MUSIC: ON</button>
+      <button id="btnQuit" class="ui-btn">QUIT TO MENU</button>
+    </div>
+  </section>
+
+  <!-- GAME OVER -->
+  <section id="screen-over" class="screen hidden center">
+    <div class="panel">
+      <h3>BUSTED!</h3>
+      <div id="newBest" class="badge hidden">NEW HIGH SCORE!</div>
+      <div class="final"><small>SCORE</small><b id="finalScore">0</b></div>
+      <div class="over-row"><div><small>BEST</small><b id="finalBest">0</b></div><div><small>COINS EARNED</small><b><i class="coin-ic"></i><span id="finalCoins">0</span></b></div></div>
+      <button id="btnRevive" class="ui-btn ad">&#9654; WATCH AD TO CONTINUE</button>
+      <button id="btnAgain" class="ui-btn big">PLAY AGAIN</button>
+      <button id="btnHome" class="ui-btn small">MENU</button>
+    </div>
+  </section>
+
+  <!-- SIMULATED AD -->
+  <section id="screen-ad" class="screen hidden center">
+    <div class="panel adpanel">
+      <small>SIMULATED AD</small>
+      <h3>Your cat is catching its breath&hellip;</h3>
+      <div class="adbar"><i id="adFill"></i></div>
+      <div id="adCount">3</div>
+    </div>
+  </section>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"><\/script>')</script>
+<script src="js/audio.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

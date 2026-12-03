@@ -1,0 +1,857 @@
+/* Cat Dash - entities.js : every mesh / texture is built procedurally (no external assets). */
+(function (global) {
+  'use strict';
+  var T = THREE;
+  var Ent = {};
+
+  /* ---------- helpers ---------- */
+  var geoCache = {}, matCache = {};
+  function boxG(w, h, d) { var k = 'b' + w + ',' + h + ',' + d; return geoCache[k] || (geoCache[k] = new T.BoxGeometry(w, h, d)); }
+  function sphG(r, ws, hs) { var k = 's' + r + ',' + ws + ',' + hs; return geoCache[k] || (geoCache[k] = new T.SphereGeometry(r, ws || 12, hs || 9)); }
+  function cylG(rt, rb, h, s) { var k = 'c' + rt + ',' + rb + ',' + h + ',' + s; return geoCache[k] || (geoCache[k] = new T.CylinderGeometry(rt, rb, h, s || 12)); }
+  function lam(c, extra) {
+    var k = c + JSON.stringify(extra || {});
+    return matCache[k] || (matCache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, extra || {})));
+  }
+  function mat(c) { return (c && c.isMaterial) ? c : lam(c); }
+  function box(w, h, d, c, x, y, z, parent) {
+    var m = new T.Mesh(boxG(w, h, d), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m;
+  }
+  function sph(r, c, x, y, z, parent, sx, sy, sz) {
+    var m = new T.Mesh(sphG(r), mat(c)); m.position.set(x || 0, y || 0, z || 0);
+    if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m;
+  }
+  function cyl(rt, rb, h, c, x, y, z, parent, seg) {
+    var m = new T.Mesh(cylG(rt, rb, h, seg), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m;
+  }
+  function canvasTex(w, h, fn, srgb) {
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    fn(cv.getContext('2d'), w, h);
+    var t = new T.CanvasTexture(cv); t.colorSpace = srgb === false ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function pick(a) { return a[(Math.random() * a.length) | 0]; }
+  Ent.rnd = rnd; Ent.pick = pick;
+
+
+  /* merge direct child meshes that share a material into one mesh (fewer draw calls) */
+  function mergeByMaterial(group, skip) {
+    var buckets = new Map(), list = [], v = new T.Vector3();
+    group.children.forEach(function (ch) { if (ch.isMesh && ch.visible && !(skip && skip.indexOf(ch) >= 0) && !Array.isArray(ch.material)) list.push(ch); });
+    list.forEach(function (ch) {
+      ch.updateMatrix();
+      var g = ch.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, m = ch.matrix, nm = new T.Matrix3().getNormalMatrix(m);
+      var b = buckets.get(ch.material); if (!b) { b = { pos: [], nor: [], uv: [], idx: [], n: 0 }; buckets.set(ch.material, b); }
+      for (var i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(m); b.pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); b.nor.push(v.x, v.y, v.z);
+        if (ua) b.uv.push(ua.getX(i), ua.getY(i)); else b.uv.push(0, 0);
+      }
+      var ix = g.index; for (var j = 0; j < ix.count; j++) b.idx.push(ix.getX(j) + b.n);
+      b.n += pa.count; group.remove(ch);
+    });
+    buckets.forEach(function (b, material) {
+      var geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));
+      geo.setIndex(b.idx); group.add(new T.Mesh(geo, material));
+    });
+    return group;
+  }
+
+  /* ---------- cat skins ---------- */
+  Ent.SKINS = [
+    { id: 'ginger',   name: 'Ginger',   body: 0xf08a24, light: 0xffe3b8, patch: null,     eye: 0x3aa655, cost: 0 },
+    { id: 'smoky',    name: 'Smoky',    body: 0x8d96a3, light: 0xe6ebf2, patch: null,     eye: 0xffc83d, cost: 50 },
+    { id: 'midnight', name: 'Midnight', body: 0x23242c, light: 0x4a4b57, patch: null,     eye: 0xffe14d, cost: 120 },
+    { id: 'snowy',    name: 'Snowy',    body: 0xf4f6fa, light: 0xffffff, patch: null,     eye: 0x4aa8ff, cost: 200 },
+    { id: 'calico',   name: 'Calico',   body: 0xfaf4ea, light: 0xffffff, patch: 0xe0782a, patch2: 0x2b2b30, eye: 0x4cb86a, cost: 300 },
+    { id: 'goldie',   name: 'Goldie',   body: 0xffc83d, light: 0xfff2b0, patch: null,     eye: 0xff5d8f, cost: 500, glow: 0x6a4a00 }
+  ];
+
+  /* ---------- cat (faces +z, i.e. towards the camera) ---------- */
+  function capG(r, len, cs, rs) { var k = 'p' + r + ',' + len; return geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, cs || 4, rs || 10)); }
+  function cap(r, len, c, x, y, z, parent) { var m = new T.Mesh(capG(r, len), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
+  function grp(x, y, z, parent) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(g); return g; }
+
+  function createCat() {
+    var g = new T.Group(), M = {};
+    M.body = new T.MeshLambertMaterial({ color: 0xf08a24 });
+    M.light = new T.MeshLambertMaterial({ color: 0xffe3b8 });
+    M.patch = new T.MeshLambertMaterial({ color: 0xe0782a });
+    M.patch2 = new T.MeshLambertMaterial({ color: 0x2b2b30 });
+    M.eye = new T.MeshLambertMaterial({ color: 0x3aa655, emissive: 0x112211 });
+    var dark = lam(0x15151a), pink = lam(0xff9fb5), white = new T.MeshBasicMaterial({ color: 0xffffff });
+
+    var bodyParts = [];
+    bodyParts.push(sph(0.3, M.body, 0, 0, 0, g, 0.85, 0.95, 0.8));    // body (hidden inside the carrier)
+    bodyParts.push(sph(0.2, M.light, 0, -0.04, 0.16, g, 0.9, 1, 0.6)); // chest
+    var head = grp(0, 0.42, 0.04, g);
+    sph(0.26, M.body, 0, 0, 0, head, 1.12, 0.95, 1);                  // head
+    sph(0.12, M.light, 0, -0.08, 0.19, head, 1.25, 0.8, 0.8);         // muzzle
+    sph(0.035, pink, 0, -0.03, 0.29, head, 1.2, 0.9, 1);              // nose
+    var ears = [], eyes = [];
+    for (var s = -1; s <= 1; s += 2) {
+      var eye = grp(s * 0.115, 0.045, 0.2, head); eyes.push(eye);
+      sph(0.068, M.eye, 0, 0, 0, eye, 1, 1.15, 0.6);                  // iris
+      sph(0.036, dark, 0, 0, 0.042, eye, 0.7, 1.35, 0.4);             // slit pupil
+      sph(0.017, white, -s * 0.012, 0.035, 0.06, eye);                // glint
+      var earG = grp(s * 0.16, 0.2, -0.01, head); earG.rotation.z = -s * 0.3; ears.push(earG);
+      var ear = new T.Mesh(new T.ConeGeometry(0.105, 0.25, 4), M.body); ear.position.y = 0.08; ear.rotation.y = Math.PI / 4; earG.add(ear);
+      var inner = new T.Mesh(new T.ConeGeometry(0.058, 0.16, 4), pink); inner.position.set(0, 0.06, 0.045); inner.rotation.y = Math.PI / 4; earG.add(inner);
+      for (var w = 0; w < 3; w++) box(0.22, 0.01, 0.01, 0xffffff, s * 0.21, -0.06 + w * 0.028, 0.23, head).rotation.z = s * (0.18 - w * 0.17);
+      bodyParts.push(sph(0.075, M.body, s * 0.2, -0.38, 0.1, g, 0.9, 1.5, 0.9));
+    }
+    var mouth = sph(0.06, lam(0x6a1c2c), 0, -0.13, 0.25, head, 1, 0.12, 0.45);
+    sph(0.035, pink, 0, -0.04, 0.02, mouth, 1, 2, 1);                 // tongue
+    var patch1 = sph(0.13, M.patch, -0.15, 0.12, 0.08, head, 1, 1, 0.8);
+    var patch2 = sph(0.17, M.patch2, 0.15, -0.02, -0.12, g, 1, 1.1, 0.8);
+    patch1.visible = patch2.visible = false;
+    var tail = grp(0.05, -0.18, -0.22, g);
+    var tp = tail, segs = [0.07, 0.062, 0.055];
+    for (var i = 0; i < 3; i++) {
+      var sg = grp(0, i ? 0.17 : 0, 0, tp);
+      sph(segs[i], i === 2 ? M.light : M.body, 0, 0.08, 0, sg, 1, 1.9, 1);
+      sg.rotation.z = i ? 0.35 : 0.2; tp = sg;
+    }
+    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, bodyParts: bodyParts.concat([patch2, tail]) };
+    return g;
+  }
+  Ent.createCat = createCat;
+  Ent.applySkin = function (catGroup, skin) {
+    var M = catGroup.userData.M;
+    M.body.color.setHex(skin.body); M.light.color.setHex(skin.light); M.eye.color.setHex(skin.eye);
+    M.body.emissive.setHex(skin.glow || 0x000000);
+    if (skin.patch) { M.patch.color.setHex(skin.patch); M.patch2.color.setHex(skin.patch2); }
+    catGroup.userData.patches.forEach(function (p) { p.visible = !!skin.patch; });
+    if (catGroup.userData.inCarrier) catGroup.userData.bodyParts.forEach(function (p) { p.visible = false; });
+  };
+
+  /* ---------- runner (faces -z; pet carrier on his back, cat peeking out towards the camera) ---------- */
+  var T_CARRIER;
+  Ent.createRunner = function (skin) {
+    var root = new T.Group(), rig = grp(0, 0.95, 0, root);
+    var hood = lam(0x1fa59a), hoodDk = lam(0x15857b), jeans = lam(0x2f3e66), skinC = lam(0xf0c29b), capC = lam(0xd62839), hair = lam(0x3a2418);
+    var shoe = new T.MeshLambertMaterial({ color: 0xff4d5a, emissive: 0x000000 }), sole = lam(0xf6f6f6);
+
+    // torso (twists with the stride; legs hang from the rig so they do not twist)
+    var torso = grp(0, 0, 0, rig);
+    var tb = cap(0.27, 0.3, hood, 0, 0.4, 0, torso); tb.scale.set(1.1, 1, 0.68);
+    cyl(0.29, 0.29, 0.1, hoodDk, 0, 0.04, 0, torso, 14).scale.z = 0.7;                  // hoodie hem
+    sph(0.16, hoodDk, 0, 0.8, 0.1, torso, 1.4, 0.55, 0.9);                              // bunched hood
+    var head = grp(0, 1.0, 0, torso);
+    cyl(0.08, 0.09, 0.14, skinC, 0, -0.17, 0, head, 8);                                 // neck
+    sph(0.23, skinC, 0, 0, 0, head, 1, 1.06, 1);
+    sph(0.235, hair, 0, 0.05, 0.06, head, 1, 1, 1).scale.set(1, 0.96, 0.98);
+    // face (seen in the intro close-up)
+    for (var se = -1; se <= 1; se += 2) { sph(0.032, 0x1d1410, se * 0.085, 0.0, -0.205, head, 1, 1.25, 0.6); sph(0.011, 0xffffff, se * 0.085 + 0.01, 0.015, -0.222, head); box(0.07, 0.016, 0.02, 0x3a2418, se * 0.085, 0.07, -0.2, head).rotation.z = se * -0.15; }
+    box(0.09, 0.02, 0.02, 0x8a3a2a, 0, -0.095, -0.205, head);
+    for (var s0 = -1; s0 <= 1; s0 += 2) sph(0.055, skinC, s0 * 0.225, -0.01, 0, head, 0.6, 1, 1);
+    var capM = new T.Mesh(new T.SphereGeometry(0.25, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), capC); capM.position.y = 0.04; head.add(capM);
+    box(0.32, 0.035, 0.2, capC, 0, 0.05, 0.27, head);                                    // visor, worn backwards
+    sph(0.035, 0xffffff, 0, 0.29, 0, head);
+    // pet carrier
+    var carrier = grp(0, 0.42, 0.27, torso);
+    var cBody = lam(0xffb020), cTrim = lam(0xd98400);
+    box(0.52, 0.5, 0.3, cBody, 0, 0, 0, carrier);
+    box(0.56, 0.07, 0.34, cTrim, 0, 0.255, 0, carrier);                                   // rim
+    box(0.56, 0.06, 0.34, cTrim, 0, -0.25, 0, carrier);
+    box(0.4, 0.34, 0.02, new T.MeshLambertMaterial({ map: T_CARRIER }), 0, -0.02, 0.16, carrier);
+    for (var s1 = -1; s1 <= 1; s1 += 2) {
+      box(0.075, 0.05, 0.5, 0x2b2b33, s1 * 0.17, 0.82, 0.03, torso);                      // straps over the shoulders
+      box(0.075, 0.5, 0.04, 0x2b2b33, s1 * 0.17, 0.55, -0.22, torso);
+    }
+    mergeByMaterial(carrier);
+    var cat = createCat(); cat.position.set(0, 0.1, 0.0); cat.scale.setScalar(0.86); carrier.add(cat);
+    cat.userData.inCarrier = true;
+    Ent.applySkin(cat, skin || Ent.SKINS[0]);
+    var rimPaws = [];
+    for (var s2 = -1; s2 <= 1; s2 += 2) rimPaws.push(sph(0.07, cat.userData.M.body, s2 * 0.13, 0.29, 0.13, carrier, 1, 0.75, 1.3));
+
+    var hips = [], knees = [], feet = [], shoulders = [], elbows = [];
+    for (var s = -1; s <= 1; s += 2) {
+      // leg: hip -> knee -> foot
+      var hip = grp(s * 0.15, 0, 0, rig); hips.push(hip);
+      cap(0.105, 0.22, jeans, 0, -0.2, 0, hip);
+      var knee = grp(0, -0.42, 0, hip); knees.push(knee);
+      cap(0.09, 0.22, jeans, 0, -0.19, 0, knee);
+      var foot = grp(0, -0.4, 0, knee); feet.push(foot);
+      box(0.21, 0.07, 0.38, sole, 0, -0.075, -0.06, foot);
+      box(0.19, 0.14, 0.28, shoe, 0, 0.0, -0.01, foot);
+      sph(0.098, shoe, 0, -0.03, -0.16, foot, 1, 0.75, 1.1);
+      box(0.215, 0.035, 0.18, sole, 0, 0.0, -0.04, foot);                                // side stripe
+      box(0.12, 0.06, 0.04, sole, 0, 0.06, 0.14, foot);                                  // heel tab
+      // arm: shoulder -> elbow -> hand
+      var sh = grp(s * 0.36, 0.66, 0, torso); shoulders.push(sh);
+      cap(0.078, 0.2, hood, 0, -0.17, 0, sh);
+      var el = grp(0, -0.34, 0, sh); elbows.push(el);
+      cap(0.066, 0.17, hood, 0, -0.13, 0, el);
+      sph(0.072, skinC, 0, -0.3, 0, el);
+    }
+
+    // power-up decorations
+    var shield = new T.Mesh(new T.SphereGeometry(1.25, 20, 14), new T.MeshBasicMaterial({ color: 0x4de3d1, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending }));
+    shield.position.y = 1.0; shield.visible = false; root.add(shield);
+    var ring = new T.Mesh(new T.TorusGeometry(1.55, 0.05, 6, 32), new T.MeshBasicMaterial({ color: 0xff9ac1, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.95; ring.visible = false; root.add(ring);
+    var aura = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }));
+    aura.position.set(0, 1.05, -0.4); aura.scale.set(3.2, 3.6, 1); aura.visible = false; root.add(aura);
+    var groundGlow = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({ map: GLOW_TEX, color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
+    groundGlow.rotation.x = -Math.PI / 2; groundGlow.position.y = 0.05; groundGlow.visible = false;
+    var blob = new T.Mesh(new T.CircleGeometry(0.55, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+    blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03;
+
+    return {
+      root: root, rig: rig, torso: torso, head: head, hips: hips, knees: knees, feet: feet, shoulders: shoulders, elbows: elbows,
+      legs: hips, arms: shoulders, cat: cat, carrier: carrier, rimPaws: rimPaws, catBaseY: 0.1, shoeMat: shoe,
+      shield: shield, ring: ring, aura: aura, groundGlow: groundGlow, blob: blob,
+      react: { jump: 0, meow: 0, hurt: 0 }, stepped: false, _step: 0
+    };
+  };
+
+  /* mode: 'run' | 'jump' | 'slide' | 'dead' | 'idle'.  r.react.{jump,meow,hurt} are 0..1 values driven by the game. */
+  Ent.animRunner = function (r, t, mode, speed) {
+    var ph = t * (7.5 + speed * 0.33), sn = Math.sin(ph), cs = Math.cos(ph);
+    var H = r.hips, K = r.knees, F = r.feet, S = r.shoulders, E = r.elbows;
+    var idx = Math.floor(ph / Math.PI); r.stepped = (mode === 'run' || mode === 'idle') && idx !== r._step; r._step = idx;
+    if (mode === 'run' || mode === 'idle') {
+      var a = 0.85;
+      r.rig.position.y = 0.95 + Math.abs(cs) * 0.09; r.rig.rotation.x = -0.14;
+      r.torso.rotation.y = sn * 0.16; r.torso.rotation.x = 0;
+      H[0].rotation.x = sn * a; H[1].rotation.x = -sn * a;
+      K[0].rotation.x = -(0.2 + Math.max(0, cs) * 1.55); K[1].rotation.x = -(0.2 + Math.max(0, -cs) * 1.55);
+      S[0].rotation.x = -sn * 0.9; S[1].rotation.x = sn * 0.9; S[0].rotation.z = -0.12; S[1].rotation.z = 0.12;
+      E[0].rotation.x = 1.35 - sn * 0.25; E[1].rotation.x = 1.35 + sn * 0.25;
+      r.head.rotation.x = 0.08; r.head.rotation.y = -sn * 0.1;
+    } else if (mode === 'jump') {
+      r.rig.position.y = 0.95; r.rig.rotation.x = -0.06; r.torso.rotation.y = 0;
+      H[0].rotation.x = 1.15; H[1].rotation.x = 0.2; K[0].rotation.x = -1.55; K[1].rotation.x = -0.7;
+      S[0].rotation.x = S[1].rotation.x = 2.7; S[0].rotation.z = -0.45; S[1].rotation.z = 0.45;
+      E[0].rotation.x = E[1].rotation.x = 0.35; r.head.rotation.x = -0.15; r.head.rotation.y = 0;
+    } else if (mode === 'slide') {
+      r.rig.position.y = 0.42; r.rig.rotation.x = 1.1; r.torso.rotation.y = 0;
+      H[0].rotation.x = 0.4; H[1].rotation.x = 0.1; K[0].rotation.x = -0.08; K[1].rotation.x = -1.2;
+      S[0].rotation.x = S[1].rotation.x = -0.5; S[0].rotation.z = -0.55; S[1].rotation.z = 0.55;
+      E[0].rotation.x = E[1].rotation.x = 0.4; r.head.rotation.x = -0.6; r.head.rotation.y = 0;
+    } else if (mode === 'stand') {
+      var br = Math.sin(t * 2.2);
+      r.rig.position.y = 0.95 + br * 0.008; r.rig.rotation.x = 0; r.torso.rotation.y = 0; r.torso.rotation.x = 0;
+      H[0].rotation.x = 0.04; H[1].rotation.x = -0.04; K[0].rotation.x = K[1].rotation.x = -0.06;
+      S[0].rotation.x = S[1].rotation.x = 0.05; S[0].rotation.z = -0.1; S[1].rotation.z = 0.1;
+      E[0].rotation.x = E[1].rotation.x = 0.25; r.head.rotation.x = 0.05 + br * 0.02; r.head.rotation.y = 0;
+    } else if (mode === 'dead') {
+      var fl = Math.sin(t * 21), fl2 = Math.sin(t * 17 + 1.3);       // flailing and kicking under the dogs
+      r.rig.position.y = 0.5 + Math.abs(fl2) * 0.04; r.rig.rotation.x = -1.25 + fl * 0.05; r.torso.rotation.y = fl2 * 0.18;
+      H[0].rotation.x = 0.3 + fl * 0.45; H[1].rotation.x = -0.2 - fl2 * 0.45; K[0].rotation.x = -0.5 - Math.max(0, fl2) * 0.9; K[1].rotation.x = -0.5 - Math.max(0, -fl) * 0.9;
+      S[0].rotation.x = 2.8 + fl2 * 0.4; S[1].rotation.x = 2.8 - fl * 0.4; S[0].rotation.z = -0.3 - fl * 0.25; S[1].rotation.z = 0.3 + fl2 * 0.25; E[0].rotation.x = E[1].rotation.x = 0.2 + Math.abs(fl) * 0.5;
+      r.head.rotation.x = -0.3 + fl2 * 0.15; r.head.rotation.y = fl * 0.3;
+    }
+    // keep the soles roughly parallel to the ground
+    for (var i = 0; i < 2; i++) F[i].rotation.x = -(H[i].rotation.x + K[i].rotation.x + r.rig.rotation.x) * 0.75;
+
+    // the cat reacts: pops up & flattens its ears on jumps, opens its mouth to meow, squints when hurt
+    var c = r.cat, u = c.userData, R = r.react;
+    var jmp = R.jump, mw = R.meow, hurt = R.hurt;
+    if (u.inCarrier) c.position.y = r.catBaseY + jmp * 0.17 + mw * 0.12 + ((mode === 'run' || mode === 'idle') ? Math.abs(sn) * 0.025 : 0);
+    u.head.rotation.x = -mw * 0.5 + jmp * 0.12;
+    u.head.rotation.z = Math.sin(t * 3.1) * 0.09 * (1 - mw);
+    u.head.rotation.y = Math.sin(t * 1.3) * 0.15 * (1 - jmp);
+    for (var e = 0; e < 2; e++) {
+      var sd = e ? 1 : -1;
+      u.ears[e].rotation.x = -jmp * 0.95 - hurt * 0.7 + mw * 0.15;
+      u.ears[e].rotation.z = -sd * (0.3 + jmp * 0.5 + hurt * 0.4) + Math.sin(t * 9 + e) * 0.04;
+      var es = 1 + jmp * 0.35 + mw * 0.15;
+      u.eyes[e].scale.set(es, es * (1 - hurt * 0.8), es);
+      r.rimPaws[e].position.y = 0.29 + jmp * (0.2 + e * 0.04) + mw * 0.08;
+      r.rimPaws[e].position.z = 0.13 + jmp * 0.06;
+    }
+    u.mouth.visible = mw > 0.04;
+    u.mouth.scale.set(1, 0.12 + mw * 0.9, 0.45);
+    u.tail.rotation.z = Math.sin(t * 7) * 0.35; u.tail.rotation.x = Math.sin(t * 5) * 0.15;
+  };
+
+  /* ---------- dogs (face -z, chase from behind) ---------- */
+  var DOG_COLORS = [[0x9a6430, 0x5b3a1a, 0xe9cfa6], [0x767b85, 0x3e4148, 0xd7dbe2], [0x2d2a2a, 0xb98a4a, 0xc9a26a]];
+  Ent.createDog = function (variant) {
+    var col = DOG_COLORS[variant % DOG_COLORS.length], body = lam(col[0]), dark = lam(col[1]), belly = lam(col[2]);
+    var g = new T.Group(), torso = grp(0, 0.82, 0, g);
+    var trunk = cap(0.29, 0.62, body, 0, 0, 0.02, torso); trunk.rotation.x = Math.PI / 2;
+    sph(0.31, body, 0, 0.04, -0.4, torso, 1, 1.02, 0.95);                              // chest
+    sph(0.24, belly, 0, -0.1, -0.5, torso, 0.9, 0.8, 0.7);                              // light chest
+    sph(0.27, dark, 0, 0.17, 0.12, torso, 1, 0.45, 1.6);                               // saddle
+    var collar = new T.Mesh(new T.TorusGeometry(0.2, 0.045, 6, 16), lam(0xd62839)); collar.position.set(0, 0.17, -0.62); collar.rotation.x = 0.5; torso.add(collar);
+    sph(0.05, new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x553300 }), 0, 0.0, -0.74, torso);
+    var spikeMat = lam(0xc9ced6);
+    for (var sp = 0; sp < 8; sp++) {                                                    // spiked collar
+      var a = sp / 8 * Math.PI * 2, spike = new T.Mesh(new T.ConeGeometry(0.03, 0.1, 4), spikeMat);
+      spike.position.set(Math.cos(a) * 0.23, 0.17 + Math.sin(a) * 0.19 * 0.88, -0.62 - Math.sin(a) * 0.1); spike.rotation.z = a - Math.PI / 2; torso.add(spike);
+    }
+    for (var rg = 0; rg < 6; rg++) {                                                    // bristling back ridge
+      var rs = new T.Mesh(new T.ConeGeometry(0.06, 0.2 - rg * 0.012, 4), dark); rs.position.set(0, 0.3, -0.45 + rg * 0.2); rs.rotation.x = -0.25; torso.add(rs);
+    }
+    mergeByMaterial(torso);
+    // head
+    var head = grp(0, 0.36, -0.8, torso); head.scale.setScalar(1.22);
+    sph(0.26, body, 0, 0, 0, head, 1, 0.95, 1.05);
+    box(0.27, 0.15, 0.3, dark, 0, -0.06, -0.3, head);                                   // upper snout
+    sph(0.065, 0x111111, 0, 0.03, -0.45, head, 1.2, 0.9, 1);                           // nose
+    box(0.24, 0.12, 0.26, 0x5a1420, 0, -0.16, -0.28, head);                            // inside of the mouth
+    var fangMat = lam(0xffffff);
+    for (var tt = -1; tt <= 1; tt += 2) {
+      var fang = new T.Mesh(new T.ConeGeometry(0.036, 0.13, 4), fangMat); fang.position.set(tt * 0.1, -0.2, -0.4); fang.rotation.x = Math.PI; head.add(fang);
+      var fang2 = new T.Mesh(new T.ConeGeometry(0.022, 0.08, 4), fangMat); fang2.position.set(tt * 0.04, -0.19, -0.42); fang2.rotation.x = Math.PI; head.add(fang2);
+      var fang3 = new T.Mesh(new T.ConeGeometry(0.02, 0.07, 4), fangMat); fang3.position.set(tt * 0.15, -0.18, -0.34); fang3.rotation.x = Math.PI; head.add(fang3);
+    }
+    var jaw = grp(0, -0.13, -0.15, head);
+    box(0.23, 0.07, 0.3, dark, 0, -0.04, -0.15, jaw);
+    box(0.14, 0.03, 0.22, 0xff7a96, 0, 0.0, -0.13, jaw);                               // tongue
+    for (var lf = -1; lf <= 1; lf += 2) { var lfang = new T.Mesh(new T.ConeGeometry(0.028, 0.1, 4), fangMat); lfang.position.set(lf * 0.085, 0.05, -0.27); jaw.add(lfang); }
+    var eyes = [];
+    var redEye = new T.MeshBasicMaterial({ color: 0xff2418 }), browMat = lam(0x1a1010);
+    for (var s = -1; s <= 1; s += 2) {
+      sph(0.062, redEye, s * 0.12, 0.07, -0.21, head);                                 // glowing red eyes
+      sph(0.026, 0x110000, s * 0.12, 0.07, -0.265, head, 0.7, 1.4, 0.6);               // slit pupils
+      var brow = box(0.17, 0.045, 0.1, browMat, s * 0.115, 0.15, -0.22, head); brow.rotation.z = s * 0.5;   // angry slanted brows
+    }
+    for (var wr = -1; wr <= 1; wr += 2) {                                               // wrinkled snarling nose
+      box(0.05, 0.02, 0.14, dark, wr * 0.06, 0.04, -0.36, head).rotation.z = wr * 0.3;
+    }
+    var ears = [];
+    for (var s3 = -1; s3 <= 1; s3 += 2) {
+      var ear = grp(s3 * 0.2, 0.16, 0.02, head); ear.rotation.z = s3 * 0.45; ears.push(ear);
+      box(0.08, 0.3, 0.18, dark, 0, -0.13, 0, ear);
+    }
+    // tail (chain of 3 segments)
+    var tail = grp(0, 0.16, 0.6, torso); tail.rotation.x = -0.8;
+    var tp = tail, tsegs = [];
+    for (var ti = 0; ti < 3; ti++) { var sg = grp(0, 0, ti ? 0.17 : 0, tp); cap(0.055 - ti * 0.01, 0.1, ti === 2 ? belly : body, 0, 0, 0.08, sg).rotation.x = Math.PI / 2; tsegs.push(sg); tp = sg; }
+    // legs: upper + lower with a knee joint
+    var legs = [], lowers = [];
+    [[-0.19, -0.42], [0.19, -0.42], [-0.19, 0.42], [0.19, 0.42]].forEach(function (p, i) {
+      var l = grp(p[0], -0.1, p[1], torso); legs.push(l);
+      cap(0.095, 0.2, body, 0, -0.17, 0, l);
+      var lo = grp(0, -0.36, 0, l); lowers.push(lo);
+      cap(0.072, 0.2, dark, 0, -0.15, 0, lo);
+      sph(0.085, dark, 0, -0.3, -0.03, lo, 1, 0.6, 1.35);
+    });
+    g.scale.setScalar(1.12);
+    return { root: g, lunge: 0, torso: torso, legs: legs, lowers: lowers, tail: tail, tsegs: tsegs, head: head, jaw: jaw, ears: ears, bark: 0, barkT: 0, side: variant % 2 ? -1 : 1 };
+  };
+  Ent.animDog = function (d, t, k) {
+    var ph = t * (d.bite ? 8 : 14) + k * 1.7, s = Math.sin(ph), c = Math.cos(ph), L = d.legs, Lo = d.lowers, b = d.bark;
+    // gallop: front pair and rear pair in counter-phase with slight lag between left & right
+    L[0].rotation.x = s * 0.85; L[1].rotation.x = Math.sin(ph + 0.5) * 0.85;
+    L[2].rotation.x = -s * 0.8; L[3].rotation.x = -Math.sin(ph + 0.5) * 0.8;
+    Lo[0].rotation.x = -Math.max(0, -c) * 1.3; Lo[1].rotation.x = -Math.max(0, -Math.cos(ph + 0.5)) * 1.3;
+    Lo[2].rotation.x = Math.max(0, c) * 1.0; Lo[3].rotation.x = Math.max(0, Math.cos(ph + 0.5)) * 1.0;
+    d.torso.position.y = 0.82 + Math.abs(c) * 0.14; d.torso.rotation.x = s * 0.09;
+    for (var i = 0; i < d.tsegs.length; i++) d.tsegs[i].rotation.y = Math.sin(t * 18 - i * 0.7) * 0.45;
+    d.ears[0].rotation.z = -0.45 + Math.sin(ph + 1) * 0.3 * (1 - b) - b * 0.3; d.ears[1].rotation.z = 0.45 - Math.sin(ph + 1.3) * 0.3 * (1 - b) + b * 0.3;
+    d.ears[0].rotation.x = d.ears[1].rotation.x = Math.sin(ph) * 0.25 - b * 0.4;
+    // bark: head turns to the side so the open mouth reads from the chase camera
+    var lg = d.lunge || 0;
+    d.head.rotation.y = d.side * b * 1.05; d.head.rotation.x = b * 0.35 - s * 0.06 + lg * 0.25;
+    d.head.position.z = -0.8 - lg * 0.28; d.head.position.y = 0.36 - lg * 0.06;
+    d.torso.rotation.x += lg * 0.22; d.torso.position.y -= lg * 0.12;
+    d.jaw.rotation.x = -(0.34 + (Math.sin(t * 15 + k) * 0.5 + 0.5) * 0.16 + b * 0.7 + lg * 0.35);   // always snarling, wide open when barking / lunging
+    if (d.bite) {                                   // caught him: shake the head and chomp, over and over
+      var bs = Math.sin(t * 19 + k * 2.1), bk = bs * 0.5 + 0.5;
+      d.head.rotation.x = 0.45 + bs * 0.3; d.head.rotation.y = -d.side * 0.55 + Math.sin(t * 13 + k) * 0.35;
+      d.head.position.z = -0.8 - bk * 0.3; d.head.position.y = 0.36 - bk * 0.08;
+      d.torso.rotation.x += 0.2 + bk * 0.12; d.torso.position.y += bk * 0.05;
+      d.jaw.rotation.x = -(0.05 + bk * 0.85);
+    }
+  };
+
+  /* ---------- obstacles ---------- */
+  var T_CRATE, T_STRIPE, T_AWN, T_SIGN, T_SLIDE, T_HAZ, T_SLIDEROAD, T_VAN, T_FOOD, GLOW_TEX, BEAM_TEX;
+  function initTextures() {
+    GLOW_TEX = canvasTex(128, 128, function (g) {
+      var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    });
+    BEAM_TEX = canvasTex(4, 128, function (g) {
+      var gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,.8)');
+      g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+    });
+    T_CARRIER = canvasTex(128, 112, function (g, w, h) {
+      g.fillStyle = '#3a2a1a'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#c98a2a'; g.lineWidth = 5; for (var x = 12; x < w; x += 18) { g.beginPath(); g.moveTo(x, 6); g.lineTo(x, h - 6); g.stroke(); }
+      g.strokeStyle = '#ffd27a'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+      g.fillStyle = '#ff8fb0'; g.beginPath(); g.ellipse(64, 72, 10, 8, 0, 0, 7); g.fill();
+      [[51, 58], [59, 53], [69, 53], [77, 58]].forEach(function (p) { g.beginPath(); g.ellipse(p[0], p[1], 4, 5, 0, 0, 7); g.fill(); });
+    });
+    T_VAN = canvasTex(256, 96, function (g, w, h) {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e63946'; g.fillRect(0, h - 18, w, 18);
+      g.fillStyle = '#c98a3a'; g.fillRect(14, 18, 52, 44); g.fillStyle = '#a8692a'; g.fillRect(14, 18, 52, 8); g.fillStyle = '#e9c98f'; g.fillRect(36, 18, 8, 44);
+      g.fillStyle = '#1d2b4a'; g.font = 'bold 34px Arial'; g.textAlign = 'left'; g.fillText('FAST', 78, 44); g.font = 'bold 22px Arial'; g.fillText('DELIVERY', 80, 68);
+    });
+    T_FOOD = canvasTex(256, 96, function (g, w, h) {
+      g.fillStyle = '#7a1f1f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffc83d'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+      g.fillStyle = '#ffc83d'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.fillText('STREET', w / 2, 44); g.fillStyle = '#ffffff'; g.font = 'bold 32px Arial'; g.fillText('FOOD', w / 2, 80);
+    });
+    T_CRATE = canvasTex(128, 128, function (g, w, h) {
+      g.fillStyle = '#b87a3d'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#c4864a' : '#a96d33'; g.fillRect(0, i * 32, w, 30); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, i * 32 + 30, w, 2); }
+      g.strokeStyle = '#6b3d14'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+      g.lineWidth = 8; g.beginPath(); g.moveTo(10, 10); g.lineTo(w - 10, h - 10); g.moveTo(w - 10, 10); g.lineTo(10, h - 10); g.stroke();
+    });
+    T_STRIPE = canvasTex(128, 32, function (g, w, h) {
+      for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e63946'; g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 16, 0); g.lineTo(i * 16, h); g.lineTo(i * 16 - 16, h); g.fill(); }
+    });
+    T_AWN = canvasTex(128, 32, function (g, w, h) {
+      for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff7b29'; g.fillRect(i * 16, 0, 16, h); }
+    });
+    T_SLIDE = canvasTex(256, 180, function (g, w, h) {
+      g.fillStyle = '#ffc83d'; g.fillRect(0, 0, w, h);
+      for (var i = -2; i < 16; i++) { g.fillStyle = '#1d1d1d'; g.beginPath(); g.moveTo(i * 24, 0); g.lineTo(i * 24 + 12, 0); g.lineTo(i * 24 + 24, 18); g.lineTo(i * 24 + 12, 18); g.fill(); }
+      g.fillRect(0, h - 6, w, 6);
+      g.fillStyle = '#1d1d1d'; g.font = 'bold 54px Arial'; g.textAlign = 'center'; g.fillText('SLIDE', w / 2, 84);
+      for (var a = 0; a < 3; a++) { var x = 58 + a * 70; g.beginPath(); g.moveTo(x - 26, 104); g.lineTo(x + 26, 104); g.lineTo(x, 150); g.closePath(); g.fill(); }
+    });
+    T_HAZ = canvasTex(32, 128, function (g, w, h) {
+      g.fillStyle = '#ffc83d'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d1d1d';
+      for (var i = -1; i < 9; i++) { g.beginPath(); g.moveTo(0, i * 16); g.lineTo(w, i * 16 + 10); g.lineTo(w, i * 16 + 18); g.lineTo(0, i * 16 + 8); g.fill(); }
+    });
+    T_SLIDEROAD = canvasTex(128, 96, function (g, w, h) {
+      g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,200,61,0.95)'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+      for (var k = 0; k < 2; k++) { var y = 22 + k * 40; g.beginPath(); g.moveTo(20, y); g.lineTo(64, y + 26); g.lineTo(108, y); g.stroke(); }
+    });
+    T_SIGN = canvasTex(256, 112, function (g, w, h) {
+      g.fillStyle = '#12805c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = '#fff'; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.fillText('NO CATS', w / 2, 52); g.font = 'bold 30px Arial'; g.fillText('ALLEY →', w / 2, 90);
+    });
+  }
+
+  // yellow chevrons painted on the road under every slide-under obstacle
+  var slideDecalMat = null;
+  function slideDecal(g, w) {
+    slideDecalMat = slideDecalMat || new T.MeshBasicMaterial({ map: T_SLIDEROAD, transparent: true, depthWrite: false, opacity: 0.9 });
+    var d = new T.Mesh(new T.PlaneGeometry(w, 1.5), slideDecalMat);
+    d.rotation.x = -Math.PI / 2; d.position.set(0, 0.025, 0.9); d.renderOrder = 1; g.add(d);
+  }
+  var VAN_COLORS = [0xf2c94c, 0x4a90d9, 0xe35d6a, 0x58b368, 0xf2f2f2, 0xa66cd1];
+  function buildObstacle(type, vi) {
+    var g = new T.Group(), hit;
+    if (type === 'crate') {
+      var m = new T.MeshLambertMaterial({ map: T_CRATE });
+      box(1.4, 1.1, 1.4, m, 0, 0.55, 0, g);
+      hit = { halfW: 0.7, halfD: 0.7, y0: 0, y1: 1.1, color: 0xb87a3d };
+    } else if (type === 'barrier') {
+      var s = new T.MeshLambertMaterial({ map: T_STRIPE });
+      box(2.0, 0.28, 0.14, s, 0, 0.5, 0, g); box(2.0, 0.28, 0.14, s, 0, 0.82, 0, g);
+      box(0.12, 0.95, 0.14, 0xdddddd, -0.94, 0.47, 0, g); box(0.12, 0.95, 0.14, 0xdddddd, 0.94, 0.47, 0, g);
+      box(0.4, 0.12, 0.5, 0x444444, -0.94, 0.06, 0, g); box(0.4, 0.12, 0.5, 0x444444, 0.94, 0.06, 0, g);
+      sph(0.09, new T.MeshBasicMaterial({ color: 0xffb020 }), 0, 1.02, 0, g);
+      hit = { halfW: 1.0, halfD: 0.4, y0: 0, y1: 0.95, color: 0xe63946 };
+    } else if (type === 'laundry') {
+      // tall laundry line across the whole street: clothes hang HIGH, wide-open gap underneath -> slide
+      var pole = lam(0x6b5440);
+      box(0.18, 3.6, 0.18, pole, -3.45, 1.8, 0, g); box(0.18, 3.6, 0.18, pole, 3.45, 1.8, 0, g);
+      box(0.5, 0.1, 0.5, 0x444444, -3.45, 0.05, 0, g); box(0.5, 0.1, 0.5, 0x444444, 3.45, 0.05, 0, g);
+      box(6.9, 0.045, 0.045, 0xf4efe4, 0, 3.25, 0, g);
+      var cols = [0xff5d8f, 0xffc83d, 0x4aa8ff, 0xffffff, 0x7be0a0, 0xff8a3d, 0xb07cff];
+      for (var i = 0; i < 9; i++) {
+        var cx = -2.95 + i * 0.74, top = 3.22, bot = rnd(1.36, 1.55), col = pick(cols), kind = i % 3;
+        if (kind === 0) {             // t-shirt with sleeves
+          box(0.56, top - bot, 0.05, col, cx, (top + bot) / 2, 0, g);
+          box(0.82, 0.24, 0.05, col, cx, top - 0.14, 0, g);
+        } else if (kind === 1) {      // long towel / sheet
+          box(0.6, top - bot, 0.04, col, cx, (top + bot) / 2, 0, g);
+          box(0.6, 0.07, 0.045, 0xffffff, cx, bot + 0.12, 0, g);
+        } else {                      // trousers (two legs)
+          box(0.5, 0.42, 0.05, col, cx, top - 0.21, 0, g);
+          box(0.21, top - bot - 0.4, 0.05, col, cx - 0.13, (top - 0.4 + bot) / 2, 0, g);
+          box(0.21, top - bot - 0.4, 0.05, col, cx + 0.13, (top - 0.4 + bot) / 2, 0, g);
+        }
+        box(0.05, 0.1, 0.07, 0xc98a3a, cx - 0.15, top + 0.02, 0, g); box(0.05, 0.1, 0.07, 0xc98a3a, cx + 0.15, top + 0.02, 0, g); // pegs
+      }
+      slideDecal(g, 6.6);
+      hit = { halfW: 3.5, halfD: 0.3, y0: 1.3, y1: 3.3, color: 0xff8a3d, wide: true, slide: true };
+    } else if (type === 'sign') {
+      // street archway over one lane with a big hanging "SLIDE" banner: hangs high, open underneath
+      var post = new T.MeshLambertMaterial({ map: T_HAZ });
+      box(0.24, 3.4, 0.24, post, -1.08, 1.7, 0, g); box(0.24, 3.4, 0.24, post, 1.08, 1.7, 0, g);
+      box(2.5, 0.3, 0.3, 0x2f3a4a, 0, 3.4, 0, g);
+      box(0.03, 0.42, 0.03, 0x222222, -0.8, 3.05, 0, g); box(0.03, 0.42, 0.03, 0x222222, 0.8, 3.05, 0, g); // hanging ropes
+      box(2.0, 1.4, 0.07, new T.MeshLambertMaterial({ map: T_SLIDE }), 0, 2.15, 0, g);
+      slideDecal(g, 2.0);
+      hit = { halfW: 1.05, halfD: 0.3, y0: 1.38, y1: 3.4, color: 0xffc83d, slide: true };
+    } else if (type === 'van') {
+      var c = VAN_COLORS[vi], bm = lam(c), glass = lam(0x203a55), tire = lam(0x1a1a1f);
+      box(2.0, 2.0, 4.5, bm, 0, 1.45, 0.1, g);                                  // box body
+      box(1.9, 1.45, 1.3, bm, 0, 1.12, 2.35, g);                                 // hood / nose (towards camera)
+      box(1.7, 0.7, 0.08, glass, 0, 1.75, 3.02, g);                              // windscreen
+      box(0.4, 0.2, 0.06, 0xffee99, -0.65, 0.95, 3.03, g); box(0.4, 0.2, 0.06, 0xffee99, 0.65, 0.95, 3.03, g);
+      box(2.04, 0.12, 4.6, 0xffffff, 0, 2.35, 0.1, g).material = lam(0xe9edf2);
+      box(2.04, 0.3, 4.6, 0x333a46, 0, 0.62, 0.1, g);
+      box(1.1, 0.5, 0.05, 0xffffff, 0, 1.7, -2.16, g);
+      for (var wx = -1; wx <= 1; wx += 2) for (var wz = -1; wz <= 1; wz += 2) {
+        var w = cyl(0.42, 0.42, 0.3, tire, wx * 1.0, 0.42, wz * 1.4 + 0.3, g, 14); w.rotation.z = Math.PI / 2;
+      }
+      var decal = new T.MeshLambertMaterial({ map: T_VAN });
+      box(0.02, 0.9, 2.5, decal, 1.01, 1.6, -0.3, g); box(0.02, 0.9, 2.5, decal, -1.01, 1.6, -0.3, g);
+      box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 3.0, g);                                  // front bumper
+      box(0.5, 0.16, 0.03, 0xffffff, 0, 0.55, 3.07, g);                                  // plate
+      box(0.08, 0.16, 0.22, 0x222a33, -1.05, 1.75, 2.85, g); box(0.08, 0.16, 0.22, 0x222a33, 1.05, 1.75, 2.85, g); // mirrors
+      box(1.2, 0.12, 0.3, 0xff8a00, 0, 2.47, 1.4, g);                                    // roof beacon bar
+      hit = { halfW: 1.02, halfD: 2.5, y0: 0, y1: 2.5, color: c, tall: true };
+      g.position.z = 0;
+    } else { // cart
+      var wood = lam(0xa8672e), wh = lam(0x2a2a30);
+      box(1.7, 0.9, 2.2, wood, 0, 0.95, 0, g);
+      box(1.74, 0.12, 2.24, 0xf1d9a7, 0, 1.46, 0, g);
+      for (var px = -1; px <= 1; px += 2) for (var pz = -1; pz <= 1; pz += 2) box(0.08, 0.9, 0.08, 0xcccccc, px * 0.8, 1.9, pz * 1.0, g);
+      var aw = box(1.9, 0.08, 2.5, new T.MeshLambertMaterial({ map: T_AWN }), 0, 2.38, 0, g);
+      for (var f = 0; f < 6; f++) sph(0.13, pick([0xe63946, 0xffc83d, 0x58b368, 0xff8a3d]), -0.6 + (f % 3) * 0.6, 1.62, -0.5 + Math.floor(f / 3) * 0.7, g);
+      var w1 = cyl(0.4, 0.4, 0.14, wh, -0.92, 0.4, 0.2, g, 14); w1.rotation.z = Math.PI / 2;
+      var w2 = cyl(0.4, 0.4, 0.14, wh, 0.92, 0.4, 0.2, g, 14); w2.rotation.z = Math.PI / 2;
+      box(1.5, 0.5, 0.04, new T.MeshLambertMaterial({ map: T_FOOD }), 0, 0.95, 1.12, g);  // sign facing the runner
+      cyl(0.22, 0.2, 0.3, 0x9aa3ae, 0.45, 1.67, -0.6, g, 12); cyl(0.24, 0.24, 0.04, 0x6d7580, 0.45, 1.83, -0.6, g, 12); // pot + lid
+      box(0.6, 0.06, 0.5, 0x2b2b2b, -0.35, 1.55, -0.6, g);                               // griddle
+      for (var lb = -1; lb <= 1; lb += 2) sph(0.1, new T.MeshBasicMaterial({ color: 0xffe08a }), lb * 0.75, 2.25, 1.15, g); // bulbs
+      hit = { halfW: 0.95, halfD: 1.3, y0: 0, y1: 2.45, color: 0xff7b29, tall: true };
+    }
+    mergeByMaterial(g);
+    return { mesh: g, hit: hit, type: type };
+  }
+  var protoCache = {};
+  Ent.createObstacle = function (type) {
+    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : type === 'laundry' ? (Math.random() * 3) | 0 : 0, k = type + vi;
+    var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
+    return { mesh: p.mesh.clone(), hit: p.hit, type: type };
+  };
+
+  /* ---------- pickups ---------- */
+  var coinGeo, coinMat, tunaGeos, labelTex;
+  function initPickups() {
+    coinGeo = new T.CylinderGeometry(0.34, 0.34, 0.09, 20); coinGeo.rotateX(Math.PI / 2);
+    coinMat = new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x7a5200 });
+    labelTex = canvasTex(128, 64, function (g, w, h) {
+      g.fillStyle = '#2c7be5'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(64, 32, 26, 12, 0, 0, 7); g.fill();
+      g.fillStyle = '#2c7be5'; g.beginPath(); g.moveTo(88, 32); g.lineTo(108, 18); g.lineTo(108, 46); g.fill(); g.fillRect(48, 30, 8, 3);
+    });
+  }
+  Ent.createCoin = function () {
+    var g = new T.Group(), m = new T.Mesh(coinGeo, coinMat); g.add(m);
+    return g;
+  };
+  Ent.createTuna = function () {
+    var g = new T.Group();
+    var side = new T.MeshLambertMaterial({ map: labelTex }), metal = new T.MeshLambertMaterial({ color: 0xcfd6df, emissive: 0x333a44 });
+    var m = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.4, 16), [side, metal, metal]); m.rotation.x = Math.PI / 2; g.add(m);
+    return g;
+  };
+  var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8 }, powerMats = {}, beamGeo;
+  Ent.POWER_COL = POWER_COL;
+  Ent.createPower = function (kind) {
+    var col = POWER_COL[kind];
+    var pm = powerMats[kind] || (powerMats[kind] = {
+      glow: new T.SpriteMaterial({ map: GLOW_TEX, color: col, transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending }),
+      beam: new T.MeshBasicMaterial({ map: BEAM_TEX, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }),
+      ring: new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })
+    });
+    var g = new T.Group(), inner = new T.Group(); g.add(inner);
+    var glow = new T.Sprite(pm.glow); glow.scale.set(2.6, 2.6, 1); g.add(glow);
+    // (no tall light beam: through the fog it read as a white glitch on the horizon)
+    var ring = new T.Mesh(new T.RingGeometry(0.62, 0.72, 32), pm.ring); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.95; g.add(ring);
+    function em(c, e) { return new T.MeshLambertMaterial({ color: c, emissive: e }); }
+    if (kind === 'magnet') {
+      var u = new T.Mesh(new T.TorusGeometry(0.3, 0.12, 8, 16, Math.PI), em(0xe63946, 0x5a0a14)); u.rotation.z = Math.PI; u.position.y = 0.1; inner.add(u);
+      box(0.24, 0.2, 0.24, em(0xeeeeee, 0x555555), -0.3, -0.05, 0, inner); box(0.24, 0.2, 0.24, em(0xeeeeee, 0x555555), 0.3, -0.05, 0, inner);
+      inner.scale.setScalar(1.3);
+    } else if (kind === 'sneakers') {
+      var bl = em(0x2f8bff, 0x0a2c66), wt = em(0xffffff, 0x444444);
+      box(0.62, 0.28, 0.3, bl, 0, 0.0, 0, inner); box(0.34, 0.3, 0.28, bl, -0.14, 0.2, 0, inner);
+      box(0.66, 0.1, 0.34, wt, 0, -0.18, 0, inner); box(0.1, 0.12, 0.31, wt, 0.3, 0.02, 0, inner);
+      var wing = box(0.3, 0.04, 0.2, wt, -0.34, 0.26, 0.2, inner); wing.rotation.z = 0.5;
+      inner.scale.setScalar(1.35);
+    } else {
+      var sp = new T.Mesh(new T.SphereGeometry(0.44, 14, 10), new T.MeshBasicMaterial({ color: 0x4de3d1, transparent: true, opacity: 0.45 })); inner.add(sp);
+      box(0.34, 0.42, 0.1, em(0xffffff, 0x666666), 0, 0, 0, inner); box(0.22, 0.3, 0.12, em(0x2bbfae, 0x0a4a40), 0, 0, 0, inner);
+    }
+    return { root: g, inner: inner, glow: glow, ring: ring };
+  };
+
+  /* ---------- particles ---------- */
+  /* opts: { normal: true } for soft opaque dust (normal blending), size, grav */
+  Ent.createParticles = function (scene, N, opts) {
+    opts = opts || {};
+    var pos = new Float32Array(N * 3), col = new Float32Array(N * 4), geo = new T.BufferGeometry(), grav = opts.grav == null ? 9 : opts.grav;
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 4));
+    var spr = canvasTex(64, 64, function (g) {
+      var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      if (opts.normal) { gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
+      else { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    });
+    var pts = new T.Points(geo, new T.PointsMaterial({ size: opts.size || 0.5, map: spr, vertexColors: true, transparent: true, depthWrite: false, blending: opts.normal ? T.NormalBlending : T.AdditiveBlending, sizeAttenuation: true }));
+    pts.frustumCulled = false; scene.add(pts);
+    var vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N), base = new Float32Array(N * 3), next = 0, tmp = new T.Color();
+    for (var i = 0; i < N; i++) pos[i * 3 + 1] = -999;
+    return {
+      burst: function (x, y, z, color, n, speed, up) {
+        tmp.setHex(color);
+        for (var k = 0; k < n; k++) {
+          var i = next; next = (next + 1) % N;
+          pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+          var a = Math.random() * 6.283, el = Math.random() * 3.1416 - 1.57, sp = speed * (0.4 + Math.random() * 0.8);
+          vel[i * 3] = Math.cos(a) * Math.cos(el) * sp; vel[i * 3 + 1] = Math.sin(el) * sp + (up || 0); vel[i * 3 + 2] = Math.sin(a) * Math.cos(el) * sp;
+          life[i] = max[i] = 0.35 + Math.random() * 0.45;
+          base[i * 3] = tmp.r; base[i * 3 + 1] = tmp.g; base[i * 3 + 2] = tmp.b;
+        }
+      },
+      update: function (dt, worldSpeed) {
+        for (var i = 0; i < N; i++) {
+          if (life[i] <= 0) { pos[i * 3 + 1] = -999; continue; }
+          life[i] -= dt;
+          var f = Math.max(0, life[i] / max[i]);
+          vel[i * 3 + 1] -= grav * dt;
+          pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt + worldSpeed * dt;
+          if (pos[i * 3 + 1] < 0.05) { pos[i * 3 + 1] = 0.05; vel[i * 3 + 1] *= -0.3; }
+          if (opts.normal) { col[i * 4] = base[i * 3]; col[i * 4 + 1] = base[i * 3 + 1]; col[i * 4 + 2] = base[i * 3 + 2]; col[i * 4 + 3] = f * 0.5; }
+          else { col[i * 4] = base[i * 3] * f; col[i * 4 + 1] = base[i * 3 + 1] * f; col[i * 4 + 2] = base[i * 3 + 2] * f; col[i * 4 + 3] = f; }
+        }
+        geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+      },
+      clear: function () { for (var i = 0; i < N; i++) { life[i] = 0; pos[i * 3 + 1] = -999; } geo.attributes.position.needsUpdate = true; }
+    };
+  };
+
+  /* ---------- speed lines ---------- */
+  Ent.createSpeedLines = function (scene, N) {
+    var pos = new Float32Array(N * 6), geo = new T.BufferGeometry(), ln = [];
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    var m = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
+    var obj = new T.LineSegments(geo, m); obj.frustumCulled = false; scene.add(obj);
+    function reset(i, far) {
+      // keep the streaks out of the centre of the view (near the vanishing point they read as a white beam)
+      var sx = Math.random() < 0.5 ? -1 : 1, x = sx * (2.8 + Math.random() * 4.5);
+      ln[i] = { x: x, y: 0.6 + Math.random() * 5.5, z: far ? -45 - Math.random() * 15 : -55 + Math.random() * 65, len: 2 + Math.random() * 4 };
+    }
+    for (var i = 0; i < N; i++) reset(i, false);
+    return {
+      obj: obj,
+      update: function (dt, speed, opacity) {
+        m.opacity = opacity; obj.visible = opacity > 0.01; if (!obj.visible) return;
+        for (var i = 0; i < N; i++) {
+          var l = ln[i]; l.z += speed * 1.7 * dt;
+          if (l.z > 14) reset(i, true);
+          pos[i * 6] = l.x; pos[i * 6 + 1] = l.y; pos[i * 6 + 2] = l.z;
+          pos[i * 6 + 3] = l.x; pos[i * 6 + 4] = l.y; pos[i * 6 + 5] = l.z - l.len * (0.5 + speed / 40);
+        }
+        geo.attributes.position.needsUpdate = true;
+      }
+    };
+  };
+
+  /* ---------- world: road, pavements, buildings, props ---------- */
+  var LANE = 2.2, SEG = 16, NSEG = 9, ROAD_W = 7.2;
+  Ent.LANE = LANE;
+  /* ---------- the street: richer facades, shopfronts, roofs, road and sky ---------- */
+  // [wall, trim, shutters, accent]
+  var PALETTES = [
+    ['#e8b074', '#fff2dc', '#2f6f5e', '#c4572f'], ['#d9694a', '#f9e4cf', '#2f5d7c', '#f2c14e'], ['#9fc08b', '#f6f0d8', '#8a4b2f', '#d9694a'],
+    ['#e9c35c', '#fffaf0', '#2d5a8a', '#b5533c'], ['#74b6c9', '#f8f4e8', '#b5533c', '#f2c14e'], ['#dc8fa9', '#fff2ec', '#3d6b5e', '#ffffff'],
+    ['#b7a6d6', '#fff8e8', '#5b3a6b', '#f2c14e'], ['#f1ddb8', '#ffffff', '#2e7d6b', '#c4572f']
+  ];
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
+
+  function wallTex(pal) {
+    return canvasTex(256, 512, function (g, w, h) {
+      var wall = pal[0], trim = pal[1], shut = pal[2], acc = pal[3];
+      g.fillStyle = wall; g.fillRect(0, 0, w, h);
+      for (var n = 0; n < 1400; n++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.06).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 3); }
+      for (var st = 0; st < 6; st++) { var sx = Math.random() * w, gr = g.createLinearGradient(0, 0, 0, 90); gr.addColorStop(0, 'rgba(0,0,0,.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(sx, Math.random() * h); g.fillStyle = gr; g.fillRect(0, 0, 8 + Math.random() * 14, 90); g.restore(); }   // damp stains
+      for (var r = 0; r < 8; r++) {
+        var fy = r * 64;
+        g.fillStyle = trim; g.fillRect(0, fy + 60, w, 4); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, fy + 64 > h ? h - 2 : fy + 64, w, 2);   // floor ledge
+        for (var c = 0; c < 4; c++) {
+          var x = c * 64 + 12, y = fy + 8, kind = Math.random(), lit = Math.random() < 0.3;
+          if (kind < 0.22) {                                                     // arched window with open shutters
+            g.fillStyle = shut; g.fillRect(x - 4, y + 6, 8, 38); g.fillRect(x + 36, y + 6, 8, 38);
+            g.fillStyle = 'rgba(0,0,0,.25)'; for (var l = 0; l < 5; l++) { g.fillRect(x - 4, y + 10 + l * 7, 8, 1); g.fillRect(x + 36, y + 10 + l * 7, 8, 1); }
+            g.fillStyle = trim; g.beginPath(); g.moveTo(x + 2, y + 44); g.lineTo(x + 2, y + 14); g.arc(x + 20, y + 14, 18, Math.PI, 0); g.lineTo(x + 38, y + 44); g.fill();
+            g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.beginPath(); g.moveTo(x + 6, y + 44); g.lineTo(x + 6, y + 14); g.arc(x + 20, y + 14, 14, Math.PI, 0); g.lineTo(x + 34, y + 44); g.fill();
+          } else if (kind < 0.5) {                                               // balcony door with iron railing, plant and laundry
+            g.fillStyle = trim; g.fillRect(x + 2, y - 2, 36, 46); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 6, y + 2, 28, 42);
+            g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 6, y + 2, 28, 8); g.fillStyle = trim; g.fillRect(x + 19, y + 2, 2, 42);
+            g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - 2, y + 44, 44, 5);
+            g.fillStyle = '#26262c'; g.fillRect(x - 2, y + 30, 44, 2); for (var b = 0; b < 8; b++) g.fillRect(x - 1 + b * 6, y + 30, 1.5, 14);
+            if (Math.random() < 0.5) { g.fillStyle = '#3f9d4a'; g.beginPath(); g.arc(x + 8, y + 28, 6, 0, 7); g.fill(); g.fillStyle = '#d9694a'; g.fillRect(x + 4, y + 30, 8, 5); }
+            else { g.fillStyle = pick(['#fff', '#ff8fb0', '#6ec6ff', '#ffd54a']); g.fillRect(x + 22, y + 32, 12, 10); g.fillStyle = pick(['#ffffff', '#ffb74d', '#81c784']); g.fillRect(x + 8, y + 32, 10, 8); }
+          } else {                                                               // plain framed window, sometimes with curtains and an AC unit
+            g.fillStyle = trim; g.fillRect(x, y, 40, 44); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 4, y + 4, 32, 36);
+            var gl = g.createLinearGradient(0, y + 4, 0, y + 40); gl.addColorStop(0, lit ? 'rgba(255,255,255,.35)' : 'rgba(170,215,245,.5)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(x + 4, y + 4, 32, 36);
+            g.fillStyle = trim; g.fillRect(x + 19, y + 4, 2, 36); g.fillRect(x + 4, y + 20, 32, 2);
+            if (lit) { g.fillStyle = 'rgba(190,90,70,.55)'; g.fillRect(x + 4, y + 4, 9, 30); g.fillRect(x + 27, y + 4, 9, 30); }
+            g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, y + 44, 40, 3);
+            if (Math.random() < 0.18) { g.fillStyle = '#d7dbe0'; g.fillRect(x + 8, y + 46, 24, 12); g.fillStyle = '#9aa0a8'; for (var gv = 0; gv < 4; gv++) g.fillRect(x + 10, y + 49 + gv * 2.5, 20, 1); }
+          }
+        }
+        if (Math.random() < 0.16) {                                              // a washing line across the facade
+          var ly = fy + 56; g.strokeStyle = '#444'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, ly); g.quadraticCurveTo(w / 2, ly + 5, w, ly); g.stroke();
+          for (var k = 0; k < 6; k++) { g.fillStyle = pick(['#fff', '#ff6b6b', '#4ecdc4', '#ffe66d', '#a78bfa']); g.fillRect(14 + k * 40 + Math.random() * 8, ly + 1, 9, 12 + Math.random() * 5); }
+        }
+      }
+      g.fillStyle = acc; g.globalAlpha = 0.0; g.globalAlpha = 1;
+    });
+  }
+  function shopTex(pal, sign) {
+    return canvasTex(512, 128, function (g, w, h) {
+      g.fillStyle = '#2a2a30'; g.fillRect(0, 0, w, h);
+      g.fillStyle = pal[3]; g.fillRect(0, 0, w, 34); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 30, w, 4);
+      g.fillStyle = '#fff8e0'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.fillText(sign, w / 2, 25);
+      for (var i = 0; i < 4; i++) {
+        var x = 14 + i * 122, gl = g.createLinearGradient(0, 44, 0, 120); gl.addColorStop(0, '#ffe2a0'); gl.addColorStop(1, '#c98a46');
+        g.fillStyle = '#fff'; g.fillRect(x - 4, 40, 108, 84); g.fillStyle = gl; g.fillRect(x, 44, 100, 76);
+        for (var j = 0; j < 6; j++) { g.fillStyle = pick(['#e63946', '#ffc83d', '#58b368', '#ff8a3d', '#6ec6ff']); g.beginPath(); g.arc(x + 12 + (j % 3) * 30, 70 + Math.floor(j / 3) * 30, 9, 0, 7); g.fill(); }
+        g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, 44, 100, 16);
+      }
+    });
+  }
+  function awnTex(c1) {
+    return canvasTex(128, 32, function (g, w, h) { for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : c1; g.fillRect(i * 16, 0, 16, h); } g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, h - 5, w, 5); });
+  }
+
+  Ent.createWorld = function (scene, renderer) {
+    var maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    var wallBase = PALETTES.map(wallTex);
+    // road: worn asphalt with darker wheel tracks, cracks, patches and a manhole
+    var roadTex = canvasTex(512, 512, function (g, w, h) {
+      g.fillStyle = '#3d414b'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 5000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.08).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+      var lc = [w * (ROAD_W / 2 - LANE) / ROAD_W, w * 0.5, w * (ROAD_W / 2 + LANE) / ROAD_W];
+      lc.forEach(function (cx) { [-0.28, 0.28].forEach(function (o) { var tg = g.createLinearGradient(cx + o * LANE / ROAD_W * w - 22, 0, cx + o * LANE / ROAD_W * w + 22, 0); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(0.5, 'rgba(0,0,0,.16)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fillRect(cx + o * LANE / ROAD_W * w - 22, 0, 44, h); }); });
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; for (var c = 0; c < 6; c++) { var cx0 = Math.random() * w, cy0 = Math.random() * h; g.beginPath(); g.moveTo(cx0, cy0); for (var s = 0; s < 5; s++) { cx0 += (Math.random() - 0.4) * 24; cy0 += Math.random() * 20; g.lineTo(cx0, cy0); } g.stroke(); }
+      g.fillStyle = 'rgba(20,22,28,.35)'; g.fillRect(70, 60, 120, 40); g.fillRect(330, 320, 90, 50);
+      g.fillStyle = '#2b2e36'; g.beginPath(); g.arc(w * 0.62, h * 0.82, 17, 0, 7); g.fill(); g.strokeStyle = '#555a66'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#f4f4f4';
+      var x1 = (ROAD_W / 2 - LANE / 2) / ROAD_W * w, x2 = (ROAD_W / 2 + LANE / 2) / ROAD_W * w;
+      g.globalAlpha = 0.92; g.fillRect(x1 - 4, 0, 8, h * 0.5); g.fillRect(x2 - 4, 0, 8, h * 0.5); g.globalAlpha = 1;
+      g.fillStyle = '#ffd24a'; g.fillRect(6, 0, 8, h); g.fillRect(w - 14, 0, 8, h);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(14, 0, 4, h); g.fillRect(w - 18, 0, 4, h);
+    });
+    roadTex.wrapS = T.ClampToEdgeWrapping; roadTex.wrapT = T.RepeatWrapping; roadTex.anisotropy = maxAniso;
+    var roadLen = 220, tile = 8; roadTex.repeat.set(1, roadLen / tile);
+    var road = new T.Mesh(new T.PlaneGeometry(ROAD_W, roadLen), new T.MeshLambertMaterial({ map: roadTex }));
+    road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -roadLen / 2 + 30); scene.add(road);
+
+    var padTex = canvasTex(128, 128, function (g, w, h) {
+      g.fillStyle = '#c4bcad'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 700; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.07).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      g.strokeStyle = '#968e80'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(3, 3, w / 2 - 5, h / 2 - 5); g.fillRect(w / 2 + 2, h / 2 + 2, w / 2 - 5, h / 2 - 5);
+    });
+    padTex.wrapS = padTex.wrapT = T.RepeatWrapping; padTex.anisotropy = maxAniso; padTex.repeat.set(1.6, roadLen / 3);
+    var padMat = new T.MeshLambertMaterial({ map: padTex });
+    var curbMat = lam(0xe6e0d2);
+    [-1, 1].forEach(function (s) {
+      var pad = new T.Mesh(new T.PlaneGeometry(2.4, roadLen), padMat); pad.rotation.x = -Math.PI / 2; pad.position.set(s * (ROAD_W / 2 + 1.2), 0.28, -roadLen / 2 + 30); scene.add(pad);
+      var curb = new T.Mesh(new T.BoxGeometry(0.2, 0.28, roadLen), curbMat); curb.position.set(s * (ROAD_W / 2 + 0.1), 0.14, -roadLen / 2 + 30); scene.add(curb);
+    });
+    var ground = new T.Mesh(new T.PlaneGeometry(200, roadLen + 40), lam(0x6a6258)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, -roadLen / 2 + 30); scene.add(ground);
+
+    // buildings & props recycled in segments
+    var HEIGHTS = [9, 13, 18], wallMats = {};
+    HEIGHTS.forEach(function (h) {
+      wallMats[h] = PALETTES.map(function (c, i) {
+        var t = wallBase[i].clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, h / 9);
+        return new T.MeshLambertMaterial({ map: t });
+      });
+    });
+    var awnMats = ['#ff7b29', '#d62839', '#2a9d8f', '#3a7bd5'].map(function (c) { return new T.MeshLambertMaterial({ map: awnTex(c) }); });
+    var shopSigns = ['BAKERY', 'FRUIT & VEG', 'CAFE', 'TEA HOUSE', 'SWEETS', 'TAILOR', 'FALAFEL', 'SPICES'];
+    var shopMats = PALETTES.map(function (p, i) { return new T.MeshLambertMaterial({ map: shopTex(p, shopSigns[i]) }); });
+    var trimMats = PALETTES.map(function (p) { return lam(new T.Color(p[1]).getHex()); });
+    var tankMat = lam(0x5f8fb3), dishMat = lam(0xf2f2f2), legMat = lam(0x55555c), hutMat = lam(0xd9cdb0);
+    var segs = [];
+    var bunting = [0xff5d8f, 0xffc83d, 0x4aa8ff, 0x7be0a0, 0xff8a3d, 0xffffff];
+    function makeSide(s, z) {
+      var grp = new T.Group(); grp.position.z = z; scene.add(grp);
+      var b = new T.Mesh(boxG(1, 1, 1), wallMats[9][0]); grp.add(b);
+      var roof = new T.Mesh(boxG(1, 1, 1), trimMats[0]); grp.add(roof);                      // cornice / parapet
+      var awn = new T.Mesh(boxG(1, 0.1, SEG - 0.6), awnMats[0]); awn.position.set(s * (ROAD_W / 2 + 2.4 - 0.5), 3.2, 0); awn.rotation.z = s * 0.18; grp.add(awn);
+      var shop = new T.Mesh(boxG(0.1, 2.2, SEG - 2), shopMats[0]); shop.position.set(s * (ROAD_W / 2 + 2.45), 1.5, 0); grp.add(shop);
+      var lamp = new T.Group(); lamp.position.set(s * (ROAD_W / 2 + 0.7), 0, 0); grp.add(lamp);
+      cyl(0.07, 0.09, 4.4, 0x3a3f4a, 0, 2.2, 0, lamp, 8);
+      box(0.7, 0.07, 0.07, 0x3a3f4a, -s * 0.34, 4.35, 0, lamp);
+      sph(0.17, new T.MeshBasicMaterial({ color: 0xfff1b0 }), -s * 0.7, 4.28, 0, lamp);
+      var tree = new T.Group(); tree.position.set(s * (ROAD_W / 2 + 1.7), 0.28, 4); grp.add(tree);
+      cyl(0.1, 0.14, 1.3, 0x6a4a2a, 0, 0.65, 0, tree, 6); sph(0.85, 0x3f9d4a, 0, 1.9, 0, tree, 1, 1.05, 1); sph(0.55, 0x58b861, 0.3, 2.5, 0.1, tree); sph(0.5, 0x7bc86c, -0.35, 2.2, -0.1, tree);
+      var bin = new T.Group(); bin.position.set(s * (ROAD_W / 2 + 2.1), 0.28, -4.5); grp.add(bin);   // pot plants by the shop doors
+      cyl(0.28, 0.2, 0.42, 0xc4572f, 0, 0.21, 0, bin, 8); sph(0.32, 0x4aa85a, 0, 0.62, 0, bin, 1, 0.9, 1); sph(0.09, 0xff5d8f, 0.15, 0.85, 0.1, bin); sph(0.09, 0xffc83d, -0.12, 0.8, -0.1, bin);
+      var roofTop = new T.Group(); grp.add(roofTop);                                         // rooftop water tank, dish and hut
+      var tank = new T.Group(); roofTop.add(tank); cyl(0.7, 0.7, 1.2, tankMat, 0, 1.2, 0, tank, 12); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, -0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, -0.3, tank, 5); mergeByMaterial(tank);
+      var dish = new T.Group(); roofTop.add(dish); dish.position.set(2, 0, 3); cyl(0.03, 0.03, 0.8, legMat, 0, 0.4, 0, dish, 5); var dsh = sph(0.4, dishMat, 0, 0.95, 0, dish, 1, 0.35, 1); dsh.rotation.x = -0.8; mergeByMaterial(dish);
+      var hut = new T.Group(); roofTop.add(hut); hut.position.set(-1.5, 0, -4); box(1.8, 1.3, 1.6, hutMat, 0, 0.65, 0, hut); box(2, 0.1, 1.8, 0x8c8472, 0, 1.35, 0, hut); mergeByMaterial(hut);
+      var bunt = new T.Group(); bunt.position.y = 10.8; grp.add(bunt);
+      if (s === -1) {
+        box(ROAD_W + 5, 0.03, 0.03, 0x333333, 0, 0, 0, bunt);
+        for (var i = 0; i < 16; i++) { var f = box(0.38, 0.5, 0.03, bunting[i % 6], -ROAD_W / 2 - 2.2 + i * ((ROAD_W + 4.4) / 15), -0.27, 0, bunt); f.rotation.z = Math.PI / 4 * (i % 2 ? 1 : -1) * 0.2; }
+      }
+      mergeByMaterial(lamp); mergeByMaterial(tree); mergeByMaterial(bin);
+      return { grp: grp, b: b, roof: roof, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, s: s };
+    }
+    function randomize(sd) {
+      var w = rnd(7, 11), h = pick(HEIGHTS), pi = (Math.random() * PALETTES.length) | 0, cx = sd.s * (ROAD_W / 2 + 2.5 + w / 2);
+      sd.b.material = wallMats[h][pi];
+      sd.b.scale.set(w, h, SEG - 0.4); sd.b.position.set(cx, h / 2, 0);
+      sd.roof.material = trimMats[pi]; sd.roof.scale.set(w + 0.5, 0.55, SEG - 0.1); sd.roof.position.set(cx, h + 0.27, 0);
+      sd.roofTop.position.set(cx, h + 0.55, 0);
+      sd.tank.visible = Math.random() < 0.5; sd.dish.visible = Math.random() < 0.5; sd.hut.visible = Math.random() < 0.35;
+      sd.tank.position.set(rnd(-w / 4, w / 4), 0, rnd(-4, 4)); sd.dish.position.set(rnd(-w / 4, w / 4), 0, rnd(-6, 6)); sd.hut.position.set(rnd(-w / 4, w / 4), 0, rnd(-6, 6));
+      sd.tree.visible = Math.random() < 0.45; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
+      sd.bunt.visible = sd.s === -1 && Math.random() < 0.3;
+      sd.awn.visible = sd.shop.visible = Math.random() < 0.8;
+      sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
+    }
+    for (var i = 0; i < NSEG; i++) {
+      var z = 20 - i * SEG, sl = makeSide(-1, z), sr = makeSide(1, z);
+      randomize(sl); randomize(sr); segs.push(sl, sr);
+    }
+
+    var off = 0, padOff = 0;
+    return {
+      update: function (dt, speed) {
+        roadTex.offset.y = (roadTex.offset.y + speed * dt / tile) % 1;
+        padTex.offset.y = (padTex.offset.y + speed * dt / 3) % 1;
+        var span = NSEG * SEG;
+        for (var i = 0; i < segs.length; i++) {
+          var s = segs[i]; s.grp.position.z += speed * dt;
+          if (s.grp.position.z > 26) { s.grp.position.z -= span; randomize(s); }
+        }
+      }
+    };
+  };
+
+  /* sky dome: the colour at the horizon is exactly the fog colour, so the street fades seamlessly into the sky.
+     Soft drifting clouds and a warm sun glow sit above it. */
+  Ent.createSky = function (scene, horizon) {
+    var m = new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
+      uniforms: { top: { value: new T.Color(0x1f63c9) }, mid: { value: new T.Color(0x6fb8ee) }, hor: { value: new T.Color(horizon) }, sun: { value: new T.Color(0xffe6b0) }, time: { value: 0 } },
+      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 top, mid, hor, sun; uniform float time; varying vec3 vD;\n' +
+        'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+        'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
+        'float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }\n' +
+        'void main(){ float h = vD.y; vec3 c = mix(hor, mid, smoothstep(0.0, 0.2, h)); c = mix(c, top, smoothstep(0.16, 0.7, h));\n' +
+        ' float sd = max(0.0, dot(vD, normalize(vec3(-0.35, 0.22, -1.0))));\n' +
+        ' c += sun * (pow(sd, 120.0) * 1.1 + pow(sd, 10.0) * 0.16);\n' +
+        ' if (h > 0.02) { vec2 uv = vD.xz / (h + 0.28) * 1.4 + vec2(time * 0.012, time * 0.004); float n = fbm(uv * 1.4);\n' +
+        '   float cl = smoothstep(0.52, 0.8, n) * smoothstep(0.03, 0.2, h) * (1.0 - smoothstep(0.6, 0.95, h));\n' +
+        '   float shade = smoothstep(0.5, 0.9, fbm(uv * 1.4 + vec2(0.15, 0.22)));\n' +
+        '   vec3 cc = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.8, 0.62), pow(sd, 2.0)); cc = mix(cc, mid * 0.95, shade * 0.35);\n' +
+        '   c = mix(c, cc, cl * 0.88); }\n' +
+        ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}'
+    });
+    var dome = new T.Mesh(new T.SphereGeometry(150, 32, 18), m); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+    return dome;
+  };
+
+  Ent.init = function () { initTextures(); initPickups(); };
+  global.Ent = Ent;
+})(window);

@@ -1,0 +1,387 @@
+/* Cat Dash - audio.js : real recorded animal sounds + a marimba/percussion music loop, all played from one
+   small sample pack (sfx/sounds.mp3) through the Web Audio API. UI blips are still synthesised.
+   Sample credits: see CREDITS.md */
+(function (global) {
+  'use strict';
+
+  var Sfx = {
+    ctx: null, master: null, noiseBuf: null, muted: false,
+    coinStep: 0, lastCoinT: 0,
+
+    init: function () {
+      if (this.ctx) { this.resume(); return; }
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.55;
+        var comp = this.ctx.createDynamicsCompressor();
+        this.master.connect(comp); comp.connect(this.ctx.destination);
+        var len = this.ctx.sampleRate, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this.noiseBuf = b;
+      } catch (e) { this.ctx = null; }
+      this._decode();
+    },
+    resume: function () { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+    setMuted: function (m) {
+      this.muted = m;
+      if (this.master) this.master.gain.value = m ? 0 : 0.55;
+    },
+
+    /* oscillator with pitch glide + envelope */
+    tone: function (f0, dur, o) {
+      var c = this.ctx; if (!c || this.muted) return;
+      o = o || {};
+      var t = c.currentTime + (o.delay || 0), osc = c.createOscillator(), g = c.createGain(), vol = o.vol == null ? 0.3 : o.vol;
+      osc.type = o.type || 'sine';
+      osc.frequency.setValueAtTime(f0, t);
+      if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + (o.attack || 0.012));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      var out = g;
+      if (o.filter) {
+        var f = c.createBiquadFilter(); f.type = o.filter; f.frequency.value = o.ff || 1200; f.Q.value = o.q || 1;
+        osc.connect(f); f.connect(g);
+      } else osc.connect(g);
+      if (o.vib) {                       // vibrato
+        var lfo = c.createOscillator(), lg = c.createGain();
+        lfo.frequency.value = o.vib; lg.gain.value = f0 * 0.06;
+        lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + dur + 0.05);
+      }
+      out.connect(this.master);
+      osc.start(t); osc.stop(t + dur + 0.05);
+    },
+    /* filtered noise burst with frequency sweep */
+    noise: function (dur, o) {
+      var c = this.ctx; if (!c || this.muted) return;
+      o = o || {};
+      var t = c.currentTime + (o.delay || 0), src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = this.noiseBuf; src.loop = true;
+      f.type = o.type || 'bandpass'; f.Q.value = o.q || 1.2;
+      f.frequency.setValueAtTime(o.f0 || 800, t);
+      if (o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(30, o.f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(o.vol == null ? 0.3 : o.vol, t + (o.attack || 0.02));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    },
+
+    whoosh: function () { this.noise(0.2, { f0: 500, f1: 2400, q: 0.9, vol: 0.22, attack: 0.05 }); },
+    jump: function () { this.noise(0.14, { f0: 600, f1: 1800, vol: 0.14, attack: 0.03 }); this.tone(280, 0.16, { to: 620, type: 'triangle', vol: 0.2 }); },
+    slide: function () { this.noise(0.28, { type: 'lowpass', f0: 1800, f1: 260, q: 0.7, vol: 0.28, attack: 0.03 }); },
+    land: function () { this.tone(110, 0.1, { to: 55, vol: 0.25 }); this.noise(0.07, { type: 'lowpass', f0: 500, f1: 150, vol: 0.12 }); },
+    coin: function () {                    // chime that climbs while coins are picked up in a row
+      if (!this.ctx) return;
+      var now = this.ctx.currentTime;
+      if (now - this.lastCoinT < 0.7) this.coinStep = Math.min(this.coinStep + 1, 12); else this.coinStep = 0;
+      this.lastCoinT = now;
+      var scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+      var f = 880 * Math.pow(2, scale[this.coinStep] / 12);
+      this.tone(f, 0.14, { type: 'square', vol: 0.09 });
+      this.tone(f * 2, 0.2, { type: 'sine', vol: 0.14, delay: 0.035 });
+    },
+    whisker: function (n) {                // near-miss: airy zip + a bright pip that climbs with the chain
+      this.noise(0.16, { type: 'bandpass', f0: 1200, f1: 5200, q: 1.1, vol: 0.2, attack: 0.02 });
+      var f = 988 * Math.pow(2, Math.min(7, (n || 1) - 1) * 2 / 12);
+      this.tone(f, 0.12, { type: 'triangle', vol: 0.2, delay: 0.03 });
+      this.tone(f * 1.5, 0.18, { type: 'sine', vol: 0.16, delay: 0.09 });
+    },
+    power: function () {
+      var n = [523, 659, 784, 1047, 1319];
+      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.22, { type: 'triangle', vol: 0.2, delay: i * 0.065 });
+      this.tone(2093, 0.4, { vol: 0.08, delay: 0.3 });
+    },
+    /* realistic-ish cat "Meee-ow": two detuned saw voices -> 3 parallel formant filters whose centres glide
+       from a closed "m" through a bright "ee" to a rounder "ow", pitch 400 -> 850 -> 500 Hz */
+
+    /* ---------- recorded sample pack (see CREDITS.md) ---------- */
+    /* one small mp3 holds every sample back to back: start offset and length of each, in seconds */
+    LEAD: 0.05,
+    NAMES: ['kick', 'mar55', 'mar65', 'mar72', 'mar79', 'mar89', 'mar96', 'bongoH', 'bongoL', 'bongoM', 'shakeD', 'shakeU', 'wood', 'tamb', 'meowA', 'meowB', 'meowC', 'bark1', 'bark2', 'growl'],
+    OFFS: [0.05, 0.71, 1.87, 3.03, 4.09, 5.15, 6.11, 6.97, 7.48, 8.04, 8.4, 8.72, 8.9064, 9.2664, 9.8264, 10.7509, 11.5586, 11.9872, 12.4734, 12.9811],
+    LENS: [0.6, 1.1, 1.1, 1.0, 1.0, 0.9, 0.8, 0.45, 0.5, 0.3, 0.26, 0.126, 0.3, 0.5, 0.864, 0.748, 0.369, 0.426, 0.448, 0.608],
+    pack: null, packDelay: 0, _raw: null, _decoding: false,
+    /* the pack is served as a few byte-parts (url.0, url.1 ...) that are joined back together here */
+    preload: function (url, parts) {
+      var self = this;
+      try {
+        var list = [];
+        for (var i = 0; i < (parts || 1); i++) list.push(parts ? url + '.' + i : url);
+        Promise.all(list.map(function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); }))
+          .then(function (bufs) {
+            var n = 0, o = 0; bufs.forEach(function (b) { n += b.byteLength; });
+            var all = new Uint8Array(n); bufs.forEach(function (b) { all.set(new Uint8Array(b), o); o += b.byteLength; });
+            self._raw = all.buffer; self._decode();
+          }).catch(function () {});
+      } catch (e) {}
+    },
+    _decode: function () {
+      var self = this, c = this.ctx;
+      if (!c || !this._raw || this._decoding || this.pack) return;
+      this._decoding = true;
+      var ab = this._raw;
+      var ok = function (buf) {
+        // mp3 decoders add a few ms of priming silence: measure it on the first slot (a sharp kick drum)
+        var d = buf.getChannelData(0), sr = buf.sampleRate, end = Math.min(d.length, (sr * 0.6) | 0), pk = 0, i;
+        for (i = 0; i < end; i++) pk = Math.max(pk, Math.abs(d[i]));
+        for (i = 0; i < end; i++) if (Math.abs(d[i]) > pk * 0.04) break;
+        self.packDelay = Math.max(0, Math.min(0.2, i / sr - self.LEAD));
+        self.pack = buf; self._decoding = false;
+      };
+      var bad = function () { self._decoding = false; };
+      try { var pr = c.decodeAudioData(ab.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+    },
+    has: function () { return !!this.pack; },
+    /* play one slot: o = { vol, rate, delay, dest, len } ; returns the source or null */
+    play: function (name, o) {
+      var c = this.ctx; if (!c || !this.pack || this.muted && !(o && o.dest)) return null;
+      o = o || {};
+      var idx = this.NAMES.indexOf(name); if (idx < 0) return null;
+      var t = o.at || (c.currentTime + (o.delay || 0));
+      var src = c.createBufferSource(), g = c.createGain();
+      src.buffer = this.pack; src.playbackRate.value = o.rate || 1;
+      g.gain.value = o.vol == null ? 1 : o.vol;
+      src.connect(g); g.connect(o.dest || this.master);
+      var off = Math.max(0, this.OFFS[idx] + this.packDelay - 0.002), len = o.len || this.LENS[idx] + 0.01;
+      src.start(t, off, len);
+      return src;
+    },
+
+    /* real cat meow: big = the MEOW shockwave (fuller, slightly lower and louder) */
+    meow: function (big) {
+      if (!this.has()) { this._decode(); return this.meowSynth(big); }
+      if (this.muted) return;
+      if (big) {
+        this.play('meowA', { vol: 1.0, rate: 0.9 });
+        this.play('meowB', { vol: 0.55, rate: 1.0, delay: 0.03 });
+      } else {
+        var pick = ['meowA', 'meowB', 'meowC'][(Math.random() * 3) | 0];
+        this.play(pick, { vol: 0.85, rate: 0.96 + Math.random() * 0.12 });
+      }
+    },
+    /* real dog barks: an aggressive double bark ("woof-woof!"), optionally with a growl under it */
+    bark: function (growl) {
+      if (!this.has()) { this._decode(); return this.barkSynth(); }
+      if (this.muted) return;
+      var r = 0.94 + Math.random() * 0.1;
+      this.play('bark1', { vol: 1.0, rate: r });
+      this.play('bark2', { vol: 0.95, rate: r * 0.97, delay: 0.24 });
+      if (growl) this.play('growl', { vol: 0.75, rate: 0.95, delay: 0.05 });
+    },
+    barkOne: function () {
+      if (!this.has()) { this._decode(); return this.barkSynth(); }
+      if (this.muted) return;
+      this.play(Math.random() < 0.5 ? 'bark1' : 'bark2', { vol: 0.85, rate: 0.92 + Math.random() * 0.14 });
+    },
+    growl: function () { if (this.has() && !this.muted) this.play('growl', { vol: 0.8, rate: 0.95 }); },
+
+    meowSynth: function (big) {
+      var c = this.ctx; if (!c || this.muted) return;
+      var d = big ? 0.82 : 0.58, v = big ? 0.5 : 0.38, t = c.currentTime + 0.005;
+      var p0 = 400 * (big ? 1 : 1.08) * (0.96 + Math.random() * 0.08), pk = p0 * 2.12, pe = p0 * 1.25;
+      var out = c.createGain(), env = c.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(v * 0.55, t + 0.05);   // soft "m"
+      env.gain.exponentialRampToValueAtTime(v, t + d * 0.3);        // open "ee"
+      env.gain.setValueAtTime(v, t + d * 0.62);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + d);         // "ow" fades out
+      var voices = [];
+      [[ 'sawtooth', 1, 1], ['sawtooth', 1.007, 0.6], ['square', 0.5, 0.18]].forEach(function (vo) {
+        var o = c.createOscillator(), g = c.createGain(); o.type = vo[0]; g.gain.value = vo[2];
+        o.frequency.setValueAtTime(p0 * vo[1], t);
+        o.frequency.exponentialRampToValueAtTime(pk * vo[1], t + d * 0.36);
+        o.frequency.setValueAtTime(pk * vo[1], t + d * 0.42);
+        o.frequency.exponentialRampToValueAtTime(pe * vo[1], t + d);
+        o.connect(g); voices.push({ o: o, g: g });
+      });
+      // vibrato for a living voice
+      var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6.5; lg.gain.value = p0 * 0.025;
+      lfo.connect(lg); voices.forEach(function (x) { lg.connect(x.o.frequency); });
+      // formants: [start, peak("ee"), end("ow")] centre frequencies, Q, gain
+      var F = [[500, 900, 700, 5, 1.0], [1100, 2400, 1150, 7, 0.75], [2600, 3300, 2500, 9, 0.35]];
+      var mix = c.createGain(); mix.gain.value = 1.4;
+      F.forEach(function (f) {
+        var bp = c.createBiquadFilter(), fg = c.createGain(); bp.type = 'bandpass'; bp.Q.value = f[3]; fg.gain.value = f[4];
+        bp.frequency.setValueAtTime(f[0], t); bp.frequency.exponentialRampToValueAtTime(f[1], t + d * 0.32); bp.frequency.exponentialRampToValueAtTime(f[2], t + d * 0.9);
+        voices.forEach(function (x) { x.g.connect(bp); }); bp.connect(fg); fg.connect(mix);
+      });
+      // lowpass "mouth" that opens then closes
+      var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
+      lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(5200, t + d * 0.3); lp.frequency.exponentialRampToValueAtTime(1500, t + d);
+      mix.connect(lp); lp.connect(env); env.connect(out); out.connect(this.master);
+      // a breath of air at the start
+      this.noise(0.12, { type: 'bandpass', f0: 2500, f1: 3500, q: 1, vol: v * 0.12, attack: 0.03 });
+      voices.forEach(function (x) { x.o.start(t); x.o.stop(t + d + 0.05); }); lfo.start(t); lfo.stop(t + d + 0.05);
+    },
+    /* punchy double "Woof-woof!": a falling, distorted, growly voice through a chesty formant + a breathy noise attack */
+    _shaper: null,
+    barkSynth: function () {
+      var c = this.ctx; if (!c || this.muted) return;
+      if (!this._shaper) {
+        var ws = c.createWaveShaper(), n = 1024, curve = new Float32Array(n);
+        for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; curve[i] = Math.tanh(x * 3.2); }
+        ws.curve = curve; this._shaper = ws;
+        var post = c.createGain(); post.gain.value = 0.8; ws.connect(post); post.connect(this.master);
+      }
+      var pitch = 0.9 + Math.random() * 0.2;
+      for (var k = 0; k < 2; k++) {
+        var t = c.currentTime + 0.005 + k * 0.2, d = k ? 0.19 : 0.17, f0 = (k ? 300 : 340) * pitch;
+        var o = c.createOscillator(), o2 = c.createOscillator(), env = c.createGain(), bp = c.createBiquadFilter(), bp2 = c.createBiquadFilter();
+        o.type = 'sawtooth'; o2.type = 'square';
+        o.frequency.setValueAtTime(f0 * 0.7, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.025); o.frequency.exponentialRampToValueAtTime(f0 * 0.45, t + d);
+        o2.frequency.setValueAtTime(f0 * 0.35, t); o2.frequency.exponentialRampToValueAtTime(f0 * 0.5, t + 0.025); o2.frequency.exponentialRampToValueAtTime(f0 * 0.22, t + d);
+        // growl: fast amplitude roughness
+        var am = c.createOscillator(), amg = c.createGain(), rough = c.createGain(); am.type = 'square'; am.frequency.value = 38; amg.gain.value = 0.35; rough.gain.value = 0.65;
+        am.connect(amg); amg.connect(rough.gain);
+        bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(1100, t); bp.frequency.exponentialRampToValueAtTime(520, t + d);
+        bp2.type = 'lowpass'; bp2.frequency.value = 2600;
+        env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.95, t + 0.008); env.gain.exponentialRampToValueAtTime(0.35, t + d * 0.45); env.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(bp); o2.connect(bp); bp.connect(bp2); bp2.connect(rough); rough.connect(env); env.connect(this._shaper);
+        o.start(t); o2.start(t); am.start(t); o.stop(t + d + 0.03); o2.stop(t + d + 0.03); am.stop(t + d + 0.03);
+        // breathy "w" attack and a chest thump
+        this.noise(0.07, { type: 'bandpass', f0: 1400, f1: 600, q: 1.4, vol: 0.32, delay: k * 0.2, attack: 0.004 });
+        this.tone(140 * pitch, 0.09, { to: 70, vol: 0.35, delay: k * 0.2, attack: 0.004 });
+      }
+    },
+    crash: function () {
+      this.noise(0.5, { type: 'lowpass', f0: 900, f1: 90, q: 0.8, vol: 0.7, attack: 0.005 });
+      this.tone(130, 0.4, { to: 38, vol: 0.55, attack: 0.005 });
+    },
+    shieldBreak: function () {
+      this.noise(0.3, { type: 'highpass', f0: 2500, f1: 6000, vol: 0.25, attack: 0.005 });
+      this.tone(900, 0.25, { to: 200, type: 'triangle', vol: 0.25 });
+    },
+    shock: function () {
+      this.tone(160, 0.5, { to: 700, type: 'sawtooth', vol: 0.2, filter: 'lowpass', ff: 2000 });
+      this.noise(0.5, { f0: 300, f1: 3000, vol: 0.25 });
+    },
+    click: function () { this.tone(660, 0.07, { type: 'triangle', vol: 0.18 }); },
+    gameover: function () {
+      var n = [392, 330, 262, 196];
+      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.3, { type: 'triangle', vol: 0.22, delay: i * 0.16 });
+    }
+  };
+
+  /* ---------- background chiptune loop (scheduled ahead with a look-ahead timer) ---------- */
+  var BPM = 138, STEP = 60 / BPM / 4;                     // 16th-note length
+  var _ = null;
+  // 4 bars x 16 steps; numbers are semitones above C5
+  var LEAD_A = [12,_,_,7, _,_,9,_, 7,_,4,_, 7,_,_,_,   9,_,_,4, _,_,7,_, 4,_,2,_, 4,_,_,_,
+                5,_,_,9, _,_,12,_, 9,_,7,_, 5,_,7,_,   7,_,11,_, 14,_,_,12, 11,_,7,_, 2,_,4,_];
+  var LEAD_B = [12,_,14,_, 16,_,12,_, 14,_,_,12, 9,_,7,_,   9,_,12,_, 16,_,_,14, 12,_,9,_, 7,_,_,_,
+                5,_,9,_, 12,_,_,14, 12,_,9,_, 7,_,5,_,   7,_,_,11, _,_,14,_, 12,_,_,_, _,_,_,_];
+  var ROOTS = [130.81, 110.0, 87.31, 98.0];                // C3 A2 F2 G2
+  var CHORD = [[0, 4, 7], [0, 3, 7], [0, 4, 7], [0, 4, 7]];
+  /* marimba + hand-percussion chase groove played from recorded samples (VCSL, CC0) */
+  var MBPM = 128, MSTEP = 60 / MBPM / 4;
+  var MBASES = [55, 65, 72, 79, 89, 96];
+  // 4 bars: C - Am - F - G ; bass roots (MIDI) and chord tones for the arpeggio
+  var MROOT = [48, 45, 41, 43];
+  var MCHORD = [[60, 64, 67, 72], [57, 60, 64, 69], [57, 60, 65, 69], [59, 62, 67, 71]];
+  var ARP = [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2];
+  // percussion grids (16ths): x = hit
+  var P_KICK  = 'x.....x...x.....';
+  var P_BONGH = '..x...x.....x.x.';
+  var P_BONGL = '...x.....x.x....';
+  var P_BONGM = '.x.......x......';
+  var P_TAMB  = '....x.......x...';
+  var P_WOOD  = '..............x.';
+  function hit(p, b) { return p.charCodeAt(b) === 120; }
+  var Music = {
+    on: false, muted: false, gain: null, step: 0, nextT: 0, timer: null,
+    vol: function () { return Sfx.has() ? 0.36 : 0.42; },
+    _ensure: function () {
+      var c = Sfx.ctx; if (!c) return null;
+      if (!this.gain) { this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(Sfx.master); }
+      return c;
+    },
+    setMuted: function (m) { this.muted = m; if (this.gain && Sfx.ctx) this.gain.gain.setTargetAtTime(m || !this.on ? 0 : this.vol(), Sfx.ctx.currentTime, 0.08); },
+    start: function () {
+      var c = this._ensure(); if (!c) return;
+      if (this.on) return;
+      this.on = true; this.step = 0; this.nextT = c.currentTime + 0.06;
+      this.gain.gain.cancelScheduledValues(c.currentTime);
+      this.gain.gain.setTargetAtTime(this.muted ? 0 : this.vol(), c.currentTime, 0.05);
+      var self = this; clearInterval(this.timer);
+      this.timer = setInterval(function () { self._pump(); }, 25); this._pump();
+    },
+    stop: function (fade) {
+      if (!this.on) return; this.on = false; clearInterval(this.timer); this.timer = null;
+      if (this.gain && Sfx.ctx) { this.gain.gain.cancelScheduledValues(Sfx.ctx.currentTime); this.gain.gain.setTargetAtTime(0, Sfx.ctx.currentTime, fade ? 0.25 : 0.03); }
+    },
+    _pump: function () {
+      var c = Sfx.ctx; if (!c || !this.on) return;
+      if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.02;   // fell behind (tab was throttled)
+      var real = Sfx.has();
+      while (this.nextT < c.currentTime + 0.15) {
+        if (real) this._mar(this.step, this.nextT); else this._note(this.step, this.nextT);
+        this.step = (this.step + 1) % 128; this.nextT += real ? MSTEP : STEP;
+      }
+    },
+    _osc: function (type, f, t, d, vol, slide) {
+      var c = Sfx.ctx, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(this.gain); o.start(t); o.stop(t + d + 0.02);
+    },
+    _noise: function (t, d, vol, type, f) {
+      var c = Sfx.ctx, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = Sfx.noiseBuf; fl.type = type; fl.frequency.value = f;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      src.connect(fl); fl.connect(g); g.connect(this.gain); src.start(t, Math.random() * 0.5); src.stop(t + d + 0.02);
+    },
+    _marNote: function (midi, t, vol, len) {
+      var best = MBASES[0];
+      for (var i = 1; i < MBASES.length; i++) if (Math.abs(MBASES[i] - midi) < Math.abs(best - midi)) best = MBASES[i];
+      Sfx.play('mar' + best, { at: t, rate: Math.pow(2, (midi - best) / 12), vol: vol, dest: this.gain, len: len });
+    },
+    _mar: function (st, t) {
+      var s = st % 64, bar = (s / 16) | 0, b = s % 16, pass = (st / 64) | 0, g = this.gain, sw = (b % 2) ? MSTEP * 0.12 : 0;
+      var tt = t + sw;                                          // a touch of swing on the off 16ths
+      // percussion
+      if (hit(P_KICK, b) || (pass % 2 && b === 14 && bar === 3)) Sfx.play('kick', { at: t, vol: 0.95, dest: g });
+      if (hit(P_BONGH, b)) Sfx.play('bongoH', { at: tt, vol: 0.5, dest: g, rate: 1.02 });
+      if (hit(P_BONGL, b)) Sfx.play('bongoL', { at: tt, vol: 0.55, dest: g });
+      if (hit(P_BONGM, b)) Sfx.play('bongoM', { at: tt, vol: 0.45, dest: g });
+      if (hit(P_TAMB, b)) Sfx.play('tamb', { at: t, vol: 0.42, dest: g });
+      if (hit(P_WOOD, b) && bar % 2) Sfx.play('wood', { at: t, vol: 0.38, dest: g });
+      Sfx.play(b % 2 ? 'shakeU' : 'shakeD', { at: tt, vol: b % 4 === 2 ? 0.34 : 0.2, dest: g });
+      // bass marimba: root on 1, octave bounce on the off-beats
+      var r = MROOT[bar];
+      if (b === 0 || b === 10) this._marNote(r, t, 0.95, 0.9);
+      else if (b === 3 || b === 6 || b === 14) this._marNote(r + 12, tt, 0.6, 0.5);
+      // rolling 16th arpeggio (soft)
+      this._marNote(MCHORD[bar][ARP[b]], tt, (b % 4 === 0 ? 0.32 : 0.2), 0.35);
+      // lead hook (second pass of every 8 bars plays the answer phrase)
+      var L = pass % 2 ? LEAD_B : LEAD_A, n = L[s];
+      if (n !== null && n !== undefined) this._marNote(72 + n, tt, 0.72, 0.8);
+    },
+    _note: function (st, t) {
+      var s = st % 64, bar = (s / 16) | 0, b = s % 16, pass = (st / 64) | 0;
+      // drums: four-on-the-floor kick, snare on 2 & 4, off-beat hats
+      if (b % 4 === 0) this._osc('sine', 150, t, 0.16, 0.9, 42);
+      if (b === 4 || b === 12) { this._noise(t, 0.14, 0.42, 'bandpass', 1800); this._osc('triangle', 220, t, 0.07, 0.25, 140); }
+      if (b % 4 === 2) this._noise(t, 0.05, 0.22, 'highpass', 7000);
+      else if (b % 2 === 1) this._noise(t, 0.025, 0.08, 'highpass', 8000);
+      // bass: bouncing root / octave on 8ths
+      if (b % 2 === 0) { var r = ROOTS[bar] * ((b % 4 === 2) ? 2 : 1); this._osc('square', r, t, STEP * 1.6, 0.16); this._osc('triangle', r, t, STEP * 1.8, 0.32); }
+      // chord stabs on the off-beats
+      if (b % 4 === 2 && pass % 2 === 1) CHORD[bar].forEach(function (iv) { this._osc('triangle', ROOTS[bar] * 2 * Math.pow(2, iv / 12), t, STEP * 1.2, 0.06); }, this);
+      // lead melody (pulse wave), alternating between two variations
+      var L = pass % 2 ? LEAD_B : LEAD_A, n = L[s];
+      if (n !== null) {
+        var len = 1; while (len < 4 && L[s + len] === null && (s + len) % 16 !== 0) len++;
+        var f = 523.25 * Math.pow(2, n / 12);
+        this._osc('square', f, t, STEP * len * 0.92, 0.075);
+        this._osc('triangle', f * 2, t, STEP * len * 0.6, 0.03);
+      }
+    }
+  };
+
+  global.Sfx = Sfx;
+  global.Music = Music;
+})(window);
