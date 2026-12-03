@@ -401,7 +401,34 @@
 
   // buttons
   function btn(id, fn) { $(id).addEventListener('click', function (e) { e.stopPropagation(); Sfx.init(); Sfx.resume(); fn(); }); }
-  btn('btnPlay', function () { Sfx.click(); startRun(); });
+  /* ---------- story: why the dogs chase the cat (shown once before the first run, replayable from the menu) ---------- */
+  var STORY = [
+    { scene: '<span class="sc-dogs">&#128021;&#128021;</span><span class="sc-fish">&#128031;</span><span class="sc-zzz">Zzz</span>', text: 'The street dogs guard the whole market\'s fish. Nobody dares to come close!' },
+    { scene: '<span class="sc-cat">&#128008;</span><span class="sc-fish big">&#128032;</span><span class="sc-sparkle">&#10024;</span>', text: 'But one hungry cat sneaked in and swiped the BIGGEST fish of all!' },
+    { scene: '<span class="sc-dogs run">&#128021;&#128021;</span><span class="sc-boy">&#129490;</span><span class="sc-cat run2">&#128008;</span><span class="sc-bang">!!</span>', text: 'Now the dogs are awake and furious. Help the boy and the cat ESCAPE!' }
+  ];
+  var ST = { i: 0, open: false, after: null };
+  function storyShow() {
+    var s = STORY[ST.i];
+    $('stScene').innerHTML = s.scene; $('stText').textContent = s.text;
+    var d = $('stDots').children; for (var k = 0; k < d.length; k++) d[k].classList.toggle('on', k === ST.i);
+    $('stTap').textContent = ST.i === STORY.length - 1 ? 'TAP TO RUN \u25B6' : 'TAP TO CONTINUE \u25B6';
+    var card = $('story').firstElementChild; card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+  }
+  function storyOpen(after) { ST.i = 0; ST.open = true; ST.after = after || null; $('story').classList.remove('hidden'); storyShow(); }
+  function storyNext() {
+    if (!ST.open) return;
+    Sfx.click();
+    if (ST.i < STORY.length - 1) { ST.i++; storyShow(); return; }
+    ST.open = false; $('story').classList.add('hidden');
+    if (!save.storySeen) { save.storySeen = true; persist(); }
+    var f = ST.after; ST.after = null; if (f) f();
+  }
+  $('story').addEventListener('click', function (e) { e.stopPropagation(); Sfx.init(); Sfx.resume(); storyNext(); });
+  $('story').addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  $('story').addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: true });
+  btn('btnStory', function () { Sfx.click(); storyOpen(null); });
+  btn('btnPlay', function () { Sfx.click(); if (!save.storySeen) storyOpen(startRun); else startRun(); });
   btn('btnPause', function () { Sfx.click(); pause(); });
   btn('btnResume', resume);
   function refreshMusicBtn() { $('btnMusic').textContent = save.music ? 'MUSIC: ON' : 'MUSIC: OFF'; $('btnMusic').classList.toggle('off', !save.music); }
