@@ -90,11 +90,12 @@
   function heroSpeak(runnerId, catId) {
     var d = Ent.RUNNERS.filter(function (r) { return r.id === runnerId; })[0] || Ent.RUNNERS[0];
     var c = Ent.SKINS.filter(function (k) { return k.id === catId; })[0] || Ent.SKINS[0];
-    heroSpeakText(Voice.line(d.id, c.ar || c.name), d.male, 'ar');
+    Voice._catId = c.id; var txt = Voice.line(d.id, c.ar || c.name);
+    heroSpeakText(txt, d.male, 'ar', Voice.lastKey, d.id);
   }
-  function heroSpeakText(txt, male, lang) {
+  function heroSpeakText(txt, male, lang, key, hero) {
     lang = lang || save.lang;
-    var dur = Voice.say(txt, male, Sfx.muted, lang);
+    var dur = Voice.say(txt, male, Sfx.muted, lang, key, hero);
     var el = $('heroSay'), b = el.firstChild;
     b.textContent = txt; el.className = 'hero-say ' + (male ? 'm' : 'f'); el.dir = lang === 'ar' ? 'rtl' : 'ltr'; el.lang = lang;
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
@@ -156,7 +157,7 @@
   function curRunner() { return G.trial ? G.trial.runner : save.runner; }
   function curCat() { return G.trial ? G.trial.cat : save.skin; }
   function perk(p) { return [].concat(runnerById(curRunner()).perk || [], skinById(curCat()).perk || []).indexOf(p) >= 0; }
-  function sm() { return G.mult * save.pm * (perk('score10') ? 1.1 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
+  function sm() { return G.mult * save.pm * (perk('score10') ? 1.1 : perk('score15') ? 1.15 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
   function L(ar, en) { return save.lang === 'en' ? en : ar; }
   function fmt(n) { return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
@@ -166,13 +167,12 @@
     jumps:  { run: false, base: 15,   text: function (n) { return 'Jump ' + n + ' times'; } },
     slides: { run: false, base: 10,   text: function (n) { return 'Slide ' + n + ' times'; } },
     near:   { run: false, base: 6,    text: function (n) { return 'Get ' + n + ' whisker near-misses'; } },
-    meow:   { run: false, base: 2,    text: function (n) { return 'Use MEOW shockwave ' + (n === 2 ? 'twice' : n + ' times'); } },
     power:  { run: false, base: 3,    text: function (n) { return 'Collect ' + n + ' power-ups'; } },
     score:  { run: true,  base: 1500, text: function (n) { return 'Score ' + n + ' in one run'; } }
   };
   function mTarget(kind) {
     var d = M_DEFS[kind], lv = save.pm - 1, raw = d.base * (1 + 0.4 * lv);
-    return kind === 'meow' ? Math.min(6, d.base + Math.floor(lv / 2)) : kind === 'score' ? Math.round(raw / 100) * 100 : Math.round(raw);
+    return kind === 'score' ? Math.round(raw / 100) * 100 : Math.round(raw);
   }
   function newMissions() {
     var kinds = Object.keys(M_DEFS).sort(function () { return Math.random() - 0.5; }).slice(0, 3);
@@ -317,7 +317,7 @@
     setCatHeld(true);
     // heroic grin + shout as he turns round with the cat
     var d = runnerById(curRunner());
-    heroSpeakText(L('متخافيش، إحنا في أمان! يلا نجري!', "Don't worry, I've got you! Let's run!"), d.male);
+    heroSpeakText(L('متخافيش، إحنا في أمان! يلا نجري!', "Don't worry, I've got you! Let's run!"), d.male, null, 'rescue_' + (d.male ? 'm_' : 'f_') + (save.lang === 'en' ? 'en' : 'ar'), d.id);
     Sfx.runnerVoice(d.id);
   }
   function updateStory(dt) {
@@ -809,7 +809,6 @@
     if (G.state === 'story') { skipStory(); return; }
     if (G.state === 'intro') { skipIntro(); return; }
     if (a === 'L') moveLane(-1); else if (a === 'R') moveLane(1); else if (a === 'U') jump(); else if (a === 'D') slide();
-    else if (a === 'M') meowBlast();
     else if (a === 'P') { if (G.state === 'playing') pause(); else if (G.state === 'paused') resume(); }
     else if (a === 'N') { if (G.state === 'menu') startRun(); else if (G.state === 'over') startRun(); }
   }
@@ -972,8 +971,7 @@
   var UP_DEFS = [
     { k: 'magnet', name: 'MAGNET', rarity: 'epic', icon: '<path d="M22 18 h18 v34 a10 10 0 0 0 20 0 V18 h18 v34 a28 28 0 0 1 -56 0 Z" fill="#ff4d5a" stroke="#9e1b2b" stroke-width="2"/><rect x="22" y="18" width="18" height="12" fill="#e8ecf4"/><rect x="60" y="18" width="18" height="12" fill="#e8ecf4"/><path d="M84 30 l8 -6 M86 42 h10 M16 30 l-8 -6 M14 42 h-10" stroke="#ffd45a" stroke-width="3" stroke-linecap="round"/>' },
     { k: 'shield', name: 'SHIELD', rarity: 'rare', icon: '<path d="M50 10 l32 12 v24 c0 20 -14 36 -32 44 c-18 -8 -32 -24 -32 -44 V22 Z" fill="#4de3d1" stroke="#178a7e" stroke-width="2.5"/><path d="M50 20 l22 8 v18 c0 14 -9 25 -22 31 Z" fill="#c8fff7"/>' },
-    { k: 'sneakers', name: 'SUPER SNEAKERS', rarity: 'rare', icon: '<path d="M8 62 c0 -10 6 -12 14 -12 l12 -16 12 8 c4 4 12 8 24 12 c12 4 20 8 20 16 v4 H8 Z" fill="#3aa0ff" stroke="#1c5fa8" stroke-width="2"/><rect x="8" y="70" width="82" height="10" rx="5" fill="#fff"/><path d="M40 46 l8 5 M46 42 l8 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M4 40 h16 M2 50 h12" stroke="#7fd4ff" stroke-width="3" stroke-linecap="round"/>' },
-    { k: 'meow', name: 'MEOW POWER', rarity: 'legendary', icon: '<circle cx="50" cy="54" r="40" fill="none" stroke="#ffd45a" stroke-width="3" opacity=".6"/><circle cx="50" cy="54" r="30" fill="none" stroke="#ffd45a" stroke-width="3" opacity=".8"/><path d="M28 50 L30 26 L42 38 Q50 35 58 38 L70 26 L72 50 Q72 72 50 72 Q28 72 28 50 Z" fill="#ff9f1c" stroke="#7a4a00" stroke-width="2"/><ellipse cx="42" cy="51" rx="3.5" ry="4.5" fill="#111"/><ellipse cx="58" cy="51" rx="3.5" ry="4.5" fill="#111"/><ellipse cx="50" cy="63" rx="6" ry="5" fill="#7a2a22"/>' }
+    { k: 'sneakers', name: 'SUPER SNEAKERS', rarity: 'rare', icon: '<path d="M8 62 c0 -10 6 -12 14 -12 l12 -16 12 8 c4 4 12 8 24 12 c12 4 20 8 20 16 v4 H8 Z" fill="#3aa0ff" stroke="#1c5fa8" stroke-width="2"/><rect x="8" y="70" width="82" height="10" rx="5" fill="#fff"/><path d="M40 46 l8 5 M46 42 l8 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M4 40 h16 M2 50 h12" stroke="#7fd4ff" stroke-width="3" stroke-linecap="round"/>' }
   ];
   function upText(u, l) {
     if (u.k === 'meow') return 'Reach ' + Math.round(meowReach(l) * 100) + '% · ' + meowStart(l) + ' start charge' + (meowStart(l) > 1 ? 's' : '');
@@ -1035,7 +1033,7 @@
   function setInfo() {
     var it, kind;
     if (shopTab === 'cats') { it = skinById(prev.cat); kind = 'cat'; } else { it = runnerById(prev.runner); kind = 'runner'; }
-    if (shopTab === 'ups') { $('shopTry').classList.add('hidden'); $('shopName').textContent = 'POWER-UPS'; $('shopRole').textContent = ''; $('shopRarity').className = 'rar r-legendary'; $('shopRarity').textContent = 'UPGRADES'; $('shopPerk').textContent = 'Longer power-ups and a stronger MEOW, level by level.'; return; }
+    if (shopTab === 'ups') { $('shopTry').classList.add('hidden'); $('shopName').textContent = 'POWER-UPS'; $('shopRole').textContent = ''; $('shopRarity').className = 'rar r-legendary'; $('shopRarity').textContent = 'UPGRADES'; $('shopPerk').textContent = 'Longer power-ups, level by level.'; return; }
     $('shopRarity').className = 'rar r-' + it.rarity; $('shopRarity').textContent = RAR[it.rarity];
     $('shopName').textContent = it.name; $('shopRole').textContent = it.role || ''; $('shopPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
     $('shopTry').classList.toggle('hidden', itemState(kind, it).own);
@@ -1125,7 +1123,6 @@
   ['runners', 'cats', 'ups'].forEach(function (t) { btn('tab-' + t, function () { Sfx.click(); shopTab = t; pendingBuy = null; renderShop(); $('shopBody').scrollLeft = 0; }); });
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
   btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
-  btn('btnMeow', meowBlast);
   btn('btnAd', function () { Sfx.click(); watchAdToContinue(); });
   function refreshSoundBtns() {
     $('sndOn').style.display = save.muted ? 'none' : ''; $('sndOff').style.display = save.muted ? '' : 'none';
@@ -1259,9 +1256,7 @@
       var v = (p.kind === 'tuna' ? 5 : 1) * coinMul();
       if (perk('coin2x') && Math.random() < 0.25) { v *= 2; particles.burst(P.x, P.y + 1.2, 0, 0xffd45a, 6, 2.5, 1.5); }   // Atlas: 25% chance a coin counts double
       G.runCoins += v; G.score += 10 * v * sm(); missionEvent('coins', G.runCoins);
-      if (perk('coins10')) { G.coinBonus += v * 0.1; if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
-      var mc = perk('meowFast') ? 15 : 25;
-      G.meowCoins += v; while (G.meowCoins >= mc && G.meow < 3) { G.meowCoins -= mc; G.meow++; toast('MEOW READY!', true); } if (G.meow >= 3) G.meowCoins = 0;
+      if (perk('coins10') || perk('coins15')) { G.coinBonus += v * (perk('coins15') ? 0.15 : 0.1); if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
       Sfx.coin(); particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
     } else {
       Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : 0x4de3d1, 24, 6, 2);
@@ -1461,7 +1456,7 @@
     if (P.magnet > 0) m.querySelector('i').style.width = (P.magnet / P.magnetMax * 100) + '%';
     if (P.sneakers > 0) s.querySelector('i').style.width = (P.sneakers / P.sneakersMax * 100) + '%';
     if (P.shield) sh.querySelector('i').style.width = (Math.max(0, P.shieldT) / P.shieldMax * 100) + '%';
-    setText('meowN', String(G.meow)); $('btnMeow').classList.toggle('ready', G.meow > 0);
+   
     if (missionDirty) { missionDirty = false; refreshMissionUI(); }
     if (G.state === 'playing') missionEvent('score', Math.floor(G.score));
     $('speedfx').style.opacity = Math.max(0, Math.min(1, (G.speed - 20) / 14));
@@ -1528,7 +1523,7 @@
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); }, { capture: true, passive: true }); });
   Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
-  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx');
+  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
   requestAnimationFrame(frame);
 
   /* test / debug hook */

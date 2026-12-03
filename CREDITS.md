@@ -10,8 +10,8 @@ All sounds are packed into `sfx/sounds.mp3` (trimmed, filtered and level-matched
 | Cat meows (`meowB`, `meowC`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
 | Oliver's meow (`sfx/cat-milo.mp3`) | OpenGameArt "Meow" | dino1489 | CC0 |
 | Cleo's kitten meow (`sfx/cat-bella.mp3`) | OpenGameArt "Baby Animals - Sounds Pack" (Meow) | Technopeasant | CC0 |
-| Duchess's purr-meow (`cat_mewpurr`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
-| Bagheera's calm meow and Simba's double meow | Wikimedia Commons "Meow of a pleading cat.oga" - https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga | Wikimedia Commons contributor | Public domain |
+| Dotty's purr-meow (`cat_mewpurr`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
+| Bagio's calm meow and Simba's double meow | Wikimedia Commons "Meow of a pleading cat.oga" - https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga | Wikimedia Commons contributor | Public domain |
 | Ryu's demanding meow | Wikimedia Commons "GettingOutImpatient.ogg" - https://commons.wikimedia.org/wiki/File:GettingOutImpatient.ogg | Wikimedia Commons contributor | Public domain |
 | Marimba, bongos, shaker, woodblock, tambourine, bass drum | Versilian Community Sample Library (VCSL) | Versilian Studios / sgossner | CC0 |
 
@@ -19,6 +19,6 @@ The Oculus barks (CC BY 4.0) need credit; it is shown on the start screen. The p
 "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0. Files were trimmed and converted.
 
 ## Character catchphrases
-- The Arabic catchphrases are spoken live by the player's own device through the browser's built-in speech voices (Web Speech API, `ar-EG`, then `ar-SA`). No voice recordings are shipped.
+- The hero lines (`sfx/voice-*.mp3`) were generated with ElevenLabs text-to-speech on the project owner's account (Egyptian Arabic voices "Sattar" and "Ghozlan"). If a clip can't load, the game falls back to the device's built-in speech voice (Web Speech API).
 - The signature sound effects (street whistle, pop sparkle, rope whoosh, ninja swish, cosmic sweep, brass fanfare) are synthesized live with Web Audio in `js/audio.js`.
 - Cleo's clip was re-filtered (lowpass 6 kHz) and turned down to remove clipping.

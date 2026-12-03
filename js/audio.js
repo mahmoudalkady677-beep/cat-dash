@@ -14,6 +14,7 @@
       if (!AC) return;
       try {
         this.ctx = new AC();
+        var self0 = this; setTimeout(function () { Object.keys(self0._vRaw).forEach(function (k) { self0.voiceBuf(k); }); }, 0);   // decode the voice lines as soon as audio exists
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : 0.55;
         var comp = this.ctx.createDynamicsCompressor();
@@ -185,6 +186,38 @@
       try { var pr = c.decodeAudioData(raw.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
     },
     catBuf: function (id) { if (!this.cats[id]) this._decodeCat(id); return this.cats[id] || null; },
+    /* ---------- recorded hero voice lines (real mp3s, so they play on iPhone too, where Web Speech is unreliable) ---------- */
+    VOICE_CLIPS: ['kid_0', 'kid_1', 'kid_c_tabby', 'kid_c_smoky', 'kid_c_midnight', 'kid_c_ginger', 'kid_c_snowy', 'kid_c_ninja',
+      'leo_0', 'leo_1', 'leo_2', 'dash_0', 'dash_1', 'dash_2', 'aria_0', 'aria_1', 'aria_2', 'maya_0', 'maya_1', 'maya_2',
+      'nova_0', 'nova_1', 'nova_2', 'rescue_m_ar', 'rescue_m_en', 'rescue_f_ar', 'rescue_f_en'],
+    vclips: {}, _vRaw: {}, _vBusy: {},
+    loadVoices: function (dir) {
+      var self = this;
+      this.VOICE_CLIPS.forEach(function (k) {
+        try { fetch(dir + '/voice-' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._vRaw[k] = b; self.voiceBuf(k); }).catch(function () {}); } catch (e) {}
+      });
+    },
+    voiceBuf: function (k) {
+      var self = this, c = this.ctx, raw = this._vRaw[k];
+      if (this.vclips[k]) return this.vclips[k];
+      if (c && raw && !this._vBusy[k]) {
+        this._vBusy[k] = true;
+        var ok = function (buf) { self.vclips[k] = buf; self._vBusy[k] = false; }, bad = function () { self._vBusy[k] = false; };
+        try { var pr = c.decodeAudioData(raw.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+      }
+      return null;
+    },
+    /* plays a recorded line; returns its length in seconds, or 0 when it is not available (then Web Speech is the fallback) */
+    playVoice: function (k, rate) {
+      this.init(); this.resume();
+      var buf = this.voiceBuf(k), c = this.ctx;
+      if (!buf || !c) return 0;
+      if (this._vSrc) { try { this._vSrc.stop(); } catch (e) {} }
+      var src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = 1.0;
+      src.connect(g); g.connect(this.master); src.start(c.currentTime + 0.01); this._vSrc = src;
+      return buf.duration / (rate || 1);
+    },
     catVoice: function (id, big) {
       this.init(); this.resume();
       var buf = this.catBuf(id), c = this.ctx;
@@ -502,11 +535,17 @@
     line: function (id, catName) {
       var L = this.LINES[id] || this.LINES.kid, i;
       do { i = (Math.random() * L.length) | 0; } while (L.length > 1 && i === this._last[id]);
-      this._last[id] = i; return L[i].replace('{cat}', catName || '');
+      this._last[id] = i; this.lastKey = (this.LINES[id] ? id : 'kid') + (L[i].indexOf('{cat}') >= 0 ? '_c_' + (this._catId || 'tabby') : '_' + i);
+      return L[i].replace('{cat}', catName || '');
     },
     /* speaks the text (if sound is on) and returns how long the speech bubble should stay up, in seconds */
-    say: function (text, male, muted, lang) {
+    RATE: { kid: 1.07, aria: 1.05, leo: 1.0, maya: 1.02, nova: 0.97, dash: 0.93 },   // small per-hero pitch so the six heroes don't sound identical
+    say: function (text, male, muted, lang, key, hero) {
       var dur = Math.max(2, 0.75 + text.length * 0.075);
+      if (key && !muted) {
+        var len = Sfx.playVoice(key, this.RATE[hero] || 1);
+        if (len) { this.stop(); this.duck(len + 0.2); return Math.max(2, len + 0.5); }
+      }
       if (muted || !this.ok()) return dur;
       this.init();
       try {

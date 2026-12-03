@@ -68,10 +68,10 @@
   Ent.SKINS = [
     { id: 'tabby',    name: 'Oliver',   ar: 'أوليفر', role: 'Default Tabby',       blurb: 'Warm & friendly street cat',             body: 0xa8825a, light: 0xeadcc0, patch: null, eye: 0xffc83d, cost: 0, egp: 0,     rarity: 'common' },
     { id: 'smoky',    name: 'Cleo',     ar: 'كليو',   role: 'Cute Grey Kitten',    blurb: 'Soft, cute and curious',                 body: 0x8d96a3, light: 0xe6ebf2, patch: null, eye: 0xffc83d, cost: 200000, egp: 100,   rarity: 'common' },
-    { id: 'midnight', name: 'Bagheera', ar: 'باغيرا', role: 'Sleek Black Alley Cat', blurb: 'Deep, cool and sneaky',                body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 350000, egp: 200,  rarity: 'rare', stripes: false },
+    { id: 'midnight', name: 'Bagio', ar: 'باجيو', role: 'Sleek Black Alley Cat', blurb: 'Deep, cool and sneaky',                body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 350000, egp: 200,  rarity: 'rare', stripes: false },
     { id: 'ginger',   name: 'Simba',    ar: 'سيمبا',  role: 'Playful Ginger Cat',  blurb: 'Energetic and playful',       body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 500000, egp: 400,  rarity: 'epic', perk: 'coins10', perkText: '+10% coins earned' },
-    { id: 'snowy',    name: 'Duchess',  ar: 'دوتشيس', role: 'Royal White Persian', blurb: 'Fluffy royal cat, golden collar', body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 800000, egp: 700,  rarity: 'epic', stripes: false, fluffy: true, collar: true, perk: 'meowFast', perkText: 'Faster MEOW charge' },
-    { id: 'ninja',    name: 'Ryu',      ar: 'ريو',    role: 'Legendary Ninja Cat', blurb: 'Red headband & ninja aura',      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 1000000, egp: 1000, rarity: 'legendary', stripes: false, ninja: true, perk: 'meowWide', perkText: 'Wider MEOW shockwave' }
+    { id: 'snowy',    name: 'Dotty',    ar: 'دوتي', role: 'Royal White Persian', blurb: 'Fluffy royal cat, golden collar', body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 800000, egp: 700,  rarity: 'epic', stripes: false, fluffy: true, collar: true, perk: 'score15', perkText: '+15% score' },
+    { id: 'ninja',    name: 'Ryu',      ar: 'ريو',    role: 'Legendary Ninja Cat', blurb: 'Red headband & ninja aura',      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 1000000, egp: 1000, rarity: 'legendary', stripes: false, ninja: true, perk: 'startShield', perkText: 'Free Shield every run' }
   ];
   /* runners (characters). Colours feed the runner's own materials; gear lists the accessory keys that are switched on.
      ids are kept from earlier versions so saved purchases carry over: kid = Dash, leo = Finn, dash = Atlas. */
@@ -85,7 +85,7 @@
     { id: 'leo',  name: 'Finn',  ar: 'فين',  male: true,  role: 'Temple Explorer', blurb: 'Explorer hat, vest & scarf', cost: 350000, egp: 200, rarity: 'rare', perk: 'power15', perkText: '+15% power-up time',
       top: 0xeadfc2, topDk: 0xc9b98f, sleeve: 0xeadfc2, fore: 0xd9a27a, pants: 0x8a7350, shoe: 0x6b4423, sole: 0x3a2a1c, skin: 0xd9a27a, hair: 0x4a2c16, scarf: 0xd9622b, capeTip: 0xf2c14e,
       gear: ['bangs', 'hat', 'vest', 'belt', 'boots', 'scarf'], trail: 0xe8c070, gesture: 'fist' },
-    { id: 'maya', name: 'Maya',  ar: 'مايا', male: false, role: 'Acrobatic Ninja', blurb: 'Ninja headband & scarf', cost: 500000, egp: 400, rarity: 'epic', perk: 'meowFast', perkText: 'Faster MEOW recharge',
+    { id: 'maya', name: 'Maya',  ar: 'مايا', male: false, role: 'Acrobatic Ninja', blurb: 'Ninja headband & scarf', cost: 500000, egp: 400, rarity: 'epic', perk: 'coins15', perkText: '+15% coins earned',
       top: 0x23263a, topDk: 0x16182a, sleeve: 0x23263a, pants: 0x2c2f45, shoe: 0xff3d7f, sole: 0x16182a, skin: 0xf2c6a6, hair: 0x16121c, scarf: 0xff3d7f, capeTip: 0xffffff, mouth: 0xd9506a,
       gear: ['bangs', 'longHair', 'pony', 'headband', 'scarf', 'wraps', 'sash', 'lashes'], trail: 0xff3d7f, gesture: 'fist' },
     { id: 'nova', name: 'Nova',  ar: 'نوفا', male: false, role: 'Cosmic Heroine', blurb: 'Glowing visor & hero cape', cost: 800000, egp: 700, rarity: 'epic', perk: 'startShield', perkText: 'Free Shield every run',
