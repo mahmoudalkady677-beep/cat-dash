@@ -252,7 +252,7 @@
   }
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
-    G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
+    G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -282,9 +282,9 @@
   /* ---------- "Cat Rescue" cinematic (~3 s with the intro swing, every run): the cat is cornered at the curb by two
      barking street dogs and lets out a worried meow; the hero dashes in from the side, scoops her up, turns round
      with a grin and a shout, tosses her into the carrier and sprints off while the camera swings behind him ---------- */
-  var STORY_PRE = 0.3, STORY_T = STORY_PRE + 1.4, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false, meowed2: false, barkN: 0, yaw: Math.PI };
-  var S_HX = 1.9, S_HX0 = -2.8, S_CAT = new T.Vector3(2.55, 0, 1.55), S_HOLD = new T.Vector3(S_HX, 1.02, 0.62);
-  var S_DOG0 = [new T.Vector3(0.9, 0, 5.4), new T.Vector3(3.1, 0, 5.8)], S_DOG1 = [new T.Vector3(1.6, 0, 2.75), new T.Vector3(3.2, 0, 3.0)];
+  var STORY_PRE = 0.3, STORY_T = STORY_PRE + 1.95, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false, meowed2: false, barkN: 0, yaw: Math.PI };
+  var S_HX = 1.9, S_HX0 = -2.8, S_CAT = new T.Vector3(3.15, 0, 1.55), S_HOLD = new T.Vector3(S_HX, 1.02, 0.62);
+  var S_DOG0 = [new T.Vector3(1.6, 0, 5.4), new T.Vector3(3.6, 0, 5.8)], S_DOG1 = [new T.Vector3(2.3, 0, 2.75), new T.Vector3(3.55, 0, 3.0)];
   var sayStoryCat = null;
   function buildStory() {
     if (SC.built) return; SC.built = true;
@@ -313,7 +313,7 @@
   function endStoryToIntro() {
     hideStory(); runner.cat.visible = true;
     G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 3.6; G.bubbleT = 0;
-    IN.t = IN.t0 = 1.28; IN.dz0 = 3.6; IN.spin = true; IN.barked = IN.meowed = true; IN.ran = false;
+    IN.t = IN.t0 = 1.28; IN.dz0 = 3.6; IN.spin = false; IN.barked = IN.meowed = true; IN.ran = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     P.x = S_HX; P.lane = 1;
     dogs.forEach(function (d, i) { d.root.position.x = SC.sd[i].root.position.x; d.bark = 0; d.barkT = 0.5; });
@@ -328,17 +328,23 @@
     else storyCap(2, 'مسكها وحطها في شنطته وجري!', 'He grabbed her, tucked her in his backpack and ran!');
     // the hero: sprints straight to the cat (0.85 s), grabs her and turns round to run away
     var k = Math.min(1, t / 0.85); P.x = S_HX0 + (S_HX - S_HX0) * (1 - Math.pow(1 - k, 2));
-    SC.yaw = -Math.PI / 2 - Math.PI / 2 * smooth01((t - 0.9) / 0.3);
+    SC.yaw = -Math.PI / 2 + Math.PI / 2 * smooth01((t - 1.15) / 0.3);    // turns to face the camera with the cat in his arms
     // the cat: trembling against the curb, then one leap straight into the hero's backpack
     var x = S_CAT.x, y = 0.36, z = S_CAT.z, fa = Math.PI * 0.85, pitch = 0.15, amp = 0;
     if (t < 0.85) {
       x += Math.sin(T0 * 70) * 0.02; y += Math.abs(Math.sin(T0 * 9)) * 0.04; u.head.rotation.y = -0.6 + Math.sin(T0 * 5) * 0.3; u.head.rotation.x = 0.15;
       for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.85;
-    } else {
-      var jk = smooth01((t - 0.85) / 0.4); runner.carrier.getWorldPosition(tmpV);
-      x = S_CAT.x + (tmpV.x - S_CAT.x) * jk; z = S_CAT.z + (tmpV.z - S_CAT.z) * jk; y = 0.36 + (tmpV.y - 0.36) * jk + Math.sin(jk * Math.PI) * 0.5;
-      fa = Math.PI * 0.85 + Math.PI * 0.35 * jk; pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI);
+    } else if (t < 1.5) {                                // leaps up into his arms and is held against his chest
+      var jk = smooth01((t - 0.85) / 0.3); runner.handsMid = runner.handsMid || new T.Vector3();
+      var turn = smooth01((t - 1.15) / 0.3); tmpV.set(P.x + 0.5 * (1 - turn), S_HOLD.y, -0.5 * turn);
+      x = S_CAT.x + (tmpV.x - S_CAT.x) * jk; z = S_CAT.z + (tmpV.z - S_CAT.z) * jk; y = 0.36 + (tmpV.y - 0.36) * jk + Math.sin(jk * Math.PI) * 0.4;
+      fa = Math.PI * 0.85 + Math.PI * 0.15 * jk; pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI);
       u.head.rotation.set(0, 0, 0); for (i = 0; i < 2; i++) u.ears[i].rotation.z = 0;
+    } else {                                             // then over his shoulder into the backpack
+      var bk = smooth01((t - 1.5) / 0.35); runner.carrier.getWorldPosition(tmpV);
+      var hx0 = P.x;
+      x = hx0 + (tmpV.x - hx0) * bk; z = -0.5 + (tmpV.z + 0.5) * bk; y = S_HOLD.y + (tmpV.y - S_HOLD.y) * bk + Math.sin(bk * Math.PI) * 0.45;
+      fa = Math.PI + Math.PI * 0.3 * bk; pitch = -0.2 * Math.sin(bk * Math.PI);
     }
     c.position.set(x, y, z); c.rotation.set(pitch, fa, 0);
     u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
@@ -348,7 +354,7 @@
     if (!SC.meowed && T0 >= 0.15) { SC.meowed = true; Sfx.meow(false); sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
     if (!SC.growled && T0 >= 0.55) { SC.growled = true; Sfx.growl(); }
     if (!SC.shout && t >= 0.85) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); G.shake = 0.25; }
-    if (!SC.meowed2 && t >= 1.2) { SC.meowed2 = true; Sfx.meow(false); sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
+    if (!SC.meowed2 && t >= 1.75) { SC.meowed2 = true; Sfx.meow(false); sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
     // the dogs: already round the cat; they turn on the hero as he arrives and flinch back when he grabs her
     var hx = P.x, hz = 0.62;
     SC.sd.forEach(function (d, kk) {
@@ -376,12 +382,12 @@
     var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = Math.max(0, SC.t - STORY_PRE);
     if (SC.t < STORY_PRE) return;                          // standing ready
     if (t < 0.7) return;                                   // sprinting in: the normal run cycle
-    var reach = smooth01((t - 0.7) / 0.2), hold = smooth01((t - 1.0) / 0.2), brake = smooth01((t - 0.75) / 0.1) * (1 - smooth01((t - 1.0) / 0.15));
-    runner.rig.position.y -= 0.1 * brake; runner.torso.rotation.x = 0.25 * brake;
-    H[0].rotation.x = 0.4 * brake; H[1].rotation.x = -0.25 * brake; K[0].rotation.x = -0.5 * brake;
-    var sx = 1.5 * reach * (1 - hold) + 0.9 * hold, ex = 0.4 * reach * (1 - hold) + 0.9 * hold;
-    S[0].rotation.x = sx; S[0].rotation.z = 0.25 * reach; E[0].rotation.x = ex;
-    S[1].rotation.x = sx; S[1].rotation.z = -0.25 * reach; E[1].rotation.x = ex;
+    var reach = smooth01((t - 0.7) / 0.2), hold = smooth01((t - 1.0) / 0.2), lift = smooth01((t - 1.5) / 0.2) * (1 - smooth01((t - 1.8) / 0.15)), brake = smooth01((t - 0.75) / 0.1) * (1 - smooth01((t - 1.0) / 0.15));
+    runner.rig.position.y -= 0.12 * brake; runner.torso.rotation.x = 0.3 * brake;
+    H[0].rotation.x = 0.45 * brake; H[1].rotation.x = -0.25 * brake; K[0].rotation.x = -0.6 * brake;
+    var sx = 1.5 * reach * (1 - hold) + 0.75 * hold + 1.6 * lift, ex = 0.4 * reach * (1 - hold) + 1.3 * hold - 0.6 * lift;
+    S[0].rotation.x = sx; S[0].rotation.z = 0.25 * reach * (1 - hold) + 0.32 * hold; E[0].rotation.x = ex;
+    S[1].rotation.x = sx; S[1].rotation.z = -0.25 * reach * (1 - hold) - 0.32 * hold; E[1].rotation.x = ex;
   }
   function skipIntro() { if (G.state === 'intro') beginPlaying(true); }
   function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -1158,19 +1164,31 @@
   });
 
   /* ---------- crash handling ---------- */
+  /* after a stumble the hero catches himself: "hold on tight, <cat>!" (the kid has it with each cat's name) + "we nearly fell!" */
+  function stumbleLine() {
+    if (Sfx.muted || G.state !== 'playing') return;
+    var id = runnerById(curRunner()).id, rate = Voice.RATE[id] || 1, t = 0;
+    if (id === 'kid') t = Sfx.playVoice('kid_c_' + curCat(), rate);
+    setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
+    Voice.duck(t + 1.4);
+  }
   var LETHAL = { van: 1, cart: 1, accident: 1, ambulance: 1, fire: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
     G.hits++;
     particles.burst(o.mesh.position.x, 1, 0, o.hit.color, 18, 6, 3);
-    o.dead = true;
+    var lethal = LETHAL[o.type];
     if (P.shield) {
-      P.shield = false; P.shieldT = 0; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); toast('SHIELD!', true); return;
+      o.dead = true; P.shield = false; P.shieldT = 0; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); toast('SHIELD!', true); return;
     }
-    if (LETHAL[o.type] || G.dogTimer > 0) { gameOver(); return; }     // a car / van / ambulance / fire truck is instant death (the dogs jump on him); a small obstacle is only a stumble
+    if (lethal) {                 // the vehicle does not vanish: it stops dead and he is knocked down right in front of it
+      o.vz = o.vz0 = 0; o.mesh.position.z = Math.min(o.mesh.position.z, -(o.hit.halfD + 0.75)); G.carHit = 0.45; gameOver(); return;
+    }
+    o.dead = true;
+    if (G.dogTimer > 0) { gameOver(); return; }     // a car / van / ambulance / fire truck is instant death (the dogs jump on him); a small obstacle is only a stumble
     // stumble: dogs catch up for a few seconds
     G.stumbles++; P.stumbleT = 0.5; P.invuln = 1.4; G.dogTimer = 5.0; G.speedMul = 0.66; G.whisk = 0; G.whiskT = 0; G.shake = 0.8; G.bubbleT = 0.5; G.barkDog = 0; dogs[0].barkT = dogs[1].barkT = 0.5; G.barkT = 0.95;
-    flash(true); Sfx.crash(); Sfx.meow(false); Sfx.bark(true); buzz(80); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
+    flash(true); Sfx.crash(); Sfx.meow(false); Sfx.bark(true); buzz(80); setTimeout(stumbleLine, 350); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
   }
 
   /* ---------- update ---------- */
@@ -1311,10 +1329,10 @@
     var b = G.camBlend; b = b * b * (3 - 2 * b);
     camPos.lerpVectors(menuPos, gamePos, b); camLook.lerpVectors(menuLook, gameLook, b);
     if (G.state === 'story') {
-      var spor = aspect < 1, st = Math.max(0, SC.t - STORY_PRE);
-      // the camera starts on the hero, then runs alongside him to the cat
-      tmpV.set(P.x * 0.55 + (spor ? -0.1 : 0.3), spor ? 1.65 : 1.5, spor ? -2.7 : -2.1);
-      var sl = introLook.set(P.x * 0.6 + 1.5, 0.95, 1.0), se = smooth01(SC.t / 0.25);
+      var spor = aspect < 1, st = Math.max(0, SC.t - STORY_PRE), fol = smooth01(st / 1.2);
+      // wide shot of the whole street corner (hero, cat and both dogs), easing in a little as he reaches her
+      tmpV.set(0.1 + P.x * 0.12, spor ? 4.3 : 2.9, (spor ? -9.6 : -5.6) + fol * (spor ? 1.6 : 0.8));
+      var sl = introLook.set(0.1 + P.x * 0.12, 0.55, 1.6), se = smooth01(SC.t / 0.25);
       camPos.lerpVectors(IN.from, tmpV, se); camLook.lerpVectors(IN.fromLook, sl, se);
       G.camBlend = 1; b = 1;
     } else if (G.state === 'intro') {
@@ -1498,6 +1516,7 @@
     else if (G.state === 'story') updateStory(dt);
     else if (G.state === 'dying') {
       G.deadT += dt; G.speed = Math.max(0, G.speed - 40 * dt); P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 10);
+      if (G.carHit > 0) { G.carHit = Math.max(0, G.carHit - dt); P.y = Math.sin((1 - G.carHit / 0.45) * Math.PI) * 0.55; } else P.y = 0;   // knocked up and back by the car
       updateCaught(dt); updateSafeCat(dt, performance.now() / 1000);
       if (G.deadT > 2.8) showOver();
     } else if (G.state === 'menu') G.speed = G.shop ? Math.max(0, G.speed - 30 * dt) : menuSpeed;

@@ -204,7 +204,8 @@
     VOICE_CLIPS: ['kid_0', 'kid_1', 'kid_c_tabby', 'kid_c_smoky', 'kid_c_midnight', 'kid_c_ginger', 'kid_c_snowy', 'kid_c_ninja',
       'leo_0', 'leo_1', 'leo_2', 'dash_0', 'dash_1', 'dash_2', 'aria_0', 'aria_1', 'aria_2', 'maya_0', 'maya_1', 'maya_2',
       'nova_0', 'nova_1', 'nova_2', 'rescue_kid_ar', 'rescue_aria_ar', 'rescue_leo_ar', 'rescue_maya_ar', 'rescue_nova_ar', 'rescue_dash_ar', 'rescue_m_en', 'rescue_f_en',
-      'pain_kid_ar', 'pain_aria_ar', 'pain_leo_ar', 'pain_maya_ar', 'pain_nova_ar', 'pain_dash_ar', 'pain_m_en', 'pain_f_en'],
+      'pain_kid_ar', 'pain_aria_ar', 'pain_leo_ar', 'pain_maya_ar', 'pain_nova_ar', 'pain_dash_ar', 'pain_m_en', 'pain_f_en',
+      'stumble_kid_ar', 'stumble_aria_ar', 'stumble_leo_ar', 'stumble_maya_ar', 'stumble_nova_ar', 'stumble_dash_ar'],
     vclips: {}, _vRaw: {}, _vBusy: {},
     loadVoices: function (dir) {
       var self = this;
@@ -548,7 +549,10 @@
     },
     line: function (id, catName) {
       var L = (this.LINES[id] || this.LINES.kid).concat(['متخافيش، إحنا في أمان! يلا نجري!']), i;
-      do { i = (Math.random() * L.length) | 0; } while (L.length > 1 && i === this._last[id]);
+      // shuffle bag: every line is used once before any repeats, and never the same line twice in a row
+      this._bag = this._bag || {}; var bag = this._bag[id];
+      if (!bag || !bag.length) { bag = this._bag[id] = []; for (var n = 0; n < L.length; n++) bag.push(n); for (n = bag.length - 1; n > 0; n--) { var r = (Math.random() * (n + 1)) | 0, tmp = bag[n]; bag[n] = bag[r]; bag[r] = tmp; } if (bag.length > 1 && bag[bag.length - 1] === this._last[id]) bag.unshift(bag.pop()); }
+      i = bag.pop();
       this._last[id] = i; this.lastKey = i === L.length - 1 ? 'rescue_' + (this.LINES[id] ? id : 'kid') + '_ar' : (this.LINES[id] ? id : 'kid') + (L[i].indexOf('{cat}') >= 0 ? '_c_' + (this._catId || 'tabby') : '_' + i);
       return L[i].replace('{cat}', catName || '');
     },
