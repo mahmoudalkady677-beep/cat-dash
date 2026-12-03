@@ -64,15 +64,25 @@
   }
 
   /* ---------- cat skins ---------- */
+  /* rarity: common | rare | epic | legendary (card border glow in the shop) */
   Ent.SKINS = [
-    { id: 'tabby',    name: 'Tabby Cat',        blurb: 'The classic street cat',     body: 0xa8825a, light: 0xeadcc0, patch: null, eye: 0xffc83d, cost: 0 },
-    { id: 'ginger',   name: 'Ginger Street Cat', blurb: 'Bright orange and cheeky',   body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 150 },
-    { id: 'snowy',    name: 'White Persian',    blurb: 'Fluffy and fancy',           body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 300, stripes: false, fluffy: true },
-    { id: 'ninja',    name: 'Ninja Black Cat',  blurb: 'Silent. Fast. Headband.',    body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 500, stripes: false, ninja: true },
-    { id: 'smoky',    name: 'Smoky',            blurb: 'Grey and mysterious',        body: 0x8d96a3, light: 0xe6ebf2, patch: null, eye: 0xffc83d, cost: 50 },
-    { id: 'midnight', name: 'Midnight',         blurb: 'Dark as the alley at night', body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 120, stripes: false },
-    { id: 'calico',   name: 'Calico',           blurb: 'Patches of luck',            body: 0xfaf4ea, light: 0xffffff, patch: 0xe0782a, patch2: 0x2b2b30, eye: 0x4cb86a, cost: 300, stripes: false },
-    { id: 'goldie',   name: 'Goldie',           blurb: 'Pure shiny gold',            body: 0xffc83d, light: 0xfff2b0, patch: null, eye: 0xff5d8f, cost: 800, glow: 0x6a4a00 }
+    { id: 'tabby',    name: 'Tabby Cat',         blurb: 'Classic street cat',             body: 0xa8825a, light: 0xeadcc0, patch: null, eye: 0xffc83d, cost: 0,     rarity: 'common' },
+    { id: 'smoky',    name: 'Smoky',             blurb: 'Grey alley cat',                 body: 0x8d96a3, light: 0xe6ebf2, patch: null, eye: 0xffc83d, cost: 500,   rarity: 'common' },
+    { id: 'midnight', name: 'Midnight',          blurb: 'Sleek black cat',                body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 1200,  rarity: 'rare', stripes: false },
+    { id: 'ginger',   name: 'Ginger Street Cat', blurb: 'Bright orange street cat',       body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 2500,  rarity: 'epic', perk: 'coins10', perkText: '+10% coins earned' },
+    { id: 'snowy',    name: 'White Persian',     blurb: 'Fluffy royal cat, golden collar', body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 5000,  rarity: 'epic', stripes: false, fluffy: true, collar: true, perk: 'meowFast', perkText: 'Faster MEOW charge' },
+    { id: 'ninja',    name: 'Ninja Black Cat',   blurb: 'Red headband & ninja aura',      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 12000, rarity: 'legendary', stripes: false, ninja: true, perk: 'meowWide', perkText: 'Wider MEOW shockwave' }
+  ];
+  /* runners (characters). Colours feed the runner's own materials; flags switch accessories on. */
+  Ent.RUNNERS = [
+    { id: 'kid',  name: 'Street Kid',   blurb: 'Classic hoodie & sneakers', cost: 0,     rarity: 'common',
+      top: 0x1fa59a, topDk: 0x15857b, sleeve: 0x1fa59a, pants: 0x2f3e66, cap: 0xd62839, shoe: 0xff4d5a, sole: 0xf6f6f6, skin: 0xf0c29b, hair: 0x3a2418, capFwd: true },
+    { id: 'leo',  name: 'Skater Leo',   blurb: 'Backward cap & varsity jacket', cost: 1500, rarity: 'rare', perk: 'score10', perkText: '+10% score',
+      top: 0x8a1c2b, topDk: 0x5e1220, sleeve: 0xf3ead6, pants: 0x7a6a48, cap: 0x1d4ed8, shoe: 0x22252d, sole: 0xf6f6f6, skin: 0xd9a27a, hair: 0x1b1310, varsity: true },
+    { id: 'maya', name: 'Cyber Maya',   blurb: 'Neon visor & future jacket', cost: 4500, rarity: 'epic', perk: 'startShield', perkText: 'Free Shield every run',
+      top: 0x1a1d2e, topDk: 0x0f111c, sleeve: 0x1a1d2e, pants: 0x22263a, cap: 0x1a1d2e, shoe: 0xff3d9a, shoeGlow: 0x6a0a3c, sole: 0x0f111c, skin: 0xf2c6a6, hair: 0xb44bd6, noCap: true, visor: true, neon: 0x35f2ff, pony: true },
+    { id: 'dash', name: 'Captain Dash', blurb: 'Golden athletic gear', cost: 10000, rarity: 'legendary', perk: 'magnet25', perkText: '+25% magnet radius',
+      top: 0xf5b82e, topDk: 0xc98a12, sleeve: 0xffffff, pants: 0x1c2340, cap: 0xf5b82e, shoe: 0xf5b82e, sole: 0xffffff, skin: 0xe8b48a, hair: 0x5a3a1c, gold: true, capFwd: true, medal: true }
   ];
 
   /* ---------- cat (faces +z, i.e. towards the camera) ---------- */
@@ -202,8 +212,13 @@
     fluffParts.push(sphH(0.2, M.light, 0, -0.14, 0.12, head, 1.45, 0.62, 0.85));
     for (var fs = -1; fs <= 1; fs += 2) { fluffParts.push(sphH(0.1, M.light, fs * 0.26, -0.1, 0.05, head, 0.9, 1.1, 0.9)); fluffParts.push(sphH(0.075, M.light, fs * 0.17, 0.2, 0.0, head, 0.9, 1.2, 0.9)); }
     fluffParts.push(sphH(0.13, M.light, 0, -0.15, 0.02, g, 1.1, 1, 0.9), sphH(0.085, M.light, 0, 0.18, -0.2, tail, 1.3, 2.2, 1.3));
-    ninjaParts.forEach(function (p) { p.visible = false; }); fluffParts.forEach(function (p) { p.visible = false; });
-    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, ninja: ninjaParts, fluff: fluffParts, bodyParts: bodyParts.concat([patch2, tail]) };
+    var aura = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide }));
+    aura.position.set(0, 0.02, 0); head.add(aura); ninjaParts.push(aura);
+    var collarParts = [], gold = new T.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.25, emissive: 0x3a2600 });
+    var collar = new T.Mesh(new T.TorusGeometry(0.19, 0.028, 8, 28), gold); collar.rotation.x = Math.PI / 2 - 0.25; collar.position.set(0, -0.2, 0.03); head.add(collar); collarParts.push(collar);
+    var tagM = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), gold); tagM.position.set(0, -0.27, 0.2); head.add(tagM); collarParts.push(tagM);
+    ninjaParts.forEach(function (p) { p.visible = false; }); fluffParts.forEach(function (p) { p.visible = false; }); collarParts.forEach(function (p) { p.visible = false; });
+    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, ninja: ninjaParts, fluff: fluffParts, collar: collarParts, bodyParts: bodyParts.concat([patch2, tail]) };
     return g;
   }
   Ent.createCat = createCat;
@@ -215,6 +230,7 @@
     (catGroup.userData.stripeParts || []).forEach(function (p) { p.visible = tabby; });
     (catGroup.userData.ninja || []).forEach(function (p) { p.visible = !!skin.ninja; });
     (catGroup.userData.fluff || []).forEach(function (p) { p.visible = !!skin.fluffy; });
+    (catGroup.userData.collar || []).forEach(function (p) { p.visible = !!skin.collar; });
     M.body.emissive.setHex(skin.glow || 0x000000);
     if (skin.patch) { M.patch.color.setHex(skin.patch); M.patch2.color.setHex(skin.patch2); }
     catGroup.userData.patches.forEach(function (p) { p.visible = !!skin.patch; });
@@ -227,8 +243,10 @@
   Ent.createRunner = function (skin) {
     var root = new T.Group(), rig = grp(0, 0.95, 0, root);
     root.scale.setScalar(1.08);                                                      // a bit bigger on screen
-    var hood = std(0x1fa59a, { roughness: 0.8 }), hoodDk = std(0x15857b, { roughness: 0.8 }), jeans = std(0x2f3e66, { roughness: 0.85 }), skinC = std(0xf0c29b, { roughness: 0.55 }), capC = std(0xd62839, { roughness: 0.5 }), hair = std(0x3a2418, { roughness: 0.7 });
-    var shoe = new T.MeshStandardMaterial({ color: 0xff4d5a, emissive: 0x000000, roughness: 0.4, metalness: 0 }), sole = std(0xf6f6f6, { roughness: 0.5 });
+    function own(c, r) { return new T.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 }); }        // per-runner materials so a character change recolours only him
+    var hood = own(0x1fa59a, 0.8), hoodDk = own(0x15857b, 0.8), sleeve = own(0x1fa59a, 0.8), jeans = own(0x2f3e66, 0.85), skinC = own(0xf0c29b, 0.55), capC = own(0xd62839, 0.5), hair = own(0x3a2418, 0.7);
+    var shoe = new T.MeshStandardMaterial({ color: 0xff4d5a, emissive: 0x000000, roughness: 0.4, metalness: 0 }), sole = own(0xf6f6f6, 0.5);
+    var neonM = new T.MeshBasicMaterial({ color: 0x35f2ff }), acc = { varsity: [], visor: [], neon: [], pony: [], medal: [], cap: [] };
 
     // torso (twists with the stride; legs hang from the rig so they do not twist)
     var torso = grp(0, 0, 0, rig);
@@ -257,8 +275,19 @@
     head.scale.setScalar(1.18); head.position.y = 1.03;
     for (var s0 = -1; s0 <= 1; s0 += 2) sph(0.055, skinC, s0 * 0.225, -0.01, 0, head, 0.6, 1, 1);   // ears
     var capM = new T.Mesh(new T.SphereGeometry(0.25, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), capC); capM.position.y = 0.04; head.add(capM);
-    box(0.32, 0.035, 0.2, capC, 0, 0.05, 0.27, head);                                    // visor, worn backwards
-    sph(0.035, 0xffffff, 0, 0.29, 0, head);
+    var brim = box(0.32, 0.035, 0.2, capC, 0, 0.05, 0.27, head);                         // cap brim (back = worn backwards, front = forwards)
+    acc.cap.push(capM, brim, sph(0.035, 0xffffff, 0, 0.29, 0, head));
+    // Cyber Maya: wrap-around neon visor and a ponytail
+    var visor = new T.Mesh(new T.CylinderGeometry(0.245, 0.245, 0.075, 20, 1, true, Math.PI * 0.55, Math.PI * 0.9), new T.MeshStandardMaterial({ color: 0x35f2ff, emissive: 0x12a8c0, roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.92, side: T.DoubleSide }));
+    visor.position.set(0, 0.0, 0); head.add(visor); acc.visor.push(visor);
+    acc.pony.push(sph(0.1, hair, 0, 0.12, 0.2, head, 0.9, 1, 1), sph(0.075, hair, 0, -0.02, 0.27, head, 0.8, 1.6, 0.8), sph(0.022, neonM, 0, 0.1, 0.27, head));
+    // neon trims on the jacket (zip line + hem glow)
+    acc.neon.push(box(0.025, 0.55, 0.02, neonM, 0, 0.45, -0.205, torso), box(0.6, 0.025, 0.02, neonM, 0, 0.09, -0.2, torso));
+    // varsity jacket letter and Captain Dash medal
+    acc.varsity.push(box(0.1, 0.12, 0.02, sleeve, -0.12, 0.6, -0.205, torso));
+    var medalM = new T.MeshStandardMaterial({ color: 0xffd54a, metalness: 0.9, roughness: 0.2, emissive: 0x3a2600 });
+    var medal = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.02, 16), medalM); medal.rotation.x = Math.PI / 2; medal.position.set(0, 0.55, -0.215); torso.add(medal); acc.medal.push(medal);
+    acc.medal.push(box(0.3, 0.025, 0.02, 0xd62839, 0, 0.72, -0.2, torso));
     // pet carrier
     var carrier = grp(0, 0.42, 0.27, torso);
     var cBody = lam(0xffb020), cTrim = lam(0xd98400);
@@ -295,9 +324,11 @@
       foot.scale.setScalar(1.15);
       // arm: shoulder -> elbow -> hand
       var sh = grp(s * 0.36, 0.66, 0, torso); shoulders.push(sh);
-      cap(0.078, 0.2, hood, 0, -0.17, 0, sh);
+      cap(0.078, 0.2, sleeve, 0, -0.17, 0, sh);
       var el = grp(0, -0.34, 0, sh); elbows.push(el);
-      cap(0.066, 0.17, hood, 0, -0.13, 0, el);
+      cap(0.066, 0.17, sleeve, 0, -0.13, 0, el);
+      acc.neon.push(cyl(0.07, 0.07, 0.025, neonM, 0, -0.24, 0, el, 10));                 // cyber cuffs
+      acc.varsity.push(cyl(0.072, 0.072, 0.04, hoodDk, 0, -0.25, 0, el, 10));          // varsity cuff stripes
       sph(0.072, skinC, 0, -0.3, 0, el);
     }
 
@@ -315,10 +346,28 @@
 
     return {
       root: root, rig: rig, torso: torso, head: head, hips: hips, knees: knees, feet: feet, shoulders: shoulders, elbows: elbows,
-      legs: hips, arms: shoulders, cat: cat, carrier: carrier, rimPaws: rimPaws, catBaseY: 0.1, shoeMat: shoe,
+      legs: hips, arms: shoulders, cat: cat, mats: { top: hood, topDk: hoodDk, sleeve: sleeve, pants: jeans, skin: skinC, cap: capC, hair: hair, sole: sole }, acc: acc, brim: brim, neonM: neonM, def: null, carrier: carrier, rimPaws: rimPaws, catBaseY: 0.1, shoeMat: shoe,
       shield: shield, ring: ring, aura: aura, groundGlow: groundGlow, blob: blob,
       react: { jump: 0, meow: 0, hurt: 0 }, stepped: false, _step: 0
     };
+  };
+
+  Ent.applyRunner = function (r, d) {
+    var m = r.mats; r.def = d;
+    m.top.color.setHex(d.top); m.topDk.color.setHex(d.topDk); m.sleeve.color.setHex(d.sleeve); m.pants.color.setHex(d.pants);
+    m.skin.color.setHex(d.skin); m.cap.color.setHex(d.cap); m.hair.color.setHex(d.hair); m.sole.color.setHex(d.sole);
+    var gold = !!d.gold;
+    [m.top, m.topDk, m.cap].forEach(function (x) { x.metalness = gold ? 0.55 : 0; x.roughness = gold ? 0.3 : 0.8; });
+    r.shoeBase = d.shoe; r.shoeGlow = d.shoeGlow || 0x000000; r.shoeMat.color.setHex(d.shoe); r.shoeMat.emissive.setHex(r.shoeGlow);
+    r.shoeMat.metalness = gold ? 0.6 : 0; r.shoeMat.roughness = gold ? 0.3 : 0.4;
+    r.neonM.color.setHex(d.neon || 0x35f2ff);
+    r.acc.cap.forEach(function (p) { p.visible = !d.noCap; });
+    r.brim.position.z = d.capFwd ? -0.27 : 0.27;
+    r.acc.varsity.forEach(function (p) { p.visible = !!d.varsity; });
+    r.acc.visor.forEach(function (p) { p.visible = !!d.visor; });
+    r.acc.neon.forEach(function (p) { p.visible = !!d.neon; });
+    r.acc.pony.forEach(function (p) { p.visible = !!d.pony; });
+    r.acc.medal.forEach(function (p) { p.visible = !!d.medal; });
   };
 
   /* mode: 'run' | 'jump' | 'slide' | 'dead' | 'idle'.  r.react.{jump,meow,hurt} are 0..1 values driven by the game. */

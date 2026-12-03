@@ -112,12 +112,18 @@
     </div>
   </section>
 
-  <!-- SHOP -->
-  <section id="screen-shop" class="screen hidden sheet">
-    <div class="panel shop">
-      <div class="shop-head"><button id="btnShopBack" class="ui-btn small">&#8249; BACK</button><h3>SHOP</h3><div class="wallet"><i class="coin-ic"></i><span id="shopCoins">0</span></div></div>
-      <div class="tabs"><button id="tabCats" class="tab on">CATS</button><button id="tabUps" class="tab">UPGRADES</button></div>
-      <div id="shopBody"></div>
+  <!-- SHOP: live 3D showcase on top, card carousel at the bottom -->
+  <section id="screen-shop" class="screen hidden showcase">
+    <div class="shop-top">
+      <button id="btnShopBack" class="ui-btn small">&#8249; BACK</button>
+      <div class="shop-title">SHOP</div>
+      <div class="wallet"><i class="coin-ic"></i><span id="shopCoins">0</span></div>
+    </div>
+    <div id="shopStage"><span class="tap-hint">TAP TO SAY HI &middot; DRAG TO SPIN</span></div>
+    <div class="shop-dock">
+      <div class="shop-info"><span id="shopRarity" class="rar">COMMON</span><b id="shopName">Street Kid</b><small id="shopPerk"></small></div>
+      <div class="tabs"><button id="tab-runners" class="tab on">CHARACTERS</button><button id="tab-cats" class="tab">CATS</button><button id="tab-ups" class="tab">UPGRADES</button></div>
+      <div id="shopBody" class="carousel"></div>
     </div>
   </section>
 
