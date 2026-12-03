@@ -260,6 +260,13 @@
       this.noise(0.5, { f0: 300, f1: 3000, vol: 0.25 });
     },
     click: function () { this.tone(660, 0.07, { type: 'triangle', vol: 0.18 }); },
+    fanfare: function () {                 // missions complete: bright rising arpeggio + sparkle
+      var n = [523, 659, 784, 1047, 1319];
+      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.28, { type: 'triangle', vol: 0.22, delay: i * 0.09 });
+      this.tone(1568, 0.7, { type: 'sine', vol: 0.18, delay: 0.5 }); this.tone(2093, 0.8, { type: 'sine', vol: 0.12, delay: 0.62 });
+    },
+    buy: function () { this.tone(880, 0.09, { type: 'triangle', vol: 0.2 }); this.tone(1320, 0.16, { type: 'triangle', vol: 0.2, delay: 0.08 }); },
+    deny: function () { this.tone(180, 0.18, { type: 'square', vol: 0.12, to: 120 }); },
     gameover: function () {
       var n = [392, 330, 262, 196];
       for (var i = 0; i < n.length; i++) this.tone(n[i], 0.3, { type: 'triangle', vol: 0.22, delay: i * 0.16 });

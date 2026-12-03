@@ -37,6 +37,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
       </button>
     </div>
+    <button id="btnMeow" class="meow-btn" aria-label="MEOW shockwave"><span>MEOW</span><b id="meowN">1</b></button>
     <div id="powers">
       <div class="pw" id="pw-magnet"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0z" fill="#ff4d5a"/><rect x="5" y="3" width="5" height="4" fill="#e8ecf4"/><rect x="14" y="3" width="5" height="4" fill="#e8ecf4"/></svg><b><i></i></b></div>
       <div class="pw" id="pw-sneakers"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M2 15c0-3 2-3 4-3l3-4 3 2c1 1 3 2 6 3 3 1 4 2 4 4v1H2z" fill="#3aa0ff"/><rect x="2" y="17" width="20" height="3" rx="1.5" fill="#fff"/></svg><b><i></i></b></div>
@@ -60,15 +61,10 @@
         <div class="stat"><small>BEST</small><b id="bestScore">0</b></div>
         <div class="stat"><small>TUNA COINS</small><b><i class="coin-ic"></i><span id="totalCoins">0</span></b></div>
       </div>
-      <div class="skins">
-        <button id="skinPrev" class="ui-btn round" aria-label="Previous cat">&#8249;</button>
-        <div class="skin-card">
-          <div id="skinSw" class="swatch"></div>
-          <div id="skinName">Ginger</div>
-        </div>
-        <button id="skinNext" class="ui-btn round" aria-label="Next cat">&#8250;</button>
+      <div class="menu-row">
+        <button id="btnShop" class="ui-btn menu-btn">SHOP</button>
+        <button id="btnMissions" class="ui-btn menu-btn">MISSIONS<span class="pm" id="mScoreMult">x1</span></button>
       </div>
-      <button id="skinAct" class="ui-btn small">SELECTED</button>
       <button id="btnPlay" class="ui-btn big pulse">TAP TO RUN</button>
       <p class="hint"><span class="touch-only">Swipe to dodge, jump and slide</span><span class="kb-only">&larr; &rarr; lanes &middot; &uarr;/Space jump &middot; &darr; slide</span></p>
       <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
@@ -79,6 +75,7 @@
   <section id="screen-pause" class="screen hidden center">
     <div class="panel">
       <h3>PAUSED</h3>
+      <div class="mbox"><small>MISSIONS &middot; SCORE <b id="missionMult">x1</b></small><div id="pauseMissions"></div></div>
       <button id="btnResume" class="ui-btn big">RESUME</button>
       <button id="btnMusic" class="ui-btn small">MUSIC: ON</button>
       <button id="btnQuit" class="ui-btn">QUIT TO MENU</button>
@@ -90,22 +87,37 @@
     <div class="panel">
       <h3>BUSTED!</h3>
       <div class="final"><small>TUNA COINS EARNED</small><b><i class="coin-ic big"></i><span id="finalCoins">0</span></b></div>
-      <button id="btnRevive" class="ui-btn ad">&#9654; WATCH AD TO CONTINUE</button>
+      <div id="contRow" class="controw hidden">
+        <button id="btnRevive" class="ui-btn cont">CONTINUE &middot; <i class="coin-ic"></i><span id="contCost">100</span><em id="contCount">3</em></button>
+        <div class="contbar"><i id="contFill"></i></div>
+        <button id="btnAd" class="ui-btn small hidden">&#9654; WATCH AD TO CONTINUE</button>
+      </div>
       <button id="btnAgain" class="ui-btn big">PLAY AGAIN</button>
-      <button id="btnShare" class="ui-btn small share">&#10148; SHARE</button>
+      <button id="btnShare" class="ui-btn small share">&#10148; CHALLENGE A FRIEND</button>
       <button id="btnHome" class="ui-btn small">MENU</button>
     </div>
   </section>
 
-  <!-- SIMULATED AD -->
-  <section id="screen-ad" class="screen hidden center">
-    <div class="panel adpanel">
-      <small>SIMULATED AD</small>
-      <h3>Your cat is catching its breath&hellip;</h3>
-      <div class="adbar"><i id="adFill"></i></div>
-      <div id="adCount">3</div>
+  <!-- SHOP -->
+  <section id="screen-shop" class="screen hidden sheet">
+    <div class="panel shop">
+      <div class="shop-head"><button id="btnShopBack" class="ui-btn small">&#8249; BACK</button><h3>SHOP</h3><div class="wallet"><i class="coin-ic"></i><span id="shopCoins">0</span></div></div>
+      <div class="tabs"><button id="tabCats" class="tab on">CATS</button><button id="tabUps" class="tab">UPGRADES</button></div>
+      <div id="shopBody"></div>
     </div>
   </section>
+
+  <!-- MISSIONS -->
+  <section id="screen-missions" class="screen hidden center">
+    <div class="panel">
+      <h3>MISSIONS</h3>
+      <div class="mbox"><small>SCORE MULTIPLIER <b id="missionMult2">x1</b> &middot; NEXT <b id="missionNext">x2</b></small><div id="missionList"></div></div>
+      <p class="hint">Finish all 3 to raise your score multiplier forever.</p>
+      <button id="btnMissionsBack" class="ui-btn big">BACK</button>
+    </div>
+  </section>
+
+  <div id="banner"><small>MISSIONS COMPLETE!</small><b id="bannerMult">SCORE x2</b></div>
 </div>
 
 <script src="lib/three.min.js"></script>

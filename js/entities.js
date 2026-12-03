@@ -65,12 +65,14 @@
 
   /* ---------- cat skins ---------- */
   Ent.SKINS = [
-    { id: 'ginger',   name: 'Ginger',   body: 0xf08a24, light: 0xffe3b8, patch: null,     eye: 0x3aa655, cost: 0 },
-    { id: 'smoky',    name: 'Smoky',    body: 0x8d96a3, light: 0xe6ebf2, patch: null,     eye: 0xffc83d, cost: 50 },
-    { id: 'midnight', stripes: false, name: 'Midnight', body: 0x23242c, light: 0x4a4b57, patch: null,     eye: 0xffe14d, cost: 120 },
-    { id: 'snowy', stripes: false,    name: 'Snowy',    body: 0xf4f6fa, light: 0xffffff, patch: null,     eye: 0x4aa8ff, cost: 200 },
-    { id: 'calico', stripes: false,   name: 'Calico',   body: 0xfaf4ea, light: 0xffffff, patch: 0xe0782a, patch2: 0x2b2b30, eye: 0x4cb86a, cost: 300 },
-    { id: 'goldie',   name: 'Goldie',   body: 0xffc83d, light: 0xfff2b0, patch: null,     eye: 0xff5d8f, cost: 500, glow: 0x6a4a00 }
+    { id: 'tabby',    name: 'Tabby Cat',        blurb: 'The classic street cat',     body: 0xa8825a, light: 0xeadcc0, patch: null, eye: 0xffc83d, cost: 0 },
+    { id: 'ginger',   name: 'Ginger Street Cat', blurb: 'Bright orange and cheeky',   body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 150 },
+    { id: 'snowy',    name: 'White Persian',    blurb: 'Fluffy and fancy',           body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 300, stripes: false, fluffy: true },
+    { id: 'ninja',    name: 'Ninja Black Cat',  blurb: 'Silent. Fast. Headband.',    body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 500, stripes: false, ninja: true },
+    { id: 'smoky',    name: 'Smoky',            blurb: 'Grey and mysterious',        body: 0x8d96a3, light: 0xe6ebf2, patch: null, eye: 0xffc83d, cost: 50 },
+    { id: 'midnight', name: 'Midnight',         blurb: 'Dark as the alley at night', body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 120, stripes: false },
+    { id: 'calico',   name: 'Calico',           blurb: 'Patches of luck',            body: 0xfaf4ea, light: 0xffffff, patch: 0xe0782a, patch2: 0x2b2b30, eye: 0x4cb86a, cost: 300, stripes: false },
+    { id: 'goldie',   name: 'Goldie',           blurb: 'Pure shiny gold',            body: 0xffc83d, light: 0xfff2b0, patch: null, eye: 0xff5d8f, cost: 800, glow: 0x6a4a00 }
   ];
 
   /* ---------- cat (faces +z, i.e. towards the camera) ---------- */
@@ -191,7 +193,17 @@
       sphH(segs[i], i === 2 ? M.light : M.body, 0, 0.08, 0, sg, 1, 1.9, 1);
       sg.rotation.z = i ? 0.35 : 0.2; tp = sg;
     }
-    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, bodyParts: bodyParts.concat([patch2, tail]) };
+    // ninja headband (Ninja Black Cat) and extra fluff (White Persian); shown per skin in applySkin
+    M.band = new T.MeshStandardMaterial({ color: 0xd62839, roughness: 0.6 });
+    var ninjaParts = [], fluffParts = [];
+    var band = new T.Mesh(new T.TorusGeometry(0.245, 0.03, 8, 28), M.band); band.rotation.x = Math.PI / 2; band.scale.set(1.14, 0.98, 1); band.position.set(0, 0.095, 0.015); head.add(band); ninjaParts.push(band);
+    var plate = new T.Mesh(new T.BoxGeometry(0.13, 0.075, 0.025), new T.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.7, roughness: 0.3 })); plate.position.set(0, 0.1, 0.285); head.add(plate); ninjaParts.push(plate);
+    for (var nt = -1; nt <= 1; nt += 2) { var tailB = new T.Mesh(new T.BoxGeometry(0.05, 0.2, 0.012), M.band); tailB.position.set(nt * 0.045, 0.02, -0.29); tailB.rotation.z = nt * 0.35; tailB.rotation.x = 0.35; head.add(tailB); ninjaParts.push(tailB); }
+    fluffParts.push(sphH(0.2, M.light, 0, -0.14, 0.12, head, 1.45, 0.62, 0.85));
+    for (var fs = -1; fs <= 1; fs += 2) { fluffParts.push(sphH(0.1, M.light, fs * 0.26, -0.1, 0.05, head, 0.9, 1.1, 0.9)); fluffParts.push(sphH(0.075, M.light, fs * 0.17, 0.2, 0.0, head, 0.9, 1.2, 0.9)); }
+    fluffParts.push(sphH(0.13, M.light, 0, -0.15, 0.02, g, 1.1, 1, 0.9), sphH(0.085, M.light, 0, 0.18, -0.2, tail, 1.3, 2.2, 1.3));
+    ninjaParts.forEach(function (p) { p.visible = false; }); fluffParts.forEach(function (p) { p.visible = false; });
+    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, ninja: ninjaParts, fluff: fluffParts, bodyParts: bodyParts.concat([patch2, tail]) };
     return g;
   }
   Ent.createCat = createCat;
@@ -201,10 +213,13 @@
     var tabby = skin.stripes !== false; M.body.map = M.body.bumpMap = furTex(tabby);
     M.stripe.color.setHex(skin.body).multiplyScalar(0.45);
     (catGroup.userData.stripeParts || []).forEach(function (p) { p.visible = tabby; });
+    (catGroup.userData.ninja || []).forEach(function (p) { p.visible = !!skin.ninja; });
+    (catGroup.userData.fluff || []).forEach(function (p) { p.visible = !!skin.fluffy; });
     M.body.emissive.setHex(skin.glow || 0x000000);
     if (skin.patch) { M.patch.color.setHex(skin.patch); M.patch2.color.setHex(skin.patch2); }
     catGroup.userData.patches.forEach(function (p) { p.visible = !!skin.patch; });
     if (catGroup.userData.inCarrier) catGroup.userData.bodyParts.forEach(function (p) { p.visible = false; });
+    if (skin.fluffy && catGroup.userData.fluff) { var fl = catGroup.userData.fluff; fl[fl.length - 2].visible = !catGroup.userData.inCarrier; }
   };
 
   /* ---------- runner (faces -z; pet carrier on his back, cat peeking out towards the camera) ---------- */

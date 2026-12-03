@@ -9,8 +9,14 @@
 
   /* ---------- save data ---------- */
   var SAVE_KEY = 'catdash.v1';
-  var save = { high: 0, coins: 0, owned: ['ginger'], skin: 'ginger', muted: false, music: true };
+  var save = { high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', muted: false, music: true, up: { magnet: 1, shield: 1, sneakers: 1 }, pm: 1, missions: null, missionSets: 0 };
   try { var raw = localStorage.getItem(SAVE_KEY); if (raw) save = Object.assign(save, JSON.parse(raw)); } catch (e) {}
+  // migrate older saves: new default cat, upgrade levels, permanent score multiplier
+  if (!Array.isArray(save.owned)) save.owned = ['tabby'];
+  if (save.owned.indexOf('tabby') < 0) save.owned.push('tabby');
+  save.up = Object.assign({ magnet: 1, shield: 1, sneakers: 1 }, save.up || {});
+  ['magnet', 'shield', 'sneakers'].forEach(function (k) { save.up[k] = Math.max(1, Math.min(5, Math.floor(save.up[k]) || 1)); });
+  save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -66,36 +72,92 @@
     spawnGap: 0, nextPower: 180, powerCount: 0, revived: false, shake: 0, camBlend: 0, deadT: 0, manual: false,
     dogTimer: 0, dogZ: 16, barkT: 0, bubbleT: 0, biteT: 0, yellT: 0, yellK: 0, biteDog: 0, sadDone: false, hits: 0, stumbles: 0, near: 0, whisk: 0, whiskT: 0, whiskBest: 0, roll: 0, baseFov: 60, fov: 0
   };
-  var P = { lane: 0, x: 0, y: 0, vy: 0, grounded: true, slideT: 0, wantSlide: false, invuln: 0, magnet: 0, sneakers: 0, shield: false, stumbleT: 0, lastGround: true };
+  var P = { lane: 0, x: 0, y: 0, vy: 0, grounded: true, slideT: 0, wantSlide: false, invuln: 0, magnet: 0, sneakers: 0, magnetMax: 8, sneakersMax: 8, shieldT: 0, shieldMax: 10, shield: false, stumbleT: 0, lastGround: true };
   var obstacles = [], pickups = [], coinPool = [], tunaPool = [];
 
   /* ---------- skin helpers ---------- */
   function skinById(id) { for (var i = 0; i < Ent.SKINS.length; i++) if (Ent.SKINS[i].id === id) return Ent.SKINS[i]; return Ent.SKINS[0]; }
-  var skinIdx = Math.max(0, Ent.SKINS.indexOf(skinById(save.skin)));
-  function curSkin() { return Ent.SKINS[skinIdx]; }
-  function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
-  function refreshSkinUI() {
-    var s = curSkin(), owned = save.owned.indexOf(s.id) >= 0;
-    $('skinName').textContent = s.name;
-    $('skinSw').style.background = 'linear-gradient(135deg,' + hex(s.body) + ' 55%,' + hex(s.patch || s.light) + ' 56%)';
-    var b = $('skinAct');
-    if (owned) { b.textContent = save.skin === s.id ? 'SELECTED' : 'SELECT'; b.disabled = save.skin === s.id; }
-    else { b.innerHTML = 'UNLOCK &middot; ' + s.cost + ' <i class="coin-ic"></i>'; b.disabled = save.coins < s.cost; }
-    Ent.applySkin(runner.cat, s);
-    $('bestScore').textContent = save.high; $('totalCoins').textContent = save.coins;
+    function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
+  function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
+    Ent.applySkin(runner.cat, skinById(save.skin));
+    if ($('bestScore')) $('bestScore').textContent = save.high;
+    $('totalCoins').textContent = save.coins; $('mScoreMult').textContent = 'x' + save.pm;
+  }
+
+
+  /* ---------- upgrades (levels 1-5, saved): each level adds +25% power-up time ---------- */
+  var UP_BASE = { magnet: 8, shield: 10, sneakers: 8 }, UP_MAX = 5;
+  function upLevel(k) { return save.up[k] || 1; }
+  function upDur(k, lvl) { return UP_BASE[k] * (1 + 0.25 * ((lvl || upLevel(k)) - 1)); }
+  function upCost(k) { var l = upLevel(k); return l >= UP_MAX ? 0 : 100 * Math.pow(2, l - 1); }   // 100, 200, 400, 800
+  function sm() { return G.mult * save.pm; }                                                        // run multiplier x permanent mission multiplier
+
+  /* ---------- missions: finish all 3 to raise the permanent score multiplier ---------- */
+  var M_DEFS = {
+    coins:  { run: true,  base: 50,   text: function (n) { return 'Collect ' + n + ' coins in one run'; } },
+    jumps:  { run: false, base: 15,   text: function (n) { return 'Jump ' + n + ' times'; } },
+    slides: { run: false, base: 10,   text: function (n) { return 'Slide ' + n + ' times'; } },
+    near:   { run: false, base: 6,    text: function (n) { return 'Get ' + n + ' whisker near-misses'; } },
+    meow:   { run: false, base: 2,    text: function (n) { return 'Use MEOW shockwave ' + (n === 2 ? 'twice' : n + ' times'); } },
+    power:  { run: false, base: 3,    text: function (n) { return 'Collect ' + n + ' power-ups'; } },
+    score:  { run: true,  base: 1500, text: function (n) { return 'Score ' + n + ' in one run'; } }
+  };
+  function mTarget(kind) {
+    var d = M_DEFS[kind], lv = save.pm - 1, raw = d.base * (1 + 0.4 * lv);
+    return kind === 'meow' ? Math.min(6, d.base + Math.floor(lv / 2)) : kind === 'score' ? Math.round(raw / 100) * 100 : Math.round(raw);
+  }
+  function newMissions() {
+    var kinds = Object.keys(M_DEFS).sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+    save.missions = kinds.map(function (k) { return { k: k, n: mTarget(k), p: 0, done: false }; });
+    persist();
+  }
+  if (!save.missions || !save.missions.length || save.missions.some(function (m) { return !M_DEFS[m.k]; })) newMissions();
+  function missionEvent(kind, amount) {              // amount: +1 style increments, or the run's best value for "in one run" missions
+    var changed = false, anyNew = false;
+    save.missions.forEach(function (m) {
+      if (m.k !== kind || m.done) return;
+      var before = m.p;
+      m.p = M_DEFS[kind].run ? Math.max(m.p, amount) : m.p + amount;
+      if (m.p !== before) changed = true;
+      if (m.p >= m.n) { m.p = m.n; m.done = true; anyNew = true; }
+    });
+    if (anyNew) {
+      Sfx.power(); toast('MISSION DONE!', true); persist(); refreshMissionUI();
+      if (save.missions.every(function (m) { return m.done; })) completeMissionSet();
+    } else if (changed) { missionDirty = true; }
+  }
+  var missionDirty = false;
+  function completeMissionSet() {
+    save.pm = Math.min(10, save.pm + 1); save.missionSets++;
+    var b = $('banner'); $('bannerMult').textContent = 'SCORE x' + save.pm;
+    b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    Sfx.fanfare(); buzz([40, 40, 80]); G.shake = Math.max(G.shake, 0.25);
+    setTimeout(function () { newMissions(); refreshMissionUI(); }, 1200);
+    persist();
+  }
+  function missionsHTML() {
+    return save.missions.map(function (m) {
+      var pct = Math.min(100, Math.round(m.p / m.n * 100));
+      return '<div class="mrow' + (m.done ? ' done' : '') + '"><div class="mtxt">' + (m.done ? '&#10003; ' : '') + M_DEFS[m.k].text(m.n) + '</div><div class="mbar"><i style="width:' + pct + '%"></i></div><small>' + Math.min(m.p, m.n) + ' / ' + m.n + '</small></div>';
+    }).join('');
+  }
+  function refreshMissionUI() {
+    ['missionList', 'pauseMissions'].forEach(function (id) { var el = $(id); if (el) el.innerHTML = missionsHTML(); });
+    $('mScoreMult').textContent = 'x' + save.pm; $('missionMult').textContent = $('missionMult2').textContent = 'x' + save.pm; $('missionNext').textContent = 'x' + Math.min(10, save.pm + 1);
   }
 
   /* ---------- UI plumbing ---------- */
-  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), ad: $('screen-ad') };
+  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions') };
   function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); }
   var toastEl = $('toast'), toastTimer = 0;
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
-  function shareScore() {
-    var url = location.origin + location.pathname;
-    var text = 'I collected ' + G.runCoins + ' tuna coins in Cat Dash: Street Escape! Can you beat me?';
+  function shareScore() {                   // "Challenge a Friend": best score + game link (share sheet, or copy to clipboard)
+    var url = location.origin + location.pathname, best = Math.max(save.high, Math.floor(G.score || 0));
+    var text = 'I scored ' + best + ' points in Cat Dash: Street Escape! \uD83D\uDC31\uD83D\uDC15 Think you can beat me?';
     if (navigator.share) { navigator.share({ title: 'Cat Dash: Street Escape', text: text, url: url }).catch(function () {}); return; }
     var full = text + ' ' + url;
-    try { navigator.clipboard.writeText(full).then(function () { toast('LINK COPIED!', true); }, function () { toast(url, true); }); } catch (e) { toast(url, true); }
+    function fallback() { toast('COPY THIS: ' + url, true); }
+    try { navigator.clipboard.writeText(full).then(function () { toast('CHALLENGE COPIED!', true); }, fallback); } catch (e) { fallback(); }
   }
   function toast(txt, small) { toastEl.textContent = txt; toastEl.classList.remove('show'); toastEl.classList.toggle('small', !!small); void toastEl.offsetWidth; toastEl.classList.add('show'); }
   function flash(red) { var f = $('flash'); f.classList.toggle('red', !!red); f.classList.add('on'); setTimeout(function () { f.classList.remove('on'); }, 60); }
@@ -122,8 +184,8 @@
   function resetRun() {
     clearEntities(); sayBoy.t = sayCat.t = 0;
     G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
-    G.nextPower = 160; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
-    P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.stumbleT = 0;
+    G.meow = 1; G.meowCoins = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
+    P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(save.skin));
   }
@@ -307,27 +369,46 @@
     }
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
   }
+  var CONT_COST = 100, CONT_SECS = 3, contTok = 0;
+  window.CatDashAds = window.CatDashAds || { rewardedReady: function () { return false; }, showRewarded: function (done) { done(false); } };   // future rewarded-ad slot (plug an ad SDK in here)
+  function stopContinueCountdown() { contTok++; }
+  function startContinueCountdown() {
+    var tok = ++contTok, row = $('contRow'), b = $('btnRevive'), t0 = performance.now();
+    var can = !G.revived;
+    row.classList.toggle('hidden', !can);
+    $('btnAd').classList.toggle('hidden', !(can && window.CatDashAds.rewardedReady()));
+    if (!can) return;
+    b.classList.toggle('poor', save.coins < CONT_COST);
+    (function tick() {
+      if (tok !== contTok || G.state !== 'over') return;
+      var left = CONT_SECS - (performance.now() - t0) / 1000;
+      if (left <= 0) { row.classList.add('hidden'); return; }
+      $('contFill').style.width = (left / CONT_SECS * 100) + '%'; $('contCount').textContent = Math.ceil(left);
+      setTimeout(tick, 50);
+    })();
+  }
   function showOver() {
     G.state = 'over';
-    save.coins += G.runCoins; G.runCoinsBanked = G.runCoins;
+    save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
     var isBest = Math.floor(G.score) > save.high; if (isBest) save.high = Math.floor(G.score);
     persist();
-    $('finalCoins').textContent = G.runCoins;
-    $('btnRevive').classList.toggle('hidden', G.revived);
+    $('finalCoins').textContent = G.runCoins; $('contCost').textContent = CONT_COST;
     showScreen('over');
+    startContinueCountdown();
   }
-  function revive() {
-    // take the banked coins back out; they are re-added when the run ends for real
-    save.coins -= G.runCoinsBanked; persist();
+  function revive(free) {                     // "Save Me": clears what is ahead and keeps running (free = rewarded-ad path)
+    stopContinueCountdown();
+    if (!free) { save.coins -= CONT_COST; }
+    persist();
     G.revived = true; G.state = 'playing';
     obstacles.forEach(function (o) { if (o.mesh.position.z > SPAWN_Z * 0.45) { particles.burst(o.mesh.position.x, 1, o.mesh.position.z, o.hit.color, 12, 5, 2); o.dead = true; } });
     purge();
-    G.dogTimer = 0; P.invuln = 2.5; P.shield = true; P.stumbleT = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0;
+    G.dogTimer = 0; P.invuln = 2.5; P.shield = true; P.shieldMax = P.shieldT = 3; P.stumbleT = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0;
     runner.root.rotation.set(0, 0, 0);
     G.speedMul = 0.7; G.spawnGap = 22;
     showScreen(null); toast('GO GO GO!'); Sfx.power(); Sfx.meow(true); Music.start();
   }
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; showScreen('pause'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; refreshMissionUI(); showScreen('pause'); Music.stop(); persist(); }
   function resume() { if (G.state !== 'paused') return; G.state = 'playing'; showScreen(null); Sfx.click(); Music.start(); }
 
   /* ---------- pickups ---------- */
@@ -440,7 +521,7 @@
   function jump() {
     if (G.state !== 'playing') return;
     if (P.grounded) {
-      P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump();
+      P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); missionEvent('jumps', 1);
       if (G.t - (G.lastMeow || -9) > 3.5 && Math.random() < 0.3) { G.lastMeow = G.t; Sfx.meow(false); runner.react.meowT = 0.45; }
       particles.burst(P.x, 0.1, 0, 0xcccccc, 6, 2, 1);
     }
@@ -448,15 +529,29 @@
   function slide() {
     if (G.state !== 'playing') return;
     if (!P.grounded) { P.vy = Math.min(P.vy, -24); P.wantSlide = true; return; }
-    if (P.slideT <= 0) { P.slideT = SLIDE_T; Sfx.slide(); particles.burst(P.x, 0.1, 0.3, 0xd9cdb5, 8, 2.5, 1); }
+    if (P.slideT <= 0) { P.slideT = SLIDE_T; Sfx.slide(); missionEvent('slides', 1); particles.burst(P.x, 0.1, 0.3, 0xd9cdb5, 8, 2.5, 1); }
+  }
+
+  /* ---------- MEOW shockwave: wipes the road ahead, scares the dogs back. Charges: 1 per run + 1 per 25 coins (max 3) ---------- */
+  var shockRing = new T.Mesh(new T.TorusGeometry(1, 0.09, 8, 40), new T.MeshBasicMaterial({ color: 0xffe58a, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
+  shockRing.rotation.x = Math.PI / 2; shockRing.visible = false; scene.add(shockRing);
+  function meowBlast() {
+    if (G.state !== 'playing' || G.meow <= 0) { if (G.state === 'playing') Sfx.deny(); return; }
+    G.meow--; G.shockT = 0.7; G.shake = Math.max(G.shake, 0.55);
+    Sfx.shock(); Sfx.meow(true); buzz([30, 30, 70]); runner.react.meowT = 0.7; sayCat.say('MEEEOW!'); flash(false);
+    obstacles.forEach(function (o) { if (o.mesh.position.z > -38 && o.mesh.position.z < 3) { particles.burst(o.mesh.position.x, 1, o.mesh.position.z, o.hit.color, 14, 6, 2); o.dead = true; G.score += 25 * sm(); } });
+    purge();
+    if (G.dogTimer > 0) { G.dogTimer = 0; toast('DOGS SCARED!', true); } else toast('MEOW!', true);
+    missionEvent('meow', 1);
   }
   function purge() { obstacles = obstacles.filter(function (o) { if (o.dead) { scene.remove(o.mesh); return false; } return true; }); }
 
-  var keyMap = { ArrowLeft: 'L', a: 'L', A: 'L', ArrowRight: 'R', d: 'R', D: 'R', ArrowUp: 'U', w: 'U', W: 'U', ' ': 'U', ArrowDown: 'D', s: 'D', S: 'D', p: 'P', P: 'P', Escape: 'P', Enter: 'N' };
+  var keyMap = { ArrowLeft: 'L', a: 'L', A: 'L', ArrowRight: 'R', d: 'R', D: 'R', ArrowUp: 'U', w: 'U', W: 'U', ' ': 'U', ArrowDown: 'D', s: 'D', S: 'D', p: 'P', P: 'P', m: 'M', M: 'M', Escape: 'P', Enter: 'N' };
   function act(a) {
     if (G.state === 'story') { skipStory(); return; }
     if (G.state === 'intro') { skipIntro(); return; }
     if (a === 'L') moveLane(-1); else if (a === 'R') moveLane(1); else if (a === 'U') jump(); else if (a === 'D') slide();
+    else if (a === 'M') meowBlast();
     else if (a === 'P') { if (G.state === 'playing') pause(); else if (G.state === 'paused') resume(); }
     else if (a === 'N') { if (G.state === 'menu') startRun(); else if (G.state === 'over') startRun(); }
   }
@@ -499,19 +594,64 @@
   btn('btnPlay', function () { Sfx.click(); startRun(); });
   btn('btnPause', function () { Sfx.click(); pause(); });
   btn('btnResume', resume);
+  refreshMissionUI();
   function refreshMusicBtn() { $('btnMusic').textContent = save.music ? 'MUSIC: ON' : 'MUSIC: OFF'; $('btnMusic').classList.toggle('off', !save.music); }
   btn('btnMusic', function () { save.music = !save.music; Music.setMuted(!save.music); persist(); refreshMusicBtn(); Sfx.click(); });
   btn('btnQuit', function () { Sfx.click(); goMenu(); });
-  btn('btnAgain', function () { Sfx.click(); startRun(); });
-  btn('btnHome', function () { Sfx.click(); goMenu(); });
+  btn('btnAgain', function () { Sfx.click(); stopContinueCountdown(); startRun(); });
+  btn('btnHome', function () { Sfx.click(); stopContinueCountdown(); goMenu(); });
   btn('btnShare', function () { Sfx.click(); shareScore(); });
-  btn('skinPrev', function () { Sfx.click(); skinIdx = (skinIdx + Ent.SKINS.length - 1) % Ent.SKINS.length; refreshSkinUI(); });
-  btn('skinNext', function () { Sfx.click(); skinIdx = (skinIdx + 1) % Ent.SKINS.length; refreshSkinUI(); });
-  btn('skinAct', function () {
-    var s = curSkin();
-    if (save.owned.indexOf(s.id) < 0) { if (save.coins < s.cost) return; save.coins -= s.cost; save.owned.push(s.id); Sfx.power(); }
-    save.skin = s.id; persist(); refreshSkinUI();
+  /* ---------- shop (cats + power-up upgrades) ---------- */
+  var shopTab = 'cats';
+  function fmtS(s) { return (Math.round(s * 10) / 10) + 's'; }
+  function swatch(s) {
+    return '<span class="sw" style="background:radial-gradient(circle at 35% 30%,' + hex(s.light || s.body) + ',' + hex(s.body) + ' 70%)"><i style="background:' + hex(s.eye) + '"></i><i style="background:' + hex(s.eye) + '"></i></span>';
+  }
+  function renderShop() {
+    $('shopCoins').textContent = save.coins;
+    $('tabCats').classList.toggle('on', shopTab === 'cats'); $('tabUps').classList.toggle('on', shopTab === 'ups');
+    var h = '';
+    if (shopTab === 'cats') {
+      Ent.SKINS.forEach(function (s) {
+        var own = save.owned.indexOf(s.id) >= 0, sel = save.skin === s.id;
+        h += '<button class="card' + (sel ? ' sel' : '') + (!own && save.coins < s.cost ? ' poor' : '') + '" data-cat="' + s.id + '">' + swatch(s) +
+          '<b>' + s.name + '</b><small>' + (s.blurb || '') + '</small><em>' + (sel ? 'EQUIPPED' : own ? 'OWNED' : s.cost + ' COINS') + '</em></button>';
+      });
+    } else {
+      [['magnet', 'MAGNET', 'Pulls coins to you'], ['shield', 'SHIELD', 'Blocks one crash'], ['sneakers', 'SUPER SNEAKERS', 'Jump higher']].forEach(function (u) {
+        var k = u[0], L = upLevel(k), max = L >= UP_MAX, cost = upCost(k), pips = '';
+        for (var i = 1; i <= UP_MAX; i++) pips += '<i class="' + (i <= L ? 'on' : '') + '"></i>';
+        h += '<div class="urow"><div class="uinfo"><b>' + u[1] + ' <span>LV ' + L + '</span></b><small>' + u[2] + ' · ' + fmtS(upDur(k)) + (max ? '' : ' → ' + fmtS(upDur(k, L + 1))) + '</small><div class="pips">' + pips + '</div></div>' +
+          '<button class="ubuy' + (!max && save.coins < cost ? ' poor' : '') + '" data-up="' + k + '"' + (max ? ' disabled' : '') + '>' + (max ? 'MAX' : cost + ' COINS') + '</button></div>';
+      });
+    }
+    $('shopBody').innerHTML = h;
+    Ent.applySkin(runner.cat, skinById(save.skin));
+  }
+  function openShop() { shopTab = 'cats'; showScreen('shop'); renderShop(); }
+  $('shopBody').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-cat]'), u = e.target.closest('[data-up]');
+    Sfx.init(); Sfx.resume();
+    if (c) {
+      var s = skinById(c.getAttribute('data-cat')), own = save.owned.indexOf(s.id) >= 0;
+      if (!own) { if (save.coins < s.cost) { Sfx.deny(); toast('NOT ENOUGH COINS', true); return; } save.coins -= s.cost; save.owned.push(s.id); Sfx.buy(); }
+      else Sfx.click();
+      save.skin = s.id; persist(); renderShop(); refreshSkinUI();
+    } else if (u) {
+      var k = u.getAttribute('data-up'), cost = upCost(k);
+      if (upLevel(k) >= UP_MAX) return;
+      if (save.coins < cost) { Sfx.deny(); toast('NOT ENOUGH COINS', true); return; }
+      save.coins -= cost; save.up[k]++; persist(); Sfx.buy(); renderShop(); refreshSkinUI();
+    }
   });
+  btn('btnShop', function () { Sfx.click(); openShop(); });
+  btn('btnShopBack', function () { Sfx.click(); showScreen('start'); refreshSkinUI(); });
+  btn('tabCats', function () { Sfx.click(); shopTab = 'cats'; renderShop(); });
+  btn('tabUps', function () { Sfx.click(); shopTab = 'ups'; renderShop(); });
+  btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
+  btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
+  btn('btnMeow', meowBlast);
+  btn('btnAd', function () { window.CatDashAds.showRewarded(function (ok) { if (ok) revive(true); }); });
   function refreshSoundBtns() {
     $('sndOn').style.display = save.muted ? 'none' : ''; $('sndOff').style.display = save.muted ? '' : 'none';
     $('hudSndOn').style.display = save.muted ? 'none' : ''; $('hudSndOff').style.display = save.muted ? '' : 'none';
@@ -521,13 +661,9 @@
   btn('btnSound', toggleSound);
   btn('btnHudSound', toggleSound);
   btn('btnRevive', function () {
-    G.state = 'ad'; showScreen('ad'); var t0 = performance.now(), dur = 3000;
-    (function tick() {
-      if (G.state !== 'ad') return;
-      var f = Math.min(1, (performance.now() - t0) / dur);
-      $('adFill').style.width = (f * 100) + '%'; $('adCount').textContent = Math.max(1, Math.ceil(3 - f * 3));
-      if (f >= 1) revive(); else setTimeout(tick, 60);
-    })();
+    if (G.state !== 'over' || G.revived) return;
+    if (save.coins < CONT_COST) { Sfx.deny(); toast('NEED ' + CONT_COST + ' COINS', true); return; }
+    revive(false);
   });
 
   /* ---------- crash handling ---------- */
@@ -537,7 +673,7 @@
     particles.burst(o.mesh.position.x, 1, 0, o.hit.color, 18, 6, 3);
     o.dead = true;
     if (P.shield) {
-      P.shield = false; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); toast('SHIELD!', true); return;
+      P.shield = false; P.shieldT = 0; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); toast('SHIELD!', true); return;
     }
     if (G.dogTimer > 0) { gameOver(); return; }
     // stumble: dogs catch up for a few seconds
@@ -555,7 +691,7 @@
     G.speed = baseSpeed() * G.speedMul;
     var step = G.speed * dt; G.dist += step;
     G.mult = Math.min(5, 1 + Math.floor(G.dist / 500));
-    G.score += step * G.mult * 0.6;
+    G.score += step * sm() * 0.6;
 
     // player vertical
     var wasGrounded = P.grounded;
@@ -569,6 +705,7 @@
     if (P.stumbleT > 0) P.stumbleT -= dt;
     if (P.magnet > 0) P.magnet -= dt;
     if (P.sneakers > 0) P.sneakers -= dt;
+    if (P.shield && (P.shieldT -= dt) <= 0) { P.shield = false; Sfx.shieldBreak(); toast('SHIELD GONE', true); }
 
     // spawner
     G.spawnGap -= step; if (G.spawnGap <= 0) spawnPattern();
@@ -620,7 +757,7 @@
 
   function whisker(o) {
     G.whisk++; G.whiskT = 4; G.whiskBest = Math.max(G.whiskBest, G.whisk);
-    G.score += 40 * G.whisk * G.mult;
+    G.score += 40 * G.whisk * sm(); missionEvent('near', 1);
     Sfx.whisker(G.whisk); buzz(15); G.shake = Math.max(G.shake, 0.12);
     particles.burst(P.x + (o.x > P.x ? 0.55 : -0.55), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
     toast(G.whisk > 1 ? 'WHISKER x' + G.whisk + '!' : 'WHISKER!', true);
@@ -631,13 +768,15 @@
     p.taken = true;
     if (p.kind === 'coin' || p.kind === 'tuna') {
       var v = (p.kind === 'tuna' ? 5 : 1) * coinMul();
-      G.runCoins += v; G.score += 10 * v * G.mult;
+      G.runCoins += v; G.score += 10 * v * sm(); missionEvent('coins', G.runCoins);
+      G.meowCoins += v; while (G.meowCoins >= 25 && G.meow < 3) { G.meowCoins -= 25; G.meow++; toast('MEOW READY!', true); } if (G.meow >= 3) G.meowCoins = 0;
       Sfx.coin(); particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
     } else {
       Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : 0x4de3d1, 24, 6, 2);
-      if (p.kind === 'magnet') { P.magnet = POWER_T; toast('MAGNET!'); }
-      else if (p.kind === 'sneakers') { P.sneakers = POWER_T; toast('SUPER SNEAKERS!'); }
-      else { P.shield = true; toast('SHIELD!'); }
+      missionEvent('power', 1);
+      if (p.kind === 'magnet') { P.magnetMax = P.magnet = upDur('magnet'); toast('MAGNET!'); }
+      else if (p.kind === 'sneakers') { P.sneakersMax = P.sneakers = upDur('sneakers'); toast('SUPER SNEAKERS!'); }
+      else { P.shield = true; P.shieldMax = P.shieldT = upDur('shield'); toast('SHIELD!'); }
     }
   }
 
@@ -725,6 +864,7 @@
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
     runner.blob.position.set(P.x, 0.03, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 0.35 * bs;
     runner.blob.visible = runner.root.visible || G.state !== 'playing';
+    if (G.shockT > 0) { G.shockT -= dt; var sk2 = 1 - G.shockT / 0.7; shockRing.visible = true; shockRing.position.set(P.x, 0.5, 0); shockRing.scale.setScalar(1 + sk2 * 22); shockRing.material.opacity = 0.85 * (1 - sk2); } else shockRing.visible = false;
     // power-up visuals: shield bubble, magnet ring and a coloured glowing aura for every active power-up
     runner.shield.visible = P.shield; if (P.shield) { var sp = 1 + Math.sin(t * 6) * 0.04; runner.shield.scale.set(sp, sp, sp); runner.shield.material.opacity = 0.18 + Math.sin(t * 4) * 0.05; }
     runner.ring.visible = P.magnet > 0;
@@ -778,15 +918,19 @@
 
   function updateHud() {
     setText('score', String(Math.floor(G.score)));
-    setText('mult', 'x' + G.mult);
+    setText('mult', 'x' + sm());
     var wk = G.whisk > 0 && G.state === 'playing';
     setText('whisk', wk ? 'WHISKER x' + G.whisk + (coinMul() > 1 ? '  COINS x' + coinMul() : '') : '');
     $('whisk').style.opacity = wk ? String(Math.min(1, G.whiskT / 1.2)) : '0';
     setText('coinCount', String(G.runCoins));
     var m = $('pw-magnet'), s = $('pw-sneakers'), sh = $('pw-shield');
     m.classList.toggle('on', P.magnet > 0); s.classList.toggle('on', P.sneakers > 0); sh.classList.toggle('on', P.shield);
-    if (P.magnet > 0) m.querySelector('i').style.width = (P.magnet / POWER_T * 100) + '%';
-    if (P.sneakers > 0) s.querySelector('i').style.width = (P.sneakers / POWER_T * 100) + '%';
+    if (P.magnet > 0) m.querySelector('i').style.width = (P.magnet / P.magnetMax * 100) + '%';
+    if (P.sneakers > 0) s.querySelector('i').style.width = (P.sneakers / P.sneakersMax * 100) + '%';
+    if (P.shield) sh.querySelector('i').style.width = (Math.max(0, P.shieldT) / P.shieldMax * 100) + '%';
+    setText('meowN', String(G.meow)); $('btnMeow').classList.toggle('ready', G.meow > 0);
+    if (missionDirty) { missionDirty = false; refreshMissionUI(); }
+    if (G.state === 'playing') missionEvent('score', Math.floor(G.score));
     $('speedfx').style.opacity = Math.max(0, Math.min(1, (G.speed - 20) / 14));
   }
 
