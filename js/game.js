@@ -1520,7 +1520,7 @@
   }
 
   goMenu();
-  ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); }, { capture: true, passive: true }); });
+  ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); }, { capture: true, passive: true }); });
   Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
   Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');

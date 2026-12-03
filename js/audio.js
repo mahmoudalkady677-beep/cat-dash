@@ -26,7 +26,21 @@
       this._decode();
       for (var ck in this._catRaw) this._decodeCat(ck);                         // decode every cat voice / catchphrase up front
     },
-    resume: function () { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+    /* iOS: the ringer switch mutes Web Audio unless the page's audio session is "playback"; the context can also be 'interrupted', not just 'suspended' */
+    resume: function () {
+      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+      this._silentLoop();
+      var c = this.ctx; if (!c || c.state === 'running') return;
+      try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    },
+    _silentLoop: function () {      // older iOS (no audioSession API): a looping silent <audio> flips the session to playback so the mute switch no longer silences us
+      if (this._sl || typeof Audio === 'undefined') return;
+      try {
+        var a = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA');
+        a.loop = true; a.volume = 0.01; a.setAttribute('playsinline', ''); this._sl = a;
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { Sfx._sl = null; });
+      } catch (e) { this._sl = null; }
+    },
     setMuted: function (m) {
       this.muted = m;
       if (this.master) this.master.gain.value = m ? 0 : 0.55;
@@ -522,7 +536,6 @@
     /* iOS only lets speech start from a tap: speak a silent blank on the first touch so later lines (every 60 s) can play */
     unlock: function () {
       if (this._unlocked || !this.ok()) return; this._unlocked = true; this.init();
-      try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ar-EG'; speechSynthesis.speak(u); } catch (e) {}
     },
     pick: function (male, lang) {
       var en = lang === 'en', vs = en ? this._all.filter(function (v) { return /^en/i.test(v.lang); }) : this._voices; if (!vs.length) return null;
