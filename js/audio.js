@@ -196,56 +196,40 @@
       g.gain.value = big ? 1.0 : 0.85; src.connect(g); g.connect(this.master);
       src.start(c.currentTime + 0.005); this._catSrc = src;
     },
-    /* ---------- runner catchphrases (recorded voice lines) + a signature sound effect per hero ---------- */
-    RUNNER_IDS: ['kid', 'leo', 'maya', 'dash'],
-    loadVoices: function (dir) {
-      var self = this;
-      this.RUNNER_IDS.forEach(function (id) {
-        var key = 'v_' + id;
-        try { fetch(dir + '/voice-' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._catRaw[key] = b; self._decodeCat(key); }).catch(function () {}); } catch (e) {}
-      });
-    },
+    /* ---------- signature sound effect per hero (the Arabic catchphrase itself comes from Voice) ---------- */
     runnerVoice: function (id) {
       this.init(); this.resume();
       if (this.muted || !this.ctx) return;
-      var c = this.ctx, fx = this['fx_' + id];
-      if (fx) fx.call(this);                                                       // signature sound starts with the dance
-      var buf = this.catBuf('v_' + id);
-      if (this._voiceSrc) { try { this._voiceSrc.stop(); } catch (e) {} }
       if (this._catSrc) { try { this._catSrc.stop(); } catch (e) {} }
-      if (!buf) {                                                                  // first tap: the clip is still decoding, play it as soon as it is ready
-        var self = this, tries = 0, tok = this._voiceTok = {};
-        (function wait() { if (self._voiceTok !== tok) return; var bb = self.catBuf('v_' + id); if (bb) self._playVoice(bb, 0.05); else if (++tries < 8) setTimeout(wait, 100); })();
-        return;
-      }
-      this._voiceTok = null; this._playVoice(buf, 0.32);
-    },
-    _playVoice: function (buf, delay) {
-      var c = this.ctx; if (!c || this.muted) return;
-      if (this._voiceSrc) { try { this._voiceSrc.stop(); } catch (e) {} }
-      var src = c.createBufferSource(), g = c.createGain();
-      src.buffer = buf; src.playbackRate.value = 1;
-      g.gain.value = 1.0; src.connect(g); g.connect(this.master);
-      src.start(c.currentTime + delay); this._voiceSrc = src;                       // the line lands just after the sound effect
+      var fx = this['fx_' + id]; if (fx) fx.call(this);
     },
     fx_kid: function () {                     // two-note street whistle ("wheet-whee-oo")
       this.tone(1500, 0.16, { to: 2600, type: 'sine', vol: 0.2, attack: 0.02 });
       this.tone(2400, 0.34, { to: 1700, type: 'sine', vol: 0.2, delay: 0.19, vib: 9 });
       this.noise(0.4, { f0: 2400, f1: 2000, q: 6, vol: 0.04 });
     },
-    fx_leo: function () {                     // skateboard ollie: tail snap + wood pop, then the landing thump
-      this.noise(0.05, { type: 'highpass', f0: 2500, q: 0.7, vol: 0.4, attack: 0.002 });
-      this.tone(220, 0.08, { to: 90, type: 'triangle', vol: 0.4, attack: 0.002 });
-      this.noise(0.08, { type: 'bandpass', f0: 1200, f1: 500, q: 1, vol: 0.3, attack: 0.002, delay: 0.24 });
-      this.tone(120, 0.14, { to: 55, type: 'sine', vol: 0.5, attack: 0.003, delay: 0.24 });
-      this.noise(0.3, { type: 'lowpass', f0: 600, f1: 200, q: 0.5, vol: 0.12, delay: 0.3 });     // wheels rolling off
+    fx_aria: function () {                    // pop sparkle: bright major arpeggio with a shimmer on top
+      var n = [784, 988, 1175, 1568];
+      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.25, { type: 'triangle', vol: 0.12, delay: i * 0.06 });
+      this.tone(3136, 0.5, { type: 'sine', vol: 0.06, delay: 0.24, vib: 8 });
     },
-    fx_maya: function () {                    // sleek cyber chime: fast rising arpeggio with a shimmer
-      var n = [880, 1319, 1760, 2637];
-      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.22, { type: 'square', vol: 0.06, delay: i * 0.05, filter: 'lowpass', ff: 3500 });
-      this.tone(2637, 0.6, { type: 'sine', vol: 0.12, delay: 0.2, vib: 6 });
-      this.tone(110, 0.25, { to: 220, type: 'sawtooth', vol: 0.08, filter: 'lowpass', ff: 600 });
+    fx_nova: function () {                    // cosmic power-up: rising sweep with a sparkly tail
+      this.tone(220, 0.6, { to: 1760, type: 'sawtooth', vol: 0.06, filter: 'lowpass', ff: 2400 });
+      this.tone(440, 0.6, { to: 2637, type: 'sine', vol: 0.1, delay: 0.05 });
+      for (var i = 0; i < 4; i++) this.tone(2093 + i * 300, 0.18, { type: 'sine', vol: 0.05, delay: 0.45 + i * 0.07 });
     },
+    fx_leo: function () {                     // Finn: rope whoosh, a wooden knock and a short adventure horn
+      this.noise(0.35, { type: 'bandpass', f0: 500, f1: 1800, q: 1.2, vol: 0.22 });
+      this.tone(180, 0.09, { to: 110, type: 'triangle', vol: 0.35, attack: 0.003, delay: 0.32 });
+      this.tone(392, 0.16, { type: 'sawtooth', vol: 0.05, delay: 0.42, filter: 'lowpass', ff: 1500 }); this.tone(523, 0.3, { type: 'sawtooth', vol: 0.05, delay: 0.58, filter: 'lowpass', ff: 1500 });
+    },
+
+    fx_maya: function () {                    // ninja: two fast sword swishes and a soft gong
+      this.noise(0.14, { type: 'highpass', f0: 1800, f1: 5000, q: 0.8, vol: 0.25 });
+      this.noise(0.14, { type: 'highpass', f0: 2200, f1: 6000, q: 0.8, vol: 0.22, delay: 0.17 });
+      this.tone(196, 0.9, { type: 'sine', vol: 0.12, delay: 0.32 }); this.tone(392, 0.6, { type: 'sine', vol: 0.05, delay: 0.32 });
+    },
+
     fx_dash: function () {                    // heroic brass fanfare: ta-ta-taaa on a filtered sawtooth chord
       var self = this, notes = [[392, 0, 0.13], [392, 0.15, 0.13], [523, 0.3, 0.55]];
       notes.forEach(function (n) {
@@ -481,6 +465,77 @@
     }
   };
 
+  /* ---------- Arabic catchphrases: Web Speech API (ar-EG, then ar-SA, then any Arabic voice), gender-matched,
+     with music ducking while the hero talks. {cat} becomes the equipped cat's Arabic name. ---------- */
+  var Voice = {
+    LINES: {
+      kid:  ['يلا بينا نطير!', 'مش هتقدروا تمسكوني!', 'إمسك كويس يا {cat}!'],
+      aria: ['عاش يا بطل!', 'السرعة دي لعبتي!', 'يلا نجمع دهب!'],
+      leo:  ['المغامرة لسه بتبدأ!', 'طريقنا سالك!', 'هنهرب منهم بسهولة!'],
+      maya: ['أسرع من البرق!', 'محدش يقدر يوقفني!', 'حركة نينجا!'],
+      nova: ['طاقة كاملة للانطلاق!', 'إحنا قد التحدي!', 'محدش يلحقنا!'],
+      dash: ['الأسطورة وصل!', 'مفيش مستحيل!', 'القوة والسرعة معانا!']
+    },
+    FEMALE: /hoda|salma|laila|layla|zariyah|mariam|maryam|amina|fatima|sara|noura|nora|reem|amira|female|woman/i,
+    MALE: /maged|majed|naayf|naif|tarik|tareq|hamed|shakir|omar|hamdan|fahed|male|man\b/i,
+    _voices: [], _last: {}, _unlocked: false, _duckUntil: 0,
+    ok: function () { return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'; },
+    init: function () {
+      if (!this.ok() || this._inited) return; this._inited = true;
+      var self = this, load = function () { try { self._voices = speechSynthesis.getVoices().filter(function (v) { return /^ar/i.test(v.lang); }); } catch (e) {} };
+      load(); try { speechSynthesis.addEventListener('voiceschanged', load); } catch (e) { speechSynthesis.onvoiceschanged = load; }
+    },
+    /* iOS only lets speech start from a tap: speak a silent blank on the first touch so later lines (every 60 s) can play */
+    unlock: function () {
+      if (this._unlocked || !this.ok()) return; this._unlocked = true; this.init();
+      try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ar-EG'; speechSynthesis.speak(u); } catch (e) {}
+    },
+    pick: function (male) {
+      var vs = this._voices; if (!vs.length) return null;
+      var rank = function (v) { return (/^ar[-_]EG/i.test(v.lang) ? 0 : /^ar[-_]SA/i.test(v.lang) ? 1 : 2) + (v.localService ? 0 : 0.5); };
+      var g = vs.filter(function (v) { return male ? Voice.MALE.test(v.name) : Voice.FEMALE.test(v.name); });
+      var list = (g.length ? g : vs).slice().sort(function (a, b) { return rank(a) - rank(b); });
+      return { v: list[0], matched: g.length > 0 };
+    },
+    line: function (id, catName) {
+      var L = this.LINES[id] || this.LINES.kid, i;
+      do { i = (Math.random() * L.length) | 0; } while (L.length > 1 && i === this._last[id]);
+      this._last[id] = i; return L[i].replace('{cat}', catName || '');
+    },
+    /* speaks the text (if sound is on) and returns how long the speech bubble should stay up, in seconds */
+    say: function (text, male, muted) {
+      var dur = Math.max(2, 0.75 + text.length * 0.075);
+      if (muted || !this.ok()) return dur;
+      this.init();
+      try {
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text), p = this.pick(male);
+        u.lang = p ? p.v.lang : 'ar-EG'; if (p) u.voice = p.v;
+        u.rate = 1.05; u.volume = 1;
+        u.pitch = male ? (p && p.matched ? 1.0 : 0.8) : (p && p.matched ? 1.15 : 1.45);   // no voice of the right gender: shift the pitch instead
+        var self = this; u.onend = u.onerror = function () { self.unduck(0.25); };
+        this.duck(dur);
+        speechSynthesis.speak(u);
+      } catch (e) {}
+      return dur;
+    },
+    /* lower the music smoothly while the hero speaks (at least 2 s), then bring it back */
+    duck: function (sec) {
+      var c = Sfx.ctx, g = Music.gain; if (!c || !g) return;
+      var now = c.currentTime; this._duckUntil = now + Math.max(2, sec);
+      g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(Music.muted || !Music.on ? 0 : Music.vol() * 0.28, now, 0.12);
+      var self = this; clearTimeout(this._dt); this._dt = setTimeout(function () { self.unduck(0); }, Math.max(2, sec) * 1000 + 50);
+    },
+    unduck: function (minLeft) {
+      var c = Sfx.ctx, g = Music.gain; if (!c || !g) return;
+      var now = c.currentTime;
+      if (now < this._duckUntil - 0.05) { var self = this; clearTimeout(this._dt); this._dt = setTimeout(function () { self.unduck(0); }, (this._duckUntil - now) * 1000 + 30); return; }
+      g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(Music.muted || !Music.on ? 0 : Music.vol(), now, 0.35);
+    },
+    stop: function () { if (this.ok()) try { speechSynthesis.cancel(); } catch (e) {} }
+  };
+
   global.Sfx = Sfx;
   global.Music = Music;
+  global.Voice = Voice;
 })(window);

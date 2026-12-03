@@ -84,6 +84,38 @@
     return o;
   }
   var sayBoy = makeSpeech('#1d4ed8'), sayCat = makeSpeech('#e8590c');
+  /* ---------- Arabic catchphrases: the hero talks (Web Speech) with a comic speech bubble above the head ---------- */
+  var heroSay = { t: 0 }, _hv = new T.Vector3();
+  function heroSpeak(runnerId, catId) {
+    var d = Ent.RUNNERS.filter(function (r) { return r.id === runnerId; })[0] || Ent.RUNNERS[0];
+    var c = Ent.SKINS.filter(function (k) { return k.id === catId; })[0] || Ent.SKINS[0];
+    var txt = Voice.line(d.id, c.ar || c.name), dur = Voice.say(txt, d.male, Sfx.muted);
+    var el = $('heroSay'), b = el.firstChild;
+    b.textContent = txt; el.className = 'hero-say ' + (d.male ? 'm' : 'f');
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    heroSay.t = dur + 0.3;
+  }
+  function updateHeroSay(dt) {
+    var el = $('heroSay'), on = heroSay.t > 0 && (G.state === 'playing' || (G.shop && G.shopK > 0.5));
+    heroSay.t = Math.max(0, heroSay.t - dt);
+    if (!on) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+    runner.head.updateWorldMatrix(true, false); _hv.setFromMatrixPosition(runner.head.matrixWorld); _hv.y += 0.7; _hv.project(camera);
+    var W = canvas.clientWidth, Hh = canvas.clientHeight, x = (_hv.x + 1) / 2 * W, y = (1 - _hv.y) / 2 * Hh, side = y < 96;
+    if (side) {                                   // close-up in the shop: the head is near the top, so the bubble sits beside it
+      _hv.setFromMatrixPosition(runner.head.matrixWorld); _hv.project(camera); x = (_hv.x + 1) / 2 * W + Math.min(150, W * 0.3); y = (1 - _hv.y) / 2 * Hh - 6;
+    }
+    el.classList.toggle('side', side);
+    el.style.display = 'block'; el.style.left = Math.max(100, Math.min(W - 100, x)) + 'px'; el.style.top = Math.max(96, y) + 'px';
+    el.style.opacity = String(Math.min(1, heroSay.t * 4));
+  }
+  /* wave or fist-pump with the right arm while running, timed with the catchphrase */
+  function poseGesture(t, w) {
+    var S1 = runner.shoulders[1], E1 = runner.elbows[1], d = runner.def || {}, k = G.gestT;
+    var bl = function (o, key, v) { o[key] = o[key] * (1 - w) + v * w; };
+    if (d.gesture === 'wave') { bl(S1.rotation, 'x', 2.8); bl(S1.rotation, 'z', 0.5 + Math.sin(t * 13) * 0.3); bl(E1.rotation, 'x', 0.45 + Math.sin(t * 13 + 1) * 0.35); }
+    else { var pump = Math.max(0, Math.sin((1.6 - k) * Math.PI * 2 * 2.2)); bl(S1.rotation, 'x', 2.55 + pump * 0.4); bl(S1.rotation, 'z', 0.18); bl(E1.rotation, 'x', 0.95 - pump * 0.75); }
+    bl(runner.head.rotation, 'x', -0.12);
+  }
 
   /* ---------- state ---------- */
   var G = {
@@ -111,15 +143,15 @@
   /* ---------- upgrades (levels 1-5, saved): each level adds +25% power-up time ---------- */
   var UP_BASE = { magnet: 8, shield: 10, sneakers: 8 }, UP_MAX = 5, UP_COSTS = [500, 1500, 3500, 7500, 15000];
   function upLevel(k) { return save.up[k] || 0; }
-  function upDur(k, lvl) { return UP_BASE[k] * (1 + 0.2 * (lvl == null ? upLevel(k) : lvl)); }          // +20% time per level
+  function upDur(k, lvl) { return UP_BASE[k] * (1 + 0.2 * (lvl == null ? upLevel(k) : lvl)) * (lvl == null && perk('power15') ? 1.15 : 1); }   // +20% time per level (x Finn's +15%)
   function upCost(k) { var l = upLevel(k); return l >= UP_MAX ? 0 : UP_COSTS[l]; }
   function meowReach(l) { return 1 + 0.12 * (l == null ? upLevel('meow') : l); }                       // MEOW Power: +12% reach per level
   function meowStart(l) { return Math.min(3, 1 + Math.floor((l == null ? upLevel('meow') : l) / 2)); } // ...and extra starting charges at Lv2 / Lv4
   function runnerById(id) { for (var i = 0; i < Ent.RUNNERS.length; i++) if (Ent.RUNNERS[i].id === id) return Ent.RUNNERS[i]; return Ent.RUNNERS[0]; }
   function curRunner() { return G.trial ? G.trial.runner : save.runner; }
   function curCat() { return G.trial ? G.trial.cat : save.skin; }
-  function perk(p) { return runnerById(curRunner()).perk === p || skinById(curCat()).perk === p; }
-  function sm() { return G.mult * save.pm * (perk('score10') ? 1.1 : 1); }                          // run x permanent mission multiplier (x Skater Leo bonus)
+  function perk(p) { return [].concat(runnerById(curRunner()).perk || [], skinById(curCat()).perk || []).indexOf(p) >= 0; }
+  function sm() { return G.mult * save.pm * (perk('score10') ? 1.1 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
   function fmt(n) { return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   /* ---------- missions: finish all 3 to raise the permanent score multiplier ---------- */
@@ -212,7 +244,7 @@
     if (!held) { c.position.set(0, runner.catBaseY, 0); c.rotation.set(0, 0, 0); }
   }
   function resetRun() {
-    clearEntities(); sayBoy.t = sayCat.t = 0;
+    clearEntities(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
@@ -361,47 +393,67 @@
     var L = function (a, b, k) { return a + (b - a) * k; };
     var set = function (o, k, v) { o[k] = o[k] * (1 - w) + v * w; };
     var spin = 0, TAU = Math.PI * 2;
-    to.rotation.z = 0; rig.position.x = 0;
-    if (id === 'leo') {
-      // skater: crouched 360° spin with arms out, then fist-pumps with the other hand on the hip
-      var k = sm01((u - 0.8) / 0.35), sp = sm01(u / 0.95), pump = Math.max(0, Math.sin((u - 0.9) * TAU * 2.6));
+    to.rotation.z = 0; rig.position.x = 0; rig.rotation.z = 0;
+    if (r.hat) { r.hat.position.set(0, 0.17, 0); r.hat.rotation.set(-0.06, 0, 0); }
+    if (id === 'aria') {
+      // pop star: tip-toe 360° spin with both arms up, then hip-sway claps on the beat
+      var sp = sm01(u / 1.0), k = sm01((u - 0.95) / 0.25), cb = (u - 1.1) * TAU * 2.6, open = 0.5 + 0.5 * Math.cos(cb), hop = Math.max(0, Math.sin(cb / 2));
       spin = TAU * sp * w;
-      set(rig.position, 'y', L(0.8, 0.95 + pump * 0.03, k));
-      set(H[0].rotation, 'x', L(0.55, 0.05, k)); set(H[1].rotation, 'x', L(0.35, -0.05, k));
-      set(K[0].rotation, 'x', L(-0.95, -0.1, k)); set(K[1].rotation, 'x', L(-0.7, -0.1, k));
-      set(rig.rotation, 'x', L(-0.12, 0, k)); set(to.rotation, 'z', L(Math.sin(u * 9) * 0.06, -0.06, k));
-      set(S[0].rotation, 'x', L(0.2, -0.25, k)); set(S[0].rotation, 'z', L(-1.25, -0.7, k)); set(E[0].rotation, 'x', L(0.15, 1.9, k));
-      set(S[1].rotation, 'x', L(0.2, 2.45 + pump * 0.3, k)); set(S[1].rotation, 'z', L(1.25, 0.25, k)); set(E[1].rotation, 'x', L(0.15, 0.4 + pump * 0.9, k));
-      set(hd.rotation, 'x', L(0.15, -0.18 + pump * 0.08, k)); set(hd.rotation, 'z', L(0, 0.1, k));
+      set(rig.position, 'y', L(1.0 + Math.sin(sp * Math.PI) * 0.06, 0.93 + hop * 0.05, k));
+      set(H[0].rotation, 'x', L(-0.05, 0.08 + hop * 0.2, k)); set(H[1].rotation, 'x', L(0.35, 0.08, k));
+      set(K[0].rotation, 'x', L(-0.05, -0.12 - hop * 0.35, k)); set(K[1].rotation, 'x', L(-0.9, -0.12, k));
+      set(to.rotation, 'z', L(0, Math.sin(cb / 2) * 0.16, k)); set(to.rotation, 'y', L(0, Math.sin(cb / 2) * 0.12, k));
+      set(S[0].rotation, 'x', L(2.9, 1.35, k)); set(S[1].rotation, 'x', L(2.9, 1.35, k));
+      set(S[0].rotation, 'z', L(-0.3, L(0.32, -0.55, open), k)); set(S[1].rotation, 'z', L(0.3, L(-0.32, 0.55, open), k));
+      set(E[0].rotation, 'x', L(0.3, 0.55, k)); set(E[1].rotation, 'x', L(0.3, 0.55, k));
+      set(hd.rotation, 'x', L(-0.2, 0.0, k)); set(hd.rotation, 'z', L(0, -Math.sin(cb / 2) * 0.14, k));
+    } else if (id === 'leo') {
+      // Finn: swings in on a jungle rope (right hand up), lands, then tips his hat with a little bow
+      var sw = 1 - sm01((u - 0.9) / 0.35), ang = Math.sin(u * 5.2) * 0.42 * sw, ld = sm01((u - 1.25) / 0.25), tip = Math.sin(Math.PI * Math.max(0, Math.min(1, (u - 1.4) / 0.9)));
+      set(rig.position, 'y', 0.95 + 0.22 * sw); set(rig.position, 'x', -Math.sin(ang) * 0.5);
+      set(rig.rotation, 'z', ang);
+      set(H[0].rotation, 'x', L(0.6 + Math.sin(u * 5.2) * 0.3, 0.04, 1 - sw)); set(H[1].rotation, 'x', L(0.9 - Math.sin(u * 5.2) * 0.3, -0.04, 1 - sw));
+      set(K[0].rotation, 'x', L(-0.9, -0.06 - (1 - ld) * 0.5, 1 - sw)); set(K[1].rotation, 'x', L(-1.3, -0.06 - (1 - ld) * 0.5, 1 - sw));
+      set(S[1].rotation, 'x', L(3.05, 2.35, 1 - sw)); set(S[1].rotation, 'z', L(0.1, 0.25, 1 - sw)); set(E[1].rotation, 'x', L(0.15, 1.95, 1 - sw));
+      set(S[0].rotation, 'x', L(0.8, 0.15 + tip * 0.4, 1 - sw)); set(S[0].rotation, 'z', L(-0.9, -0.15, 1 - sw)); set(E[0].rotation, 'x', L(0.3, 0.6 + tip * 0.6, 1 - sw));
+      set(to.rotation, 'x', L(0, 0.3 * tip, 1 - sw)); set(hd.rotation, 'x', L(-0.15, 0.25 * tip, 1 - sw));
+      if (r.hat) { r.hat.position.y = 0.17 + tip * 0.12 * w; r.hat.position.z = -tip * 0.08 * w; r.hat.rotation.x = -0.06 - tip * 0.55 * w; }
     } else if (id === 'maya') {
-      // robot / shuffle: snappy step-poses four times a second with a quick ease between them
-      var f = u * 4, s = Math.floor(f) + sm01((f % 1) * 3.5), v = Math.cos(Math.PI * s), a = (1 + v) / 2, b = 1 - a;
-      set(rig.position, 'y', 0.92 + Math.abs(Math.sin(Math.PI * s)) * 0.03);
-      set(rig.position, 'x', v * 0.07);
-      set(to.rotation, 'y', v * 0.38); set(to.rotation, 'z', 0); set(hd.rotation, 'y', -v * 0.5); set(hd.rotation, 'x', 0.05); set(hd.rotation, 'z', v * 0.12);
-      set(H[0].rotation, 'x', 0.3 * a - 0.1); set(H[1].rotation, 'x', 0.3 * b - 0.1);
-      set(K[0].rotation, 'x', -0.15 - 0.45 * a); set(K[1].rotation, 'x', -0.15 - 0.45 * b);
-      set(S[0].rotation, 'x', 1.57 * a); set(S[0].rotation, 'z', -0.15 - 0.35 * b); set(E[0].rotation, 'x', 1.57 * b);
-      set(S[1].rotation, 'x', 1.57 * b); set(S[1].rotation, 'z', 0.15 + 0.35 * a); set(E[1].rotation, 'x', 1.57 * a);
+      // ninja: guard stance -> spinning crescent kick -> knife-hand chop -> fist-in-palm bow
+      var kq = Math.max(0, Math.min(1, (u - 0.5) / 0.7)), kick = Math.sin(Math.PI * kq), ch = sm01((u - 1.25) / 0.15), bw = sm01((u - 1.85) / 0.25);
+      spin = TAU * sm01(kq) * w;
+      var guard = 1 - ch;
+      set(rig.position, 'y', L(0.84 + kick * 0.12, L(0.86, 0.95, bw), ch));
+      set(H[0].rotation, 'x', L(0.45 - kick * 0.2, L(0.5, 0.04, bw), ch)); set(H[1].rotation, 'x', L(-0.15 + kick * 1.6, L(-0.25, -0.04, bw), ch));
+      set(K[0].rotation, 'x', L(-0.8 + kick * 0.4, L(-0.8, -0.06, bw), ch)); set(K[1].rotation, 'x', L(-0.6 + kick * 0.55, L(-0.3, -0.06, bw), ch));
+      set(rig.rotation, 'z', kick * 0.25);
+      set(S[0].rotation, 'x', L(L(1.3, 0.3, kick), L(0.2, 1.25, bw), ch)); set(S[0].rotation, 'z', L(L(0.1, -1.2, kick), L(-0.2, 0.42, bw), ch)); set(E[0].rotation, 'x', L(L(2.0, 0.2, kick), L(1.9, 1.5, bw), ch));
+      set(S[1].rotation, 'x', L(L(1.1, 0.3, kick), L(1.6, 1.25, bw), ch)); set(S[1].rotation, 'z', L(L(-0.1, 1.2, kick), L(0.1, -0.42, bw), ch)); set(E[1].rotation, 'x', L(L(2.1, 0.2, kick), L(0.05, 1.5, bw), ch));
+      set(to.rotation, 'y', L(guard * 0.3, L(-0.35, 0, bw), ch)); set(to.rotation, 'x', L(0, 0.32, bw));
+      set(hd.rotation, 'x', L(0, L(-0.05, 0.3, bw), ch)); set(hd.rotation, 'y', L(-guard * 0.25, 0, ch));
+    } else if (id === 'nova') {
+      // cosmic heroine: rises off the pedestal, twirls twice with arms floating out, then lands softly
+      var lev = Math.min(sm01(u / 0.5), 1 - sm01((u - 2.0) / 0.45)), tw = sm01((u - 0.35) / 1.6), fl = Math.sin(u * 4);
+      spin = TAU * 2 * tw * w;
+      set(rig.position, 'y', 0.95 + lev * (0.5 + fl * 0.05));
+      set(H[0].rotation, 'x', 0.1 * lev); set(H[1].rotation, 'x', -0.05 + 0.5 * lev);
+      set(K[0].rotation, 'x', -0.08 - 0.1 * lev); set(K[1].rotation, 'x', -0.08 - 0.9 * lev);
+      set(S[0].rotation, 'x', 0.2 + fl * 0.15); set(S[1].rotation, 'x', 0.2 - fl * 0.15);
+      set(S[0].rotation, 'z', -0.15 - 1.15 * lev + Math.sin(u * 6) * 0.12 * lev); set(S[1].rotation, 'z', 0.15 + 1.15 * lev - Math.sin(u * 6) * 0.12 * lev);
+      set(E[0].rotation, 'x', 0.25); set(E[1].rotation, 'x', 0.25);
+      set(hd.rotation, 'x', -0.25 * lev); set(hd.rotation, 'z', Math.sin(u * 3) * 0.1 * lev); set(to.rotation, 'x', -0.1 * lev);
     } else if (id === 'dash') {
-      // champion: chest-pounds, a crouch, a spinning jump and a victory pose with both arms up
-      var p = u * TAU * 3, p0 = Math.max(0, Math.sin(p)), p1 = Math.max(0, -Math.sin(p));
-      var cr = sm01((u - 1.15) / 0.25), jq = Math.max(0, Math.min(1, (u - 1.4) / 0.7)), vic = sm01((u - 2.0) / 0.2);
-      var air = Math.sin(Math.PI * jq), up = sm01(jq * 3);
-      spin = TAU * sm01(jq) * w;
-      var y = L(L(0.95, 0.72, cr), 0.95 + air * 0.75, up); y = L(y, 0.95, vic * (jq >= 1 ? 1 : 0));
-      set(rig.position, 'y', y); set(rig.rotation, 'x', L(-0.05, 0, up));
-      var hipT = L(L(0.04, 0.75, cr), 0.2 + air * 0.8, up), kneeT = L(L(-0.06, -1.35, cr), -0.25 - air * 1.0, up);
-      set(H[0].rotation, 'x', hipT); set(H[1].rotation, 'x', hipT * 0.85); set(K[0].rotation, 'x', kneeT); set(K[1].rotation, 'x', kneeT * 0.9);
-      // arms: pound the chest -> swing back for the crouch -> straight up in the air and on landing
-      var sx0 = L(L(0.9 + p0 * 0.45, -0.6, cr), 2.75, up), sx1 = L(L(0.9 + p1 * 0.45, -0.6, cr), 2.75, up);
-      set(S[0].rotation, 'x', sx0); set(S[1].rotation, 'x', sx1);
-      set(S[0].rotation, 'z', L(L(0.42, -0.2, cr), -0.45, up)); set(S[1].rotation, 'z', L(L(-0.42, 0.2, cr), 0.45, up));
-      set(E[0].rotation, 'x', L(L(1.95 - p0 * 0.3, 0.3, cr), 0.12, up)); set(E[1].rotation, 'x', L(L(1.95 - p1 * 0.3, 0.3, cr), 0.12, up));
-      set(hd.rotation, 'x', L(L(-0.12 + (p0 + p1) * 0.05, 0.25, cr), -0.3, up)); set(to.rotation, 'z', 0);
-      set(to.rotation, 'x', L(L(-0.08, 0.15, cr), -0.05, up));
+      // Atlas: sweeping royal cape flourish, chest-pounds, then a hands-on-hips power pose with his chin up
+      var fq = sm01(u / 0.55), fo = sm01((u - 0.7) / 0.2), p = (u - 0.8) * TAU * 3, pd = (u > 0.8 && u < 1.75) ? 1 : 0, p0 = Math.max(0, Math.sin(p)) * pd, p1 = Math.max(0, -Math.sin(p)) * pd, pw = sm01((u - 1.75) / 0.25);
+      spin = Math.sin(Math.PI * Math.min(1, u / 0.9)) * 0.7 * w;
+      set(rig.position, 'y', 0.95 - fq * (1 - fo) * 0.06);
+      set(H[0].rotation, 'x', L(0.04, 0.12, pw)); set(H[1].rotation, 'x', L(-0.04, -0.12, pw)); set(K[0].rotation, 'x', -0.06); set(K[1].rotation, 'x', -0.06);
+      var flo = fq * (1 - fo);
+      set(S[1].rotation, 'x', L(L(0.9 + p1 * 0.45, 0.8, flo), -0.2, pw)); set(S[1].rotation, 'z', L(L(-0.42, 1.7, flo), 0.6, pw)); set(E[1].rotation, 'x', L(L(1.95 - p1 * 0.3, 0.2, flo), 2.0, pw));
+      set(S[0].rotation, 'x', L(0.9 + p0 * 0.45, -0.2, pw)); set(S[0].rotation, 'z', L(L(0.42, -0.3, flo), -0.6, pw)); set(E[0].rotation, 'x', L(L(1.95 - p0 * 0.3, 0.6, flo), 2.0, pw));
+      set(hd.rotation, 'x', L(-0.12 + (p0 + p1) * 0.05, -0.28, pw)); set(to.rotation, 'x', L(-0.05, -0.12, pw)); set(to.rotation, 'y', flo * -0.35);
     } else {
-      // Ziko: hip-hop bounce on the beat, rolling shoulders and a head nod, then a big wave
+      // Dash: hip-hop bounce on the beat, rolling shoulders and a head nod, then a big wave
       var bt = u * TAU * 2.2, dn = 0.5 + 0.5 * Math.cos(bt), wv = sm01((u - 1.1) / 0.3);
       set(rig.position, 'y', 0.95 - dn * 0.08);
       set(H[0].rotation, 'x', 0.1 + dn * 0.32); set(H[1].rotation, 'x', 0.1 + dn * 0.32);
@@ -839,37 +891,44 @@
     if (s.collar) v += '<path d="M24 86 Q50 98 76 86 L75 92 Q50 104 25 92 Z" fill="#ffc83d" stroke="#b07d00" stroke-width="1"/><circle cx="50" cy="98" r="5" fill="#ffd54a" stroke="#b07d00" stroke-width="1"/>';
     return v + '</svg>';
   }
-  function runnerArt(d) {                     // character portrait: head & shoulders with each runner's outfit
-    var id = 'r' + d.id, sk = hex(d.skin), top = hex(d.top), sl = hex(d.sleeve), hair = hex(d.hair), capC = hex(d.cap);
+  function runnerArt(d) {                     // character portrait: head & shoulders with each hero's hair, outfit and gear
+    var id = 'r' + d.id, sk = hex(d.skin), top = hex(d.top), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
+    var neon = hex(d.neon || 0x35f2ff), girl = has('lashes');
     var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="' + shade(d.skin, 1.12) + '"/><stop offset="1" stop-color="' + shade(d.skin, 0.82) + '"/></radialGradient>' +
-      '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(d.top, d.gold ? 1.4 : 1.15) + '"/><stop offset="1" stop-color="' + shade(d.top, 0.7) + '"/></linearGradient></defs>';
-    if (d.gold) v += '<circle cx="50" cy="48" r="44" fill="#ffd54a" opacity=".16"/>';
-    if (d.pony) v += '<path d="M70 30 Q90 40 84 66 Q78 56 68 50 Z" fill="' + hair + '"/>';
-    // shoulders / jacket
+      '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(d.top, 1.15) + '"/><stop offset="1" stop-color="' + shade(d.top, 0.7) + '"/></linearGradient></defs>';
+    if (has('goldAura')) v += '<circle cx="50" cy="50" r="46" fill="#ffd54a" opacity=".2"/><circle cx="50" cy="50" r="38" fill="#ffd54a" opacity=".16"/>';
+    if (has('cape')) v += '<path d="M6 100 Q8 70 26 66 L74 66 Q92 70 94 100 Z" fill="' + hex(d.cape) + '"/>';
+    // back hair
+    if (has('longHair')) v += '<path d="M22 46 Q18 74 30 80 L70 80 Q82 74 78 46 Z" fill="' + hair + '"/>';
+    if (has('pony')) v += '<path d="M68 24 Q92 30 88 60 Q84 70 76 74 Q80 56 70 42 Z" fill="' + hair + '"/>';
+    if (has('pigtails')) v += '<ellipse cx="16" cy="54" rx="9" ry="17" fill="' + hair + '"/><ellipse cx="84" cy="54" rx="9" ry="17" fill="' + hair + '"/><circle cx="19" cy="38" r="4" fill="' + neon + '"/><circle cx="81" cy="38" r="4" fill="' + neon + '"/>';
+    // shoulders / outfit
     v += '<path d="M10 100 Q12 74 34 70 L66 70 Q88 74 90 100 Z" fill="url(#' + id + 't)"/>';
-    if (d.varsity) v += '<path d="M10 100 Q12 74 26 71 L30 100 Z M90 100 Q88 74 74 71 L70 100 Z" fill="' + sl + '"/><path d="M38 70 L50 86 L62 70" fill="none" stroke="' + sl + '" stroke-width="5"/><text x="36" y="96" font-size="12" font-weight="900" fill="' + sl + '" font-family="Arial">L</text>';
-    else if (d.neon) v += '<path d="M50 72 V100 M18 100 Q20 82 34 76 M82 100 Q80 82 66 76" stroke="' + hex(d.neon) + '" stroke-width="2.5" fill="none"/><path d="M36 70 L50 80 L64 70" fill="none" stroke="#0f111c" stroke-width="5"/>';
-    else if (d.gold) v += '<path d="M30 72 L50 90 L70 72" fill="none" stroke="#fff" stroke-width="5"/><circle cx="50" cy="94" r="6" fill="#ffd54a" stroke="#b07d00" stroke-width="1.5"/><path d="M40 72 L50 88 L60 72" fill="none" stroke="#d62839" stroke-width="2.5"/>';
-    else v += '<path d="M34 70 Q50 84 66 70" fill="' + hex(d.topDk) + '"/><path d="M45 76 v12 M55 76 v12" stroke="#f6f6f6" stroke-width="2" stroke-linecap="round"/>';
-    if (d.scarf) v += '<ellipse cx="16" cy="80" rx="12" ry="7" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/><ellipse cx="84" cy="80" rx="12" ry="7" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/>';
-    if (d.skate) v += '<path d="M33 70 Q50 82 67 70" stroke="#1d4ed8" stroke-width="4" fill="none"/><circle cx="33" cy="72" r="6" fill="#f6f6f6" stroke="#1d4ed8" stroke-width="2.5"/><circle cx="67" cy="72" r="6" fill="#f6f6f6" stroke="#1d4ed8" stroke-width="2.5"/>';
+    if (has('hood')) v += '<path d="M10 100 Q11 82 20 76 L24 100 Z M90 100 Q89 82 80 76 L76 100 Z" fill="' + sl + '"/><path d="M32 70 Q50 86 68 70" fill="' + dk + '"/><path d="M50 78 V100" stroke="#fff" stroke-width="2.5"/><path d="M45 76 v12 M55 76 v12" stroke="#f6f6f6" stroke-width="2" stroke-linecap="round"/>';
+    if (has('bomber')) v += '<path d="M10 100 Q12 74 26 71 L30 100 Z M90 100 Q88 74 74 71 L70 100 Z" fill="' + sl + '"/><path d="M36 70 Q50 80 64 70" stroke="' + neon + '" stroke-width="5" fill="none"/><path d="M50 78 V100" stroke="#e6e9f2" stroke-width="2.5"/><rect x="30" y="84" width="10" height="8" rx="2" fill="#ff8ad8"/>';
+    if (has('vest')) v += '<path d="M20 100 Q20 78 34 71 L44 100 Z M80 100 Q80 78 66 71 L56 100 Z" fill="#5f6b3a"/><rect x="26" y="86" width="9" height="7" rx="1.5" fill="#4c5630"/><rect x="65" y="86" width="9" height="7" rx="1.5" fill="#4c5630"/>';
+    if (has('sash')) v += '<path d="M38 70 L50 82 L62 70" fill="none" stroke="' + hex(d.topDk) + '" stroke-width="5"/>';
+    if (has('neon')) v += '<path d="M50 72 V100 M18 100 Q20 82 34 76 M82 100 Q80 82 66 76" stroke="' + neon + '" stroke-width="2.5" fill="none"/>';
+    if (has('star')) v += '<path d="M50 80 l2.6 5.4 5.9 .7 -4.4 4 1.3 5.8 -5.4 -3 -5.4 3 1.3 -5.8 -4.4 -4 5.9 -.7 Z" fill="#ffcf40" stroke="#b07d00" stroke-width="1"/>';
+    if (has('armor')) v += '<ellipse cx="18" cy="80" rx="13" ry="8" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/><ellipse cx="82" cy="80" rx="13" ry="8" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/><path d="M34 72 L50 92 L66 72" fill="none" stroke="#ffcf40" stroke-width="4"/><circle cx="50" cy="93" r="4" fill="#d62839" stroke="#ffcf40" stroke-width="1.5"/>';
+    if (has('scarf')) v += '<path d="M33 66 Q50 77 67 66 L67 73 Q50 83 33 73 Z" fill="' + hex(d.scarf) + '"/><path d="M60 73 L70 94 L59 91 Z" fill="' + hex(d.scarf) + '"/>';
     // neck, ears, face
     v += '<rect x="42" y="58" width="16" height="14" rx="5" fill="' + shade(d.skin, 0.85) + '"/><ellipse cx="24" cy="46" rx="5" ry="7" fill="' + sk + '"/><ellipse cx="76" cy="46" rx="5" ry="7" fill="' + sk + '"/>' +
       '<ellipse cx="50" cy="44" rx="26" ry="27" fill="url(#' + id + 'f)"/>';
-    if (d.noCap) v += '<path d="M23 44 Q22 16 50 15 Q78 16 77 44 Q72 28 60 26 Q50 34 34 30 Q26 34 23 44 Z" fill="' + hair + '"/><circle cx="74" cy="24" r="3" fill="' + hex(d.neon || 0x35f2ff) + '"/>';
+    // hair on top
+    if (has('spikes')) v += '<path d="M23 44 Q20 30 24 22 L20 12 L32 17 L34 4 L44 14 L50 1 L56 14 L66 4 L68 17 L80 12 L76 22 Q80 30 77 44 Q72 30 62 28 Q56 34 48 30 Q38 34 32 30 Q26 34 23 44 Z" fill="' + hair + '"/>';
+    else if (has('quiff')) v += '<path d="M23 44 Q20 18 46 14 Q60 4 72 12 Q66 14 64 18 Q80 22 77 44 Q72 28 58 26 Q46 32 34 28 Q26 34 23 44 Z" fill="' + hair + '"/><path d="M48 14 Q60 8 68 12" stroke="' + shade(d.hair, 1.6) + '" stroke-width="2" fill="none"/>';
+    else v += '<path d="M23 44 Q22 16 50 15 Q78 16 77 44 Q72 28 60 26 Q50 34 34 30 Q26 34 23 44 Z" fill="' + hair + '"/>';
+    if (has('hat')) v += '<ellipse cx="50" cy="24" rx="38" ry="7" fill="#b08a55"/><path d="M30 24 Q30 6 50 6 Q70 6 70 24 Z" fill="#b08a55"/><rect x="30" y="17" width="40" height="5" fill="#4a2c16"/><path d="M50 7 V14" stroke="#8f6c3e" stroke-width="3"/>';
+    if (has('headband')) v += '<path d="M23 32 Q50 24 77 32 L77 38 Q50 30 23 38 Z" fill="#e0245e"/><path d="M76 34 L92 30 L88 38 Z M76 36 L90 44 L82 46 Z" fill="#e0245e"/>';
+    if (has('retroPhones')) v += '<path d="M20 44 Q20 8 50 8 Q80 8 80 44" stroke="#2b2f4d" stroke-width="4.5" fill="none"/><rect x="11" y="36" width="13" height="20" rx="6" fill="#ff8a3d"/><rect x="76" y="36" width="13" height="20" rx="6" fill="#ff8a3d"/><circle cx="17.5" cy="46" r="3" fill="' + neon + '"/><circle cx="82.5" cy="46" r="3" fill="' + neon + '"/>';
+    if (has('visor')) v += '<path d="M22 42 Q50 34 78 42 L77 54 Q50 47 23 54 Z" fill="#35f2ff" opacity=".88"/><path d="M26 45 Q50 39 74 45" stroke="#fff" stroke-width="2" opacity=".7" fill="none"/>';
     else {
-      v += '<path d="M28 34 Q30 24 40 24" stroke="' + hair + '" stroke-width="6" fill="none"/>';
-      v += '<path d="M23 36 Q24 13 50 12 Q76 13 77 36 Z" fill="' + capC + '"/><circle cx="50" cy="13" r="3" fill="#fff"/>';
-      if (d.capFwd) v += '<path d="M20 36 Q50 28 82 36 Q86 42 78 42 Q50 36 22 42 Q16 42 20 36 Z" fill="' + shade(d.cap, 0.75) + '"/>';
-      else v += '<path d="M22 36 Q50 31 78 36" stroke="' + shade(d.cap, 0.7) + '" stroke-width="3" fill="none"/><path d="M28 36 q4 6 9 4 M40 35 q3 6 8 4" stroke="' + hair + '" stroke-width="4" fill="none" stroke-linecap="round"/>';
-      if (d.gold) v += '<path d="M50 18 l2.4 5 5.4 .6 -4 3.6 1.2 5.3 -5 -2.8 -5 2.8 1.2 -5.3 -4 -3.6 5.4 -.6 Z" fill="#fff"/>';
+      v += '<path d="M32 40 l10 -2 M68 40 l-10 -2" stroke="' + hair + '" stroke-width="3" stroke-linecap="round"/><ellipse cx="39" cy="49" rx="6.5" ry="7.8" fill="#fff"/><ellipse cx="61" cy="49" rx="6.5" ry="7.8" fill="#fff"/><circle cx="40" cy="50" r="4" fill="#5a3a22"/><circle cx="60" cy="50" r="4" fill="#5a3a22"/><circle cx="41.5" cy="48" r="1.5" fill="#fff"/><circle cx="61.5" cy="48" r="1.5" fill="#fff"/>';
+      if (girl) v += '<path d="M33 44 l-3 -3 M34.5 42.5 l-2 -4 M67 44 l3 -3 M65.5 42.5 l2 -4" stroke="#111" stroke-width="1.6" stroke-linecap="round"/>';
     }
-    if (d.visor) v += '<path d="M22 42 Q50 34 78 42 L77 54 Q50 47 23 54 Z" fill="' + hex(d.neon) + '" opacity=".9"/><path d="M26 45 Q50 39 74 45" stroke="#fff" stroke-width="2" opacity=".7" fill="none"/>';
-    else v += '<path d="M33 41 l10 -2 M67 41 l-10 -2" stroke="' + hair + '" stroke-width="3" stroke-linecap="round"/><ellipse cx="39" cy="49" rx="6" ry="7" fill="#fff"/><ellipse cx="61" cy="49" rx="6" ry="7" fill="#fff"/><circle cx="40" cy="50" r="3.6" fill="#5a3a22"/><circle cx="60" cy="50" r="3.6" fill="#5a3a22"/><circle cx="41" cy="48.5" r="1.3" fill="#fff"/><circle cx="61" cy="48.5" r="1.3" fill="#fff"/>';
-    if (d.scarf) v += '<path d="M34 66 Q50 76 66 66 L66 72 Q50 82 34 72 Z" fill="#d62839"/><path d="M60 72 L70 92 L60 90 Z" fill="#d62839"/><path d="M61 88 L70 92" stroke="#ffcf40" stroke-width="2"/>';
-    if (d.catPhones) { var ng = hex(d.neon || 0x35f2ff); v += '<path d="M22 40 Q22 10 50 10 Q78 10 78 40" stroke="#1a1d2e" stroke-width="5" fill="none"/><path d="M26 22 L22 4 L38 14 Z M74 22 L78 4 L62 14 Z" fill="' + ng + '"/><path d="M27 19 L25 9 L34 15 Z M73 19 L75 9 L66 15 Z" fill="#1a1d2e"/><rect x="14" y="38" width="11" height="18" rx="5" fill="#1a1d2e" stroke="' + ng + '" stroke-width="2.5"/><rect x="75" y="38" width="11" height="18" rx="5" fill="#1a1d2e" stroke="' + ng + '" stroke-width="2.5"/>'; }
     v += '<ellipse cx="30" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/><ellipse cx="70" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/>' +
-      '<path d="M40 60 Q50 70 60 60 Z" fill="#7a2a22"/><path d="M42 60.5 Q50 63.5 58 60.5" stroke="#fff" stroke-width="2.4" fill="none"/>';
+      '<path d="M40 60 Q50 70 60 60 Z" fill="' + hex(d.mouth || 0x7a2a22) + '"/><path d="M42 60.5 Q50 63.5 58 60.5" stroke="#fff" stroke-width="2.4" fill="none"/>';
     return v + '</svg>';
   }
   var UP_DEFS = [
@@ -959,7 +1018,7 @@
   function openShop() { shopTab = 'runners'; prev.runner = save.runner; prev.cat = save.skin; pendingBuy = null; G.shop = true; G.spinV = 0; showScreen('shop'); renderShop(); $('shopBody').scrollLeft = 0; }
   /* each hero has a signature ~2.5 s dance on the pedestal, with a catchphrase and a sound effect */
   var DANCE_LEN = 2.5;
-  function dance(id) { G.danceId = id; G.danceT = DANCE_LEN; G.danceBeat = -1; G.waveT = 0; Sfx.runnerVoice(id); }
+  function dance(id) { G.danceId = id; G.danceT = DANCE_LEN; G.danceBeat = -1; G.waveT = 0; Sfx.runnerVoice(id); heroSpeak(id, prev.cat || save.skin); }
   window.__dance = dance;
   function closeShop() { G.shop = false; pendingBuy = null; showScreen('start'); refreshSkinUI(); }
   function buyOrSelect(key) {
@@ -1066,6 +1125,8 @@
 
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1.25 : 1;
     G.t += dt;
+    G.sayT = (G.sayT || 0) + dt;
+    if (G.sayT >= 60) { G.sayT = 0; G.gestT = 1.6; heroSpeak(curRunner(), curCat()); }   // a catchphrase + gesture every 60 s of running
     G.speedMul += (1 - G.speedMul) * Math.min(1, dt * 0.45);
     G.speed = Math.min(MAX_SPEED, baseSpeed() * G.speedMul);
     var step = G.speed * dt; G.dist += step;
@@ -1149,6 +1210,7 @@
     p.taken = true;
     if (p.kind === 'coin' || p.kind === 'tuna') {
       var v = (p.kind === 'tuna' ? 5 : 1) * coinMul();
+      if (perk('coin2x') && Math.random() < 0.25) { v *= 2; particles.burst(P.x, P.y + 1.2, 0, 0xffd45a, 6, 2.5, 1.5); }   // Atlas: 25% chance a coin counts double
       G.runCoins += v; G.score += 10 * v * sm(); missionEvent('coins', G.runCoins);
       if (perk('coins10')) { G.coinBonus += v * 0.1; if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
       var mc = perk('meowFast') ? 15 : 25;
@@ -1239,6 +1301,7 @@
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
     Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
     if (G.state === 'intro') poseIntro(t); else if (G.state === 'story') poseStory();
+    if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
       var fx = P.x + (runner._step % 2 ? 0.16 : -0.16);
       dust.burst(fx, 0.08, 0.25, 0xcdbfa6, 2 + (G.speed > 24 ? 1 : 0), 1.1, 1.0);
@@ -1260,15 +1323,15 @@
       runner.root.rotation.y = runner.root.rotation.y * (1 - pk) + (G.spin + Math.PI) * pk;   // start facing the camera
       G.danceT = Math.max(0, G.danceT - dt);
       if (G.danceT > 0) runner.root.rotation.y += poseDance(G.danceId, DANCE_LEN - G.danceT, Math.min(1, G.danceT * 4, (DANCE_LEN - G.danceT) * 6)) * pk;
-      else { runner.torso.rotation.z = 0; runner.rig.position.x = 0; }
+      else { runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
       var beat = G.danceT > 0 ? Math.pow(Math.max(0, Math.cos((DANCE_LEN - G.danceT) * Math.PI * 2 * 2.2)), 4) : 0;
       shopGlow.material.opacity = (0.35 + Math.sin(t * 3) * 0.12 + beat * 0.5) * pk;
       if (G.danceT > 0 && G.shop) {                // confetti and sparkles in the hero's colours on the beat
         var dd = runnerById(G.danceId), bi = Math.floor((DANCE_LEN - G.danceT) / 0.45);
-        if (bi !== G.danceBeat) { G.danceBeat = bi; var cols = [dd.trail || dd.cap, dd.top, dd.shoe, 0xffffff];
+        if (bi !== G.danceBeat) { G.danceBeat = bi; var cols = [dd.trail || dd.topDk, dd.top, dd.shoe, 0xffffff];
           for (var cf = 0; cf < 4; cf++) particles.burst((Math.random() - 0.5) * 1.6, PED_H + 1.6 + Math.random() * 1.2, (Math.random() - 0.5) * 1.0, cols[cf], 3, 2.2, 1.5); }
       } else if (G.shop && runnerById(prev.runner).rarity !== 'common' && shopTab !== 'cats' && Math.random() < 0.08) {
-        var pd = runnerById(prev.runner); particles.burst((Math.random() - 0.5) * 1.4, PED_H + 0.3 + Math.random() * 2, (Math.random() - 0.5) * 0.8, pd.trail || pd.cap, 1, 0.4, 0.8);
+        var pd = runnerById(prev.runner); particles.burst((Math.random() - 0.5) * 1.4, PED_H + 0.3 + Math.random() * 2, (Math.random() - 0.5) * 0.8, pd.trail || pd.topDk, 1, 0.4, 0.8);
       }
       G.waveT = Math.max(0, G.waveT - dt); G.stretchT = Math.max(0, G.stretchT - dt);
       if (G.waveT > 0) {                        // wave with the right arm
@@ -1279,7 +1342,7 @@
       } else if (G.danceT <= 0) runner.head.rotation.z = 0;
       var stv = G.stretchT > 0 ? Math.sin((1.4 - G.stretchT) / 1.4 * Math.PI) : 0;   // the cat stretches up out of the carrier
       runner.cat.scale.set(0.86 * (1 - stv * 0.06), 0.86 * (1 + stv * 0.22), 0.86);
-    } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; }
+    } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
     if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
     else if (G.state === 'story') runner.root.rotation.set(0, Math.PI, 0);
     // blink while invulnerable
@@ -1390,6 +1453,7 @@
     lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.5, (G.speed - 20) / 14 * 0.5)) : 0);
     updateVisuals(dt);
     if (G.state === 'story') storyBubble();
+    updateHeroSay(dt);
     layoutCamera(dt);
     if (G.state === 'playing' || G.state === 'paused') updateHud();
   }
@@ -1413,8 +1477,10 @@
   }
 
   goMenu();
+  ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); }, { capture: true, passive: true }); });
+  Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
-  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
+  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx');
   requestAnimationFrame(frame);
 
   /* test / debug hook */

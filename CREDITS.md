@@ -8,16 +8,17 @@ All sounds are packed into `sfx/sounds.mp3` (trimmed, filtered and level-matched
 | Dog growl | OpenGameArt "Dog Growl" | bonebrah | CC0 |
 | Cat meow (`meowA`) | OpenGameArt "Baby Animals - Sounds Pack" (Meow) | Technopeasant | CC0 |
 | Cat meows (`meowB`, `meowC`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
-| Milo's meow (`sfx/cat-milo.mp3`) | OpenGameArt "Meow" | dino1489 | CC0 |
-| Bella's kitten meow (`sfx/cat-bella.mp3`) | OpenGameArt "Baby Animals - Sounds Pack" (Meow) | Technopeasant | CC0 |
-| Snowball's purr-meow (`cat_mewpurr`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
-| Shadow's calm meow and Simba's double meow | Wikimedia Commons "Meow of a pleading cat.oga" - https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga | Wikimedia Commons contributor | Public domain |
-| Kuro's demanding meow | Wikimedia Commons "GettingOutImpatient.ogg" - https://commons.wikimedia.org/wiki/File:GettingOutImpatient.ogg | Wikimedia Commons contributor | Public domain |
+| Oliver's meow (`sfx/cat-milo.mp3`) | OpenGameArt "Meow" | dino1489 | CC0 |
+| Cleo's kitten meow (`sfx/cat-bella.mp3`) | OpenGameArt "Baby Animals - Sounds Pack" (Meow) | Technopeasant | CC0 |
+| Duchess's purr-meow (`cat_mewpurr`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
+| Bagheera's calm meow and Simba's double meow | Wikimedia Commons "Meow of a pleading cat.oga" - https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga | Wikimedia Commons contributor | Public domain |
+| Ryu's demanding meow | Wikimedia Commons "GettingOutImpatient.ogg" - https://commons.wikimedia.org/wiki/File:GettingOutImpatient.ogg | Wikimedia Commons contributor | Public domain |
 | Marimba, bongos, shaker, woodblock, tambourine, bass drum | Versilian Community Sample Library (VCSL) | Versilian Studios / sgossner | CC0 |
 
 The Oculus barks (CC BY 4.0) need credit; it is shown on the start screen. The per-cat clips were trimmed, filtered, lightly denoised and peak-normalised; they are played at their natural speed.
 "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0. Files were trimmed and converted.
 
 ## Character catchphrases
-- `sfx/voice-kid.mp3` ("Let's go!"), `voice-leo.mp3` ("Yeah, baby!"), `voice-maya.mp3` ("System ready!"), `voice-dash.mp3` ("Unstoppable!") were generated for this game with ElevenLabs text-to-speech on the project owner's account, then trimmed and level-matched.
-- The signature sound effects (street whistle, ollie pop, cyber chime, brass fanfare) are synthesized live with Web Audio in `js/audio.js`.
+- The Arabic catchphrases are spoken live by the player's own device through the browser's built-in speech voices (Web Speech API, `ar-EG`, then `ar-SA`). No voice recordings are shipped.
+- The signature sound effects (street whistle, pop sparkle, rope whoosh, ninja swish, cosmic sweep, brass fanfare) are synthesized live with Web Audio in `js/audio.js`.
+- Cleo's clip was re-filtered (lowpass 6 kHz) and turned down to remove clipping.
