@@ -372,7 +372,11 @@
 
   /* mode: 'run' | 'jump' | 'slide' | 'dead' | 'idle'.  r.react.{jump,meow,hurt} are 0..1 values driven by the game. */
   Ent.animRunner = function (r, t, mode, speed) {
-    var ph = t * (7.5 + speed * 0.33), sn = Math.sin(ph), cs = Math.cos(ph);
+    // run cadence: the phase is integrated (no jumps when the speed changes) and capped at a natural sprint rhythm
+    var RUN_CYCLE_MAX = 14.5, runCycleSpeed = Math.min(RUN_CYCLE_MAX, 7.5 + speed * 0.3);
+    var fdt = r._t == null ? 0 : Math.max(0, Math.min(0.1, t - r._t)); r._t = t;
+    r._ph = (r._ph || 0) + fdt * runCycleSpeed;
+    var ph = r._ph, sn = Math.sin(ph), cs = Math.cos(ph);
     var H = r.hips, K = r.knees, F = r.feet, S = r.shoulders, E = r.elbows;
     var idx = Math.floor(ph / Math.PI); r.stepped = (mode === 'run' || mode === 'idle') && idx !== r._step; r._step = idx;
     if (mode === 'run' || mode === 'idle') {
@@ -972,6 +976,108 @@
     var shopMats = PALETTES.map(function (p, i) { return new T.MeshLambertMaterial({ map: shopTex(p, shopSigns[i]) }); });
     var trimMats = PALETTES.map(function (p) { return lam(new T.Color(p[1]).getHex()); });
     var tankMat = lam(0x5f8fb3), dishMat = lam(0xf2f2f2), legMat = lam(0x55555c), hutMat = lam(0xd9cdb0);
+
+  /* ---------- street life: pedestrians, couples, kiosks and ful carts on the sidewalks (never in the 3 lanes) ---------- */
+  var SKINS_P = [0xf1c8a4, 0xe0ac84, 0xc98e62, 0xa86e48, 0x8a5634];
+  var SHIRTS = [0x3a7bd5, 0xd62839, 0x2a9d8f, 0xf4a261, 0x6d597a, 0xffffff, 0x264653, 0xe9c46a, 0x8ab17d, 0xb5838d];
+  var PANTS = [0x2f3e66, 0x3d3d45, 0x6b5a3a, 0x1f2a44, 0x7a7a82];
+  var ROBES = [0xe8e2d0, 0x8a7a5c, 0x5c6b7a, 0xd9cdb0, 0x4a5a3c];               // galabiya colours
+  var SCARVES = [0xb5838d, 0x2a9d8f, 0x6d597a, 0xe76f51, 0x264653, 0xf4a261, 0x8ab17d];
+  var HAIRS = [0x1b1310, 0x3a2418, 0x5a3a1c, 0x2b2b30, 0x8a8a8a];
+  function createPerson(kind) {             // kind is fixed per slot (man | galabiya | woman | hijab); only colours change on recycle
+    var root = new T.Group(), body = grp(0, 0, 0, root);
+    root.userData.life = 'ped';
+    var p = { root: root, body: body, legs: [], arms: [], kind: kind, mode: 'walk', ph: Math.random() * 6, look: 0, wave: 0, s: 1 };
+    var skinM = new T.MeshLambertMaterial({ color: 0xf1c8a4 }), shirtM = new T.MeshLambertMaterial({ color: 0x3a7bd5 }), pantsM = new T.MeshLambertMaterial({ color: 0x2f3e66 }), hairM = new T.MeshLambertMaterial({ color: 0x1b1310 });
+    p.mats = { skin: skinM, shirt: shirtM, pants: pantsM, hair: hairM };
+    var long = kind === 'galabiya' || kind === 'hijab';
+    for (var s = -1; s <= 1; s += 2) {
+      var hip = grp(s * 0.09, 0.82, 0, body); p.legs.push(hip);
+      cap(0.07, 0.62, long ? lam(0x2b2b30) : pantsM, 0, -0.38, 0, hip);
+      var sh = grp(s * 0.22, 1.36, 0, body); p.arms.push(sh);
+      cap(0.055, 0.5, shirtM, 0, -0.28, 0, sh);
+    }
+    var torso = cap(0.17, 0.36, shirtM, 0, 1.12, 0, body); torso.scale.set(1.05, 1, 0.72);
+    if (long) cyl(0.19, 0.3, 1.0, shirtM, 0, 0.5, 0, body, 10);                     // galabiya / long abaya
+    else if (kind === 'woman') cyl(0.18, 0.3, 0.55, shirtM, 0, 0.62, 0, body, 10);    // skirt
+    mergeByMaterial(body);
+    p.head = grp(0, 1.58, 0, body);
+    cyl(0.055, 0.06, 0.12, skinM, 0, -0.1, 0, p.head, 8);
+    sph(0.13, skinM, 0, 0.04, 0, p.head, 1, 1.12, 1);
+    for (var se = -1; se <= 1; se += 2) sph(0.021, lam(0x1b1b1b), se * 0.048, 0.065, 0.118, p.head, 1, 1.2, 0.6);   // eyes (merged into one mesh)
+    sph(0.022, skinM, 0, 0.0, 0.13, p.head, 1, 1, 1.2);                                                                   // nose
+    if (kind === 'hijab') { sph(0.15, hairM, 0, 0.035, -0.05, p.head, 1.02, 1.2, 1); cyl(0.12, 0.2, 0.22, hairM, 0, -0.16, -0.02, p.head, 10); }
+    else {
+      var hair = new T.Mesh(new T.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); hair.position.set(0, 0.06, -0.01); p.head.add(hair);
+      if (kind === 'woman') sph(0.13, hairM, 0, -0.05, -0.07, p.head, 1, 1.4, 0.8);
+      if (kind === 'galabiya' && Math.random() < 0.5) { hairM.userData.cap = true; }               // some wear a white taqiya cap
+    }
+    mergeByMaterial(p.head);
+    p.food = box(0.16, 0.05, 0.07, lam(0xd9a45a), 0, -0.6, 0.06, p.arms[1]); p.food.visible = false;   // ful sandwich / newspaper
+    return p;
+  }
+  function dressPerson(p) {
+    var m = p.mats, kind = p.kind;
+    m.skin.color.setHex(pick(SKINS_P)); m.shirt.color.setHex(kind === 'galabiya' ? pick(ROBES) : kind === 'hijab' ? pick(ROBES.concat(SHIRTS)) : pick(SHIRTS));
+    m.pants.color.setHex(pick(PANTS)); m.hair.color.setHex(kind === 'hijab' ? pick(SCARVES) : m.hair.userData.cap ? 0xf4f1e8 : pick(HAIRS));
+    var sc = (kind === 'woman' || kind === 'hijab' ? 0.93 : 1.0) * rnd(0.95, 1.06); p.root.scale.setScalar(sc);
+    p.food.visible = false; p.look = 0; p.wave = 0; p.waver = Math.random() < 0.4; p.head.rotation.y = 0;
+  }
+  function personKind() { var r = Math.random(); return r < 0.3 ? 'man' : r < 0.5 ? 'galabiya' : r < 0.72 ? 'hijab' : 'woman'; }
+  function animPerson(p, dt, t) {
+    var L = p.legs, A = p.arms;
+    if (p.mode === 'walk') {
+      p.ph += dt * 6.2; var s = Math.sin(p.ph);
+      L[0].rotation.x = s * 0.42; L[1].rotation.x = -s * 0.42;
+      A[0].rotation.x = -s * 0.35; A[1].rotation.x = p.food.visible ? -1.0 : s * 0.35;
+      p.body.position.y = Math.abs(Math.cos(p.ph)) * 0.035;
+    } else {
+      L[0].rotation.x = L[1].rotation.x = 0; p.body.position.y = 0;
+      var br = Math.sin(t * 1.6 + p.ph);
+      A[0].rotation.x = 0.05 + br * 0.03;
+      if (p.mode === 'eat') A[1].rotation.x = -1.2 - Math.max(0, Math.sin(t * 1.3 + p.ph)) * 1.0;      // bites of the sandwich
+      else if (p.mode === 'serve') { A[0].rotation.x = -0.9 + Math.sin(t * 2.4 + p.ph) * 0.35; A[1].rotation.x = -0.7 + Math.sin(t * 2.4 + p.ph + 1.5) * 0.35; }
+      else A[1].rotation.x = 0.05 - br * 0.03;
+      p.body.rotation.z = br * 0.015;
+    }
+    // reaction to the runner flashing past: head turns to the road, some wave in surprise
+    var hy = p.look * p.lookYaw; p.head.rotation.y += (hy - p.head.rotation.y) * Math.min(1, dt * 8);
+    if (p.wave > 0.01) { A[0].rotation.x = A[0].rotation.x * (1 - p.wave) + (-2.7) * p.wave; A[0].rotation.z = -(0.25 + Math.sin(t * 14) * 0.3) * p.wave * p.s; }
+    else A[0].rotation.z = 0;
+  }
+  function stripeTex(c1, c2) {
+    return canvasTex(64, 16, function (g) { for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect(i * 8, 0, 8, 16); } }, true);
+  }
+  function createKiosk(s) {                 // newsstand / snack kiosk, opening faces the road (local -s*x)
+    var k = new T.Group(), col = lam(0x2a9d8f), trim = lam(0xf4f1e8);
+    box(0.06, 2.1, 1.7, lam(0x1f6f66), s * 0.45, 1.05, 0, k);                      // back wall (hollow booth so the shopkeeper shows through the window)
+    box(0.95, 2.1, 0.06, col, 0, 1.05, -0.82, k); box(0.95, 2.1, 0.06, col, 0, 1.05, 0.82, k);
+    box(0.06, 0.9, 1.7, col, -s * 0.45, 0.45, 0, k);                               // front below the counter
+    box(0.06, 0.32, 1.7, col, -s * 0.45, 1.96, 0, k);                              // header above the window
+    box(0.3, 0.08, 1.6, trim, -s * 0.6, 0.92, 0, k);                               // counter
+    var aw = new T.Mesh(boxG(0.8, 0.06, 1.85), new T.MeshLambertMaterial({ map: stripeTex('#ffffff', '#d62839') })); aw.position.set(-s * 0.62, 2.05, 0); aw.rotation.z = s * 0.35; k.add(aw);
+    box(1.0, 0.18, 1.75, trim, 0, 2.15, 0, k);
+    var cols = [0xd62839, 0xffc83d, 0x3a7bd5, 0x7be0a0, 0xff8a3d, 0xffffff];
+    for (var i = 0; i < 6; i++) box(0.18, 0.05 + (i % 3) * 0.03, 0.2, cols[i], -s * 0.62, 0.98 + (i % 2) * 0.03, -0.6 + i * 0.24, k);   // snacks & papers
+    for (var j = 0; j < 4; j++) box(0.03, 0.3, 0.22, cols[(j + 2) % 6], -s * 0.49, 1.55, -0.5 + j * 0.33, k);                     // magazines on display
+    box(0.9, 0.35, 0.05, lam(0xffc83d), -s * 0.1, 2.45, 0, k).rotation.y = Math.PI / 2;
+    mergeByMaterial(k); k.userData.life = 'stall';
+    return k;
+  }
+  function createFulCart(s) {                // ful medames cart: copper pot (qidra), bread, little umbrella
+    var c = new T.Group(), wood = lam(0x9a6a3a), copper = new T.MeshStandardMaterial({ color: 0xc8743a, metalness: 0.75, roughness: 0.35 });
+    box(0.75, 0.55, 1.5, lam(0x2a7bd5), 0, 0.72, 0, c);
+    box(0.85, 0.06, 1.62, wood, 0, 1.02, 0, c);
+    for (var w = -1; w <= 1; w += 2) { var wh = cyl(0.3, 0.3, 0.07, 0x2b2b30, s * 0.1, 0.3, w * 0.55, c, 14); wh.rotation.x = Math.PI / 2; wh.rotation.z = Math.PI / 2; }
+    var pot = new T.Group(); pot.position.set(0, 1.05, -0.35); c.add(pot);
+    cyl(0.2, 0.26, 0.42, copper, 0, 0.21, 0, pot, 16); sph(0.2, copper, 0, 0.44, 0, pot, 1, 0.55, 1); cyl(0.03, 0.03, 0.12, copper, 0, 0.58, 0, pot, 6);
+    for (var b = 0; b < 4; b++) cyl(0.09, 0.09, 0.03, lam(0xe0b070), 0.05, 1.08 + b * 0.035, 0.35, c, 10);      // baladi bread stack
+    for (var q = 0; q < 3; q++) cyl(0.05, 0.04, 0.06, lam(0xffffff), -s * 0.25, 1.08, 0.0 + q * 0.13, c, 8);    // little bowls
+    cyl(0.025, 0.025, 1.5, 0x8a8a8a, s * 0.3, 1.8, 0.6, c, 6);
+    var umb = new T.Mesh(new T.ConeGeometry(0.95, 0.35, 10), new T.MeshLambertMaterial({ map: stripeTex('#ffc83d', '#2a9d8f') })); umb.position.set(s * 0.3, 2.6, 0.6); c.add(umb);
+    mergeByMaterial(c); c.userData.life = 'stall';
+    return c;
+  }
     var segs = [];
     var bunting = [0xff5d8f, 0xffc83d, 0x4aa8ff, 0x7be0a0, 0xff8a3d, 0xffffff];
     function makeSide(s, z) {
@@ -998,7 +1104,13 @@
         for (var i = 0; i < 16; i++) { var f = box(0.38, 0.5, 0.03, bunting[i % 6], -ROAD_W / 2 - 2.2 + i * ((ROAD_W + 4.4) / 15), -0.27, 0, bunt); f.rotation.z = Math.PI / 4 * (i % 2 ? 1 : -1) * 0.2; }
       }
       mergeByMaterial(lamp); mergeByMaterial(tree); mergeByMaterial(bin);
-      return { grp: grp, b: b, roof: roof, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, s: s };
+      // street life slots (shown/hidden and re-dressed every time the segment is recycled)
+      var kiosk = createKiosk(s); kiosk.position.set(s * (ROAD_W / 2 + 2.0), 0.28, -3.2); grp.add(kiosk);
+      var cart = createFulCart(s); cart.position.set(s * (ROAD_W / 2 + 1.85), 0.28, -3.0); grp.add(cart);
+      var people = [];
+      var KINDS = [Math.random() < 0.6 ? 'galabiya' : 'man', 'man', Math.random() < 0.6 ? 'hijab' : 'woman', personKind(), personKind()];
+      for (var pi = 0; pi < 5; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
+      return { kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, s: s };
     }
     function randomize(sd) {
       var w = rnd(7, 11), h = pick(HEIGHTS), pi = (Math.random() * PALETTES.length) | 0, cx = sd.s * (ROAD_W / 2 + 2.5 + w / 2);
@@ -1012,6 +1124,45 @@
       sd.bunt.visible = sd.s === -1 && Math.random() < 0.3;
       sd.awn.visible = sd.shop.visible = Math.random() < 0.8;
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
+      placeLife(sd);
+    }
+    var X_WALK = ROAD_W / 2 + 1.0, X_WALK2 = ROAD_W / 2 + 1.42;                 // sidewalk walking lines (curb at 3.7, shop fronts at 6.05)
+    function placeLife(sd) {
+      var s = sd.s, P = sd.people, r = Math.random(), used = 0;
+      P.forEach(function (p) { p.root.visible = false; p.active = false; });
+      sd.kiosk.visible = sd.cart.visible = false;
+      var scene = r < 0.22 ? 'kiosk' : r < 0.42 ? 'cart' : null;
+      if (scene) {
+        sd.tree.visible = false; sd.bin.visible = false;
+        var hub = scene === 'kiosk' ? sd.kiosk : sd.cart; hub.visible = true;
+        var hz = hub.position.z, face = s * Math.PI / 2;                                  // customers face the stall (towards the shop side)
+        // vendor inside / behind the stall, facing the road
+        var v = P[used++]; dressPerson(v); v.mode = scene === 'cart' ? 'serve' : 'idle';
+        v.root.position.set(s * (ROAD_W / 2 + (scene === 'kiosk' ? 2.05 : 2.55)), scene === 'kiosk' ? 0.38 : 0.28, hz + (scene === 'kiosk' ? 0 : 0.2)); v.root.rotation.y = -face; v.base = -face;
+        v.root.visible = true; v.active = true; v.walk = 0;
+        var nc = scene === 'cart' ? 2 + (Math.random() < 0.5 ? 1 : 0) : 1 + (Math.random() < 0.6 ? 1 : 0);
+        for (var i = 0; i < nc; i++) {
+          var c = P[used++]; dressPerson(c);
+          var cz = hz - 0.7 + i * (1.4 / Math.max(1, nc - 1)) + rnd(-0.1, 0.1);
+          c.root.position.set(s * (ROAD_W / 2 + (scene === 'kiosk' ? 1.12 : 1.05) + rnd(-0.05, 0.08)), 0.28, nc === 1 ? hz : cz);
+          var yaw = face + (scene === 'cart' ? (i - (nc - 1) / 2) * -0.5 * s : rnd(-0.2, 0.2));
+          c.root.rotation.y = yaw; c.base = yaw;
+          c.mode = scene === 'cart' && Math.random() < 0.7 ? 'eat' : 'idle'; c.food.visible = c.mode === 'eat' || (scene === 'kiosk' && Math.random() < 0.4);
+          c.root.visible = true; c.active = true; c.walk = 0;
+        }
+      }
+      // walkers: a single pedestrian or a couple side by side, strolling up or down the sidewalk
+      var groups = Math.random() < 0.75 ? 1 : 0;
+      while (groups-- > 0 && used < P.length) {
+        var dir = Math.random() < 0.5 ? 1 : -1, z0 = rnd(-7, 7), spd = rnd(1.0, 1.4), couple = used + 1 < P.length && Math.random() < 0.45;
+        if (couple && used <= 1) used = 1;                                                   // slot 1 is a man, slot 2 a woman: a couple
+        var a = P[used++]; dressPerson(a);
+        a.root.position.set(s * X_WALK, 0.28, z0); a.walk = spd * dir; a.mode = 'walk'; a.root.rotation.y = dir > 0 ? 0 : Math.PI; a.base = a.root.rotation.y; a.root.visible = a.active = true;
+        if (couple) {
+          var b = P[used++]; dressPerson(b);
+          b.root.position.set(s * X_WALK2, 0.28, z0 + rnd(-0.15, 0.15)); b.walk = spd * dir; b.mode = 'walk'; b.ph = a.ph + Math.PI * 0.6; b.root.rotation.y = a.root.rotation.y; b.base = a.base; b.root.visible = b.active = true;
+        }
+      }
     }
     for (var i = 0; i < NSEG; i++) {
       var z = 20 - i * SEG, sl = makeSide(-1, z), sr = makeSide(1, z);
@@ -1027,6 +1178,27 @@
         for (var i = 0; i < segs.length; i++) {
           var s = segs[i]; s.grp.position.z += speed * dt;
           if (s.grp.position.z > 26) { s.grp.position.z -= span; randomize(s); }
+        }
+      },
+      /* animate the townspeople; react = true while the runner is sprinting (heads turn, some wave as he flashes past) */
+      updateLife: function (dt, t, react) {
+        for (var i = 0; i < segs.length; i++) {
+          var sd = segs[i], gz = sd.grp.position.z;
+          if (gz < -110 || gz > 30) continue;
+          for (var j = 0; j < sd.people.length; j++) {
+            var p = sd.people[j]; if (!p.active) continue;
+            if (p.walk) p.root.position.z += p.walk * dt;
+            var wz = gz + p.root.position.z;                                   // world z (runner is at 0, camera behind at +z)
+            p.root.visible = wz > -58 && wz < 14;                              // far ones are lost in the haze anyway: skip drawing them
+            if (!p.root.visible) continue;
+            var near = react && wz > -9 && wz < 4;
+            // head turns towards the road (and the runner) relative to the body
+            var toRoad = -p.s * Math.PI / 2, rel = toRoad - p.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+            p.lookYaw = Math.max(-1.2, Math.min(1.2, rel));
+            p.look += ((near ? 1 : 0) - p.look) * Math.min(1, dt * (near ? 10 : 2));
+            p.wave += ((near && p.waver ? 1 : 0) - p.wave) * Math.min(1, dt * (near ? 9 : 2.5));
+            animPerson(p, dt, t);
+          }
         }
       }
     };

@@ -849,12 +849,13 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  function baseSpeed() { return 16 + 25 * (1 - Math.exp(-G.dist / 1700)); }   // 16 m/s at the start, ~41 m/s after a few minutes
+  var MIN_SPEED = 16, MAX_SPEED = 31;          // top speed cap: fast and thrilling but still readable (it used to climb past 40 m/s)
+  function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 2600)); }   // ~22 m/s at 1 km, ~28 at 3 km, then eases into the cap
 
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1.25 : 1;
     G.t += dt;
     G.speedMul += (1 - G.speedMul) * Math.min(1, dt * 0.45);
-    G.speed = baseSpeed() * G.speedMul;
+    G.speed = Math.min(MAX_SPEED, baseSpeed() * G.speedMul);
     var step = G.speed * dt; G.dist += step;
     G.mult = Math.min(5, 1 + Math.floor(G.dist / 500));
     G.score += step * sm() * 0.6;
@@ -951,6 +952,7 @@
   /* ---------- visuals ---------- */
   var introLook = new T.Vector3(), camPos = new T.Vector3(), camLook = new T.Vector3(), menuPos = new T.Vector3(), menuLook = new T.Vector3(), gamePos = new T.Vector3(), gameLook = new T.Vector3();
   function layoutCamera(dt) {
+    if (window.__camHold) return;                // test hook: lets automated screenshots frame the scene
     var aspect = camera.aspect, tanV = Math.tan(G.baseFov * Math.PI / 360);
     var dist = Math.max(7.6, Math.min(13, 4.0 / (tanV * aspect)));   // closer chase camera: the runner reads bigger on phones
     // while the dogs are chasing right behind the runner, lift the camera and pull it in a little so the
@@ -1153,6 +1155,7 @@
     if (G.state === 'menu') { G.t += dt; }
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
     world.update(dt, ws);
+    world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10);
     if (G.state === 'menu') G.dogTimer = 0;
     particles.update(dt, ws); dust.update(dt, ws);
     lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.5, (G.speed - 20) / 14 * 0.5)) : 0);
@@ -1187,6 +1190,7 @@
 
   /* test / debug hook */
   window.__cd = {
+    scene: scene, camera: camera, renderer: renderer,
     G: G, P: P, SC: SC, runner: runner, save: save, act: act, step: step, startRun: startRun, goMenu: goMenu,
     obstacles: function () { return obstacles; }, pickups: function () { return pickups; },
     stepN: function (n, dt) { for (var i = 0; i < n; i++) step(dt || 1 / 60); renderer.render(scene, camera); },
