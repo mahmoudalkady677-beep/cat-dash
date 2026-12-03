@@ -537,7 +537,7 @@
     runner.carrier.getWorldPosition(SAFE.from); SAFE.from.y += 0.3;
     var side = P.x > 0.3 ? 1 : P.x < -0.3 ? -1 : (Math.random() < 0.5 ? -1 : 1);
     SAFE.to.set(side * 3.9, 0.28 + 0.37, -2.3);                         // sidewalk top is 0.28 m above the road, curb at 3.6 m
-    SAFE.t = 0; SAFE.cat.visible = true; runner.cat.visible = false; runner.rimPaws.forEach(function (rp) { rp.visible = false; });
+    SAFE.t = 0; SAFE.run = 0; SAFE.cat.visible = true; runner.cat.visible = false; runner.rimPaws.forEach(function (rp) { rp.visible = false; });
   }
   function catBack() {
     if (SAFE.t < 0) return;
@@ -546,12 +546,23 @@
   }
   function updateSafeCat(dt, t) {
     if (SAFE.t < 0 || !SAFE.cat) return;
-    SAFE.t += dt; var k = smooth01(SAFE.t / 0.55), c = SAFE.cat, u = c.userData, fly = k < 1 ? Math.sin(k * Math.PI) : 0;
-    c.position.lerpVectors(SAFE.from, SAFE.to, k); c.position.y += fly * 1.3;
-    var dir = Math.atan2(SAFE.to.x - SAFE.from.x, SAFE.to.z - SAFE.from.z), look = Math.atan2(P.x - c.position.x, -0.5 - c.position.z);
-    c.rotation.set(-0.35 * fly, dir + (look - dir) * smooth01((SAFE.t - 0.55) / 0.3), 0);
-    var amp = 0.7 * fly; u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
-    u.tail.rotation.z = Math.sin(t * 6) * 0.45; u.head.rotation.x = -0.1; u.head.rotation.z = Math.sin(t * 2.4) * 0.15;
+    SAFE.t += dt; var c = SAFE.cat, u = c.userData;
+    if (SAFE.t < 0.55) {                                                     // leap out of the carrier onto the sidewalk
+      var k = smooth01(SAFE.t / 0.55), fly = Math.sin(k * Math.PI);
+      c.position.lerpVectors(SAFE.from, SAFE.to, k); c.position.y += fly * 1.3;
+      c.rotation.set(-0.35 * fly, Math.atan2(SAFE.to.x - SAFE.from.x, SAFE.to.z - SAFE.from.z), 0);
+      var amp = 0.7 * fly; u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
+      u.tail.rotation.z = Math.sin(t * 6) * 0.45; u.head.rotation.x = -0.1; return;
+    }
+    // ...and then she RUNS: down the sidewalk, away from the dogs (she never just stands there)
+    var r = SAFE.t - 0.55, turn = smooth01(r / 0.25), spd = Math.min(11, r * 38);
+    SAFE.run = (SAFE.run || 0) + spd * dt;
+    var from = Math.atan2(SAFE.to.x - SAFE.from.x, SAFE.to.z - SAFE.from.z);
+    c.position.set(SAFE.to.x, SAFE.to.y + Math.abs(Math.sin(r * 17)) * 0.16, SAFE.to.z - SAFE.run);
+    c.rotation.set(0, from + (Math.PI - from) * turn, 0);
+    var ph = Math.sin(r * 17) * 0.95; u.legs[0].rotation.x = ph; u.legs[1].rotation.x = ph * 0.7; u.legs[2].rotation.x = -ph; u.legs[3].rotation.x = -ph * 0.7;
+    u.tail.rotation.z = Math.sin(t * 9) * 0.3; u.head.rotation.x = 0.05;
+    c.visible = c.position.z > -80;
   }
   function updateCaught(dt) {
     var t = G.deadT;
@@ -1557,7 +1568,7 @@
       updateCaught(dt); updateSafeCat(dt, performance.now() / 1000);
       if (G.deadT > 2.8) showOver();
     } else if (G.state === 'menu') G.speed = G.shop ? Math.max(0, G.speed - 30 * dt) : menuSpeed;
-    else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') G.speed = 0;
+    else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { G.speed = 0; if (G.state === 'over') updateSafeCat(dt, performance.now() / 1000); }
     if (G.state === 'menu') { G.t += dt; }
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
     world.update(dt, ws);
