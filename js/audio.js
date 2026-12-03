@@ -547,13 +547,13 @@
       return { v: list[0], matched: g.length > 0 };
     },
     line: function (id, catName) {
-      var L = this.LINES[id] || this.LINES.kid, i;
+      var L = (this.LINES[id] || this.LINES.kid).concat(['متخافيش، إحنا في أمان! يلا نجري!']), i;
       do { i = (Math.random() * L.length) | 0; } while (L.length > 1 && i === this._last[id]);
-      this._last[id] = i; this.lastKey = (this.LINES[id] ? id : 'kid') + (L[i].indexOf('{cat}') >= 0 ? '_c_' + (this._catId || 'tabby') : '_' + i);
+      this._last[id] = i; this.lastKey = i === L.length - 1 ? 'rescue_' + (this.LINES[id] ? id : 'kid') + '_ar' : (this.LINES[id] ? id : 'kid') + (L[i].indexOf('{cat}') >= 0 ? '_c_' + (this._catId || 'tabby') : '_' + i);
       return L[i].replace('{cat}', catName || '');
     },
     /* speaks the text (if sound is on) and returns how long the speech bubble should stay up, in seconds */
-    RATE: {},   // clips play at their natural speed and pitch (no pitch shifting: it made the Arabic sound unnatural)
+    RATE: { kid: 1.16, aria: 1.1, leo: 1.08, maya: 1.14, nova: 1.1, dash: 1.04 },   // a slight pitch-up for a bouncier cartoon feel   // clips play at their natural speed and pitch (no pitch shifting: it made the Arabic sound unnatural)
     say: function (text, male, muted, lang, key, hero) {
       var dur = Math.max(2, 0.75 + text.length * 0.075);
       if (key && !muted) {
