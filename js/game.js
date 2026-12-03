@@ -85,6 +85,7 @@
     return o;
   }
   var sayBoy = makeSpeech('#1d4ed8'), sayCat = makeSpeech('#e8590c');
+  sayCat.say = sayBoy.say = function () {};          // the cat's "meow" is sound only: no text bubble
   /* ---------- Arabic catchphrases: the hero talks (Web Speech) with a comic speech bubble above the head ---------- */
   var heroSay = { t: 0 }, _hv = new T.Vector3();
   function heroSpeak(runnerId, catId) {
@@ -292,7 +293,7 @@
     SC.cat = Ent.createStoryCat(skinById(save.skin)); SC.cat.rotation.order = 'YXZ'; SC.cat.scale.setScalar(1.1); SC.root.add(SC.cat);
     SC.sd = [Ent.createDog(0), Ent.createDog(1)];
     SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
-    sayStoryCat = makeSpeech('#e8590c'); sayStoryCat.life = 0.9;
+    sayStoryCat = makeSpeech('#e8590c'); sayStoryCat.life = 0.9; sayStoryCat.say = function () {};
   }
   var capKey = -1;
   function storyCap(k, ar, en) { return; var el = $('storyCap'); if (k === capKey) return; capKey = k; if (k < 0) { el.style.display = 'none'; return; } el.textContent = L(ar, en); el.style.display = 'block'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
@@ -300,7 +301,7 @@
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
     Ent.applySkin(SC.cat, skinById(curCat())); SC.cat.userData.fish.visible = false;
-    SC.root.visible = true; SC.t = 0; SC.cap = 0; capKey = -1; SC.shout = false; SC.relief = false; SC.growled = SC.barked = SC.meowed = SC.meowed2 = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
+    SC.root.visible = true; SC.t = 0; SC.cap = 0; capKey = -1; SC.shout = false; SC.relief = false; SC.said = false; SC.growled = SC.barked = SC.meowed = SC.meowed2 = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
     G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false; P.x = S_HX0; runner.root.visible = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     showScreen(null); $('hud').classList.add('hidden'); $('skipHint').classList.remove('hidden');
@@ -319,7 +320,7 @@
     dogs.forEach(function (d, i) { d.root.position.x = SC.sd[i].root.position.x; d.bark = 0; d.barkT = 0.5; });
     setCatHeld(true);
     // he is off: the cat is in the backpack, and the hero says one of his (varied) lines while running
-    heroSpeak(curRunner(), curCat());
+    // (the "I saved you, cat, let's run!" line is spoken during the story, see updateStory)
   }
   function updateStory(dt) {
     SC.t += dt; var T0 = SC.t, t = Math.max(0, SC.t - STORY_PRE), u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
@@ -354,6 +355,7 @@
     if (!SC.meowed && T0 >= 0.15) { SC.meowed = true; Sfx.meow(false); sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
     if (!SC.growled && T0 >= 0.55) { SC.growled = true; Sfx.growl(); }
     if (!SC.shout && t >= 0.85) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); G.shake = 0.25; }
+    if (!SC.said && t >= 1.35) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('أنقذتك يا قطة، يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
     if (!SC.meowed2 && t >= 1.75) { SC.meowed2 = true; Sfx.meow(false); sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
     // the dogs: already round the cat; they turn on the hero as he arrives and flinch back when he grabs her
     var hx = P.x, hz = 0.62;

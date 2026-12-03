@@ -205,7 +205,8 @@
       'leo_0', 'leo_1', 'leo_2', 'dash_0', 'dash_1', 'dash_2', 'aria_0', 'aria_1', 'aria_2', 'maya_0', 'maya_1', 'maya_2',
       'nova_0', 'nova_1', 'nova_2', 'rescue_kid_ar', 'rescue_aria_ar', 'rescue_leo_ar', 'rescue_maya_ar', 'rescue_nova_ar', 'rescue_dash_ar', 'rescue_m_en', 'rescue_f_en',
       'pain_kid_ar', 'pain_aria_ar', 'pain_leo_ar', 'pain_maya_ar', 'pain_nova_ar', 'pain_dash_ar', 'pain_m_en', 'pain_f_en',
-      'stumble_kid_ar', 'stumble_aria_ar', 'stumble_leo_ar', 'stumble_maya_ar', 'stumble_nova_ar', 'stumble_dash_ar'],
+      'stumble_kid_ar', 'stumble_aria_ar', 'stumble_leo_ar', 'stumble_maya_ar', 'stumble_nova_ar', 'stumble_dash_ar',
+      'saved_kid_ar', 'saved_aria_ar', 'saved_leo_ar', 'saved_maya_ar', 'saved_nova_ar', 'saved_dash_ar'],
     vclips: {}, _vRaw: {}, _vBusy: {},
     loadVoices: function (dir) {
       var self = this;
