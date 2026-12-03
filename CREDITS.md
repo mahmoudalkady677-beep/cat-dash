@@ -8,7 +8,15 @@ All sounds are packed into `sfx/sounds.mp3` (trimmed, filtered and level-matched
 | Dog growl | OpenGameArt "Dog Growl" | bonebrah | CC0 |
 | Cat meow (`meowA`) | OpenGameArt "Baby Animals - Sounds Pack" (Meow) | Technopeasant | CC0 |
 | Cat meows (`meowB`, `meowC`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
+| Milo's meow (`sfx/cat-milo.mp3`) | OpenGameArt "Meow" | dino1489 | CC0 |
+| Bella's kitten meow (`sfx/cat-bella.mp3`) | OpenGameArt "Baby Animals - Sounds Pack" (Meow) | Technopeasant | CC0 |
+| Simba's double meow (`cat_softmew`), Snowball's purr-meow (`cat_mewpurr`) | OpenGameArt "Cat Purr & Meow" | Kerzoven | CC0 |
+| Shadow's low meow (`Cat 2`), Kuro's fierce yowl (`Cat 7`) | OpenGameArt "Cat SFX" - https://opengameart.org/content/cat-sfx | SteveSmith | CC BY 3.0 - https://creativecommons.org/licenses/by/3.0/ |
 | Marimba, bongos, shaker, woodblock, tambourine, bass drum | Versilian Community Sample Library (VCSL) | Versilian Studios / sgossner | CC0 |
 
-The Oculus barks need credit (CC BY 4.0); it is shown on the start screen.
+The Oculus barks (CC BY 4.0) and SteveSmith's cat sounds (CC BY 3.0) need credit; both are shown on the start screen. The per-cat clips were trimmed, filtered, lightly denoised and peak-normalised; they are played at their natural speed.
 "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0. Files were trimmed and converted.
+
+## Character catchphrases
+- `sfx/voice-kid.mp3` ("Let's go!"), `voice-leo.mp3` ("Yeah, baby!"), `voice-maya.mp3` ("System ready!"), `voice-dash.mp3` ("Unstoppable!") were generated for this game with ElevenLabs text-to-speech on the project owner's account, then trimmed and level-matched.
+- The signature sound effects (street whistle, ollie pop, cyber chime, brass fanfare) are synthesized live with Web Audio in `js/audio.js`.

@@ -23,6 +23,7 @@
         this.noiseBuf = b;
       } catch (e) { this.ctx = null; }
       this._decode();
+      for (var ck in this._catRaw) this._decodeCat(ck);                         // decode every cat voice / catchphrase up front
     },
     resume: function () { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
     setMuted: function (m) {
@@ -153,15 +154,10 @@
 
     /* real cat meow: big = the MEOW shockwave (fuller, slightly lower and louder) */
     meow: function (big) {
+      if (this.catBuf(this.catId)) return this.catVoice(this.catId, big);       // the equipped cat's own real voice
       if (!this.has()) { this._decode(); return this.meowSynth(big); }
       if (this.muted) return;
-      if (big) {
-        this.play('meowA', { vol: 1.0, rate: 0.9 });
-        this.play('meowB', { vol: 0.55, rate: 1.0, delay: 0.03 });
-      } else {
-        var pick = ['meowA', 'meowB', 'meowC'][(Math.random() * 3) | 0];
-        this.play(pick, { vol: 0.85, rate: 0.96 + Math.random() * 0.12 });
-      }
+      this.play(['meowA', 'meowB', 'meowC'][(Math.random() * 3) | 0], { vol: big ? 1.0 : 0.85 });
     },
     /* distant sirens as a street event comes into view (soft, lowpassed so they sit behind the music) */
     siren: function (kind) {
@@ -172,12 +168,92 @@
       else if (kind === 'fire') for (var k = 0; k < 2; k++) { this.tone(380, 1.0, o({ to: 880, type: 'sawtooth', vol: 0.05, delay: k * 1.8 })); this.tone(880, 0.8, o({ to: 380, type: 'sawtooth', vol: 0.05, delay: k * 1.8 + 1.0 })); }
       else { this.tone(392, 0.22, o({ type: 'square', vol: 0.05 })); this.tone(392, 0.4, o({ type: 'square', vol: 0.05, delay: 0.3 })); }   // car horn
     },
-    /* each shop cat has its own voice: list of [sample, playbackRate, volume, delay] (extra quiet copies = rasp / echo) */
-    catVoice: function (voice) {
+    /* ---------- every cat has its OWN real recorded voice (separate small mp3s, played at normal speed: no pitch shifting) ---------- */
+    CAT_FILES: { tabby: 'milo', smoky: 'bella', midnight: 'shadow', ginger: 'simba', snowy: 'snowball', ninja: 'kuro' },
+    catId: 'tabby', cats: {}, _catRaw: {}, _catBusy: {},
+    loadCats: function (dir) {
+      var self = this;
+      Object.keys(this.CAT_FILES).forEach(function (id) {
+        try { fetch(dir + '/cat-' + self.CAT_FILES[id] + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._catRaw[id] = b; self._decodeCat(id); }).catch(function () {}); } catch (e) {}
+      });
+    },
+    _decodeCat: function (id) {
+      var self = this, c = this.ctx, raw = this._catRaw[id];
+      if (!c || !raw || this.cats[id] || this._catBusy[id]) return;
+      this._catBusy[id] = true;
+      var ok = function (buf) { self.cats[id] = buf; self._catBusy[id] = false; }, bad = function () { self._catBusy[id] = false; };
+      try { var pr = c.decodeAudioData(raw.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+    },
+    catBuf: function (id) { if (!this.cats[id]) this._decodeCat(id); return this.cats[id] || null; },
+    catVoice: function (id, big) {
       this.init(); this.resume();
-      if (!this.has()) { this._decode(); return this.meowSynth(false); }
-      if (this.muted || !voice) return;
-      for (var i = 0; i < voice.length; i++) this.play(voice[i][0], { rate: voice[i][1], vol: voice[i][2], delay: voice[i][3] });
+      var buf = this.catBuf(id), c = this.ctx;
+      if (!buf) { if (this.has()) { if (!this.muted) this.play('meowA', { vol: 0.9 }); } else this.meowSynth(big); return; }
+      if (this.muted || !c) return;
+      if (this._catSrc) { try { this._catSrc.stop(); } catch (e) {} }               // a new tap cuts the previous meow instead of stacking
+      var src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buf; src.playbackRate.value = 1;                                // natural speed and pitch
+      g.gain.value = big ? 1.0 : 0.85; src.connect(g); g.connect(this.master);
+      src.start(c.currentTime + 0.005); this._catSrc = src;
+    },
+    /* ---------- runner catchphrases (recorded voice lines) + a signature sound effect per hero ---------- */
+    RUNNER_IDS: ['kid', 'leo', 'maya', 'dash'],
+    loadVoices: function (dir) {
+      var self = this;
+      this.RUNNER_IDS.forEach(function (id) {
+        var key = 'v_' + id;
+        try { fetch(dir + '/voice-' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._catRaw[key] = b; self._decodeCat(key); }).catch(function () {}); } catch (e) {}
+      });
+    },
+    runnerVoice: function (id) {
+      this.init(); this.resume();
+      if (this.muted || !this.ctx) return;
+      var c = this.ctx, fx = this['fx_' + id];
+      if (fx) fx.call(this);                                                       // signature sound starts with the dance
+      var buf = this.catBuf('v_' + id);
+      if (this._voiceSrc) { try { this._voiceSrc.stop(); } catch (e) {} }
+      if (this._catSrc) { try { this._catSrc.stop(); } catch (e) {} }
+      if (!buf) {                                                                  // first tap: the clip is still decoding, play it as soon as it is ready
+        var self = this, tries = 0, tok = this._voiceTok = {};
+        (function wait() { if (self._voiceTok !== tok) return; var bb = self.catBuf('v_' + id); if (bb) self._playVoice(bb, 0.05); else if (++tries < 8) setTimeout(wait, 100); })();
+        return;
+      }
+      this._voiceTok = null; this._playVoice(buf, 0.32);
+    },
+    _playVoice: function (buf, delay) {
+      var c = this.ctx; if (!c || this.muted) return;
+      if (this._voiceSrc) { try { this._voiceSrc.stop(); } catch (e) {} }
+      var src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buf; src.playbackRate.value = 1;
+      g.gain.value = 1.0; src.connect(g); g.connect(this.master);
+      src.start(c.currentTime + delay); this._voiceSrc = src;                       // the line lands just after the sound effect
+    },
+    fx_kid: function () {                     // two-note street whistle ("wheet-whee-oo")
+      this.tone(1500, 0.16, { to: 2600, type: 'sine', vol: 0.2, attack: 0.02 });
+      this.tone(2400, 0.34, { to: 1700, type: 'sine', vol: 0.2, delay: 0.19, vib: 9 });
+      this.noise(0.4, { f0: 2400, f1: 2000, q: 6, vol: 0.04 });
+    },
+    fx_leo: function () {                     // skateboard ollie: tail snap + wood pop, then the landing thump
+      this.noise(0.05, { type: 'highpass', f0: 2500, q: 0.7, vol: 0.4, attack: 0.002 });
+      this.tone(220, 0.08, { to: 90, type: 'triangle', vol: 0.4, attack: 0.002 });
+      this.noise(0.08, { type: 'bandpass', f0: 1200, f1: 500, q: 1, vol: 0.3, attack: 0.002, delay: 0.24 });
+      this.tone(120, 0.14, { to: 55, type: 'sine', vol: 0.5, attack: 0.003, delay: 0.24 });
+      this.noise(0.3, { type: 'lowpass', f0: 600, f1: 200, q: 0.5, vol: 0.12, delay: 0.3 });     // wheels rolling off
+    },
+    fx_maya: function () {                    // sleek cyber chime: fast rising arpeggio with a shimmer
+      var n = [880, 1319, 1760, 2637];
+      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.22, { type: 'square', vol: 0.06, delay: i * 0.05, filter: 'lowpass', ff: 3500 });
+      this.tone(2637, 0.6, { type: 'sine', vol: 0.12, delay: 0.2, vib: 6 });
+      this.tone(110, 0.25, { to: 220, type: 'sawtooth', vol: 0.08, filter: 'lowpass', ff: 600 });
+    },
+    fx_dash: function () {                    // heroic brass fanfare: ta-ta-taaa on a filtered sawtooth chord
+      var self = this, notes = [[392, 0, 0.13], [392, 0.15, 0.13], [523, 0.3, 0.55]];
+      notes.forEach(function (n) {
+        [1, 1.26, 1.5].forEach(function (m) {
+          self.tone(n[0] * m, n[2], { type: 'sawtooth', vol: 0.07, delay: n[1], filter: 'lowpass', ff: 2200, attack: 0.03 });
+        });
+      });
+      this.tone(131, 0.7, { type: 'triangle', vol: 0.18, delay: 0.3 });
     },
     /* real dog barks: an aggressive double bark ("woof-woof!"), optionally with a growl under it */
     bark: function (growl) {

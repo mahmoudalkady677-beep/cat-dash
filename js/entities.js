@@ -66,22 +66,22 @@
   /* ---------- cat skins ---------- */
   /* rarity: common | rare | epic | legendary (card border glow in the shop) */
   Ent.SKINS = [
-    { id: 'tabby',    name: 'Milo',     role: 'Tabby Cat',           blurb: 'Warm & friendly street cat', voice: [['meowA', 1.0, 0.9, 0]],             body: 0xa8825a, light: 0xeadcc0, patch: null, eye: 0xffc83d, cost: 0,     rarity: 'common' },
-    { id: 'smoky',    name: 'Bella',    role: 'Grey Kitten',         blurb: 'Soft, cute and curious', voice: [['meowC', 1.32, 0.7, 0]],                 body: 0x8d96a3, light: 0xe6ebf2, patch: null, eye: 0xffc83d, cost: 500,   rarity: 'common' },
-    { id: 'midnight', name: 'Shadow',   role: 'Black Alley Cat',     blurb: 'Deep, cool and sneaky', voice: [['meowB', 0.82, 0.8, 0], ['meowB', 0.79, 0.35, 0.018]],                body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 1200,  rarity: 'rare', stripes: false },
-    { id: 'ginger',   name: 'Simba',    role: 'Ginger Cat',          blurb: 'Energetic and playful', voice: [['meowC', 1.15, 0.9, 0], ['meowC', 1.22, 0.8, 0.32]],       body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 2500,  rarity: 'epic', perk: 'coins10', perkText: '+10% coins earned' },
-    { id: 'snowy',    name: 'Snowball', role: 'Royal White Persian', blurb: 'Fluffy royal cat, golden collar', voice: [['meowA', 1.24, 0.75, 0], ['meowA', 1.235, 0.25, 0.012]], body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 5000,  rarity: 'epic', stripes: false, fluffy: true, collar: true, perk: 'meowFast', perkText: 'Faster MEOW charge' },
-    { id: 'ninja',    name: 'Kuro',     role: 'Ninja Black Cat',     blurb: 'Red headband & ninja aura', voice: [['meowC', 1.4, 1.0, 0], ['meowC', 1.4, 0.38, 0.17], ['meowC', 1.4, 0.16, 0.34]],      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 12000, rarity: 'legendary', stripes: false, ninja: true, perk: 'meowWide', perkText: 'Wider MEOW shockwave' }
+    { id: 'tabby',    name: 'Milo',     role: 'Tabby Cat',           blurb: 'Warm & friendly street cat',             body: 0xa8825a, light: 0xeadcc0, patch: null, eye: 0xffc83d, cost: 0, egp: 0,     rarity: 'common' },
+    { id: 'smoky',    name: 'Bella',    role: 'Grey Kitten',         blurb: 'Soft, cute and curious',                 body: 0x8d96a3, light: 0xe6ebf2, patch: null, eye: 0xffc83d, cost: 200000, egp: 100,   rarity: 'common' },
+    { id: 'midnight', name: 'Shadow',   role: 'Black Alley Cat',     blurb: 'Deep, cool and sneaky',                body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 350000, egp: 200,  rarity: 'rare', stripes: false },
+    { id: 'ginger',   name: 'Simba',    role: 'Ginger Cat',          blurb: 'Energetic and playful',       body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 500000, egp: 500,  rarity: 'epic', perk: 'coins10', perkText: '+10% coins earned' },
+    { id: 'snowy',    name: 'Snowball', role: 'Royal White Persian', blurb: 'Fluffy royal cat, golden collar', body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 800000, egp: 900,  rarity: 'epic', stripes: false, fluffy: true, collar: true, perk: 'meowFast', perkText: 'Faster MEOW charge' },
+    { id: 'ninja',    name: 'Kuro',     role: 'Ninja Black Cat',     blurb: 'Red headband & ninja aura',      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 1200000, egp: 2000, rarity: 'legendary', stripes: false, ninja: true, perk: 'meowWide', perkText: 'Wider MEOW shockwave' }
   ];
   /* runners (characters). Colours feed the runner's own materials; flags switch accessories on. */
   Ent.RUNNERS = [
-    { id: 'kid',  name: 'Ziko', role: 'Street Runner', blurb: 'Classic hoodie & sneakers', cost: 0,     rarity: 'common',
+    { id: 'kid',  name: 'Ziko', role: 'Street Runner', blurb: 'Classic hoodie & sneakers', cost: 0, egp: 0,     rarity: 'common',
       top: 0x1fa59a, topDk: 0x15857b, sleeve: 0x1fa59a, pants: 0x2f3e66, cap: 0xd62839, shoe: 0xff4d5a, sole: 0xf6f6f6, skin: 0xf0c29b, hair: 0x3a2418, capFwd: true },
-    { id: 'leo',  name: 'Leo',  role: 'Pro Skater', blurb: 'Backward cap & varsity jacket', cost: 1500, rarity: 'rare', perk: 'score10', perkText: '+10% score',
+    { id: 'leo',  name: 'Leo',  role: 'Pro Skater', blurb: 'Backward cap & varsity jacket', cost: 250000, egp: 150, rarity: 'rare', perk: 'score10', perkText: '+10% score',
       top: 0x8a1c2b, topDk: 0x5e1220, sleeve: 0xf3ead6, pants: 0x7a6a48, cap: 0x1d4ed8, shoe: 0x22252d, sole: 0xf6f6f6, skin: 0xd9a27a, hair: 0x1b1310, varsity: true },
-    { id: 'maya', name: 'Maya', role: 'Neon Cyber', blurb: 'Neon visor & future jacket', cost: 4500, rarity: 'epic', perk: 'startShield', perkText: 'Free Shield every run',
+    { id: 'maya', name: 'Maya', role: 'Neon Cyber', blurb: 'Neon visor & future jacket', cost: 600000, egp: 600, rarity: 'epic', perk: 'startShield', perkText: 'Free Shield every run',
       top: 0x1a1d2e, topDk: 0x0f111c, sleeve: 0x1a1d2e, pants: 0x22263a, cap: 0x1a1d2e, shoe: 0xff3d9a, shoeGlow: 0x6a0a3c, sole: 0x0f111c, skin: 0xf2c6a6, hair: 0xb44bd6, noCap: true, visor: true, neon: 0x35f2ff, pony: true },
-    { id: 'dash', name: 'Rami', role: 'Golden Captain', blurb: 'Golden athletic gear', cost: 10000, rarity: 'legendary', perk: 'magnet25', perkText: '+25% magnet radius',
+    { id: 'dash', name: 'Rami', role: 'Golden Captain', blurb: 'Golden athletic gear', cost: 1000000, egp: 1500, rarity: 'legendary', perk: 'magnet25', perkText: '+25% magnet radius',
       top: 0xf5b82e, topDk: 0xc98a12, sleeve: 0xffffff, pants: 0x1c2340, cap: 0xf5b82e, shoe: 0xf5b82e, sole: 0xffffff, skin: 0xe8b48a, hair: 0x5a3a1c, gold: true, capFwd: true, medal: true }
   ];
 

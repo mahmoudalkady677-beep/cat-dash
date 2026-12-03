@@ -87,7 +87,7 @@
 
   /* ---------- state ---------- */
   var G = {
-    shop: false, shopK: 0, spin: 0, spinV: 0, waveT: 0, stretchT: 0,
+    shop: false, shopK: 0, spin: 0, spinV: 0, waveT: 0, stretchT: 0, danceT: 0, danceId: 'kid',
     state: 'menu', t: 0, speed: 8, dist: 0, score: 0, runCoins: 0, mult: 1, speedMul: 1,
     spawnGap: 0, nextPower: 180, powerCount: 0, revived: false, shake: 0, camBlend: 0, deadT: 0, manual: false,
     dogTimer: 0, dogZ: 16, barkT: 0, bubbleT: 0, biteT: 0, yellT: 0, yellK: 0, biteDog: 0, sadDone: false, hits: 0, stumbles: 0, near: 0, whisk: 0, whiskT: 0, whiskBest: 0, roll: 0, baseFov: 60, fov: 0
@@ -97,6 +97,7 @@
 
   /* ---------- skin helpers ---------- */
   if (!Ent.SKINS.some(function (s) { return s.id === save.skin; })) save.skin = 'tabby';
+  Sfx.catId = save.skin;                         // in-run meows use the equipped cat's own voice
   if (!Ent.RUNNERS.some(function (r) { return r.id === save.runner; })) save.runner = 'kid';
   function skinById(id) { for (var i = 0; i < Ent.SKINS.length; i++) if (Ent.SKINS[i].id === id) return Ent.SKINS[i]; return Ent.SKINS[0]; }
     function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
@@ -350,6 +351,67 @@
   }
   /* pose overrides for the intro (arms cradling + petting the cat, toss over the shoulder) */
   var HOLD_POS = new T.Vector3(0, -0.24, -0.6), BACK_POS = new T.Vector3(0, 0.1, 0);
+  /* hero dances (u = seconds into the dance, w = blend weight so it eases in and out of the stand pose).
+     Returns an extra Y spin for the whole body. */
+  function sm01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function poseDance(id, u, w) {
+    var r = runner, H = r.hips, K = r.knees, S = r.shoulders, E = r.elbows, rig = r.rig, to = r.torso, hd = r.head;
+    var L = function (a, b, k) { return a + (b - a) * k; };
+    var set = function (o, k, v) { o[k] = o[k] * (1 - w) + v * w; };
+    var spin = 0, TAU = Math.PI * 2;
+    to.rotation.z = 0; rig.position.x = 0;
+    if (id === 'leo') {
+      // skater: crouched 360° spin with arms out, then fist-pumps with the other hand on the hip
+      var k = sm01((u - 0.8) / 0.35), sp = sm01(u / 0.95), pump = Math.max(0, Math.sin((u - 0.9) * TAU * 2.6));
+      spin = TAU * sp * w;
+      set(rig.position, 'y', L(0.8, 0.95 + pump * 0.03, k));
+      set(H[0].rotation, 'x', L(0.55, 0.05, k)); set(H[1].rotation, 'x', L(0.35, -0.05, k));
+      set(K[0].rotation, 'x', L(-0.95, -0.1, k)); set(K[1].rotation, 'x', L(-0.7, -0.1, k));
+      set(rig.rotation, 'x', L(-0.12, 0, k)); set(to.rotation, 'z', L(Math.sin(u * 9) * 0.06, -0.06, k));
+      set(S[0].rotation, 'x', L(0.2, -0.25, k)); set(S[0].rotation, 'z', L(-1.25, -0.7, k)); set(E[0].rotation, 'x', L(0.15, 1.9, k));
+      set(S[1].rotation, 'x', L(0.2, 2.45 + pump * 0.3, k)); set(S[1].rotation, 'z', L(1.25, 0.25, k)); set(E[1].rotation, 'x', L(0.15, 0.4 + pump * 0.9, k));
+      set(hd.rotation, 'x', L(0.15, -0.18 + pump * 0.08, k)); set(hd.rotation, 'z', L(0, 0.1, k));
+    } else if (id === 'maya') {
+      // robot / shuffle: snappy step-poses four times a second with a quick ease between them
+      var f = u * 4, s = Math.floor(f) + sm01((f % 1) * 3.5), v = Math.cos(Math.PI * s), a = (1 + v) / 2, b = 1 - a;
+      set(rig.position, 'y', 0.92 + Math.abs(Math.sin(Math.PI * s)) * 0.03);
+      set(rig.position, 'x', v * 0.07);
+      set(to.rotation, 'y', v * 0.38); set(to.rotation, 'z', 0); set(hd.rotation, 'y', -v * 0.5); set(hd.rotation, 'x', 0.05); set(hd.rotation, 'z', v * 0.12);
+      set(H[0].rotation, 'x', 0.3 * a - 0.1); set(H[1].rotation, 'x', 0.3 * b - 0.1);
+      set(K[0].rotation, 'x', -0.15 - 0.45 * a); set(K[1].rotation, 'x', -0.15 - 0.45 * b);
+      set(S[0].rotation, 'x', 1.57 * a); set(S[0].rotation, 'z', -0.15 - 0.35 * b); set(E[0].rotation, 'x', 1.57 * b);
+      set(S[1].rotation, 'x', 1.57 * b); set(S[1].rotation, 'z', 0.15 + 0.35 * a); set(E[1].rotation, 'x', 1.57 * a);
+    } else if (id === 'dash') {
+      // champion: chest-pounds, a crouch, a spinning jump and a victory pose with both arms up
+      var p = u * TAU * 3, p0 = Math.max(0, Math.sin(p)), p1 = Math.max(0, -Math.sin(p));
+      var cr = sm01((u - 1.15) / 0.25), jq = Math.max(0, Math.min(1, (u - 1.4) / 0.7)), vic = sm01((u - 2.0) / 0.2);
+      var air = Math.sin(Math.PI * jq), up = sm01(jq * 3);
+      spin = TAU * sm01(jq) * w;
+      var y = L(L(0.95, 0.72, cr), 0.95 + air * 0.75, up); y = L(y, 0.95, vic * (jq >= 1 ? 1 : 0));
+      set(rig.position, 'y', y); set(rig.rotation, 'x', L(-0.05, 0, up));
+      var hipT = L(L(0.04, 0.75, cr), 0.2 + air * 0.8, up), kneeT = L(L(-0.06, -1.35, cr), -0.25 - air * 1.0, up);
+      set(H[0].rotation, 'x', hipT); set(H[1].rotation, 'x', hipT * 0.85); set(K[0].rotation, 'x', kneeT); set(K[1].rotation, 'x', kneeT * 0.9);
+      // arms: pound the chest -> swing back for the crouch -> straight up in the air and on landing
+      var sx0 = L(L(0.9 + p0 * 0.45, -0.6, cr), 2.75, up), sx1 = L(L(0.9 + p1 * 0.45, -0.6, cr), 2.75, up);
+      set(S[0].rotation, 'x', sx0); set(S[1].rotation, 'x', sx1);
+      set(S[0].rotation, 'z', L(L(0.42, -0.2, cr), -0.45, up)); set(S[1].rotation, 'z', L(L(-0.42, 0.2, cr), 0.45, up));
+      set(E[0].rotation, 'x', L(L(1.95 - p0 * 0.3, 0.3, cr), 0.12, up)); set(E[1].rotation, 'x', L(L(1.95 - p1 * 0.3, 0.3, cr), 0.12, up));
+      set(hd.rotation, 'x', L(L(-0.12 + (p0 + p1) * 0.05, 0.25, cr), -0.3, up)); set(to.rotation, 'z', 0);
+      set(to.rotation, 'x', L(L(-0.08, 0.15, cr), -0.05, up));
+    } else {
+      // Ziko: hip-hop bounce on the beat, rolling shoulders and a head nod, then a big wave
+      var bt = u * TAU * 2.2, dn = 0.5 + 0.5 * Math.cos(bt), wv = sm01((u - 1.1) / 0.3);
+      set(rig.position, 'y', 0.95 - dn * 0.08);
+      set(H[0].rotation, 'x', 0.1 + dn * 0.32); set(H[1].rotation, 'x', 0.1 + dn * 0.32);
+      set(K[0].rotation, 'x', -0.15 - dn * 0.6); set(K[1].rotation, 'x', -0.15 - dn * 0.6);
+      set(to.rotation, 'z', Math.sin(bt / 2) * 0.13); set(to.rotation, 'y', Math.sin(bt / 2) * 0.15);
+      set(hd.rotation, 'x', 0.05 + (1 - dn) * 0.2); set(hd.rotation, 'z', -Math.sin(bt / 2) * 0.1);
+      set(S[0].rotation, 'x', 0.45 + Math.sin(bt) * 0.25); set(S[0].rotation, 'z', -0.3 - Math.max(0, Math.sin(bt / 2)) * 0.25); set(E[0].rotation, 'x', 1.45);
+      set(S[1].rotation, 'x', L(0.45 + Math.sin(bt + 1) * 0.25, 2.75, wv)); set(S[1].rotation, 'z', L(0.3 + Math.max(0, -Math.sin(bt / 2)) * 0.25, 0.55 + Math.sin(u * 13) * 0.3, wv));
+      set(E[1].rotation, 'x', L(1.45, 0.5 + Math.sin(u * 13 + 1) * 0.35, wv));
+    }
+    return spin;
+  }
   function poseIntro(t) {
     var it = IN.t, S = runner.shoulders, E = runner.elbows, c = runner.cat, u = c.userData;
     var toss = smooth01((it - 1.02) / 0.4);                 // 0 = in arms, 1 = in the carrier
@@ -793,8 +855,33 @@
     return '<div class="scard r-' + it.rarity + (isPrev ? ' prev' : '') + (st.own ? '' : ' locked') + '" data-kind="' + kind + '" data-id="' + it.id + '">' +
       '<span class="rtag">' + RAR[it.rarity] + '</span><div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
       '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : it.blurb) + '</small>' +
-      '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button></div>';
+      '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button>' +
+      (st.own || !it.egp ? '' : '<button class="cbtn cash" data-cash="' + key + '"><span class="cash-ic">EGP</span>' + fmt(it.egp) + '</button>') + '</div>';
   }
+  /* ---------- cash purchase (EGP). Demo checkout for now; a real gateway / in-app purchase plugs in through window.CatDashPay ----------
+     window.CatDashPay = function (item, onPaid, onFail) { ... }  where item = { kind, id, name, egp } */
+  var payItem = null;
+  function openPay(key) {
+    var p = key.split(':'), kind = p[0], id = p[1], it = kind === 'runner' ? runnerById(id) : skinById(id);
+    if (!it || itemState(kind, it).own) return;
+    payItem = { kind: kind, id: id, name: it.name, egp: it.egp };
+    if (typeof window.CatDashPay === 'function') { window.CatDashPay(payItem, function () { grantCash(payItem); }, function () { Sfx.deny(); toast('PAYMENT CANCELLED', true); }); return; }
+    $('payArt').innerHTML = kind === 'runner' ? runnerArt(it) : catArt(it);
+    $('payName').textContent = it.name; $('payRole').textContent = it.role || '';
+    $('payPrice').textContent = fmt(it.egp) + ' EGP'; $('payCoins').textContent = fmt(it.cost);
+    $('screen-pay').classList.remove('hidden'); Sfx.click();
+  }
+  function closePay() { $('screen-pay').classList.add('hidden'); payItem = null; }
+  function grantCash(pi) {
+    if (!pi) return;
+    var list = pi.kind === 'runner' ? save.ownedRunners : save.owned;
+    if (list.indexOf(pi.id) < 0) list.push(pi.id);
+    if (pi.kind === 'runner') { save.runner = pi.id; prev.runner = pi.id; } else { save.skin = pi.id; Sfx.catId = pi.id; prev.cat = pi.id; runner.react.meowT = 0.6; G.stretchT = 1.2; }
+    pendingBuy = null; persist(); Sfx.buy(); toast(pi.name.toUpperCase() + ' UNLOCKED!', true); closePay(); renderShop(true);
+    if (pi.kind === 'cat') setTimeout(function () { Sfx.catVoice(pi.id); }, 350); else dance(pi.id);
+  }
+  btn('payConfirm', function () { grantCash(payItem); });
+  btn('payCancel', function () { Sfx.click(); closePay(); });
   function upCardHTML(u) {
     var L = upLevel(u.k), max = L >= UP_MAX, cost = upCost(u.k), key = 'up:' + u.k, bars = '';
     for (var i = 1; i <= UP_MAX; i++) bars += '<i class="' + (i <= L ? 'on' : '') + '"></i>';
@@ -826,6 +913,10 @@
     shopGlow.material.color.setHex({ common: 0x8fb4ff, rare: 0x3aa0ff, epic: 0xb45cff, legendary: 0xffc83d }[(shopTab === 'cats' ? skinById(prev.cat) : runnerById(prev.runner)).rarity]);
   }
   function openShop() { shopTab = 'runners'; prev.runner = save.runner; prev.cat = save.skin; pendingBuy = null; G.shop = true; G.spinV = 0; showScreen('shop'); renderShop(); $('shopBody').scrollLeft = 0; }
+  /* each hero has a signature ~2.5 s dance on the pedestal, with a catchphrase and a sound effect */
+  var DANCE_LEN = 2.5;
+  function dance(id) { G.danceId = id; G.danceT = DANCE_LEN; G.waveT = 0; Sfx.runnerVoice(id); }
+  window.__dance = dance;
   function closeShop() { G.shop = false; pendingBuy = null; showScreen('start'); refreshSkinUI(); }
   function buyOrSelect(key) {
     var p = key.split(':'), kind = p[0], id = p[1];
@@ -836,25 +927,27 @@
       save.coins -= cost; save.up[id]++; pendingBuy = null; persist(); Sfx.buy(); toast(UP_DEFS.filter(function (u) { return u.k === id; })[0].name + ' LV ' + save.up[id] + '!', true); return renderShop(true);
     }
     var it = kind === 'runner' ? runnerById(id) : skinById(id), st = itemState(kind, it);
-    if (kind === 'runner') prev.runner = id; else { prev.cat = id; if (st.own || save.coins >= it.cost) Sfx.catVoice(it.voice); }
-    if (st.eq) { Sfx.click(); return renderShop(true); }
+    if (kind === 'runner') { prev.runner = id; dance(id); } else { prev.cat = id; if (st.own || save.coins >= it.cost) Sfx.catVoice(it.id); }
+    if (st.eq) { if (kind !== 'runner') Sfx.click(); return renderShop(true); }
     if (!st.own) {
       if (save.coins < it.cost) { Sfx.deny(); toast('NEED ' + fmt(it.cost) + ' COINS', true); pendingBuy = null; return renderShop(true); }
       if (pendingBuy !== key) { pendingBuy = key; Sfx.click(); return renderShop(true); }
-      save.coins -= it.cost; (kind === 'runner' ? save.ownedRunners : save.owned).push(id); Sfx.buy(); G.waveT = 1.8; runner.react.meowT = 0.6; toast('UNLOCKED!', true);
-    } else Sfx.click();
-    if (kind === 'runner') save.runner = id; else save.skin = id;
+      save.coins -= it.cost; (kind === 'runner' ? save.ownedRunners : save.owned).push(id); Sfx.buy(); if (kind !== 'runner') G.waveT = 1.8; runner.react.meowT = 0.6; toast('UNLOCKED!', true);
+    } else if (kind !== 'runner') Sfx.click();
+    if (kind === 'runner') save.runner = id; else { save.skin = id; Sfx.catId = id; }
     pendingBuy = null; persist(); renderShop(true);
   }
   $('shopBody').addEventListener('click', function (e) {
     Sfx.init(); Sfx.resume();
+    var cb = e.target.closest('[data-cash]');
+    if (cb) { openPay(cb.getAttribute('data-cash')); return; }
     var bt = e.target.closest('[data-act]'), card = e.target.closest('.scard');
     if (bt) { buyOrSelect(bt.getAttribute('data-act')); return; }
     if (!card) return;
     var kind = card.getAttribute('data-kind'), id = card.getAttribute('data-id');
     if (kind === 'up') return;
-    if (kind === 'runner') prev.runner = id; else { prev.cat = id; Sfx.catVoice(skinById(id).voice); }
-    pendingBuy = null; if (kind === 'runner') Sfx.click(); G.waveT = kind === 'runner' ? 1.2 : 0; if (kind === 'cat') { runner.react.meowT = 0.5; G.stretchT = 1.2; }
+    pendingBuy = null;
+    if (kind === 'runner') { prev.runner = id; dance(id); } else { prev.cat = id; Sfx.catVoice(id); G.waveT = 0; runner.react.meowT = 0.5; G.stretchT = 1.2; }
     renderShop(true);
   });
   // stage: tap = the runner waves and the cat meows & stretches; drag = spin the pedestal
@@ -864,7 +957,7 @@
     st.addEventListener('pointermove', function (e) { if (!d) return; var dx = e.clientX - d.x; d.x = e.clientX; G.spin += dx * 0.012; G.spinV = dx * 0.6; });
     function up(e) {
       if (!d) return; var moved = Math.abs(e.clientX - d.x0); d = null;
-      if (moved < 8) { Sfx.init(); Sfx.resume(); G.waveT = 1.8; G.stretchT = 1.4; runner.react.meowT = 0.7; Sfx.catVoice(skinById(prev.cat).voice); }
+      if (moved < 8) { Sfx.init(); Sfx.resume(); if (shopTab === 'cats') { G.waveT = 1.8; G.stretchT = 1.4; runner.react.meowT = 0.7; Sfx.catVoice(prev.cat); } else dance(prev.runner); }
     }
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', function () { d = null; });
   })();
@@ -879,8 +972,8 @@
     var list = shopTab === 'cats' ? Ent.SKINS : Ent.RUNNERS, cur = shopTab === 'cats' ? prev.cat : prev.runner, i = 0;
     for (var k = 0; k < list.length; k++) if (list[k].id === cur) i = k;
     var nx = list[(i + d + list.length) % list.length];
-    if (shopTab === 'cats') { prev.cat = nx.id; Sfx.catVoice(nx.voice); G.stretchT = 1.2; runner.react.meowT = 0.5; }
-    else { prev.runner = nx.id; Sfx.click(); G.waveT = 1.2; }
+    if (shopTab === 'cats') { prev.cat = nx.id; Sfx.catVoice(nx.id); G.stretchT = 1.2; runner.react.meowT = 0.5; }
+    else { prev.runner = nx.id; dance(nx.id); }
     renderShop(true); scrollToCard('.scard[data-id="' + nx.id + '"]');
   }
   btn('shopPrev', function () { shopStep(-1); });
@@ -1117,6 +1210,9 @@
       pedestal.position.set(0, 0, 0); pedestal.scale.set(1, Math.max(0.01, pk), 1); pedestal.rotation.y = G.spin;
       runner.root.position.y = PED_H * pk; runner.blob.visible = false;
       runner.root.rotation.y = runner.root.rotation.y * (1 - pk) + (G.spin + Math.PI) * pk;   // start facing the camera
+      G.danceT = Math.max(0, G.danceT - dt);
+      if (G.danceT > 0) runner.root.rotation.y += poseDance(G.danceId, DANCE_LEN - G.danceT, Math.min(1, G.danceT * 4, (DANCE_LEN - G.danceT) * 6)) * pk;
+      else { runner.torso.rotation.z = 0; runner.rig.position.x = 0; }
       shopGlow.material.opacity = (0.35 + Math.sin(t * 3) * 0.12) * pk;
       G.waveT = Math.max(0, G.waveT - dt); G.stretchT = Math.max(0, G.stretchT - dt);
       if (G.waveT > 0) {                        // wave with the right arm
@@ -1124,10 +1220,10 @@
         S1.rotation.x = S1.rotation.x * (1 - wv) + 2.75 * wv; S1.rotation.z = S1.rotation.z * (1 - wv) + (0.55 + Math.sin(t * 13) * 0.3) * wv;
         E1.rotation.x = E1.rotation.x * (1 - wv) + (0.5 + Math.sin(t * 13 + 1) * 0.35) * wv;
         runner.head.rotation.z = Math.sin(t * 6) * 0.08 * wv;
-      } else runner.head.rotation.z = 0;
+      } else if (G.danceT <= 0) runner.head.rotation.z = 0;
       var stv = G.stretchT > 0 ? Math.sin((1.4 - G.stretchT) / 1.4 * Math.PI) : 0;   // the cat stretches up out of the carrier
       runner.cat.scale.set(0.86 * (1 - stv * 0.06), 0.86 * (1 + stv * 0.22), 0.86);
-    } else if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86);
+    } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; }
     if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
     else if (G.state === 'story') runner.root.rotation.set(0, Math.PI, 0);
     // blink while invulnerable
@@ -1262,7 +1358,7 @@
 
   goMenu();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
-  Sfx.preload('sfx/sounds.mp3', 4);
+  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
   requestAnimationFrame(frame);
 
   /* test / debug hook */

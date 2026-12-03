@@ -81,7 +81,7 @@
       </div>
       <button id="btnPlay" class="ui-btn big pulse">TAP TO RUN</button>
       <p class="hint"><span class="touch-only">Swipe to dodge, jump and slide</span><span class="kb-only">&larr; &rarr; lanes &middot; &uarr;/Space jump &middot; &darr; slide</span></p>
-      <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
+      <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; Cat SFX by SteveSmith (CC BY 3.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
     </div>
   </section>
 
@@ -138,7 +138,19 @@
   </section>
 
   <!-- REWARDED AD (simulated until a portal SDK is plugged into window.showRewardedAd) -->
-  <section id="screen-ad" class="screen hidden center">
+  <section id="screen-pay" class="screen hidden">
+      <div class="panel paybox">
+        <div class="pay-tag">SECURE CHECKOUT</div>
+        <div id="payArt" class="pay-art"></div>
+        <h2 id="payName">Bella</h2><div id="payRole" class="pay-role"></div>
+        <div class="pay-price" id="payPrice">100 EGP</div>
+        <div class="pay-or">or <i class="coin-ic"></i> <span id="payCoins">200,000</span> coins</div>
+        <p class="pay-demo">Demo Purchase (Payment Gateway Ready)<br><small>No money is charged. Tap below to unlock instantly for testing.</small></p>
+        <button id="payConfirm" class="ui-btn big pay-go">UNLOCK NOW (DEMO)</button>
+        <button id="payCancel" class="ui-btn ghost">Cancel</button>
+      </div>
+    </section>
+    <section id="screen-ad" class="screen hidden center">
     <div class="panel adpanel">
       <small>ADVERTISEMENT</small>
       <h3>Playing Rewarded Ad&hellip;</h3>
