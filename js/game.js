@@ -715,7 +715,9 @@
 
   // distance (m) the runner covers in t seconds at the current speed, so row spacing scales with the speed ramp
   function sec(t) { return Math.max(16, G.speed) * t; }
-  function mixType() { var r = Math.random(); return r < 0.35 ? 'crate' : r < 0.6 ? 'barrier' : r < 0.85 ? 'van' : 'cart'; }
+  function mixType() { var r = Math.random(); return r < 0.25 ? 'crate' : r < 0.45 ? 'barrier' : r < 0.6 ? 'van' : r < 0.72 ? 'taxi' : r < 0.84 ? 'tuktuk' : r < 0.92 ? 'truck' : 'cart'; }
+  function trafficType() { var r = Math.random(); return r < 0.3 ? 'taxi' : r < 0.6 ? 'tuktuk' : r < 0.78 ? 'van' : r < 0.9 ? 'truck' : 'cart'; }
+  function drive(type, lane, z, v) { var o = addObs(type, lane, z); o.vz = v; return o; }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
 
   var PATTERNS = [
@@ -727,6 +729,13 @@
     { w: 3, min: 90, f: function (z) { var l = shuffled(); addObs('van', l[0], z); coinLine(l[1], z + 4, 8); return 5; } },
     { w: 3, min: 110, f: function (z) { addObs('laundry', 0, z); coinLine(Math.random() < 0.5 ? -1 : 1, z + 5, 6); return 3; } },
     { w: 3, min: 140, f: function (z) { var l = shuffled(); addObs('van', l[0], z); addObs('cart', l[1], z); coinLine(l[2], z + 4, 9); return 5; } },
+    // ---- city traffic: taxis, tuk-tuks and trucks driving at you (all lethal) + people crossing the street ----
+    { w: 4, min: 60, f: function (z) { var l = shuffled(); drive(trafficType(), l[0], z, 8 + Math.random() * 5); coinLine(l[1], z, 8); return 3; } },
+    { w: 3, min: 100, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 9 + Math.random() * 4); drive('taxi', l[1], z - 8, 10 + Math.random() * 4); coinLine(l[2], z, 8); return 3; } },
+    { w: 3, min: 150, f: function (z) { var l = shuffled(); drive('truck', l[0], z, 7 + Math.random() * 3); addObs(lowType(), l[1], z + 2); coinArc(l[2], z + 3, 6, 1.1); return 5; } },
+    { w: 3, min: 80, f: function (z) { var l = shuffled(), n = 1 + (Math.random() < 0.5 ? 1 : 0); for (var i = 0; i < n; i++) drive('pedestrian', l[i], z - i * 3, 1.5 + Math.random() * 1.5); coinLine(l[2], z, 7); return 3; } },
+    { w: 3, min: 180, f: function (z) { var l = shuffled(); drive('taxi', l[0], z, 11); drive('truck', l[1], z - 5, 8); drive('pedestrian', l[2], z - 1, 2); return 5; } },
+    { w: 2, min: 260, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 12); drive('tuktuk', l[1], z - 6, 10); drive('taxi', l[2], z - 12, 13); coinArc(l[0], z + 4, 4, 1.2); return 6; } },
     // ---- mid game ----
     { w: 3, min: 190, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); addObs('sign', l[1], z); coinLine(l[2], z + 4, 6); return 3; } },
     { w: 2, min: 230, f: function (z) { addObs('barrier', -1, z); addObs('barrier', 0, z); addObs('barrier', 1, z); coinArc(0, z + 3, 6, 1.4); return 3; } },
@@ -783,7 +792,7 @@
     }
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.5, 0.95 - G.dist / 4000) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
+    var react = Math.max(0.42, 0.85 - G.dist / 3500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -1174,7 +1183,7 @@
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
     Voice.duck(t + 1.4);
   }
-  var LETHAL = { van: 1, cart: 1, accident: 1, ambulance: 1, fire: 1 };
+  var LETHAL = { van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
     G.hits++;
@@ -1233,7 +1242,7 @@
     // move world entities
     var i, o, p;
     keepDistance(dt);
-    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; }
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.mesh.position.y = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.event && !o.announced && o.mesh.position.z > -64) { o.announced = true; Sfx.siren(o.event); toast(Ent.EVENT_NAMES[o.event], true); } }
     var ph = P.slideT > 0 ? 0.7 : 1.7, y0 = P.y, y1 = P.y + ph;
     for (i = 0; i < obstacles.length; i++) {

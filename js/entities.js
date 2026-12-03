@@ -869,6 +869,51 @@
       box(1.2, 0.12, 0.3, 0xff8a00, 0, 2.47, 1.4, g);                                    // roof beacon bar
       hit = { halfW: 1.02, halfD: 2.5, y0: 0, y1: 2.5, color: c, tall: true };
       g.position.z = 0;
+    } else if (type === 'tuktuk') {
+      var tc = [0x2e8b57, 0xf2c94c, 0x2f6fd0][vi % 3], tm = lam(tc), tw = lam(0x1a1a1f);
+      box(1.3, 0.6, 2.0, tm, 0, 0.75, 0, g);
+      box(1.3, 0.9, 0.08, lam(0x203a55), 0, 1.5, 0.75, g);
+      box(1.4, 0.1, 1.9, lam(0x1f2a24), 0, 2.05, -0.15, g);
+      for (var tx = -1; tx <= 1; tx += 2) box(0.07, 0.95, 0.07, 0x333333, tx * 0.62, 1.55, -0.9, g);
+      box(0.5, 0.55, 0.9, tm, 0, 0.6, 1.25, g);
+      box(0.3, 0.14, 0.05, 0xffee99, 0, 0.8, 1.72, g);
+      var tw1 = cyl(0.33, 0.33, 0.2, tw, 0, 0.33, 1.3, g, 12); tw1.rotation.z = Math.PI / 2;
+      var tw2 = cyl(0.33, 0.33, 0.2, tw, -0.7, 0.33, -0.6, g, 12); tw2.rotation.z = Math.PI / 2;
+      var tw3 = cyl(0.33, 0.33, 0.2, tw, 0.7, 0.33, -0.6, g, 12); tw3.rotation.z = Math.PI / 2;
+      box(0.5, 0.14, 0.04, 0xffffff, 0, 1.9, 1.0, g);
+      hit = { halfW: 0.8, halfD: 1.1, y0: 0, y1: 2.1, color: tc, tall: true };
+    } else if (type === 'taxi') {
+      var xm = lam(0x111111), yl = lam(0xf5c518), xg = lam(0x203a55), xt = lam(0x1a1a1f);
+      box(1.9, 0.8, 4.2, yl, 0, 0.8, 0, g);
+      box(1.7, 0.7, 2.2, xm, 0, 1.55, -0.2, g);
+      box(1.72, 0.45, 2.0, xg, 0, 1.58, -0.2, g);
+      box(1.9, 0.12, 4.22, 0x111111, 0, 0.62, 0, g);
+      box(0.6, 0.18, 0.2, 0xffffff, 0, 1.98, -0.2, g);
+      box(1.7, 0.4, 0.06, xg, 0, 1.3, 1.1, g);
+      box(0.4, 0.16, 0.05, 0xffee99, -0.6, 0.85, 2.12, g); box(0.4, 0.16, 0.05, 0xffee99, 0.6, 0.85, 2.12, g);
+      for (var kx = -1; kx <= 1; kx += 2) for (var kz = -1; kz <= 1; kz += 2) { var kw = cyl(0.38, 0.38, 0.26, xt, kx * 0.95, 0.38, kz * 1.3, g, 12); kw.rotation.z = Math.PI / 2; }
+      hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0xf5c518, tall: true };
+    } else if (type === 'truck') {
+      var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rt = lam(0x1a1a1f);
+      box(2.1, 2.6, 5.6, lam(0xd9d2c0), 0, 2.0, -0.8, g);
+      box(2.15, 0.14, 5.7, 0x7a7266, 0, 3.35, -0.8, g);
+      box(2.0, 1.7, 1.4, rm, 0, 1.45, 2.6, g);
+      box(1.8, 0.7, 0.07, lam(0x203a55), 0, 1.95, 3.32, g);
+      box(0.4, 0.18, 0.06, 0xffee99, -0.65, 0.95, 3.32, g); box(0.4, 0.18, 0.06, 0xffee99, 0.65, 0.95, 3.32, g);
+      box(2.1, 0.3, 7.4, 0x333a46, 0, 0.7, 0.2, g);
+      box(2.1, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 3.35, g);
+      for (var ux = -1; ux <= 1; ux += 2) for (var uz = -1; uz <= 1; uz++) { var uw = cyl(0.5, 0.5, 0.34, rt, ux * 1.05, 0.5, uz * 1.9 + 0.3, g, 14); uw.rotation.z = Math.PI / 2; }
+      box(1.6, 0.4, 0.05, 0xffffff, 0, 2.4, -3.62, g);
+      box(0.9, 0.3, 0.1, 0xe63946, 0, 1.2, -3.62, g);
+      hit = { halfW: 1.1, halfD: 3.5, y0: 0, y1: 3.4, color: rc, tall: true };
+    } else if (type === 'pedestrian') {
+      var pc = [0xc9302c, 0x2f6fd0, 0x58b368, 0xf2c94c, 0xeeeeee][vi % 5], sk = [0xd9a066, 0xb98050, 0x8d5a34][vi % 3];
+      box(0.28, 0.8, 0.2, lam(0x37474f), 0, 0.4, 0, g);
+      box(0.5, 0.65, 0.28, lam(pc), 0, 1.15, 0, g);
+      sph(0.19, lam(sk), 0, 1.7, 0, g);
+      box(0.4, 0.1, 0.4, 0xf5f5f0, 0, 1.88, 0, g);
+      box(0.14, 0.55, 0.14, lam(pc), -0.34, 1.15, 0, g); box(0.14, 0.55, 0.14, lam(pc), 0.34, 1.15, 0, g);
+      hit = { halfW: 0.35, halfD: 0.3, y0: 0, y1: 1.9, color: pc };
     } else { // cart
       var wood = lam(0xa8672e), wh = lam(0x2a2a30);
       box(1.7, 0.9, 2.2, wood, 0, 0.95, 0, g);
@@ -889,7 +934,7 @@
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
-    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : type === 'laundry' ? (Math.random() * 3) | 0 : 0, k = type + vi;
+    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
     return { mesh: p.mesh.clone(), hit: p.hit, type: type };
   };
@@ -1512,6 +1557,18 @@
       var tank = new T.Group(); roofTop.add(tank); cyl(0.7, 0.7, 1.2, tankMat, 0, 1.2, 0, tank, 12); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, -0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, -0.3, tank, 5); mergeByMaterial(tank);
       var dish = new T.Group(); roofTop.add(dish); dish.position.set(2, 0, 3); cyl(0.03, 0.03, 0.8, legMat, 0, 0.4, 0, dish, 5); var dsh = sph(0.4, dishMat, 0, 0.95, 0, dish, 1, 0.35, 1); dsh.rotation.x = -0.8; mergeByMaterial(dish);
       var hut = new T.Group(); roofTop.add(hut); hut.position.set(-1.5, 0, -4); box(1.8, 1.3, 1.6, hutMat, 0, 0.65, 0, hut); box(2, 0.1, 1.8, 0x8c8472, 0, 1.35, 0, hut); mergeByMaterial(hut);
+      var mosque = new T.Group(); grp.add(mosque); mosque.visible = false;                    // mosque: dome, crescent and a tall minaret (replaces the plain roof when picked)
+      var mwall = lam(0xf3ecd8), mgold = new T.MeshLambertMaterial({ color: 0xd4a437 }), mgreen = lam(0x2e8b57);
+      sph(2.6, mgreen, 0, 0.6, 0, mosque, 1, 0.85, 1);
+      cyl(0.08, 0.08, 1.0, mgold, 0, 3.1, 0, mosque, 6); sph(0.28, mgold, 0, 3.7, 0, mosque);
+      cyl(0.7, 0.8, 9.5, mwall, 3.6, 4.7, 2.6, mosque, 12);
+      cyl(1.0, 0.9, 0.3, mgold, 3.6, 8.7, 2.6, mosque, 12);
+      cyl(0.6, 0.7, 1.6, mwall, 3.6, 9.7, 2.6, mosque, 12);
+      cyl(0.0, 0.7, 1.5, mgreen, 3.6, 11.2, 2.6, mosque, 12);
+      sph(0.22, mgold, 3.6, 12.2, 2.6, mosque);
+      box(0.06, 0.06, 0.06, mgold, 3.6, 12.4, 2.6, mosque);
+      for (var wy = 0; wy < 3; wy++) box(0.5, 0.35, 0.05, lam(0x2a4a3a), 3.6, 3 + wy * 2.2, 3.1, mosque);
+      mergeByMaterial(mosque);
       var bunt = new T.Group(); bunt.position.y = 10.8; grp.add(bunt);
       if (s === -1) {
         box(ROAD_W + 5, 0.03, 0.03, 0x333333, 0, 0, 0, bunt);
@@ -1524,15 +1581,20 @@
       var people = [];
       var KINDS = [Math.random() < 0.6 ? 'galabiya' : 'man', 'man', Math.random() < 0.6 ? 'hijab' : 'woman', personKind(), personKind(), 'man', Math.random() < 0.5 ? 'hijab' : 'woman', personKind()];
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
-      return { kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, s: s };
+      return { kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, s: s };
     }
+    var MOSQUE = { cool: 6, side: 1 };
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
     function randomize(sd) {
       var L = lastB[sd.s], r = Math.random(), type = r < 0.27 ? 'house' : r < 0.62 ? 'shops' : 'apt', pi;
+      var isMosque = false;
+      if (MOSQUE.cool <= 0 && sd.s === MOSQUE.side && Math.random() < 0.5) { isMosque = true; MOSQUE.cool = 14; MOSQUE.side = -MOSQUE.side; } else MOSQUE.cool--;
       if (type === L.t && Math.random() < 0.75) type = type === 'house' ? 'apt' : type === 'apt' ? 'shops' : 'house';
       do { pi = (Math.random() * PALETTES.length) | 0; } while (pi === L.p);
       L.t = type; L.p = pi;
+      if (isMosque) type = 'shops';
       var house = type === 'house', h = house ? pick(HOUSE_H) : type === 'shops' ? 9 : pick([13, 18]);
+      if (isMosque) h = 9;
       var w = house ? rnd(7, 9) : rnd(7, 11), cx = sd.s * (ROAD_W / 2 + 2.5 + w / 2);
       sd.b.material = wallMats[h][pi];
       sd.b.scale.set(w, h, SEG - 0.4); sd.b.position.set(cx, h / 2, 0);
@@ -1540,13 +1602,15 @@
       sd.gable.visible = house; sd.door.visible = house;
       if (house) { sd.gable.material = pick(roofMats); sd.gable.scale.set(w + 0.9, rnd(1.7, 2.6), SEG - 0.3); sd.gable.position.set(cx, h + 0.2, 0); sd.door.position.z = rnd(-4, 4); }
       sd.bal[13].visible = type === 'apt' && h === 13; sd.bal[18].visible = type === 'apt' && h === 18;
-      sd.roofTop.visible = !house;
+      sd.mosque.visible = isMosque; if (isMosque) sd.mosque.position.set(cx, h + 0.55, 0);
+      sd.roofTop.visible = !house && !isMosque;
       sd.roofTop.position.set(cx, h + 0.55, 0);
       sd.tank.visible = Math.random() < 0.5; sd.dish.visible = Math.random() < 0.5; sd.hut.visible = Math.random() < 0.35;
       sd.tank.position.set(rnd(-w / 4, w / 4), 0, rnd(-4, 4)); sd.dish.position.set(rnd(-w / 4, w / 4), 0, rnd(-6, 6)); sd.hut.position.set(rnd(-w / 4, w / 4), 0, rnd(-6, 6));
       sd.tree.visible = Math.random() < 0.45; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
       sd.bunt.visible = sd.s === -1 && !house && Math.random() < 0.3;
       sd.awn.visible = sd.shop.visible = type === 'shops' ? Math.random() < 0.95 : type === 'apt' ? Math.random() < 0.5 : false;
+      if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = false; }
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
       placeLife(sd);
     }
