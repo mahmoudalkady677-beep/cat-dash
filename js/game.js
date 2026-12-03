@@ -355,7 +355,7 @@
     if (!SC.meowed && T0 >= 0.15) { SC.meowed = true; Sfx.meow(false); sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
     if (!SC.growled && T0 >= 0.55) { SC.growled = true; Sfx.growl(); }
     if (!SC.shout && t >= 0.85) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); G.shake = 0.25; }
-    if (!SC.said && t >= 1.35) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('أنقذتك يا قطة، يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
+    if (!SC.said && t >= 1.35) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('إحنا في أمان! يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
     if (!SC.meowed2 && t >= 1.75) { SC.meowed2 = true; Sfx.meow(false); sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
     // the dogs: already round the cat; they turn on the hero as he arrives and flinch back when he grabs her
     var hx = P.x, hz = 0.62;
