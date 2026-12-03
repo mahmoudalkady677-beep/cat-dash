@@ -569,7 +569,7 @@
     }
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
   }
-  var CONT_COST = 100, CONT_SECS = 3, contTok = 0;
+  var CONT_COST = 100, CONT_SECS = 5, contTok = 0;
   /* Rewarded-ad hook. Today it plays a 3-second simulated ad; to use a real portal SDK, replace ONLY the body of
      window.showRewardedAd, e.g. CrazyGames: window.CrazyGames.SDK.ad.requestAd('rewarded', { adFinished: function () { onComplete(true); }, adError: function () { onComplete(false); } })
      or Poki: PokiSDK.rewardedBreak().then(onComplete). onComplete(true) = reward earned, onComplete(false) = skipped/failed. */
@@ -1169,6 +1169,7 @@
   applyLang();
   btn('btnHudSound', toggleSound);
   btn('btnRevive', function () {
+    return;                                   // continue is by rewarded ad only (no coin option)
     if (G.state !== 'over' || G.revived) return;
     if (save.coins < CONT_COST) { Sfx.deny(); toast('NEED ' + CONT_COST + ' COINS', true); return; }
     revive(false);
