@@ -930,6 +930,11 @@
       hit = { halfW: 0.95, halfD: 1.3, y0: 0, y1: 2.45, color: 0xff7b29, tall: true };
     }
     mergeByMaterial(g);
+    if (type === 'van' || type === 'cart' || type === 'tuktuk' || type === 'taxi' || type === 'truck') {   // centre the model on its hit box so the visible nose is exactly where it hurts
+      var bb = new T.Box3().setFromObject(g), cz = (bb.max.z + bb.min.z) / 2;
+      g.children.forEach(function (c) { c.position.z -= cz; });
+      hit.halfD = (bb.max.z - bb.min.z) / 2;
+    }
     return { mesh: g, hit: hit, type: type };
   }
   var protoCache = {};

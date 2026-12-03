@@ -1213,7 +1213,7 @@
       o.dead = true; P.shield = false; P.shieldT = 0; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); toast('SHIELD!', true); return;
     }
     if (lethal) {                 // the vehicle does not vanish: it stops dead and he is knocked down right in front of it
-      o.vz = o.vz0 = 0; o.mesh.position.z = Math.min(o.mesh.position.z, -(o.hit.halfD + 0.75)); G.carHit = 0.45; gameOver(); return;
+      o.vz = o.vz0 = 0; o.mesh.position.z = Math.min(o.mesh.position.z, -(o.hit.halfD + 2.7)); G.carHit = 0.45; gameOver(); return;
     }
     o.dead = true;
     if (G.dogTimer > 0) { gameOver(); return; }     // a car / van / ambulance / fire truck is instant death (the dogs jump on him); a small obstacle is only a stumble
