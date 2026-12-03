@@ -560,7 +560,8 @@
     gameLook.set(P.x * 0.3, 1.0 + cd * 0.15, -9.5 - (aspect < 1 ? 2 : 0) - cd * 2.5);
     var portrait = aspect < 1;
     menuPos.set(portrait ? 2.2 : 3.2, 2.3, portrait ? 5.6 : 6.4);
-    menuLook.set(portrait ? 0.15 : -0.6, portrait ? 0.35 : 1.0, 0);
+    menuLook.set(portrait ? 0.15 : 1.5, portrait ? 0.35 : 1.0, 0);
+    menuPos.x += Math.sin(G.t * 0.5) * 0.35; menuPos.y += Math.sin(G.t * 0.37) * 0.07;   // slow hero-shot sway on the menu
     var target = (G.state === 'menu') ? 0 : 1;
     G.camBlend += (target - G.camBlend) * Math.min(1, dt * 3.2);
     var b = G.camBlend; b = b * b * (3 - 2 * b);
