@@ -87,6 +87,14 @@
   var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), ad: $('screen-ad') };
   function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); }
   var toastEl = $('toast'), toastTimer = 0;
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  function shareScore() {
+    var sc = Math.floor(G.score), url = location.origin + location.pathname;
+    var text = 'I ran ' + sc + ' points in Cat Dash: Street Escape! Can you beat me?';
+    if (navigator.share) { navigator.share({ title: 'Cat Dash: Street Escape', text: text, url: url }).catch(function () {}); return; }
+    var full = text + ' ' + url;
+    try { navigator.clipboard.writeText(full).then(function () { toast('LINK COPIED!', true); }, function () { toast(url, true); }); } catch (e) { toast(url, true); }
+  }
   function toast(txt, small) { toastEl.textContent = txt; toastEl.classList.remove('show'); toastEl.classList.toggle('small', !!small); void toastEl.offsetWidth; toastEl.classList.add('show'); }
   function flash(red) { var f = $('flash'); f.classList.toggle('red', !!red); f.classList.add('on'); setTimeout(function () { f.classList.remove('on'); }, 60); }
   var hudCache = {};
@@ -185,7 +193,7 @@
   }
   function gameOver() {
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
-    G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true);
+    G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
     particles.burst(P.x, 1.0, 0, 0xffe08a, 26, 7, 3); runner.react.hurtT = 2.5;
   }
@@ -401,6 +409,7 @@
   btn('btnQuit', function () { Sfx.click(); goMenu(); });
   btn('btnAgain', function () { Sfx.click(); startRun(); });
   btn('btnHome', function () { Sfx.click(); goMenu(); });
+  btn('btnShare', function () { Sfx.click(); shareScore(); });
   btn('skinPrev', function () { Sfx.click(); skinIdx = (skinIdx + Ent.SKINS.length - 1) % Ent.SKINS.length; refreshSkinUI(); });
   btn('skinNext', function () { Sfx.click(); skinIdx = (skinIdx + 1) % Ent.SKINS.length; refreshSkinUI(); });
   btn('skinAct', function () {
@@ -438,7 +447,7 @@
     if (G.dogTimer > 0) { gameOver(); return; }
     // stumble: dogs catch up for a few seconds
     G.stumbles++; P.stumbleT = 0.5; P.invuln = 1.4; G.dogTimer = 5.0; G.speedMul = 0.66; G.whisk = 0; G.whiskT = 0; G.shake = 0.8; G.bubbleT = 0.5; G.barkDog = 0; dogs[0].barkT = dogs[1].barkT = 0.5; G.barkT = 0.95;
-    flash(true); Sfx.crash(); Sfx.meow(false); Sfx.bark(true); toast('OUCH! DOGS!', true); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
+    flash(true); Sfx.crash(); Sfx.meow(false); Sfx.bark(true); buzz(80); toast('OUCH! DOGS!', true); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
   }
 
   /* ---------- update ---------- */
@@ -517,7 +526,7 @@
   function whisker(o) {
     G.whisk++; G.whiskT = 4; G.whiskBest = Math.max(G.whiskBest, G.whisk);
     G.score += 40 * G.whisk * G.mult;
-    Sfx.whisker(G.whisk); G.shake = Math.max(G.shake, 0.12);
+    Sfx.whisker(G.whisk); buzz(15); G.shake = Math.max(G.shake, 0.12);
     particles.burst(P.x + (o.x > P.x ? 0.55 : -0.55), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
     toast(G.whisk > 1 ? 'WHISKER x' + G.whisk + '!' : 'WHISKER!', true);
   }
@@ -530,7 +539,7 @@
       G.runCoins += v; G.score += 10 * v * G.mult;
       Sfx.coin(); particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
     } else {
-      Sfx.power(); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : 0x4de3d1, 24, 6, 2);
+      Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : 0x4de3d1, 24, 6, 2);
       if (p.kind === 'magnet') { P.magnet = POWER_T; toast('MAGNET!'); }
       else if (p.kind === 'sneakers') { P.sneakers = POWER_T; toast('SUPER SNEAKERS!'); }
       else { P.shield = true; toast('SHIELD!'); }
