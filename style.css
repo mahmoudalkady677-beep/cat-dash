@@ -357,3 +357,7 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 .tagline{display:inline-block;margin:10px auto 0;padding:6px 16px;border-radius:999px;background:rgba(10,18,34,.55);border:1.5px solid rgba(255,200,61,.55);
   color:#fff;font:800 clamp(14px,4.2vw,19px)/1.3 "Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.45);animation:fadeUp .6s .75s ease both}
 @media (orientation:landscape) and (max-height:520px){.tagline{margin-top:6px;font-size:14px}}
+
+.story-cap { position: absolute; left: 50%; bottom: calc(86px + var(--sab)); transform: translateX(-50%); max-width: 88vw; padding: 10px 20px; border-radius: 16px; background: rgba(10, 18, 34, .72); color: #fff; font-size: clamp(17px, 4.8vw, 26px); font-weight: 700; text-align: center; line-height: 1.35; pointer-events: none; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.story-cap.pop { animation: capPop .35s ease-out; }
+@keyframes capPop { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
