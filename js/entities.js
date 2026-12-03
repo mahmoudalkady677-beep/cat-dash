@@ -9,6 +9,10 @@
   function boxG(w, h, d) { var k = 'b' + w + ',' + h + ',' + d; return geoCache[k] || (geoCache[k] = new T.BoxGeometry(w, h, d)); }
   function sphG(r, ws, hs) { var k = 's' + r + ',' + ws + ',' + hs; return geoCache[k] || (geoCache[k] = new T.SphereGeometry(r, ws || 12, hs || 9)); }
   function cylG(rt, rb, h, s) { var k = 'c' + rt + ',' + rb + ',' + h + ',' + s; return geoCache[k] || (geoCache[k] = new T.CylinderGeometry(rt, rb, h, s || 12)); }
+  function std(c, extra) {                         // smoother, slightly glossy shading for the characters
+    var k = 'S' + c + JSON.stringify(extra || {});
+    return matCache[k] || (matCache[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.62, metalness: 0 }, extra || {})));
+  }
   function lam(c, extra) {
     var k = c + JSON.stringify(extra || {});
     return matCache[k] || (matCache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, extra || {})));
@@ -125,14 +129,14 @@
   function createCat() {
     var g = new T.Group(), M = {};
     var fp = furTex(false);
-    M.body = new T.MeshLambertMaterial({ color: 0xf08a24, map: furTex(true), bumpMap: furTex(true), bumpScale: 1.2 });
-    M.light = new T.MeshLambertMaterial({ color: 0xffe3b8, map: fp, bumpMap: fp, bumpScale: 1.2 });
-    M.patch = new T.MeshLambertMaterial({ color: 0xe0782a, map: fp });
-    M.patch2 = new T.MeshLambertMaterial({ color: 0x2b2b30, map: fp });
-    M.eye = new T.MeshLambertMaterial({ color: 0x3aa655, emissive: 0x112211 });
+    M.body = new T.MeshStandardMaterial({ color: 0xf08a24, map: furTex(true), bumpMap: furTex(true), bumpScale: 1.2, roughness: 0.9, metalness: 0 });
+    M.light = new T.MeshStandardMaterial({ color: 0xffe3b8, map: fp, bumpMap: fp, bumpScale: 1.2, roughness: 0.9, metalness: 0 });
+    M.patch = new T.MeshStandardMaterial({ color: 0xe0782a, map: fp, roughness: 0.9, metalness: 0 });
+    M.patch2 = new T.MeshStandardMaterial({ color: 0x2b2b30, map: fp, roughness: 0.9, metalness: 0 });
+    M.eye = new T.MeshStandardMaterial({ color: 0x3aa655, emissive: 0x112211, roughness: 0.15, metalness: 0 });
     M.stripe = new T.MeshLambertMaterial({ color: 0x7a3f10 });
     M.eyeDisc = new T.MeshBasicMaterial({ color: 0x3aa655, map: eyeTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    var dark = lam(0x15151a), pink = lam(0xff9fb5), nosePink = lam(0xf08aa0), white = new T.MeshBasicMaterial({ color: 0xffffff });
+    var dark = std(0x15151a), pink = std(0xff9fb5, { roughness: 0.5 }), nosePink = std(0xf08aa0, { roughness: 0.35 }), white = new T.MeshBasicMaterial({ color: 0xffffff });
     function sphH(r, c, x, y, z, parent, sx, sy, sz) {                                                // smoother spheres for the fur
       var m = new T.Mesh(sphG(r, 28, 18), mat(c)); m.position.set(x || 0, y || 0, z || 0);
       if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m;
@@ -207,22 +211,36 @@
   var T_CARRIER;
   Ent.createRunner = function (skin) {
     var root = new T.Group(), rig = grp(0, 0.95, 0, root);
-    var hood = lam(0x1fa59a), hoodDk = lam(0x15857b), jeans = lam(0x2f3e66), skinC = lam(0xf0c29b), capC = lam(0xd62839), hair = lam(0x3a2418);
-    var shoe = new T.MeshLambertMaterial({ color: 0xff4d5a, emissive: 0x000000 }), sole = lam(0xf6f6f6);
+    root.scale.setScalar(1.08);                                                      // a bit bigger on screen
+    var hood = std(0x1fa59a, { roughness: 0.8 }), hoodDk = std(0x15857b, { roughness: 0.8 }), jeans = std(0x2f3e66, { roughness: 0.85 }), skinC = std(0xf0c29b, { roughness: 0.55 }), capC = std(0xd62839, { roughness: 0.5 }), hair = std(0x3a2418, { roughness: 0.7 });
+    var shoe = new T.MeshStandardMaterial({ color: 0xff4d5a, emissive: 0x000000, roughness: 0.4, metalness: 0 }), sole = std(0xf6f6f6, { roughness: 0.5 });
 
     // torso (twists with the stride; legs hang from the rig so they do not twist)
     var torso = grp(0, 0, 0, rig);
     var tb = cap(0.27, 0.3, hood, 0, 0.4, 0, torso); tb.scale.set(1.1, 1, 0.68);
     cyl(0.29, 0.29, 0.1, hoodDk, 0, 0.04, 0, torso, 14).scale.z = 0.7;                  // hoodie hem
     sph(0.16, hoodDk, 0, 0.8, 0.1, torso, 1.4, 0.55, 0.9);                              // bunched hood
+    for (var ds = -1; ds <= 1; ds += 2) { cyl(0.012, 0.012, 0.22, 0xf6f6f6, ds * 0.07, 0.64, -0.2, torso, 6); sph(0.02, 0xf6f6f6, ds * 0.07, 0.52, -0.2, torso); }
+    box(0.34, 0.14, 0.05, hoodDk, 0, 0.24, -0.19, torso);                              // kangaroo pocket
     var head = grp(0, 1.0, 0, torso);
     cyl(0.08, 0.09, 0.14, skinC, 0, -0.17, 0, head, 8);                                 // neck
     sph(0.23, skinC, 0, 0, 0, head, 1, 1.06, 1);
     sph(0.235, hair, 0, 0.05, 0.06, head, 1, 1, 1).scale.set(1, 0.96, 0.98);
-    // face (seen in the intro close-up)
-    for (var se = -1; se <= 1; se += 2) { sph(0.032, 0x1d1410, se * 0.085, 0.0, -0.205, head, 1, 1.25, 0.6); sph(0.011, 0xffffff, se * 0.085 + 0.01, 0.015, -0.222, head); box(0.07, 0.016, 0.02, 0x3a2418, se * 0.085, 0.07, -0.2, head).rotation.z = se * -0.15; }
-    box(0.09, 0.02, 0.02, 0x8a3a2a, 0, -0.095, -0.205, head);
-    for (var s0 = -1; s0 <= 1; s0 += 2) sph(0.055, skinC, s0 * 0.225, -0.01, 0, head, 0.6, 1, 1);
+    // face: big expressive eyes, brows, a cheeky grin and ears (Subway Surfers-style proportions: big head, big shoes)
+    var white = std(0xffffff, { roughness: 0.3 }), iris = std(0x5a3a22, { roughness: 0.2 }), black = std(0x111111, { roughness: 0.2 });
+    for (var se = -1; se <= 1; se += 2) {
+      sph(0.058, white, se * 0.09, 0.0, -0.19, head, 0.9, 1.15, 0.55);
+      sph(0.034, iris, se * 0.088, -0.005, -0.217, head, 1, 1.1, 0.5);
+      sph(0.018, black, se * 0.088, -0.005, -0.228, head, 1, 1.1, 0.5);
+      sph(0.009, 0xffffff, se * 0.088 + 0.012, 0.014, -0.235, head);
+      var brow = box(0.085, 0.022, 0.025, hair, se * 0.09, 0.085, -0.205, head); brow.rotation.z = se * -0.22;
+      sph(0.03, std(0xf2a0a0, { roughness: 0.6 }), se * 0.14, -0.08, -0.17, head, 1, 0.7, 0.5);   // rosy cheeks
+    }
+    sph(0.03, skinC, 0, -0.045, -0.235, head, 1, 0.9, 1);                               // nose
+    var grin = new T.Mesh(new T.TorusGeometry(0.06, 0.012, 6, 14, Math.PI), std(0x7a2a22)); grin.position.set(0, -0.1, -0.205); grin.rotation.z = Math.PI; head.add(grin);
+    sph(0.05, white, 0, -0.118, -0.2, head, 1, 0.35, 0.4);                              // teeth in the grin
+    head.scale.setScalar(1.18); head.position.y = 1.03;
+    for (var s0 = -1; s0 <= 1; s0 += 2) sph(0.055, skinC, s0 * 0.225, -0.01, 0, head, 0.6, 1, 1);   // ears
     var capM = new T.Mesh(new T.SphereGeometry(0.25, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), capC); capM.position.y = 0.04; head.add(capM);
     box(0.32, 0.035, 0.2, capC, 0, 0.05, 0.27, head);                                    // visor, worn backwards
     sph(0.035, 0xffffff, 0, 0.29, 0, head);
@@ -257,6 +275,9 @@
       sph(0.098, shoe, 0, -0.03, -0.16, foot, 1, 0.75, 1.1);
       box(0.215, 0.035, 0.18, sole, 0, 0.0, -0.04, foot);                                // side stripe
       box(0.12, 0.06, 0.04, sole, 0, 0.06, 0.14, foot);                                  // heel tab
+      for (var lc = 0; lc < 3; lc++) box(0.11, 0.018, 0.02, sole, 0, 0.075 - lc * 0.004, -0.04 - lc * 0.05, foot);   // laces
+      sph(0.07, sole, 0, -0.05, -0.2, foot, 1.25, 0.6, 1);                              // toe cap
+      foot.scale.setScalar(1.15);
       // arm: shoulder -> elbow -> hand
       var sh = grp(s * 0.36, 0.66, 0, torso); shoulders.push(sh);
       cap(0.078, 0.2, hood, 0, -0.17, 0, sh);
@@ -349,12 +370,16 @@
   /* ---------- dogs (face -z, chase from behind) ---------- */
   var DOG_COLORS = [[0x9a6430, 0x5b3a1a, 0xe9cfa6], [0x767b85, 0x3e4148, 0xd7dbe2], [0x2d2a2a, 0xb98a4a, 0xc9a26a]];
   Ent.createDog = function (variant) {
-    var col = DOG_COLORS[variant % DOG_COLORS.length], body = lam(col[0]), dark = lam(col[1]), belly = lam(col[2]);
+    var col = DOG_COLORS[variant % DOG_COLORS.length], body = std(col[0], { roughness: 0.55 }), dark = std(col[1], { roughness: 0.6 }), belly = std(col[2], { roughness: 0.7 });
     var g = new T.Group(), torso = grp(0, 0.82, 0, g);
     var trunk = cap(0.29, 0.62, body, 0, 0, 0.02, torso); trunk.rotation.x = Math.PI / 2;
     sph(0.31, body, 0, 0.04, -0.4, torso, 1, 1.02, 0.95);                              // chest
     sph(0.24, belly, 0, -0.1, -0.5, torso, 0.9, 0.8, 0.7);                              // light chest
     sph(0.27, dark, 0, 0.17, 0.12, torso, 1, 0.45, 1.6);                               // saddle
+    for (var mu = -1; mu <= 1; mu += 2) {                                               // muscular shoulders and haunches
+      sph(0.17, body, mu * 0.19, -0.02, -0.4, torso, 0.7, 1.1, 1.1);
+      sph(0.2, body, mu * 0.18, -0.02, 0.38, torso, 0.7, 1.15, 1.2);
+    }
     var collar = new T.Mesh(new T.TorusGeometry(0.2, 0.045, 6, 16), lam(0xd62839)); collar.position.set(0, 0.17, -0.62); collar.rotation.x = 0.5; torso.add(collar);
     sph(0.05, new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x553300 }), 0, 0.0, -0.74, torso);
     var spikeMat = lam(0xc9ced6);
@@ -455,18 +480,16 @@
     sph(0.045 * len, 0xffffff, 0.34 * len, 0.04 * len, -0.1 * len, g); sph(0.026 * len, 0x111111, 0.35 * len, 0.04 * len, -0.12 * len, g);
     g.userData.tail = tail; return g;
   };
-  Ent.createStoryStage = function () {
-    var g = new T.Group(), wood = lam(0x9a6a3a), wood2 = lam(0x7a4f28);
-    box(2.0, 0.12, 1.0, wood, 0, 0.7, 0, g);                                       // table top
-    box(1.9, 0.05, 0.9, 0xcfe3ee, 0, 0.77, 0, g);                                  // ice tray
-    [[-0.9, -0.42], [0.9, -0.42], [-0.9, 0.42], [0.9, 0.42]].forEach(function (p) { box(0.09, 0.66, 0.09, wood2, p[0], 0.33, p[1], g); });
-    [[-1.0, -0.5], [1.0, -0.5]].forEach(function (p) { box(0.07, 2.0, 0.07, wood2, p[0], 1.0, p[1], g); });   // awning poles
-    for (var i = 0; i < 8; i++) { var st = box(0.27, 0.05, 1.5, i % 2 ? 0xffffff : 0xe63946, -0.94 + i * 0.27, 2.0 - 0.02, 0.25, g); st.rotation.x = 0.28; }
-    box(0.5, 0.45, 0.5, 0xb8863f, -1.45, 0.225, 0.1, g); box(0.45, 0.4, 0.45, 0xa5772f, 1.45, 0.2, 0.15, g);   // crates
-    var small = [[-0.62, 0.15, 0.5], [0.55, -0.1, 0.45], [0.2, 0.22, 0.42], [-0.3, -0.22, 0.4]];
-    small.forEach(function (p, k) { var f = Ent.createFish(p[2], [0x8fb4d6, 0x7d9fc0, 0xa3bbd0, 0x6f9fc8][k]); f.position.set(p[0], 0.82, p[1]); f.rotation.y = k * 1.3; g.add(f); });
-    var big = Ent.createFish(0.95, 0xe08a2e); big.position.set(0, 0.88, 0); big.rotation.y = 0.35; g.add(big);   // the BIGGEST fish
-    return { root: g, big: big };
+  Ent.createGroceryBag = function () {
+    var g = new T.Group(), paper = lam(0xc99a5b), fold = lam(0xb0844a);
+    box(0.42, 0.5, 0.28, paper, 0, 0.25, 0, g);
+    box(0.44, 0.06, 0.3, fold, 0, 0.5, 0, g);                                       // rolled rim
+    var f1 = Ent.createFish(0.42, 0x8fb4d6); f1.position.set(0.05, 0.62, 0.02); f1.rotation.set(0, 0.3, 1.2); g.add(f1);
+    var f2 = Ent.createFish(0.36, 0x7d9fc0); f2.position.set(-0.1, 0.58, -0.04); f2.rotation.set(0, -0.4, 1.35); g.add(f2);
+    sph(0.07, 0xd62839, 0.12, 0.56, 0.06, g); sph(0.06, 0xffc83d, -0.13, 0.55, 0.08, g, 1.3, 0.8, 1);   // a tomato and a lemon
+    box(0.03, 0.22, 0.03, 0x4f8a3a, 0.02, 0.62, -0.09, g).rotation.z = 0.3;          // leek
+    var sh = softShadow(0.32); g.add(sh);
+    return g;
   };
   Ent.createStoryCat = function (skin) {
     var c = Ent.createCat(); Ent.applySkin(c, skin);

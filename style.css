@@ -152,5 +152,3 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 }
 @keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
 
-/* ---- story ---- */
-.ui-btn.story-btn{margin-top:8px;font-size:clamp(12px,3.4vw,14px);padding:8px 14px;background:rgba(10,18,34,.55);color:#ffe9b0;box-shadow:none}

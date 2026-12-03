@@ -23,6 +23,7 @@
   var camera = new T.PerspectiveCamera(60, 1, 0.1, 220);
   scene.add(new T.HemisphereLight(0xdcecff, 0x9a8a76, 2.1));
   var sun = new T.DirectionalLight(0xfff0d0, 2.6); sun.position.set(-5, 12, 8); scene.add(sun);
+  var rim = new T.DirectionalLight(0xbfe0ff, 1.6); rim.position.set(3, 6, -12); scene.add(rim);   // cool back light: rim highlight on the characters
 
   Ent.init();
   var sky = Ent.createSky(scene, HORIZON);
@@ -35,13 +36,14 @@
 
   // dogs
   var dogs = [0, 1].map(function (i) { var d = Ent.createDog(i); scene.add(d.root); d.root.visible = false; return d; });
-  var bubble = (function () {
+  function makeBubble(word, color) {
     var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; var g = cv.getContext('2d');
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(10, 8); g.lineTo(118, 8); g.lineTo(118, 44); g.lineTo(70, 44); g.lineTo(60, 60); g.lineTo(54, 44); g.lineTo(10, 44); g.fill();
-    g.fillStyle = '#d62839'; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.fillText('WOOF!', 64, 38);
+    g.fillStyle = color || '#d62839'; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.fillText(word, 64, 38);
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
     var s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(2.2, 1.1, 1); s.visible = false; s.renderOrder = 10; scene.add(s); return s;
-  })();
+  }
+  var bubble = makeBubble('WOOF!'), growlBubble = makeBubble('GRRR!', '#7a1010');
 
   // comic speech bubbles for the moment the dogs catch him (the boy yells, the cat meows)
   function makeSpeech(fg) {
@@ -126,7 +128,7 @@
     Ent.applySkin(runner.cat, skinById(save.skin));
   }
   function startRun(forceStory) {
-    if (forceStory === true || (forceStory !== false && !save.storySeen)) { startStory(); return; }
+    if (forceStory !== false) { startStory(); return; }
     Sfx.init(); Sfx.resume();
     resetRun();
     G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 7.5;
@@ -145,25 +147,26 @@
     showScreen(null); $('skipHint').classList.add('hidden');
   }
 
-  /* ---------- story cinematic: the cat steals the biggest fish, the dogs wake up and chase her, the boy catches her and runs ---------- */
-  var STORY_T = 5.3, SC = { t: 0, built: false, root: null, stage: null, cat: null, sd: [], grabbed: false, barked: false, meowed: false, cap: -1 };
-  var S_A = new T.Vector3(0.75, 0, 1.0), S_B = new T.Vector3(-1.75, 0, 7.2), S_C = new T.Vector3(0.0, 0, 0.7);
-  var S_DOG0 = [new T.Vector3(-0.95, 0, 6.9), new T.Vector3(-3.05, 0, 7.4)], S_DOG1 = [new T.Vector3(-1.45, 0, 4.5), new T.Vector3(1.45, 0, 5.2)];
-  function angDiff(a, b) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+  /* ---------- story cinematic (~3 s, every run): the boy feeds a stray cat from his grocery bag, two street dogs
+     smell the fish, growl and charge; the cat leaps into his arms and he spins round and sprints off ---------- */
+  var STORY_T = 2.45, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false };
+  var S_CAT = new T.Vector3(0.5, 0, 0.85), S_HOLD = new T.Vector3(0.0, 1.02, 0.62);
+  var S_DOG0 = [new T.Vector3(-1.7, 0, 9.4), new T.Vector3(1.9, 0, 10.0)], S_DOGM = [new T.Vector3(-1.55, 0, 8.3), new T.Vector3(1.65, 0, 8.9)], S_DOG1 = [new T.Vector3(-1.45, 0, 4.4), new T.Vector3(1.45, 0, 5.1)];
   function buildStory() {
     if (SC.built) return; SC.built = true;
     SC.root = new T.Group(); SC.root.visible = false; scene.add(SC.root);
-    SC.stage = Ent.createStoryStage(); SC.stage.root.position.set(-2.0, 0, 8.6); SC.root.add(SC.stage.root);
-    SC.cat = Ent.createStoryCat(skinById(save.skin)); SC.cat.rotation.order = 'YXZ'; SC.cat.scale.setScalar(1.3); SC.root.add(SC.cat);
+    SC.bag = Ent.createGroceryBag(); SC.bag.position.set(-0.55, 0, 0.55); SC.bag.rotation.y = 0.5; SC.root.add(SC.bag);
+    SC.cat = Ent.createStoryCat(skinById(save.skin)); SC.cat.rotation.order = 'YXZ'; SC.cat.scale.setScalar(1.1); SC.root.add(SC.cat);
     SC.sd = [Ent.createDog(0), Ent.createDog(1)];
-    SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); sh.position.z = 0; d.root.add(sh); SC.root.add(d.root); });
+    SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
+    SC.handFish = Ent.createFish(0.42, 0xe08a2e); SC.handFish.position.set(0, -0.36, -0.05); SC.handFish.rotation.set(0, Math.PI / 2, -1.2); SC.handFish.visible = false;
+    runner.elbows[0].add(SC.handFish);
   }
-  function hideStory() { if (SC.root) SC.root.visible = false; bubble.visible = false; }
+  function hideStory() { if (SC.root) SC.root.visible = false; if (SC.handFish) SC.handFish.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
-    if (!save.storySeen) { save.storySeen = true; persist(); }
-    Ent.applySkin(SC.cat, skinById(save.skin)); SC.cat.userData.fish.visible = false; SC.stage.big.visible = true;
-    SC.root.visible = true; SC.t = 0; SC.grabbed = SC.barked = SC.meowed = false; SC.cap = -1;
+    Ent.applySkin(SC.cat, skinById(save.skin)); SC.cat.userData.fish.visible = false;
+    SC.root.visible = true; SC.handFish.visible = true; SC.t = 0; SC.cap = -1; SC.growled = SC.barked = SC.meowed = false;
     G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     showScreen(null); $('hud').classList.add('hidden'); $('skipHint').classList.remove('hidden');
@@ -175,67 +178,64 @@
   }
   function endStoryToIntro() {
     hideStory(); runner.cat.visible = true;
-    G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 4.5; G.bubbleT = 0;
-    IN.t = IN.t0 = 0.4; IN.dz0 = 5.2; IN.spin = true; IN.barked = IN.meowed = IN.ran = false;
+    G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 4.4; G.bubbleT = 0;
+    IN.t = IN.t0 = 0.5; IN.dz0 = 5.9; IN.spin = true; IN.barked = IN.meowed = IN.ran = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
-    dogs.forEach(function (d, i) { d.root.position.x = i ? 1.45 : -1.45; d.bark = 0; d.barkT = 0; });
+    dogs.forEach(function (d, i) { d.root.position.x = SC.sd[i].root.position.x; d.bark = 0; d.barkT = 0; });
     setCatHeld(true);
   }
-  function dogPose(d, w, t, k) {            // 0 = fast asleep on the ground, 1 = standing and ready to gallop
-    var f = 1 - w, i;
-    d.torso.position.y = 0.82 - 0.36 * f + Math.sin(t * 2.2 + k) * 0.012 * f; d.torso.rotation.x = 0;
-    for (i = 0; i < 4; i++) { d.legs[i].rotation.x = f * (i < 2 ? 1.4 : 1.1); d.lowers[i].rotation.x = -f * 1.5; }
-    d.head.rotation.x = 0.6 * f; d.head.rotation.y = 0; d.head.position.set(0, 0.36 - 0.12 * f, -0.8); d.jaw.rotation.x = -0.34 * w * 0.5;
-    d.ears[0].rotation.z = -0.45 - 0.5 * f; d.ears[1].rotation.z = 0.45 + 0.5 * f;
-    for (i = 0; i < d.tsegs.length; i++) d.tsegs[i].rotation.y = Math.sin(t * 1.6 + i) * 0.15 * f;
-  }
-  var S_CAPS = [[0.3, 'A hungry street cat...'], [2.55, '...swipes the BIGGEST fish!'], [3.45, 'The dogs saw her!'], [4.35, 'The boy saves her!']];
+  var S_CAPS = [[0.15, 'Feeding a hungry stray...'], [1.0, 'GRRR... street dogs!'], [1.6, 'Save the cat!']];
   function updateStory(dt) {
-    SC.t += dt; var t = SC.t, u = SC.cat.userData, c = SC.cat; G.speed = 0;
-    for (var ci = S_CAPS.length - 1; ci >= 0; ci--) if (t >= S_CAPS[ci][0]) { if (SC.cap < ci) { SC.cap = ci; toast(S_CAPS[ci][1], true); } break; }
-    var hf = Math.atan2(S_B.x - S_A.x, S_B.z - S_A.z), hb = Math.atan2(S_C.x - S_B.x, S_C.z - S_B.z), fa = hf, x, z, y = 0.5, pitch = 0.08, ph, gait = 0, amp = 0;
-    if (t < 2.5) {                                          // sneaking up to the stall
-      var k = t / 2.5; x = S_A.x + (S_B.x - S_A.x) * k; z = S_A.z + (S_B.z - S_A.z) * k; ph = t * 9; gait = ph; amp = 0.45; y += Math.abs(Math.sin(ph)) * 0.012; pitch = 0.18;
-      u.head.rotation.x = 0.18;
-    } else if (t < 3.7) {                                   // crouch, leap and grab the fish
-      x = S_B.x; z = S_B.z; amp = 0.1; gait = 0;
-      if (t < 2.7) { y -= 0.07 * smooth01((t - 2.5) / 0.2); pitch = 0.1; }
-      else if (t < 3.1) { var jk = (t - 2.7) / 0.4; y += Math.sin(jk * Math.PI) * 0.3; pitch = -0.25 * Math.sin(jk * Math.PI); }
-      if (t >= 2.88 && !SC.grabbed) { SC.grabbed = true; SC.stage.big.visible = false; u.fish.visible = true; particles.burst(-1.9, 0.9, 7.9, 0xffffff, 10, 2, 0.6); }
-      fa = hf + angDiff(hf, hb) * smooth01((t - 3.15) / 0.45);
-      u.head.rotation.x = 0;
-    } else if (t < 4.95) {                                  // bolting for the boy with the fish in her mouth
-      var rk = (t - 3.7) / 1.25; x = S_B.x + (S_C.x - S_B.x) * rk; z = S_B.z + (S_C.z - S_B.z) * rk; fa = hb; ph = t * 24; gait = ph; amp = 1.0; y += Math.abs(Math.sin(ph)) * 0.09; pitch = 0.38;
-      u.head.rotation.x = -0.15;
-    } else {                                                // leap into the boy's arms (spinning round to face the dogs)
-      var jk2 = smooth01((t - 4.95) / 0.35); x = S_C.x; z = S_C.z; fa = hb + angDiff(hb, hb + Math.PI) * jk2; y = 0.5 + 0.5 * jk2 + Math.sin(jk2 * Math.PI) * 0.12; pitch = 0.38 * (1 - jk2); gait = 0; amp = 0;
-      u.head.rotation.x = 0;
+    SC.t += dt; var t = SC.t, u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
+    for (i = S_CAPS.length - 1; i >= 0; i--) if (t >= S_CAPS[i][0]) { if (SC.cap < i) { SC.cap = i; toast(S_CAPS[i][1], true); } break; }
+    // the cat: nibbling the fish, startled, then a leap into the boy's arms (turning in the air to face the dogs)
+    var x = S_CAT.x, y = 0.43, z = S_CAT.z, fa = Math.PI + 0.35, pitch = 0.1, amp = 0;
+    if (t < 1.25) { u.head.rotation.x = 0.3 + Math.max(0, Math.sin(t * 11)) * 0.18; u.head.rotation.y = 0; }
+    else if (t < 1.75) {                                    // ears back, head whips round towards the growling dogs
+      var lk = smooth01((t - 1.25) / 0.2); u.head.rotation.x = 0.3 * (1 - lk) - 0.1 * lk; u.head.rotation.y = 0.9 * lk;
+      y += (t > 1.5 && t < 1.7) ? Math.sin((t - 1.5) / 0.2 * Math.PI) * 0.18 : 0;
+      for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.7 * lk;
+    } else {
+      var jk = smooth01((t - 1.75) / 0.55); x = S_CAT.x + (S_HOLD.x - S_CAT.x) * jk; z = S_CAT.z + (S_HOLD.z - S_CAT.z) * jk;
+      y = 0.43 + (S_HOLD.y - 0.43) * jk + Math.sin(jk * Math.PI) * 0.55; fa = Math.PI + 0.35 + (Math.PI - 0.35) * jk; pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI);
+      u.head.rotation.y = 0.9 * (1 - jk); u.head.rotation.x = 0;
     }
     c.position.set(x, y, z); c.rotation.set(pitch, fa, 0);
-    u.legs[0].rotation.x = Math.sin(gait) * amp; u.legs[1].rotation.x = Math.sin(gait + 0.5) * amp; u.legs[2].rotation.x = -Math.sin(gait) * amp; u.legs[3].rotation.x = -Math.sin(gait + 0.5) * amp;
-    u.tail.rotation.z = Math.sin(t * (t > 3.7 ? 14 : 3)) * (t > 3.7 ? 0.35 : 0.25);
-    // the dogs: asleep, then furious
-    var wake = smooth01((t - 3.3) / 0.45);
-    if (!SC.barked && t >= 3.35) { SC.barked = true; Sfx.bark(true); G.shake = 0.45; buzz(40); }
-    if (!SC.meowed && t >= 3.75) { SC.meowed = true; Sfx.meow(false); }
-    SC.sd.forEach(function (d, i) {
-      var a = S_DOG0[i], b = S_DOG1[i], mk = smooth01((t - 3.65) / 1.55), dx = b.x - a.x, dz = b.z - a.z;
-      d.root.position.set(a.x + dx * mk, 0, a.z + dz * mk);
-      d.root.rotation.y = mk > 0.02 && mk < 0.98 ? Math.atan2(-dx, -dz) * 0.5 : 0;
-      d.bark = (t > 3.35 && t < 4.0) ? 1 : 0; d.lunge = 0; d.bite = 0;
-      if (wake < 1) dogPose(d, wake, t, i); else Ent.animDog(d, t * 0.9, i);
+    u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
+    u.tail.rotation.z = Math.sin(t * (t > 1.25 ? 13 : 4)) * (t > 1.25 ? 0.4 : 0.3);
+    if (SC.handFish) SC.handFish.visible = t < 1.4;
+    // the dogs: sniff their way in, growl, then charge
+    if (!SC.growled && t >= 1.0) { SC.growled = true; Sfx.growl(); G.shake = 0.2; }
+    if (!SC.barked && t >= 1.45) { SC.barked = true; Sfx.bark(true); G.shake = 0.45; buzz(40); }
+    if (!SC.meowed && t >= 1.5) { SC.meowed = true; Sfx.meow(false); }
+    SC.sd.forEach(function (d, k) {
+      var a = S_DOG0[k], m = S_DOGM[k], b = S_DOG1[k], p, run = t >= 1.45;
+      if (!run) { var wk = smooth01(t / 1.0); p = tmpV.copy(a).lerp(m, wk); }
+      else { var ck = smooth01((t - 1.45) / (STORY_T - 1.45)); p = tmpV.copy(m).lerp(b, ck); }
+      d.root.position.set(p.x, 0, p.z);
+      d.root.rotation.y = Math.atan2(-(b.x - m.x), -(b.z - m.z)) * (run ? 0.5 : 0.2);
+      d.bark = t >= 1.0 && t < 1.95 ? (t < 1.45 ? 0.55 : 1) : 0; d.lunge = 0; d.bite = 0;
+      Ent.animDog(d, run ? t : t * 0.32, k);
+      if (!run) { d.torso.position.y -= 0.08; d.head.rotation.x += 0.25 * (1 - smooth01((t - 0.9) / 0.2)); }   // low, stalking, nose to the ground
     });
     if (t >= STORY_T) endStoryToIntro();
   }
   function storyBubble() {
-    var t = SC.t;
-    if (t > 3.35 && t < 4.0) { var d = SC.sd[0], bs = 0.8 + Math.min(0.3, (t - 3.35) * 2); bubble.visible = true; bubble.position.set(d.root.position.x + 0.9, 2.1 + (t - 3.35) * 0.5, d.root.position.z); bubble.scale.set(1.7 * bs, 0.85 * bs, 1); }
+    var t = SC.t, d = SC.sd[0], d2 = SC.sd[1];
+    if (t > 1.0 && t < 1.45) { var gs = 0.8 + Math.min(0.3, (t - 1.0) * 2); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x - 0.8, 2.0 + (t - 1.0) * 0.4, d2.root.position.z); growlBubble.scale.set(1.7 * gs, 0.85 * gs, 1); }
+    else growlBubble.visible = false;
+    if (t > 1.45 && t < 2.1) { var bs = 0.8 + Math.min(0.3, (t - 1.45) * 2); bubble.visible = true; bubble.position.set(d.root.position.x + 0.9, 2.1 + (t - 1.45) * 0.5, d.root.position.z); bubble.scale.set(1.7 * bs, 0.85 * bs, 1); }
     else bubble.visible = false;
   }
   function poseStory() {
-    var S = runner.shoulders, E = runner.elbows, k = smooth01((SC.t - 4.0) / 0.5);          // arms open wide to catch the cat
-    S[0].rotation.x = 1.3 * k; S[1].rotation.x = 1.3 * k; S[0].rotation.z = 0.25 * k; S[1].rotation.z = -0.25 * k; E[0].rotation.x = 0.4 * k; E[1].rotation.x = 0.4 * k;
-    runner.head.rotation.y = 0; runner.head.rotation.x = -0.08;
+    var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = SC.t;
+    var crouch = 1 - smooth01((t - 1.3) / 0.3), reach = smooth01((t - 1.65) / 0.35);      // crouched feeding the cat, then arms out to catch her
+    runner.rig.position.y -= 0.2 * crouch; runner.torso.rotation.x = -0.4 * crouch;
+    H[0].rotation.x = H[1].rotation.x = 0.75 * crouch; K[0].rotation.x = K[1].rotation.x = -1.2 * crouch;
+    runner.feet[0].rotation.x = runner.feet[1].rotation.x = 0.45 * crouch;
+    S[0].rotation.x = 0.95 * crouch + 1.25 * reach; S[0].rotation.z = 0.1 * crouch + 0.25 * reach; E[0].rotation.x = 0.25 * crouch + 0.45 * reach;
+    S[1].rotation.x = 0.15 * crouch + 1.25 * reach; S[1].rotation.z = -0.25 * reach; E[1].rotation.x = 0.6 * crouch + 0.45 * reach;
+    runner.head.rotation.x = 0.3 * crouch - 0.05; runner.head.rotation.y = -0.5 * smooth01((t - 1.05) / 0.25) * (1 - reach);   // glance at the dogs
   }
   function skipIntro() { if (G.state === 'intro') beginPlaying(true); }
   function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -498,7 +498,6 @@
   // buttons
   function btn(id, fn) { $(id).addEventListener('click', function (e) { e.stopPropagation(); Sfx.init(); Sfx.resume(); fn(); }); }
   btn('btnPlay', function () { Sfx.click(); startRun(); });
-  btn('btnStory', function () { Sfx.click(); startRun(true); });
   btn('btnPause', function () { Sfx.click(); pause(); });
   btn('btnResume', resume);
   function refreshMusicBtn() { $('btnMusic').textContent = save.music ? 'MUSIC: ON' : 'MUSIC: OFF'; $('btnMusic').classList.toggle('off', !save.music); }
@@ -647,7 +646,7 @@
   var introLook = new T.Vector3(), camPos = new T.Vector3(), camLook = new T.Vector3(), menuPos = new T.Vector3(), menuLook = new T.Vector3(), gamePos = new T.Vector3(), gameLook = new T.Vector3();
   function layoutCamera(dt) {
     var aspect = camera.aspect, tanV = Math.tan(G.baseFov * Math.PI / 360);
-    var dist = Math.max(8.2, Math.min(15.5, 4.7 / (tanV * aspect)));
+    var dist = Math.max(7.6, Math.min(13, 4.0 / (tanV * aspect)));   // closer chase camera: the runner reads bigger on phones
     // while the dogs are chasing right behind the runner, lift the camera and pull it in a little so the
     // dogs sit low in the frame and never cover the runner or the obstacles ahead
     var dogNear = (G.state === 'playing' || G.state === 'paused' || G.state === 'dying') ? Math.max(0, Math.min(1, (12 - G.dogZ) / 8)) : 0;
@@ -664,10 +663,10 @@
     var b = G.camBlend; b = b * b * (3 - 2 * b);
     camPos.lerpVectors(menuPos, gamePos, b); camLook.lerpVectors(menuLook, gameLook, b);
     if (G.state === 'story') {
-      var sk = smooth01((SC.t - 2.4) / 2.6), spor = aspect < 1;
-      tmpV.set(spor ? 1.7 : 2.8, spor ? 2.1 : 1.8, spor ? -2.8 : -2.8).lerp(introLook.set(spor ? 1.9 : 2.8, 1.6, spor ? -1.6 : -1.6), sk);
-      var sl = new T.Vector3(spor ? -1.1 : -0.8, 0.6, spor ? 6.2 : 5.8).lerp(new T.Vector3(-0.1, 0.95, 0.9), sk);
-      var se = smooth01(SC.t / 0.5);
+      var sk = smooth01((SC.t - 0.9) / 1.5), spor = aspect < 1;
+      tmpV.set(spor ? 1.0 : 1.8, spor ? 2.2 : 2.0, spor ? -3.0 : -2.8).lerp(introLook.set(spor ? 1.5 : 2.3, 1.75, spor ? -2.4 : -2.2), sk);
+      var sl = new T.Vector3(spor ? 0.4 : 0.3, 0.5, spor ? 4.0 : 3.8).lerp(new T.Vector3(0.1, 0.9, 2.2), sk);
+      var se = smooth01(SC.t / 0.4);
       camPos.lerpVectors(IN.from, tmpV, se); camLook.lerpVectors(IN.fromLook, sl, se);
       G.camBlend = 1; b = 1;
     } else if (G.state === 'intro') {
@@ -721,7 +720,7 @@
     runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12;
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
     if (G.state === 'menu') { runner.root.rotation.y = Math.sin(t * 0.8) * 0.25; }
-    if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - 0.4) / 0.32)) : 0, 0);
+    if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
     else if (G.state === 'story') runner.root.rotation.set(0, Math.PI, 0);
     // blink while invulnerable
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
@@ -851,7 +850,7 @@
 
   /* test / debug hook */
   window.__cd = {
-    G: G, P: P, SC: SC, save: save, act: act, step: step, startRun: startRun, goMenu: goMenu,
+    G: G, P: P, SC: SC, runner: runner, save: save, act: act, step: step, startRun: startRun, goMenu: goMenu,
     obstacles: function () { return obstacles; }, pickups: function () { return pickups; },
     stepN: function (n, dt) { for (var i = 0; i < n; i++) step(dt || 1 / 60); renderer.render(scene, camera); },
     render: function () { renderer.render(scene, camera); },
