@@ -152,3 +152,6 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 }
 @keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
 
+
+.final b{display:flex;align-items:center;justify-content:center;gap:12px}
+.coin-ic.big{width:clamp(40px,12vw,56px);height:clamp(40px,12vw,56px)}

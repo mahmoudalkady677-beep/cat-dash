@@ -91,8 +91,8 @@
   var toastEl = $('toast'), toastTimer = 0;
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function shareScore() {
-    var sc = Math.floor(G.score), url = location.origin + location.pathname;
-    var text = 'I ran ' + sc + ' points in Cat Dash: Street Escape! Can you beat me?';
+    var url = location.origin + location.pathname;
+    var text = 'I collected ' + G.runCoins + ' tuna coins in Cat Dash: Street Escape! Can you beat me?';
     if (navigator.share) { navigator.share({ title: 'Cat Dash: Street Escape', text: text, url: url }).catch(function () {}); return; }
     var full = text + ' ' + url;
     try { navigator.clipboard.writeText(full).then(function () { toast('LINK COPIED!', true); }, function () { toast(url, true); }); } catch (e) { toast(url, true); }
@@ -312,8 +312,7 @@
     save.coins += G.runCoins; G.runCoinsBanked = G.runCoins;
     var isBest = Math.floor(G.score) > save.high; if (isBest) save.high = Math.floor(G.score);
     persist();
-    $('finalScore').textContent = Math.floor(G.score); $('finalBest').textContent = save.high; $('finalCoins').textContent = G.runCoins;
-    $('newBest').classList.toggle('hidden', !isBest);
+    $('finalCoins').textContent = G.runCoins;
     $('btnRevive').classList.toggle('hidden', G.revived);
     showScreen('over');
   }
