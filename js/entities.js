@@ -63,9 +63,9 @@
   Ent.SKINS = [
     { id: 'ginger',   name: 'Ginger',   body: 0xf08a24, light: 0xffe3b8, patch: null,     eye: 0x3aa655, cost: 0 },
     { id: 'smoky',    name: 'Smoky',    body: 0x8d96a3, light: 0xe6ebf2, patch: null,     eye: 0xffc83d, cost: 50 },
-    { id: 'midnight', name: 'Midnight', body: 0x23242c, light: 0x4a4b57, patch: null,     eye: 0xffe14d, cost: 120 },
-    { id: 'snowy',    name: 'Snowy',    body: 0xf4f6fa, light: 0xffffff, patch: null,     eye: 0x4aa8ff, cost: 200 },
-    { id: 'calico',   name: 'Calico',   body: 0xfaf4ea, light: 0xffffff, patch: 0xe0782a, patch2: 0x2b2b30, eye: 0x4cb86a, cost: 300 },
+    { id: 'midnight', stripes: false, name: 'Midnight', body: 0x23242c, light: 0x4a4b57, patch: null,     eye: 0xffe14d, cost: 120 },
+    { id: 'snowy', stripes: false,    name: 'Snowy',    body: 0xf4f6fa, light: 0xffffff, patch: null,     eye: 0x4aa8ff, cost: 200 },
+    { id: 'calico', stripes: false,   name: 'Calico',   body: 0xfaf4ea, light: 0xffffff, patch: 0xe0782a, patch2: 0x2b2b30, eye: 0x4cb86a, cost: 300 },
     { id: 'goldie',   name: 'Goldie',   body: 0xffc83d, light: 0xfff2b0, patch: null,     eye: 0xff5d8f, cost: 500, glow: 0x6a4a00 }
   ];
 
@@ -74,53 +74,129 @@
   function cap(r, len, c, x, y, z, parent) { var m = new T.Mesh(capG(r, len), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
   function grp(x, y, z, parent) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(g); return g; }
 
+  /* fur textures (grey, multiplied by the skin colour): fine strands + optional tabby stripes */
+  var furTexCache = {};
+  function furTex(stripes) {
+    var key = stripes ? 's' : 'p';
+    if (furTexCache[key]) return furTexCache[key];
+    var t = canvasTex(256, 256, function (c, w, h) {
+      c.fillStyle = 'rgb(222,222,222)'; c.fillRect(0, 0, w, h);
+      var i, x, y;
+      if (stripes) {
+        for (i = 0; i < 7; i++) {
+          x = (i + 0.5) * w / 7 + rnd(-8, 8);
+          var gr = c.createLinearGradient(x - 15, 0, x + 15, 0);
+          gr.addColorStop(0, 'rgba(120,120,120,0)'); gr.addColorStop(0.5, 'rgba(120,120,120,0.85)'); gr.addColorStop(1, 'rgba(120,120,120,0)');
+          c.fillStyle = gr; c.beginPath(); c.moveTo(x - 15, 0);
+          for (y = 0; y <= h; y += 16) c.lineTo(x - 15 + Math.sin(y * 0.05 + i) * 6, y);
+          for (y = h; y >= 0; y -= 16) c.lineTo(x + 15 + Math.sin(y * 0.05 + i) * 6, y);
+          c.closePath(); c.fill();
+        }
+      }
+      for (i = 0; i < 3200; i++) {
+        x = Math.random() * w; y = Math.random() * h;
+        var a = Math.PI / 2 + rnd(-0.35, 0.35), len = rnd(5, 13), light = Math.random() < 0.5;
+        c.strokeStyle = light ? 'rgba(255,255,255,' + rnd(0.1, 0.28).toFixed(2) + ')' : 'rgba(40,30,20,' + rnd(0.07, 0.2).toFixed(2) + ')';
+        c.lineWidth = rnd(0.7, 1.5); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); c.stroke();
+      }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping; furTexCache[key] = t; return t;
+  }
+  var eyeTexCache = null;
+  function eyeTex() {
+    return eyeTexCache || (eyeTexCache = canvasTex(128, 128, function (c, w, h) {
+      var cx = 64, cy = 64, i;
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = '#0c0c10'; c.beginPath(); c.arc(cx, cy, 62, 0, 7); c.fill();                    // dark rim (limbal ring)
+      var gr = c.createRadialGradient(cx, cy, 6, cx, cy, 56);
+      gr.addColorStop(0, 'rgb(255,255,255)'); gr.addColorStop(0.55, 'rgb(225,225,225)'); gr.addColorStop(1, 'rgb(120,120,120)');
+      c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, 55, 0, 7); c.fill();
+      for (i = 0; i < 46; i++) {                                                                      // iris fibres
+        var a = Math.random() * 6.283, r0 = rnd(12, 22), r1 = rnd(38, 54);
+        c.strokeStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)'; c.lineWidth = rnd(1, 2.2);
+        c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke();
+      }
+      var pg = c.createRadialGradient(cx, cy, 2, cx, cy, 40);                                          // slit pupil
+      pg.addColorStop(0, '#000'); pg.addColorStop(1, '#101014');
+      c.fillStyle = pg; c.beginPath(); c.ellipse(cx, cy, 11, 44, 0, 0, 7); c.fill();
+    }));
+  }
+
   function createCat() {
     var g = new T.Group(), M = {};
-    M.body = new T.MeshLambertMaterial({ color: 0xf08a24 });
-    M.light = new T.MeshLambertMaterial({ color: 0xffe3b8 });
-    M.patch = new T.MeshLambertMaterial({ color: 0xe0782a });
-    M.patch2 = new T.MeshLambertMaterial({ color: 0x2b2b30 });
+    var fp = furTex(false);
+    M.body = new T.MeshLambertMaterial({ color: 0xf08a24, map: furTex(true), bumpMap: furTex(true), bumpScale: 1.2 });
+    M.light = new T.MeshLambertMaterial({ color: 0xffe3b8, map: fp, bumpMap: fp, bumpScale: 1.2 });
+    M.patch = new T.MeshLambertMaterial({ color: 0xe0782a, map: fp });
+    M.patch2 = new T.MeshLambertMaterial({ color: 0x2b2b30, map: fp });
     M.eye = new T.MeshLambertMaterial({ color: 0x3aa655, emissive: 0x112211 });
-    var dark = lam(0x15151a), pink = lam(0xff9fb5), white = new T.MeshBasicMaterial({ color: 0xffffff });
+    M.stripe = new T.MeshLambertMaterial({ color: 0x7a3f10 });
+    M.eyeDisc = new T.MeshBasicMaterial({ color: 0x3aa655, map: eyeTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    var dark = lam(0x15151a), pink = lam(0xff9fb5), nosePink = lam(0xf08aa0), white = new T.MeshBasicMaterial({ color: 0xffffff });
+    function sphH(r, c, x, y, z, parent, sx, sy, sz) {                                                // smoother spheres for the fur
+      var m = new T.Mesh(sphG(r, 28, 18), mat(c)); m.position.set(x || 0, y || 0, z || 0);
+      if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m;
+    }
 
     var bodyParts = [];
-    bodyParts.push(sph(0.3, M.body, 0, 0, 0, g, 0.85, 0.95, 0.8));    // body (hidden inside the carrier)
-    bodyParts.push(sph(0.2, M.light, 0, -0.04, 0.16, g, 0.9, 1, 0.6)); // chest
+    bodyParts.push(sphH(0.3, M.body, 0, 0, 0, g, 0.85, 0.95, 0.8));    // body (hidden inside the carrier)
+    bodyParts.push(sphH(0.2, M.light, 0, -0.04, 0.16, g, 0.9, 1, 0.6)); // chest
     var head = grp(0, 0.42, 0.04, g);
-    sph(0.26, M.body, 0, 0, 0, head, 1.12, 0.95, 1);                  // head
-    sph(0.12, M.light, 0, -0.08, 0.19, head, 1.25, 0.8, 0.8);         // muzzle
-    sph(0.035, pink, 0, -0.03, 0.29, head, 1.2, 0.9, 1);              // nose
-    var ears = [], eyes = [];
+    sphH(0.26, M.body, 0, 0, 0, head, 1.14, 0.94, 1);                 // head
+    sphH(0.12, M.light, 0, -0.08, 0.19, head, 1.25, 0.8, 0.8);        // muzzle
+    sphH(0.05, M.light, -0.075, -0.095, 0.245, head, 1, 0.8, 0.8);    // whisker pads
+    sphH(0.05, M.light, 0.075, -0.095, 0.245, head, 1, 0.8, 0.8);
+    sphH(0.04, nosePink, 0, -0.035, 0.292, head, 1.25, 0.8, 0.85);    // nose
+    box(0.006, 0.04, 0.006, dark, 0, -0.07, 0.284, head);             // philtrum
+    var ears = [], eyes = [], stripeParts = [];
     for (var s = -1; s <= 1; s += 2) {
-      var eye = grp(s * 0.115, 0.045, 0.2, head); eyes.push(eye);
-      sph(0.068, M.eye, 0, 0, 0, eye, 1, 1.15, 0.6);                  // iris
-      sph(0.036, dark, 0, 0, 0.042, eye, 0.7, 1.35, 0.4);             // slit pupil
-      sph(0.017, white, -s * 0.012, 0.035, 0.06, eye);                // glint
-      var earG = grp(s * 0.16, 0.2, -0.01, head); earG.rotation.z = -s * 0.3; ears.push(earG);
-      var ear = new T.Mesh(new T.ConeGeometry(0.105, 0.25, 4), M.body); ear.position.y = 0.08; ear.rotation.y = Math.PI / 4; earG.add(ear);
-      var inner = new T.Mesh(new T.ConeGeometry(0.058, 0.16, 4), pink); inner.position.set(0, 0.06, 0.045); inner.rotation.y = Math.PI / 4; earG.add(inner);
-      for (var w = 0; w < 3; w++) box(0.22, 0.01, 0.01, 0xffffff, s * 0.21, -0.06 + w * 0.028, 0.23, head).rotation.z = s * (0.18 - w * 0.17);
-      bodyParts.push(sph(0.075, M.body, s * 0.2, -0.38, 0.1, g, 0.9, 1.5, 0.9));
+      var arc = new T.Mesh(new T.TorusGeometry(0.03, 0.0045, 4, 12, Math.PI), dark);                  // "w" mouth line
+      arc.position.set(s * 0.03, -0.085, 0.272); arc.rotation.z = Math.PI; arc.rotation.y = s * -0.35; head.add(arc);
+      sphH(0.115, M.body, s * 0.205, -0.075, 0.035, head, 0.8, 0.72, 0.95);                           // cheek fur
+      var eye = grp(s * 0.115, 0.05, 0.2, head); eyes.push(eye);
+      sph(0.074, dark, 0, 0, -0.006, eye, 1.04, 1.24, 0.5);                                           // eyeliner
+      sph(0.068, M.eye, 0, 0, 0, eye, 1, 1.15, 0.6);                                                  // eyeball
+      var disc = new T.Mesh(new T.CircleGeometry(0.066, 28), M.eyeDisc); disc.position.set(0, 0, 0.044); disc.scale.set(1, 1.15, 1); eye.add(disc);
+      sph(0.017, white, -s * 0.014, 0.036, 0.058, eye);                                               // glint
+      sph(0.008, white, s * 0.02, -0.02, 0.056, eye);                                                 // small glint
+      var earG = grp(s * 0.165, 0.2, -0.01, head); earG.rotation.z = -s * 0.3; ears.push(earG);
+      var ear = new T.Mesh(new T.ConeGeometry(0.108, 0.27, 6), M.body); ear.position.y = 0.08; ear.rotation.y = Math.PI / 6; ear.scale.z = 0.62; earG.add(ear);
+      var inner = new T.Mesh(new T.ConeGeometry(0.062, 0.18, 6), pink); inner.position.set(0, 0.055, 0.04); inner.rotation.y = Math.PI / 6; inner.scale.z = 0.45; earG.add(inner);
+      for (var tf = 0; tf < 3; tf++) { var tuft = new T.Mesh(new T.ConeGeometry(0.01, 0.075, 4), M.light); tuft.position.set((tf - 1) * 0.026, 0.02 + (tf === 1 ? 0.012 : 0), 0.066); earG.add(tuft); }
+      for (var w = 0; w < 3; w++) {                                                                   // long whiskers, swept back a little
+        var wh = box(0.42, 0.006, 0.006, 0xffffff, s * 0.27, -0.07 + w * 0.026, 0.245, head);
+        wh.rotation.z = s * (0.2 - w * 0.2); wh.rotation.y = -s * 0.28;
+      }
+      for (var br = 0; br < 2; br++) { var brow = box(0.12, 0.006, 0.006, 0xffffff, s * 0.12, 0.13 + br * 0.012, 0.22, head); brow.rotation.z = s * (0.35 + br * 0.15); brow.rotation.y = -s * 0.35; }
+      stripeParts.push(sph(0.012, M.stripe, s * 0.045, 0.2, 0.19, head, 0.6, 3.4, 0.5));               // tabby forehead "M"
+      stripeParts[stripeParts.length - 1].rotation.z = s * -0.3;
+      var cs1 = sph(0.012, M.stripe, s * 0.215, -0.03, 0.12, head, 3.6, 0.55, 0.5); cs1.rotation.y = s * 0.7; stripeParts.push(cs1);
+      var cs2 = sph(0.012, M.stripe, s * 0.215, -0.065, 0.12, head, 3.2, 0.55, 0.5); cs2.rotation.y = s * 0.7; stripeParts.push(cs2);
+      bodyParts.push(sphH(0.075, M.body, s * 0.2, -0.38, 0.1, g, 0.9, 1.5, 0.9));
     }
-    var mouth = sph(0.06, lam(0x6a1c2c), 0, -0.13, 0.25, head, 1, 0.12, 0.45);
+    stripeParts.push(sph(0.012, M.stripe, 0, 0.21, 0.2, head, 0.6, 3.4, 0.5));
+    var mouth = sph(0.06, lam(0x6a1c2c), 0, -0.135, 0.25, head, 1, 0.12, 0.45);
     sph(0.035, pink, 0, -0.04, 0.02, mouth, 1, 2, 1);                 // tongue
-    var patch1 = sph(0.13, M.patch, -0.15, 0.12, 0.08, head, 1, 1, 0.8);
-    var patch2 = sph(0.17, M.patch2, 0.15, -0.02, -0.12, g, 1, 1.1, 0.8);
+    var patch1 = sphH(0.13, M.patch, -0.15, 0.12, 0.08, head, 1, 1, 0.8);
+    var patch2 = sphH(0.17, M.patch2, 0.15, -0.02, -0.12, g, 1, 1.1, 0.8);
     patch1.visible = patch2.visible = false;
     var tail = grp(0.05, -0.18, -0.22, g);
     var tp = tail, segs = [0.07, 0.062, 0.055];
     for (var i = 0; i < 3; i++) {
       var sg = grp(0, i ? 0.17 : 0, 0, tp);
-      sph(segs[i], i === 2 ? M.light : M.body, 0, 0.08, 0, sg, 1, 1.9, 1);
+      sphH(segs[i], i === 2 ? M.light : M.body, 0, 0.08, 0, sg, 1, 1.9, 1);
       sg.rotation.z = i ? 0.35 : 0.2; tp = sg;
     }
-    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, bodyParts: bodyParts.concat([patch2, tail]) };
+    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, bodyParts: bodyParts.concat([patch2, tail]) };
     return g;
   }
   Ent.createCat = createCat;
   Ent.applySkin = function (catGroup, skin) {
     var M = catGroup.userData.M;
-    M.body.color.setHex(skin.body); M.light.color.setHex(skin.light); M.eye.color.setHex(skin.eye);
+    M.body.color.setHex(skin.body); M.light.color.setHex(skin.light); M.eye.color.setHex(skin.eye); M.eyeDisc.color.setHex(skin.eye);
+    var tabby = skin.stripes !== false; M.body.map = M.body.bumpMap = furTex(tabby);
+    M.stripe.color.setHex(skin.body).multiplyScalar(0.45);
+    (catGroup.userData.stripeParts || []).forEach(function (p) { p.visible = tabby; });
     M.body.emissive.setHex(skin.glow || 0x000000);
     if (skin.patch) { M.patch.color.setHex(skin.patch); M.patch2.color.setHex(skin.patch2); }
     catGroup.userData.patches.forEach(function (p) { p.visible = !!skin.patch; });
