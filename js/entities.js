@@ -439,6 +439,48 @@
     }
   };
 
+  /* ---------- story cinematic actors: a fish stall, a fish, and a free-roaming cat on four legs ---------- */
+  function softShadow(r) {
+    var m = new T.Mesh(new T.CircleGeometry(r, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.025; return m;
+  }
+  Ent.softShadow = softShadow;
+  Ent.createFish = function (len, color) {
+    var g = new T.Group(), body = new T.MeshLambertMaterial({ color: color || 0x6f9fc8 }), belly = lam(0xe4eef7), fin = lam(0x3f6c94);
+    sph(0.5 * len, body, 0, 0, 0, g, 1, 0.34, 0.26);                               // body along +x
+    sph(0.36 * len, belly, 0.02 * len, -0.06 * len, 0, g, 1, 0.3, 0.22);
+    var tail = new T.Mesh(new T.ConeGeometry(0.24 * len, 0.34 * len, 3), fin); tail.rotation.z = Math.PI / 2; tail.position.x = -0.58 * len; tail.scale.z = 0.3; g.add(tail);
+    var df = new T.Mesh(new T.ConeGeometry(0.1 * len, 0.2 * len, 3), fin); df.position.set(0, 0.17 * len, 0); df.scale.z = 0.3; g.add(df);
+    sph(0.045 * len, 0xffffff, 0.34 * len, 0.04 * len, 0.1 * len, g); sph(0.026 * len, 0x111111, 0.35 * len, 0.04 * len, 0.12 * len, g);
+    sph(0.045 * len, 0xffffff, 0.34 * len, 0.04 * len, -0.1 * len, g); sph(0.026 * len, 0x111111, 0.35 * len, 0.04 * len, -0.12 * len, g);
+    g.userData.tail = tail; return g;
+  };
+  Ent.createStoryStage = function () {
+    var g = new T.Group(), wood = lam(0x9a6a3a), wood2 = lam(0x7a4f28);
+    box(2.0, 0.12, 1.0, wood, 0, 0.7, 0, g);                                       // table top
+    box(1.9, 0.05, 0.9, 0xcfe3ee, 0, 0.77, 0, g);                                  // ice tray
+    [[-0.9, -0.42], [0.9, -0.42], [-0.9, 0.42], [0.9, 0.42]].forEach(function (p) { box(0.09, 0.66, 0.09, wood2, p[0], 0.33, p[1], g); });
+    [[-1.0, -0.5], [1.0, -0.5]].forEach(function (p) { box(0.07, 2.0, 0.07, wood2, p[0], 1.0, p[1], g); });   // awning poles
+    for (var i = 0; i < 8; i++) { var st = box(0.27, 0.05, 1.5, i % 2 ? 0xffffff : 0xe63946, -0.94 + i * 0.27, 2.0 - 0.02, 0.25, g); st.rotation.x = 0.28; }
+    box(0.5, 0.45, 0.5, 0xb8863f, -1.45, 0.225, 0.1, g); box(0.45, 0.4, 0.45, 0xa5772f, 1.45, 0.2, 0.15, g);   // crates
+    var small = [[-0.62, 0.15, 0.5], [0.55, -0.1, 0.45], [0.2, 0.22, 0.42], [-0.3, -0.22, 0.4]];
+    small.forEach(function (p, k) { var f = Ent.createFish(p[2], [0x8fb4d6, 0x7d9fc0, 0xa3bbd0, 0x6f9fc8][k]); f.position.set(p[0], 0.82, p[1]); f.rotation.y = k * 1.3; g.add(f); });
+    var big = Ent.createFish(0.95, 0xe08a2e); big.position.set(0, 0.88, 0); big.rotation.y = 0.35; g.add(big);   // the BIGGEST fish
+    return { root: g, big: big };
+  };
+  Ent.createStoryCat = function (skin) {
+    var c = Ent.createCat(); Ent.applySkin(c, skin);
+    var u = c.userData, legs = [];
+    [[-0.1, 0.15], [0.1, 0.15], [-0.13, -0.14], [0.13, -0.14]].forEach(function (p) {
+      var l = grp(p[0], -0.16, p[1], c);
+      sph(0.062, u.M.body, 0, -0.08, 0, l, 1, 1.9, 1); sph(0.058, u.M.light, 0, -0.2, 0.03, l, 1, 0.65, 1.3); legs.push(l);
+    });
+    u.legs = legs; u.root = c;
+    var fish = Ent.createFish(0.78, 0xe08a2e); fish.position.set(0, -0.12, 0.3); fish.rotation.y = Math.PI / 2; fish.visible = false; u.head.add(fish); u.fish = fish;
+    var sh = softShadow(0.34); sh.position.y = -0.37; c.add(sh);
+    return c;
+  };
+
   /* ---------- obstacles ---------- */
   var T_CRATE, T_STRIPE, T_AWN, T_SIGN, T_SLIDE, T_HAZ, T_SLIDEROAD, T_VAN, T_FOOD, GLOW_TEX, BEAM_TEX;
   function initTextures() {
