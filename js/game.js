@@ -97,6 +97,7 @@
     lang = lang || save.lang;
     var dur = Voice.say(txt, male, Sfx.muted, lang, key, hero);
     var el = $('heroSay'), b = el.firstChild;
+    heroSay.t = 0; el.style.display = 'none'; return;
     b.textContent = txt; el.className = 'hero-say ' + (male ? 'm' : 'f'); el.dir = lang === 'ar' ? 'rtl' : 'ltr'; el.lang = lang;
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
     heroSay.t = dur + 0.3;
@@ -270,11 +271,11 @@
     Music.start();
   }
   function beginPlaying(skipped) {
-    if (perk('startShield')) { P.shield = true; P.shieldMax = P.shieldT = upDur('shield'); setTimeout(function () { toast('FREE SHIELD!', true); }, 700); }
+    if (perk('startShield')) { P.shield = true; P.shieldMax = P.shieldT = upDur('shield'); }
     G.state = 'playing'; setCatHeld(false);
     P.y = 0; P.vy = 0; P.grounded = true; G.speed = 14; G.camBlend = 1;
     G.dogTimer = 4; G.barkT = skipped ? 0.25 : 0.7; G.sayT = 22;
-    if (skipped) { G.dogZ = 3; toast('RUN!'); Sfx.meow(false); runner.react.meowT = 0.5; }
+    if (skipped) { G.dogZ = 3; Sfx.meow(false); runner.react.meowT = 0.5; }
     showScreen(null); $('skipHint').classList.add('hidden');
   }
 
@@ -294,7 +295,7 @@
     sayStoryCat = makeSpeech('#e8590c'); sayStoryCat.life = 0.9;
   }
   var capKey = -1;
-  function storyCap(k, ar, en) { var el = $('storyCap'); if (k === capKey) return; capKey = k; if (k < 0) { el.style.display = 'none'; return; } el.textContent = L(ar, en); el.style.display = 'block'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  function storyCap(k, ar, en) { return; var el = $('storyCap'); if (k === capKey) return; capKey = k; if (k < 0) { el.style.display = 'none'; return; } el.textContent = L(ar, en); el.style.display = 'block'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   function hideStory() { storyCap(-1); runner.root.visible = true; if (SC.root) SC.root.visible = false; if (sayStoryCat) sayStoryCat.sprite.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
@@ -397,7 +398,7 @@
     P.y = (t > 0.92 && t < 1.27) ? Math.sin((t - 0.92) / 0.35 * Math.PI) * 0.5 : 0;
     // sprint off
     if (t >= 1.4) {
-      if (!IN.ran) { IN.ran = true; toast('RUN!'); Sfx.whoosh(); }
+      if (!IN.ran) { IN.ran = true; Sfx.whoosh(); }
       G.speed = 14 * smooth01((t - 1.4) / 0.8);
       G.dogZ += ((camera.aspect < 1 ? 2.9 : 1.9) - G.dogZ) * Math.min(1, dt * 2.5);
     }
@@ -555,7 +556,7 @@
     G.yellT -= dt;
     if (G.yellT <= 0) {
       G.yellT = 0.5; G.yellK++;
-      if (G.yellK % 2) { sayBoy.say(['WHOA!', 'HEY!', 'OOPS!', 'NOT FAIR!', 'NO WAY!'][(Math.random() * 5) | 0]); G.shake = Math.max(G.shake, 0.4); Sfx.land(); }
+      if (G.yellK % 2) { G.shake = Math.max(G.shake, 0.4); Sfx.land(); }
       else { sayCat.say(['MEOW!', 'MEEEOW!', 'MROWW!'][(Math.random() * 3) | 0]); Sfx.meow(Math.random() < 0.5); runner.react.meowT = 0.45; }
     }
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
@@ -1157,6 +1158,7 @@
   });
 
   /* ---------- crash handling ---------- */
+  var LETHAL = { van: 1, cart: 1, accident: 1, ambulance: 1, fire: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
     G.hits++;
@@ -1165,10 +1167,10 @@
     if (P.shield) {
       P.shield = false; P.shieldT = 0; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); toast('SHIELD!', true); return;
     }
-    if (G.dogTimer > 0) { gameOver(); return; }
+    if (LETHAL[o.type] || G.dogTimer > 0) { gameOver(); return; }     // a car / van / ambulance / fire truck is instant death (the dogs jump on him); a small obstacle is only a stumble
     // stumble: dogs catch up for a few seconds
     G.stumbles++; P.stumbleT = 0.5; P.invuln = 1.4; G.dogTimer = 5.0; G.speedMul = 0.66; G.whisk = 0; G.whiskT = 0; G.shake = 0.8; G.bubbleT = 0.5; G.barkDog = 0; dogs[0].barkT = dogs[1].barkT = 0.5; G.barkT = 0.95;
-    flash(true); Sfx.crash(); Sfx.meow(false); Sfx.bark(true); buzz(80); toast('OUCH! DOGS!', true); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
+    flash(true); Sfx.crash(); Sfx.meow(false); Sfx.bark(true); buzz(80); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
   }
 
   /* ---------- update ---------- */

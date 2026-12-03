@@ -36,7 +36,7 @@
     <div class="sp-logo">MEOW RUN</div>
     <div class="sp-sub"><span>STREET ESCAPE</span></div>
     <div class="sp-bar"><i></i><b class="sp-runner"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 20 Q0 12 6 4" stroke="#f2a24a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="22" rx="17" ry="9" fill="#f2a24a"/><circle cx="46" cy="15" r="10" fill="#f2a24a"/><path d="M39 9 L40 0 L47 6 Z M50 6 L56 0 L56 10 Z" fill="#f2a24a"/><circle cx="50" cy="14" r="2" fill="#2a1a0a"/><g class="legs" stroke="#e08a30" stroke-width="5" stroke-linecap="round"><path class="lf" d="M36 27 L42 37"/><path class="lb" d="M16 27 L10 37"/></g></svg></b></div>
-    <div class="sp-tip" id="spTip">Rescue the cat, outrun the dogs!</div>
+    <div class="sp-tip" id="spTip"></div>
   </div>
 </div>
 <div id="app">
@@ -96,7 +96,6 @@
         <button id="btnMissions" class="ui-btn menu-btn">MISSIONS<span class="pm" id="mScoreMult">x1</span></button>
       </div>
       <button id="btnPlay" class="ui-btn big pulse"><svg class="play-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>TAP TO RUN</button>
-      <p class="hint"><span class="touch-only">Swipe to dodge, jump and slide</span><span class="kb-only">&larr; &rarr; lanes &middot; &uarr;/Space jump &middot; &darr; slide</span></p>
       <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
     </div>
   </section>
@@ -193,8 +192,7 @@
 (function () {
   var t0 = Date.now(), sp = document.getElementById('splash'), done = false;
   function hide() { if (done || !sp) return; done = true; sp.className = 'gone'; setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700); }
-  var tips = ['Swipe up to jump over cars', 'Swipe down to slide under barriers', 'Try any hero FREE before you buy'], ti = 0, tipEl = document.getElementById('spTip');
-  var tipT = setInterval(function () { if (!tipEl || done) return clearInterval(tipT); tipEl.style.opacity = 0; setTimeout(function () { tipEl.textContent = tips[ti++ % tips.length]; tipEl.style.opacity = 1; }, 250); }, 1100);
+  var tipEl = null;
   function ready() { setTimeout(hide, Math.max(0, 1600 - (Date.now() - t0))); }
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   setTimeout(hide, 5000);
