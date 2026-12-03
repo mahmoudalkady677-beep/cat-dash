@@ -203,7 +203,8 @@
     /* ---------- recorded hero voice lines (real mp3s, so they play on iPhone too, where Web Speech is unreliable) ---------- */
     VOICE_CLIPS: ['kid_0', 'kid_1', 'kid_c_tabby', 'kid_c_smoky', 'kid_c_midnight', 'kid_c_ginger', 'kid_c_snowy', 'kid_c_ninja',
       'leo_0', 'leo_1', 'leo_2', 'dash_0', 'dash_1', 'dash_2', 'aria_0', 'aria_1', 'aria_2', 'maya_0', 'maya_1', 'maya_2',
-      'nova_0', 'nova_1', 'nova_2', 'rescue_kid_ar', 'rescue_aria_ar', 'rescue_leo_ar', 'rescue_maya_ar', 'rescue_nova_ar', 'rescue_dash_ar', 'rescue_m_en', 'rescue_f_en'],
+      'nova_0', 'nova_1', 'nova_2', 'rescue_kid_ar', 'rescue_aria_ar', 'rescue_leo_ar', 'rescue_maya_ar', 'rescue_nova_ar', 'rescue_dash_ar', 'rescue_m_en', 'rescue_f_en',
+      'pain_kid_ar', 'pain_aria_ar', 'pain_leo_ar', 'pain_maya_ar', 'pain_nova_ar', 'pain_dash_ar', 'pain_m_en', 'pain_f_en'],
     vclips: {}, _vRaw: {}, _vBusy: {},
     loadVoices: function (dir) {
       var self = this;

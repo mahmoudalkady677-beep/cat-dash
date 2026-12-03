@@ -102,7 +102,7 @@
     heroSay.t = dur + 0.3;
   }
   function updateHeroSay(dt) {
-    var el = $('heroSay'), on = heroSay.t > 0 && (G.state === 'playing' || G.state === 'intro' || (G.shop && G.shopK > 0.5));
+    var el = $('heroSay'), on = heroSay.t > 0 && (G.state === 'playing' || G.state === 'dying' || G.state === 'intro' || (G.shop && G.shopK > 0.5));
     heroSay.t = Math.max(0, heroSay.t - dt);
     if (!on) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
     runner.head.updateWorldMatrix(true, false); _hv.setFromMatrixPosition(runner.head.matrixWorld); _hv.y += 0.7; _hv.project(camera);
@@ -513,6 +513,8 @@
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
     particles.burst(P.x, 1.0, 0, 0xffe08a, 26, 7, 3); runner.react.hurtT = 2.5;
     catToSafety();
+    var rd = runnerById(curRunner());     // the hero groans in pain
+    setTimeout(function () { heroSpeakText(L('آآآه!', 'Oh no!'), rd.male, null, save.lang === 'en' ? 'pain_' + (rd.male ? 'm' : 'f') + '_en' : 'pain_' + rd.id + '_ar', rd.id); }, 250);
   }
   /* family-friendly catch: the cat leaps out of the carrier onto the sidewalk, unharmed, and waits there for the hero */
   var SAFE = { cat: null, t: -1, from: new T.Vector3(), to: new T.Vector3() };
@@ -1173,7 +1175,17 @@
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1.25 : 1;
     G.t += dt;
     G.sayT = (G.sayT || 0) + dt;
-    if (G.sayT >= 60) { G.sayT = 0; G.gestT = 1.6; heroSpeak(curRunner(), curCat()); }   // a catchphrase + gesture every 60 s of running
+    if (G.sayT >= 30) {          // every 30 s of running: the cat meows, then the hero reassures her
+      G.sayT = 0; G.gestT = 1.6; G.cheerN = (G.cheerN || 0) + 1;
+      Sfx.catVoice(curCat()); sayCat.say(L('مياو~', 'Meow~')); runner.react.meowT = 0.5;
+      var rid = curRunner(), cid = curCat(), n = G.cheerN, rd = runnerById(rid);
+      setTimeout(function () {
+        if (G.state !== 'playing') return;
+        if (n % 2 === 1) heroSpeakText(L('متخافيش، إحنا في أمان! يلا نجري!', "Don't worry, I've got you! Let's run!"), rd.male, null,
+          (save.lang === 'en' ? 'rescue_' + (rd.male ? 'm' : 'f') + '_en' : 'rescue_' + rid + '_ar'), rid);
+        else heroSpeak(rid, cid);
+      }, 1100);
+    }
     G.speedMul += (1 - G.speedMul) * Math.min(1, dt * 0.45);
     G.speed = Math.min(MAX_SPEED, baseSpeed() * G.speedMul);
     var step = G.speed * dt; G.dist += step;
