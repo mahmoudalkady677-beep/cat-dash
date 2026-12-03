@@ -232,8 +232,8 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
   background:linear-gradient(rgba(10,18,34,0),rgba(10,18,34,.82) 18%,rgba(10,18,34,.94))}
 .shop-info{display:flex;align-items:center;gap:10px;padding:0 calc(12px + var(--sar)) 0 calc(12px + var(--sal))}
 .info-mid{flex:1;min-width:0;text-align:center}
-.info-row{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:nowrap;min-width:0;white-space:nowrap}
-.info-row .role{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.info-row{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap;min-width:0}
+.info-row .role{min-width:0;white-space:nowrap}
 .shop-info b{font-size:clamp(20px,6vw,26px)}
 .shop-info .role{font-size:12px;color:#9fb3d6;letter-spacing:1px}
 .shop-info small{display:block;font-size:12px;color:#c9d6ee;letter-spacing:.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

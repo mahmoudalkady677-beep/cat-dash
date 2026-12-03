@@ -653,10 +653,18 @@
   /* ---- anti-overlap: nothing may spawn (or drive) into another object in its lane. Wide objects (laundry lines) block every lane. ---- */
   var MIN_GAP_Z = 2.0, MIN_GAP_MOVING = 1.2;
   function sameLane(a, b) { return a.hit.wide || b.hit.wide || a.lane === b.lane; }
+  /* would the mover m (further back, at zm) run into the obstacle s (nearer the runner, at zs) in the same lane before - or just after - s reaches the runner?
+     If so the mover would brake right behind s and park, deadly, just past it (jump a crate, land in a taxi). */
+  function catchesUp(m, zm, s, zs) {
+    var v = m.vz || 0; if (v < 0.5 || zs <= zm) return false;
+    var dist = zs - zm - m.hit.halfD - s.hit.halfD, sp = Math.max(16, G.speed);
+    return dist / v < Math.max(0, -zs) / sp + 1.6;
+  }
   function laneClear(o, z) {
     for (var i = 0; i < obstacles.length; i++) {
       var q = obstacles[i]; if (q.dead || !sameLane(q, o)) continue;
       if (Math.abs(q.mesh.position.z - z) < q.hit.halfD + o.hit.halfD + MIN_GAP_Z) return false;
+      if (catchesUp(q, q.mesh.position.z, o, z)) return false;               // an existing mover would catch the new obstacle
     }
     return true;
   }
@@ -717,7 +725,18 @@
   function sec(t) { return Math.max(16, G.speed) * t; }
   function mixType() { var r = Math.random(); return r < 0.25 ? 'crate' : r < 0.45 ? 'barrier' : r < 0.6 ? 'van' : r < 0.72 ? 'taxi' : r < 0.84 ? 'tuktuk' : r < 0.92 ? 'truck' : 'cart'; }
   function trafficType() { var r = Math.random(); return r < 0.3 ? 'taxi' : r < 0.6 ? 'tuktuk' : r < 0.78 ? 'van' : r < 0.9 ? 'truck' : 'cart'; }
-  function drive(type, lane, z, v) { var o = addObs(type, lane, z); o.vz = v; return o; }
+  /* a moving vehicle closes in faster than the street scrolls, so it is spawned further back: it then reaches the runner exactly when a parked obstacle at z would,
+     and can never catch up with the row in front of it (that used to leave no room to recover after a jump) */
+  function launch(o, v) {
+    o.vz = v; if (o.skipped) return o;
+    var sp = Math.max(16, G.speed), z = o.mesh.position.z; o.eqZ = z; o.mesh.position.z = z * (sp + v) / sp;
+    for (var i = 0; i < obstacles.length; i++) {                              // never launch a mover that would catch something already in its lane
+      var s = obstacles[i]; if (s === o || s.dead || !sameLane(s, o)) continue;
+      if (catchesUp(o, o.mesh.position.z, s, s.mesh.position.z)) { scene.remove(o.mesh); obstacles.splice(obstacles.indexOf(o), 1); o.skipped = true; break; }
+    }
+    return o;
+  }
+  function drive(type, lane, z, v) { return launch(addObs(type, lane, z), v); }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
 
   var PATTERNS = [
@@ -734,8 +753,8 @@
     { w: 3, min: 100, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 9 + Math.random() * 4); drive('taxi', l[1], z - 8, 10 + Math.random() * 4); coinLine(l[2], z, 8); return 3; } },
     { w: 3, min: 150, f: function (z) { var l = shuffled(); drive('truck', l[0], z, 7 + Math.random() * 3); addObs(lowType(), l[1], z + 2); coinArc(l[2], z + 3, 6, 1.1); return 5; } },
     { w: 3, min: 80, f: function (z) { var l = shuffled(), n = 1 + (Math.random() < 0.5 ? 1 : 0); for (var i = 0; i < n; i++) drive('pedestrian', l[i], z - i * 3, 1.5 + Math.random() * 1.5); coinLine(l[2], z, 7); return 3; } },
-    { w: 3, min: 180, f: function (z) { var l = shuffled(); drive('taxi', l[0], z, 11); drive('truck', l[1], z - 5, 8); drive('pedestrian', l[2], z - 1, 2); return 5; } },
-    { w: 2, min: 260, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 12); drive('tuktuk', l[1], z - 6, 10); drive('taxi', l[2], z - 12, 13); coinArc(l[0], z + 4, 4, 1.2); return 6; } },
+    { w: 3, min: 180, f: function (z) { var l = shuffled(); drive('taxi', l[0], z, 11); drive('truck', l[1], z - 5, 8); coinLine(l[2], z, 9); return 5; } },
+    { w: 2, min: 260, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 12); drive('tuktuk', l[1], z - 11, 10); drive('taxi', l[0], z - 24, 13); coinLine(l[2], z, 9); return 6; } },
     // ---- mid game ----
     { w: 3, min: 190, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); addObs('sign', l[1], z); coinLine(l[2], z + 4, 6); return 3; } },
     { w: 2, min: 230, f: function (z) { addObs('barrier', -1, z); addObs('barrier', 0, z); addObs('barrier', 1, z); coinArc(0, z + 3, 6, 1.4); return 3; } },
@@ -759,9 +778,9 @@
       var l = shuffled(); addObs('van', l[0], z); addObs('van', l[1], z); addObs(lowType(), l[2], z + 1.5); coinArc(l[2], z + 4, 5, 1.2); return 6; } },
     // a delivery cart rushing at you faster than the street scrolls
     { w: 3, min: 160, f: function (z) {
-      var l = shuffled(), o = addObs(Math.random() < 0.5 ? 'cart' : 'van', l[0], z); o.vz = 9 + Math.random() * 4; coinLine(l[1], z, 8); return 3; } },
+      var l = shuffled(); drive(Math.random() < 0.5 ? 'cart' : 'van', l[0], z, 9 + Math.random() * 4); coinLine(l[1], z, 8); return 3; } },
     { w: 2, min: 360, f: function (z) {
-      var l = shuffled(), o = addObs('van', l[0], z), o2 = addObs('cart', l[1], z - 6); o.vz = 11; o2.vz = 8; coinLine(l[2], z, 9); return 3; } },
+      var l = shuffled(); drive('van', l[0], z, 11); drive('cart', l[1], z - 6, 8); coinLine(l[2], z, 9); return 3; } },
     // freight: two vans back to back in one lane, a crate in the next one
     { w: 2, min: 300, f: function (z) {
       var l = shuffled(); addObs('van', l[0], z); addObs('van', l[0], z - 7.5); addObs(lowType(), l[1], z - 3.5); coinLine(l[2], z, 10); return 5; } },
@@ -781,7 +800,7 @@
     if (!(G.dist >= G.nextEvent && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
-    for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, ob.mesh.position.z - ob.hit.halfD); if (ob.hit.tall) tall = true; }
+    for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, (ob.eqZ != null ? ob.eqZ : ob.mesh.position.z) - ob.hit.halfD); if (ob.hit.tall) tall = true; }
     var depth = SPAWN_Z - obsEnd;
     // occasional tuna can + power-ups ride behind the row
     if (Math.random() < 0.22) newPickup('tuna', lx(LANES[(Math.random() * 3) | 0]), 0.8, obsEnd - 3);
@@ -792,7 +811,7 @@
     }
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.42, 0.85 - G.dist / 3500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
+    var react = Math.max(0.5, 0.9 - G.dist / 3500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -1278,6 +1297,12 @@
       p.obj.position.set(p.x, p.kind === 'coin' || p.kind === 'tuna' ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12, p.z);
       if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
       else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
+      if (!p.taken && !p.mag) {                                                  // a vehicle (or crate) that reaches a coin runs it over: nothing may float inside a solid object
+        for (var oi = 0; oi < obstacles.length; oi++) {
+          var ob2 = obstacles[oi], h2 = ob2.hit; if (ob2.dead || h2.wide || h2.slide) continue;
+          if (Math.abs(p.x - ob2.x) < h2.halfW + 0.2 && Math.abs(p.z - ob2.mesh.position.z) < h2.halfD + 0.3 && p.y > h2.y0 - 0.2 && p.y < h2.y1 + 0.15) { p.taken = true; break; }
+        }
+      }
       if (!p.taken && Math.abs(p.z) < 0.95 && Math.abs(p.x - P.x) < 0.95 && p.y > y0 - 0.35 && p.y < y1 + 0.3) collect(p);
     }
     pickups = pickups.filter(function (pk) { if (pk.taken || pk.z > 16) { releasePickup(pk); return false; } return true; });
