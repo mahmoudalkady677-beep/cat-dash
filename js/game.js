@@ -370,13 +370,35 @@
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
   }
   var CONT_COST = 100, CONT_SECS = 3, contTok = 0;
-  window.CatDashAds = window.CatDashAds || { rewardedReady: function () { return false; }, showRewarded: function (done) { done(false); } };   // future rewarded-ad slot (plug an ad SDK in here)
+  /* Rewarded-ad hook. Today it plays a 3-second simulated ad; to use a real portal SDK, replace ONLY the body of
+     window.showRewardedAd, e.g. CrazyGames: window.CrazyGames.SDK.ad.requestAd('rewarded', { adFinished: function () { onComplete(true); }, adError: function () { onComplete(false); } })
+     or Poki: PokiSDK.rewardedBreak().then(onComplete). onComplete(true) = reward earned, onComplete(false) = skipped/failed. */
+  window.showRewardedAd = window.showRewardedAd || function (onComplete) {
+    var scr = $('screen-ad'), fill = $('adFill'), cnt = $('adCount'), t0 = performance.now(), dur = 3000;
+    scr.classList.remove('hidden');
+    (function tick() {
+      var f = Math.min(1, (performance.now() - t0) / dur);
+      fill.style.width = (f * 100) + '%'; cnt.textContent = Math.max(1, Math.ceil(3 - f * 3)) + 's';
+      if (f < 1) { requestAnimationFrame(tick); return; }
+      scr.classList.add('hidden'); onComplete(true);
+    })();
+  };
+  var adBusy = false;
+  function watchAdToContinue() {
+    if (adBusy || G.state !== 'over' || G.revived) return;
+    adBusy = true; stopContinueCountdown(); G.state = 'ad';
+    screens.over.classList.add('hidden'); Music.stop(); Sfx.setMuted(true);       // portals require sound off while an ad plays
+    window.showRewardedAd(function (ok) {
+      adBusy = false; Sfx.setMuted(save.muted); Sfx.resume();
+      if (ok) revive(true);
+      else { G.state = 'over'; showScreen('over'); $('contRow').classList.add('hidden'); toast('AD NOT AVAILABLE', true); }
+    });
+  }
   function stopContinueCountdown() { contTok++; }
   function startContinueCountdown() {
     var tok = ++contTok, row = $('contRow'), b = $('btnRevive'), t0 = performance.now();
     var can = !G.revived;
     row.classList.toggle('hidden', !can);
-    $('btnAd').classList.toggle('hidden', !(can && window.CatDashAds.rewardedReady()));
     if (!can) return;
     b.classList.toggle('poor', save.coins < CONT_COST);
     (function tick() {
@@ -388,7 +410,7 @@
     })();
   }
   function showOver() {
-    G.state = 'over';
+    G.state = 'over'; $('skipHint').classList.add('hidden');
     save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
     var isBest = Math.floor(G.score) > save.high; if (isBest) save.high = Math.floor(G.score);
     persist();
@@ -588,6 +610,10 @@
   ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(function (n) { stage.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { pause(); persist(); } });
   window.addEventListener('blur', function () { pause(); });
+  window.addEventListener('pagehide', function () { pause(); persist(); });
+  document.addEventListener('freeze', function () { pause(); persist(); });
+  // phone call / Siri / alarm: iOS & Android interrupt the audio context, so treat that as "pause"
+  var acWatch = setInterval(function () { if (Sfx.ctx) { clearInterval(acWatch); Sfx.ctx.addEventListener('statechange', function () { if (Sfx.ctx.state !== 'running' && G.state === 'playing') pause(); }); } }, 500);
 
   // buttons
   function btn(id, fn) { $(id).addEventListener('click', function (e) { e.stopPropagation(); Sfx.init(); Sfx.resume(); fn(); }); }
@@ -604,8 +630,26 @@
   /* ---------- shop (cats + power-up upgrades) ---------- */
   var shopTab = 'cats';
   function fmtS(s) { return (Math.round(s * 10) / 10) + 's'; }
-  function swatch(s) {
-    return '<span class="sw" style="background:radial-gradient(circle at 35% 30%,' + hex(s.light || s.body) + ',' + hex(s.body) + ' 70%)"><i style="background:' + hex(s.eye) + '"></i><i style="background:' + hex(s.eye) + '"></i></span>';
+  function swatch(s) {                        // shop avatar: a little SVG cat face in each cat's colours
+    var b = hex(s.body), l = hex(s.light || s.body), e = hex(s.eye), dark = s.body < 0x404040;
+    var line = dark ? 'rgba(255,255,255,.55)' : 'rgba(60,40,30,.6)', inner = '#ff9db5';
+    var v = '<svg class="sw" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<path d="M9 30 L12 4 L28 18 Z" fill="' + b + '" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M55 30 L52 4 L36 18 Z" fill="' + b + '" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M14 24 L15 11 L24 19 Z M50 24 L49 11 L40 19 Z" fill="' + inner + '"/>' +
+      '<ellipse cx="32" cy="37" rx="24" ry="21" fill="' + b + '" stroke="#fff" stroke-width="2.5"/>';
+    if (s.patch) v += '<path d="M12 30 Q20 18 30 22 Q28 34 14 40 Z" fill="' + hex(s.patch) + '"/><path d="M40 20 Q52 22 54 32 Q46 32 40 26 Z" fill="' + hex(s.patch2 || s.patch) + '"/>';
+    if (s.stripes !== false) v += '<path d="M26 18 l2 7 M32 16 v8 M38 18 l-2 7" stroke="rgba(0,0,0,.28)" stroke-width="2.6" stroke-linecap="round"/>';
+    if (s.fluffy) v += '<path d="M9 44 l-5 1 4 3 -4 3 6 0 M55 44 l5 1 -4 3 4 3 -6 0" fill="' + b + '" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>';
+    v += '<ellipse cx="32" cy="47" rx="12" ry="8" fill="' + l + '"/>';
+    if (s.ninja) v += '<path d="M8.5 27 Q32 21 55.5 27 L55 33 Q32 27 9 33 Z" fill="#e53935"/><path d="M54 29 l8 -3 -2 6 Z M54 31 l7 4 -6 2 Z" fill="#e53935"/><rect x="28" y="24.5" width="8" height="5" rx="1.2" fill="#cfd6e0"/>';
+    v += '<ellipse cx="23" cy="38" rx="5" ry="5.6" fill="' + e + '"/><ellipse cx="41" cy="38" rx="5" ry="5.6" fill="' + e + '"/>' +
+      '<ellipse cx="23" cy="38.5" rx="1.8" ry="4.2" fill="#111"/><ellipse cx="41" cy="38.5" rx="1.8" ry="4.2" fill="#111"/>' +
+      '<circle cx="24.6" cy="36" r="1.3" fill="#fff"/><circle cx="42.6" cy="36" r="1.3" fill="#fff"/>' +
+      '<path d="M29.5 44.5 h5 l-2.5 3 Z" fill="#ff7a9c" stroke="#d94f72" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M32 47.5 v2 M32 49.5 q-3 3 -5.5 1 M32 49.5 q3 3 5.5 1" stroke="' + line + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M22 46 L4 43 M22 48.5 L4 50 M42 46 L60 43 M42 48.5 L60 50" stroke="' + line + '" stroke-width="1.1" stroke-linecap="round"/>';
+    return v + '</svg>';
   }
   function renderShop() {
     $('shopCoins').textContent = save.coins;
@@ -651,7 +695,7 @@
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
   btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
   btn('btnMeow', meowBlast);
-  btn('btnAd', function () { window.CatDashAds.showRewarded(function (ok) { if (ok) revive(true); }); });
+  btn('btnAd', function () { Sfx.click(); watchAdToContinue(); });
   function refreshSoundBtns() {
     $('sndOn').style.display = save.muted ? 'none' : ''; $('sndOff').style.display = save.muted ? '' : 'none';
     $('hudSndOn').style.display = save.muted ? 'none' : ''; $('hudSndOff').style.display = save.muted ? '' : 'none';
@@ -936,13 +980,15 @@
 
   /* ---------- main loop ---------- */
   function resize() {
-    var w = window.innerWidth, h = window.innerHeight;
+    var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
     G.prMax = Math.min(window.devicePixelRatio || 1, 2); G.pr = Math.min(G.pr || G.prMax, G.prMax);
     renderer.setPixelRatio(G.pr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; G.baseFov = w / h < 1 ? 62 : 58; G.fov = G.fov || G.baseFov; camera.fov = G.fov; camera.updateProjectionMatrix();
   }
-  window.addEventListener('resize', resize); window.addEventListener('orientationchange', function () { setTimeout(resize, 150); });
+  var rzT = 0; function resizeSoon() { resize(); clearTimeout(rzT); rzT = setTimeout(resize, 250); }   // iOS reports the final size a moment after rotating
+  window.addEventListener('resize', resizeSoon); window.addEventListener('orientationchange', resizeSoon);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeSoon);
   resize();
 
   function step(dt) {

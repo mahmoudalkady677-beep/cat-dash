@@ -174,8 +174,8 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 .card em{font-style:normal;font-size:13px;color:var(--gold)}
 .card.sel{border-color:var(--gold);background:rgba(255,200,61,.14)}.card.sel em{color:#8dffb0}
 .card.poor em{color:#ff8a8a}
-.sw{position:relative;width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.4);display:block}
-.sw i{position:absolute;top:15px;width:7px;height:9px;border-radius:50%}.sw i:first-child{left:8px}.sw i:last-child{right:8px}
+.sw{width:60px;height:60px;display:block;overflow:visible;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.card.sel .sw{animation:pulse 1.4s ease-in-out infinite}
 #shopBody:has(.urow){grid-template-columns:1fr}
 .urow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.26);text-align:left}
 .uinfo b{font-size:16px}.uinfo b span{font-size:12px;color:var(--gold);margin-left:6px}.uinfo small{font-size:11px!important;letter-spacing:0!important;margin:2px 0 6px}
@@ -205,3 +205,7 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 #banner.show{animation:bannerIn 2.6s ease both}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 @media (max-height:520px){.panel.shop{max-height:88vh}#shopBody{grid-template-columns:repeat(4,1fr)}}
+
+#screen-ad{z-index:40;background:rgba(6,10,20,.92)}
+#adCount{font-variant-numeric:tabular-nums}
+@media (display-mode:standalone){html,body{background:#16243a}}

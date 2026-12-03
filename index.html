@@ -4,10 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#16243a">
+<meta name="description" content="Cat Dash: Street Escape - a free 3D endless runner. Rescue a stray cat, dodge traffic and outrun the street dogs! Play instantly in your browser on phone or PC.">
+<meta name="keywords" content="cat game, endless runner, free online game, 3D runner, mobile game, browser game, cat dash">
+<meta name="apple-mobile-web-app-title" content="Cat Dash">
+<meta name="application-name" content="Cat Dash">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cat Dash: Street Escape">
+<meta property="og:description" content="Rescue the stray cat and outrun the street dogs! Free 3D runner - play in your browser.">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Cat Dash: Street Escape</title>
+<title>Cat Dash: Street Escape – Free 3D Cat Runner Game</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -90,7 +104,7 @@
       <div id="contRow" class="controw hidden">
         <button id="btnRevive" class="ui-btn cont">CONTINUE &middot; <i class="coin-ic"></i><span id="contCost">100</span><em id="contCount">3</em></button>
         <div class="contbar"><i id="contFill"></i></div>
-        <button id="btnAd" class="ui-btn small hidden">&#9654; WATCH AD TO CONTINUE</button>
+        <button id="btnAd" class="ui-btn ad">&#9654; WATCH AD TO CONTINUE</button>
       </div>
       <button id="btnAgain" class="ui-btn big">PLAY AGAIN</button>
       <button id="btnShare" class="ui-btn small share">&#10148; CHALLENGE A FRIEND</button>
@@ -117,6 +131,17 @@
     </div>
   </section>
 
+  <!-- REWARDED AD (simulated until a portal SDK is plugged into window.showRewardedAd) -->
+  <section id="screen-ad" class="screen hidden center">
+    <div class="panel adpanel">
+      <small>ADVERTISEMENT</small>
+      <h3>Playing Rewarded Ad&hellip;</h3>
+      <div class="adbar"><i id="adFill"></i></div>
+      <div id="adCount">3s</div>
+      <small>Your cat gets a free shield when it ends</small>
+    </div>
+  </section>
+
   <div id="banner"><small>MISSIONS COMPLETE!</small><b id="bannerMult">SCORE x2</b></div>
 </div>
 
@@ -133,6 +158,10 @@
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   setTimeout(hide, 5000);
 })();
+// offline + "Add to Home Screen" support (skipped inside portal iframes / file://)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
 </script>
 </body>
 </html>
