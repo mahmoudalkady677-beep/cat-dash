@@ -621,7 +621,7 @@
     Sfx.init(); Sfx.resume();
     if (G.state === 'story') { skipStory(); return; }
     if (G.state === 'intro') { skipIntro(); return; }
-    if (onUI(e.target)) return;
+    if (onUI(e.target) || G.shop) return;
     ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), done: false };
   });
   stage.addEventListener('pointermove', function (e) {
@@ -636,7 +636,12 @@
     ptr = null;
   }
   stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', function () { ptr = null; });
-  ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(function (n) { stage.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+  ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(function (n) {
+    stage.addEventListener(n, function (e) {
+      if (n === 'touchmove' && e.target.closest && e.target.closest('.carousel, .scrollable')) return;   // let the shop cards (and lists) scroll natively
+      e.preventDefault();
+    }, { passive: false });
+  });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { pause(); persist(); } });
   window.addEventListener('blur', function () { pause(); });
   window.addEventListener('pagehide', function () { pause(); persist(); });
@@ -735,7 +740,7 @@
     else { label = '<i class="coin-ic"></i>' + fmt(it.cost); cls = 'buy' + (save.coins < it.cost ? ' poor' : ''); }
     return '<div class="scard r-' + it.rarity + (isPrev ? ' prev' : '') + (st.own ? '' : ' locked') + '" data-kind="' + kind + '" data-id="' + it.id + '">' +
       '<span class="rtag">' + RAR[it.rarity] + '</span><div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
-      '<b>' + it.name + '</b><small>' + (it.perkText ? '&#9733; ' + it.perkText : it.blurb) + '</small>' +
+      '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : it.blurb) + '</small>' +
       '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button></div>';
   }
   function upCardHTML(u) {
@@ -751,9 +756,9 @@
   function setInfo() {
     var it, kind;
     if (shopTab === 'cats') { it = skinById(prev.cat); kind = 'cat'; } else { it = runnerById(prev.runner); kind = 'runner'; }
-    if (shopTab === 'ups') { $('shopName').textContent = 'POWER-UPS'; $('shopRarity').className = 'rar r-legendary'; $('shopRarity').textContent = 'UPGRADES'; $('shopPerk').textContent = 'Longer power-ups and a stronger MEOW, level by level.'; return; }
+    if (shopTab === 'ups') { $('shopName').textContent = 'POWER-UPS'; $('shopRole').textContent = ''; $('shopRarity').className = 'rar r-legendary'; $('shopRarity').textContent = 'UPGRADES'; $('shopPerk').textContent = 'Longer power-ups and a stronger MEOW, level by level.'; return; }
     $('shopRarity').className = 'rar r-' + it.rarity; $('shopRarity').textContent = RAR[it.rarity];
-    $('shopName').textContent = it.name; $('shopPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
+    $('shopName').textContent = it.name; $('shopRole').textContent = it.role || ''; $('shopPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
   }
   function renderShop(keepScroll) {
     var body = $('shopBody'), sx = body.scrollLeft;
@@ -779,7 +784,7 @@
       save.coins -= cost; save.up[id]++; pendingBuy = null; persist(); Sfx.buy(); toast(UP_DEFS.filter(function (u) { return u.k === id; })[0].name + ' LV ' + save.up[id] + '!', true); return renderShop(true);
     }
     var it = kind === 'runner' ? runnerById(id) : skinById(id), st = itemState(kind, it);
-    if (kind === 'runner') prev.runner = id; else prev.cat = id;
+    if (kind === 'runner') prev.runner = id; else { prev.cat = id; if (st.own || save.coins >= it.cost) Sfx.catVoice(it.voice); }
     if (st.eq) { Sfx.click(); return renderShop(true); }
     if (!st.own) {
       if (save.coins < it.cost) { Sfx.deny(); toast('NEED ' + fmt(it.cost) + ' COINS', true); pendingBuy = null; return renderShop(true); }
@@ -796,8 +801,8 @@
     if (!card) return;
     var kind = card.getAttribute('data-kind'), id = card.getAttribute('data-id');
     if (kind === 'up') return;
-    if (kind === 'runner') prev.runner = id; else prev.cat = id;
-    pendingBuy = null; Sfx.click(); G.waveT = kind === 'runner' ? 1.2 : 0; if (kind === 'cat') { runner.react.meowT = 0.5; G.stretchT = 1.2; }
+    if (kind === 'runner') prev.runner = id; else { prev.cat = id; Sfx.catVoice(skinById(id).voice); }
+    pendingBuy = null; if (kind === 'runner') Sfx.click(); G.waveT = kind === 'runner' ? 1.2 : 0; if (kind === 'cat') { runner.react.meowT = 0.5; G.stretchT = 1.2; }
     renderShop(true);
   });
   // stage: tap = the runner waves and the cat meows & stretches; drag = spin the pedestal
@@ -807,10 +812,27 @@
     st.addEventListener('pointermove', function (e) { if (!d) return; var dx = e.clientX - d.x; d.x = e.clientX; G.spin += dx * 0.012; G.spinV = dx * 0.6; });
     function up(e) {
       if (!d) return; var moved = Math.abs(e.clientX - d.x0); d = null;
-      if (moved < 8) { Sfx.init(); Sfx.resume(); G.waveT = 1.8; G.stretchT = 1.4; runner.react.meowT = 0.7; Sfx.meow(Math.random() < 0.4); }
+      if (moved < 8) { Sfx.init(); Sfx.resume(); G.waveT = 1.8; G.stretchT = 1.4; runner.react.meowT = 0.7; Sfx.catVoice(skinById(prev.cat).voice); }
     }
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', function () { d = null; });
   })();
+  function scrollToCard(sel) {
+    var body = $('shopBody'), c = body.querySelector(sel); if (!c) return;
+    var left = c.offsetLeft - (body.clientWidth - c.offsetWidth) / 2;
+    try { body.scrollTo({ left: left, behavior: 'smooth' }); } catch (e) { body.scrollLeft = left; }
+  }
+  function shopStep(d) {                       // the ◀ ▶ buttons: cycle through the characters / cats (or slide the upgrade cards)
+    pendingBuy = null;
+    if (shopTab === 'ups') { var b2 = $('shopBody'); try { b2.scrollBy({ left: d * 160, behavior: 'smooth' }); } catch (e) { b2.scrollLeft += d * 160; } Sfx.click(); return; }
+    var list = shopTab === 'cats' ? Ent.SKINS : Ent.RUNNERS, cur = shopTab === 'cats' ? prev.cat : prev.runner, i = 0;
+    for (var k = 0; k < list.length; k++) if (list[k].id === cur) i = k;
+    var nx = list[(i + d + list.length) % list.length];
+    if (shopTab === 'cats') { prev.cat = nx.id; Sfx.catVoice(nx.voice); G.stretchT = 1.2; runner.react.meowT = 0.5; }
+    else { prev.runner = nx.id; Sfx.click(); G.waveT = 1.2; }
+    renderShop(true); scrollToCard('.scard[data-id="' + nx.id + '"]');
+  }
+  btn('shopPrev', function () { shopStep(-1); });
+  btn('shopNext', function () { shopStep(1); });
   btn('btnShop', function () { Sfx.click(); openShop(); });
   btn('btnShopBack', function () { Sfx.click(); closeShop(); });
   ['runners', 'cats', 'ups'].forEach(function (t) { btn('tab-' + t, function () { Sfx.click(); shopTab = t; pendingBuy = null; renderShop(); $('shopBody').scrollLeft = 0; }); });

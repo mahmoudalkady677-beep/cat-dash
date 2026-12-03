@@ -163,6 +163,13 @@
         this.play(pick, { vol: 0.85, rate: 0.96 + Math.random() * 0.12 });
       }
     },
+    /* each shop cat has its own voice: list of [sample, playbackRate, volume, delay] (extra quiet copies = rasp / echo) */
+    catVoice: function (voice) {
+      this.init(); this.resume();
+      if (!this.has()) { this._decode(); return this.meowSynth(false); }
+      if (this.muted || !voice) return;
+      for (var i = 0; i < voice.length; i++) this.play(voice[i][0], { rate: voice[i][1], vol: voice[i][2], delay: voice[i][3] });
+    },
     /* real dog barks: an aggressive double bark ("woof-woof!"), optionally with a growl under it */
     bark: function (growl) {
       if (!this.has()) { this._decode(); return this.barkSynth(); }
