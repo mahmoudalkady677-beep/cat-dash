@@ -1,6 +1,6 @@
 {
-  "name": "Cat Dash: Street Escape",
-  "short_name": "Cat Dash",
+  "name": "MeowRun: Street Escape",
+  "short_name": "MeowRun",
   "description": "Rescue the stray cat and outrun the street dogs in this free 3D endless runner.",
   "id": "/",
   "start_url": "./index.html?source=pwa",

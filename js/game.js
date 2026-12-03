@@ -221,8 +221,8 @@
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function shareScore() {                   // "Challenge a Friend": best score + game link (share sheet, or copy to clipboard)
     var url = location.origin + location.pathname, best = Math.max(save.high, Math.floor(G.score || 0));
-    var text = 'I scored ' + best + ' points in Cat Dash: Street Escape! \uD83D\uDC31\uD83D\uDC15 Think you can beat me?';
-    if (navigator.share) { navigator.share({ title: 'Cat Dash: Street Escape', text: text, url: url }).catch(function () {}); return; }
+    var text = 'I scored ' + best + ' points in MeowRun: Street Escape! \uD83D\uDC31\uD83D\uDC15 Think you can beat me?';
+    if (navigator.share) { navigator.share({ title: 'MeowRun: Street Escape', text: text, url: url }).catch(function () {}); return; }
     var full = text + ' ' + url;
     function fallback() { toast('COPY THIS: ' + url, true); }
     try { navigator.clipboard.writeText(full).then(function () { toast('CHALLENGE COPIED!', true); }, fallback); } catch (e) { fallback(); }
