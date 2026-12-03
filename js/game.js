@@ -13,6 +13,7 @@
   var rawSave = null;
   try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { rawSave = JSON.parse(raw); save = Object.assign(save, rawSave); } } catch (e) {}
   // migrate older saves: new default cat, upgrade levels, permanent score multiplier
+  if (save.lang !== 'en' && save.lang !== 'ar') save.lang = 'ar';                                   // Arabic first, English on the toggle
   if (!Array.isArray(save.owned)) save.owned = ['tabby'];
   if (save.owned.indexOf('tabby') < 0) save.owned.push('tabby');
   if (!Array.isArray(save.ownedRunners)) save.ownedRunners = ['kid'];
@@ -89,14 +90,18 @@
   function heroSpeak(runnerId, catId) {
     var d = Ent.RUNNERS.filter(function (r) { return r.id === runnerId; })[0] || Ent.RUNNERS[0];
     var c = Ent.SKINS.filter(function (k) { return k.id === catId; })[0] || Ent.SKINS[0];
-    var txt = Voice.line(d.id, c.ar || c.name), dur = Voice.say(txt, d.male, Sfx.muted);
+    heroSpeakText(Voice.line(d.id, c.ar || c.name), d.male, 'ar');
+  }
+  function heroSpeakText(txt, male, lang) {
+    lang = lang || save.lang;
+    var dur = Voice.say(txt, male, Sfx.muted, lang);
     var el = $('heroSay'), b = el.firstChild;
-    b.textContent = txt; el.className = 'hero-say ' + (d.male ? 'm' : 'f');
+    b.textContent = txt; el.className = 'hero-say ' + (male ? 'm' : 'f'); el.dir = lang === 'ar' ? 'rtl' : 'ltr'; el.lang = lang;
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
     heroSay.t = dur + 0.3;
   }
   function updateHeroSay(dt) {
-    var el = $('heroSay'), on = heroSay.t > 0 && (G.state === 'playing' || (G.shop && G.shopK > 0.5));
+    var el = $('heroSay'), on = heroSay.t > 0 && (G.state === 'playing' || G.state === 'intro' || (G.shop && G.shopK > 0.5));
     heroSay.t = Math.max(0, heroSay.t - dt);
     if (!on) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
     runner.head.updateWorldMatrix(true, false); _hv.setFromMatrixPosition(runner.head.matrixWorld); _hv.y += 0.7; _hv.project(camera);
@@ -152,6 +157,7 @@
   function curCat() { return G.trial ? G.trial.cat : save.skin; }
   function perk(p) { return [].concat(runnerById(curRunner()).perk || [], skinById(curCat()).perk || []).indexOf(p) >= 0; }
   function sm() { return G.mult * save.pm * (perk('score10') ? 1.1 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
+  function L(ar, en) { return save.lang === 'en' ? en : ar; }
   function fmt(n) { return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   /* ---------- missions: finish all 3 to raise the permanent score multiplier ---------- */
@@ -244,7 +250,7 @@
     if (!held) { c.position.set(0, runner.catBaseY, 0); c.rotation.set(0, 0, 0); }
   }
   function resetRun() {
-    clearEntities(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
+    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
@@ -272,95 +278,102 @@
     showScreen(null); $('skipHint').classList.add('hidden');
   }
 
-  /* ---------- story cinematic (~3 s, every run): the boy feeds a stray cat from his grocery bag, two street dogs
-     smell the fish, growl and charge; the cat leaps into his arms and he spins round and sprints off ---------- */
-  var STORY_T = 2.45, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false };
-  var S_CAT = new T.Vector3(0.5, 0, 0.85), S_HOLD = new T.Vector3(0.0, 1.02, 0.62);
-  var S_DOG0 = [new T.Vector3(-1.7, 0, 9.4), new T.Vector3(1.9, 0, 10.0)], S_DOGM = [new T.Vector3(-1.55, 0, 8.3), new T.Vector3(1.65, 0, 8.9)], S_DOG1 = [new T.Vector3(-1.45, 0, 4.4), new T.Vector3(1.45, 0, 5.1)];
+  /* ---------- "Cat Rescue" cinematic (~3 s with the intro swing, every run): the cat is cornered at the curb by two
+     barking street dogs and lets out a worried meow; the hero dashes in from the side, scoops her up, turns round
+     with a grin and a shout, tosses her into the carrier and sprints off while the camera swings behind him ---------- */
+  var STORY_T = 0.95, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false, yaw: Math.PI };
+  var S_HX = 1.9, S_HX0 = -2.8, S_CAT = new T.Vector3(2.55, 0, 1.55), S_HOLD = new T.Vector3(S_HX, 1.02, 0.62);
+  var S_DOG0 = [new T.Vector3(0.9, 0, 8.6), new T.Vector3(3.1, 0, 9.2)], S_DOG1 = [new T.Vector3(1.55, 0, 3.35), new T.Vector3(3.15, 0, 3.7)];
+  var sayStoryCat = null;
   function buildStory() {
     if (SC.built) return; SC.built = true;
     SC.root = new T.Group(); SC.root.visible = false; scene.add(SC.root);
-    SC.bag = Ent.createGroceryBag(); SC.bag.position.set(-0.55, 0, 0.55); SC.bag.rotation.y = 0.5; SC.root.add(SC.bag);
     SC.cat = Ent.createStoryCat(skinById(save.skin)); SC.cat.rotation.order = 'YXZ'; SC.cat.scale.setScalar(1.1); SC.root.add(SC.cat);
     SC.sd = [Ent.createDog(0), Ent.createDog(1)];
     SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
-    SC.handFish = Ent.createFish(0.42, 0xe08a2e); SC.handFish.position.set(0, -0.36, -0.05); SC.handFish.rotation.set(0, Math.PI / 2, -1.2); SC.handFish.visible = false;
-    runner.elbows[0].add(SC.handFish);
+    sayStoryCat = makeSpeech('#e8590c'); sayStoryCat.life = 0.9;
   }
-  function hideStory() { if (SC.root) SC.root.visible = false; if (SC.handFish) SC.handFish.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
+  function hideStory() { if (SC.root) SC.root.visible = false; if (sayStoryCat) sayStoryCat.sprite.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
     Ent.applySkin(SC.cat, skinById(curCat())); SC.cat.userData.fish.visible = false;
-    SC.root.visible = true; SC.handFish.visible = true; SC.t = 0; SC.cap = -1; SC.growled = SC.barked = SC.meowed = false;
-    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false;
+    SC.root.visible = true; SC.t = 0; SC.cap = 0; SC.growled = SC.barked = SC.meowed = false; SC.yaw = -Math.PI / 2;
+    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false; P.x = S_HX0;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     showScreen(null); $('hud').classList.add('hidden'); $('skipHint').classList.remove('hidden');
     Music.start();
   }
   function skipStory() {
     if (G.state !== 'story') return;
-    hideStory(); runner.cat.visible = true; runner.root.rotation.set(0, 0, 0); beginPlaying(true);
+    hideStory(); runner.cat.visible = true; runner.root.rotation.set(0, 0, 0); P.lane = 1; P.x = S_HX; beginPlaying(true);
   }
   function endStoryToIntro() {
     hideStory(); runner.cat.visible = true;
-    G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 4.4; G.bubbleT = 0;
-    IN.t = IN.t0 = 0.5; IN.dz0 = 5.9; IN.spin = true; IN.barked = IN.meowed = IN.ran = false;
+    G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 3.6; G.bubbleT = 0;
+    IN.t = IN.t0 = 0.85; IN.dz0 = 3.6; IN.spin = true; IN.barked = IN.meowed = true; IN.ran = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
-    dogs.forEach(function (d, i) { d.root.position.x = SC.sd[i].root.position.x; d.bark = 0; d.barkT = 0; });
+    P.x = S_HX; P.lane = 1;
+    dogs.forEach(function (d, i) { d.root.position.x = SC.sd[i].root.position.x; d.bark = 0; d.barkT = 0.5; });
     setCatHeld(true);
+    // heroic grin + shout as he turns round with the cat
+    var d = runnerById(curRunner());
+    heroSpeakText(L('متخافيش، إحنا في أمان! يلا نجري!', "Don't worry, I've got you! Let's run!"), d.male);
+    Sfx.runnerVoice(d.id);
   }
-  var S_CAPS = [[0.15, 'Feeding a hungry stray...'], [1.0, 'GRRR... street dogs!'], [1.6, 'Save the cat!']];
   function updateStory(dt) {
     SC.t += dt; var t = SC.t, u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
-    for (i = S_CAPS.length - 1; i >= 0; i--) if (t >= S_CAPS[i][0]) { if (SC.cap < i) { SC.cap = i; toast(S_CAPS[i][1], true); } break; }
-    // the cat: nibbling the fish, startled, then a leap into the boy's arms (turning in the air to face the dogs)
-    var x = S_CAT.x, y = 0.43, z = S_CAT.z, fa = Math.PI + 0.35, pitch = 0.1, amp = 0;
-    if (t < 1.25) { u.head.rotation.x = 0.3 + Math.max(0, Math.sin(t * 11)) * 0.18; u.head.rotation.y = 0; }
-    else if (t < 1.75) {                                    // ears back, head whips round towards the growling dogs
-      var lk = smooth01((t - 1.25) / 0.2); u.head.rotation.x = 0.3 * (1 - lk) - 0.1 * lk; u.head.rotation.y = 0.9 * lk;
-      y += (t > 1.5 && t < 1.7) ? Math.sin((t - 1.5) / 0.2 * Math.PI) * 0.18 : 0;
-      for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.7 * lk;
+    // the hero: sprints in from the side, brakes and turns to face the cat
+    var run = smooth01(t / 0.6); P.x = S_HX0 + (S_HX - S_HX0) * (1 - Math.pow(1 - Math.min(1, t / 0.6), 2));
+    SC.yaw = -Math.PI / 2 - Math.PI / 2 * smooth01((t - 0.42) / 0.22);
+    if (!SC.cap && t > 0.05) { SC.cap = 1; toast(L('أنقذ القطة!', 'Save the cat!'), true); }
+    // the cat: cowering against the curb (trembling, ears flat), then a leap into the hero's arms
+    var x = S_CAT.x, y = 0.36, z = S_CAT.z, fa = Math.PI * 0.85, pitch = 0.15, amp = 0;
+    if (t < 0.6) {
+      x += Math.sin(t * 70) * 0.012; u.head.rotation.y = -0.6 + Math.sin(t * 5) * 0.25; u.head.rotation.x = 0.15;
+      for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.85;
     } else {
-      var jk = smooth01((t - 1.75) / 0.55); x = S_CAT.x + (S_HOLD.x - S_CAT.x) * jk; z = S_CAT.z + (S_HOLD.z - S_CAT.z) * jk;
-      y = 0.43 + (S_HOLD.y - 0.43) * jk + Math.sin(jk * Math.PI) * 0.55; fa = Math.PI + 0.35 + (Math.PI - 0.35) * jk; pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI);
-      u.head.rotation.y = 0.9 * (1 - jk); u.head.rotation.x = 0;
+      var jk = smooth01((t - 0.6) / 0.33); x = S_CAT.x + (S_HOLD.x - S_CAT.x) * jk; z = S_CAT.z + (S_HOLD.z - S_CAT.z) * jk;
+      y = 0.36 + (S_HOLD.y - 0.36) * jk + Math.sin(jk * Math.PI) * 0.45; fa = Math.PI * 0.85 + Math.PI * 0.15 * jk; pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI);
+      u.head.rotation.y = -0.6 * (1 - jk); u.head.rotation.x = 0;
+      for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.85 * (1 - jk);
     }
     c.position.set(x, y, z); c.rotation.set(pitch, fa, 0);
     u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
-    u.tail.rotation.z = Math.sin(t * (t > 1.25 ? 13 : 4)) * (t > 1.25 ? 0.4 : 0.3);
-    if (SC.handFish) SC.handFish.visible = t < 1.4;
-    // the dogs: sniff their way in, growl, then charge
-    if (!SC.growled && t >= 1.0) { SC.growled = true; Sfx.growl(); G.shake = 0.2; }
-    if (!SC.barked && t >= 1.45) { SC.barked = true; Sfx.bark(true); G.shake = 0.45; buzz(40); }
-    if (!SC.meowed && t >= 1.5) { SC.meowed = true; Sfx.meow(false); }
+    u.tail.rotation.z = Math.sin(t * 13) * 0.4;
+    if (!SC.barked && t >= 0.12) { SC.barked = true; Sfx.bark(true); G.shake = 0.35; buzz(40); }
+    if (!SC.meowed && t >= 0.28) { SC.meowed = true; Sfx.meow(false); sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
+    if (!SC.growled && t >= 0.55) { SC.growled = true; Sfx.growl(); }
+    // the dogs: charge in and corner the cat, barking; they flinch back when the hero arrives
     SC.sd.forEach(function (d, k) {
-      var a = S_DOG0[k], m = S_DOGM[k], b = S_DOG1[k], p, run = t >= 1.45;
-      if (!run) { var wk = smooth01(t / 1.0); p = tmpV.copy(a).lerp(m, wk); }
-      else { var ck = smooth01((t - 1.45) / (STORY_T - 1.45)); p = tmpV.copy(m).lerp(b, ck); }
+      var a = S_DOG0[k], b = S_DOG1[k], ck = smooth01(t / 0.45), back = smooth01((t - 0.6) / 0.3) * 0.35;
+      var p = tmpV.copy(a).lerp(b, ck); p.z += back;
       d.root.position.set(p.x, 0, p.z);
-      d.root.rotation.y = Math.atan2(-(b.x - m.x), -(b.z - m.z)) * (run ? 0.5 : 0.2);
-      d.bark = t >= 1.0 && t < 1.95 ? (t < 1.45 ? 0.55 : 1) : 0; d.lunge = 0; d.bite = 0;
-      Ent.animDog(d, run ? t : t * 0.32, k);
-      if (!run) { d.torso.position.y -= 0.08; d.head.rotation.x += 0.25 * (1 - smooth01((t - 0.9) / 0.2)); }   // low, stalking, nose to the ground
+      d.root.rotation.y = Math.atan2(S_CAT.x - p.x, S_CAT.z - p.z) + Math.PI;
+      d.bark = t > 0.1 ? 1 : 0; d.lunge = 0; d.bite = 0;
+      Ent.animDog(d, ck < 1 ? t : t * 0.4, k);
     });
     if (t >= STORY_T) endStoryToIntro();
   }
   function storyBubble() {
     var t = SC.t, d = SC.sd[0], d2 = SC.sd[1];
-    if (t > 1.0 && t < 1.45) { var gs = 0.8 + Math.min(0.3, (t - 1.0) * 2); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x - 0.8, 2.0 + (t - 1.0) * 0.4, d2.root.position.z); growlBubble.scale.set(1.7 * gs, 0.85 * gs, 1); }
-    else growlBubble.visible = false;
-    if (t > 1.45 && t < 2.1) { var bs = 0.8 + Math.min(0.3, (t - 1.45) * 2); bubble.visible = true; bubble.position.set(d.root.position.x + 0.9, 2.1 + (t - 1.45) * 0.5, d.root.position.z); bubble.scale.set(1.7 * bs, 0.85 * bs, 1); }
+    if (t > 0.12 && t < 0.62) { var bs = 0.8 + Math.min(0.3, (t - 0.12) * 2); bubble.visible = true; bubble.position.set(d.root.position.x - 0.7, 2.0 + (t - 0.12) * 0.5, d.root.position.z); bubble.scale.set(1.6 * bs, 0.8 * bs, 1); }
     else bubble.visible = false;
+    if (t > 0.5) { var gs = 0.8 + Math.min(0.3, (t - 0.5) * 2); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x + 0.6, 2.0, d2.root.position.z); growlBubble.scale.set(1.5 * gs, 0.75 * gs, 1); }
+    else growlBubble.visible = false;
+    var o = sayStoryCat;
+    if (o.t > 0) { o.t -= 1 / 60; var k = 1 - o.t / o.life; o.sprite.visible = true; o.sprite.position.set(S_CAT.x + 0.2, 1.35 + k * 0.3, S_CAT.z); var sc = 0.6 + Math.min(0.25, k * 2); o.sprite.scale.set(2.2 * sc, 0.96 * sc, 1); }
+    else o.sprite.visible = false;
   }
   function poseStory() {
     var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = SC.t;
-    var crouch = 1 - smooth01((t - 1.3) / 0.3), reach = smooth01((t - 1.65) / 0.35);      // crouched feeding the cat, then arms out to catch her
-    runner.rig.position.y -= 0.2 * crouch; runner.torso.rotation.x = -0.4 * crouch;
-    H[0].rotation.x = H[1].rotation.x = 0.75 * crouch; K[0].rotation.x = K[1].rotation.x = -1.2 * crouch;
-    runner.feet[0].rotation.x = runner.feet[1].rotation.x = 0.45 * crouch;
-    S[0].rotation.x = 0.95 * crouch + 1.25 * reach; S[0].rotation.z = 0.1 * crouch + 0.25 * reach; E[0].rotation.x = 0.25 * crouch + 0.45 * reach;
-    S[1].rotation.x = 0.15 * crouch + 1.25 * reach; S[1].rotation.z = -0.25 * reach; E[1].rotation.x = 0.6 * crouch + 0.45 * reach;
-    runner.head.rotation.x = 0.3 * crouch - 0.05; runner.head.rotation.y = -0.5 * smooth01((t - 1.05) / 0.25) * (1 - reach);   // glance at the dogs
+    var brake = smooth01((t - 0.5) / 0.12) * (1 - smooth01((t - 0.7) / 0.15)), reach = smooth01((t - 0.55) / 0.2), hold = smooth01((t - 0.85) / 0.1);
+    if (t < 0.55) return;                                   // sprinting in: the normal run cycle
+    runner.rig.position.y -= 0.12 * brake; runner.torso.rotation.x = 0.25 * brake;
+    H[0].rotation.x = 0.5 * brake; H[1].rotation.x = -0.3 * brake; K[0].rotation.x = -0.6 * brake; K[1].rotation.x = -0.2 * brake;
+    var sx = 1.25 * reach * (1 - hold) + 0.5 * hold, ex = 0.45 * reach * (1 - hold) + 1.2 * hold;
+    S[0].rotation.x = sx; S[0].rotation.z = 0.25 * reach * (1 - hold) + 0.3 * hold; E[0].rotation.x = ex;
+    S[1].rotation.x = sx; S[1].rotation.z = -0.25 * reach * (1 - hold) - 0.22 * hold; E[1].rotation.x = ex;
+    runner.head.rotation.x = 0.15 * reach;
   }
   function skipIntro() { if (G.state === 'intro') beginPlaying(true); }
   function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -487,7 +500,7 @@
     }
   }
   function goMenu() {
-    clearEntities(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = 0; P.shield = false; P.invuln = 0;
+    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
     refreshSkinUI(); showScreen('start');
   }
@@ -496,6 +509,31 @@
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
     particles.burst(P.x, 1.0, 0, 0xffe08a, 26, 7, 3); runner.react.hurtT = 2.5;
+    catToSafety();
+  }
+  /* family-friendly catch: the cat leaps out of the carrier onto the sidewalk, unharmed, and waits there for the hero */
+  var SAFE = { cat: null, t: -1, from: new T.Vector3(), to: new T.Vector3() };
+  function catToSafety() {
+    if (!SAFE.cat) { SAFE.cat = Ent.createStoryCat(skinById(curCat())); SAFE.cat.rotation.order = 'YXZ'; SAFE.cat.scale.setScalar(1.05); scene.add(SAFE.cat); }
+    Ent.applySkin(SAFE.cat, skinById(curCat())); SAFE.cat.userData.fish.visible = false;
+    runner.carrier.getWorldPosition(SAFE.from); SAFE.from.y += 0.3;
+    var side = P.x > 0.3 ? 1 : P.x < -0.3 ? -1 : (Math.random() < 0.5 ? -1 : 1);
+    SAFE.to.set(side * 3.9, 0.28 + 0.37, -2.3);                         // sidewalk top is 0.28 m above the road, curb at 3.6 m
+    SAFE.t = 0; SAFE.cat.visible = true; runner.cat.visible = false; runner.rimPaws.forEach(function (rp) { rp.visible = false; });
+  }
+  function catBack() {
+    if (SAFE.t < 0) return;
+    SAFE.t = -1; if (SAFE.cat) SAFE.cat.visible = false;
+    runner.cat.visible = true; runner.rimPaws.forEach(function (rp) { rp.visible = true; });
+  }
+  function updateSafeCat(dt, t) {
+    if (SAFE.t < 0 || !SAFE.cat) return;
+    SAFE.t += dt; var k = smooth01(SAFE.t / 0.55), c = SAFE.cat, u = c.userData, fly = k < 1 ? Math.sin(k * Math.PI) : 0;
+    c.position.lerpVectors(SAFE.from, SAFE.to, k); c.position.y += fly * 1.3;
+    var dir = Math.atan2(SAFE.to.x - SAFE.from.x, SAFE.to.z - SAFE.from.z), look = Math.atan2(P.x - c.position.x, -0.5 - c.position.z);
+    c.rotation.set(-0.35 * fly, dir + (look - dir) * smooth01((SAFE.t - 0.55) / 0.3), 0);
+    var amp = 0.7 * fly; u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
+    u.tail.rotation.z = Math.sin(t * 6) * 0.45; u.head.rotation.x = -0.1; u.head.rotation.z = Math.sin(t * 2.4) * 0.15;
   }
   function updateCaught(dt) {
     var t = G.deadT;
@@ -508,7 +546,7 @@
     G.yellT -= dt;
     if (G.yellT <= 0) {
       G.yellT = 0.5; G.yellK++;
-      if (G.yellK % 2) { sayBoy.say(['AAAH!', 'OUCH!', 'HELP!', 'GET OFF!', 'NOOO!'][(Math.random() * 5) | 0]); G.shake = Math.max(G.shake, 0.4); Sfx.land(); }
+      if (G.yellK % 2) { sayBoy.say(['WHOA!', 'HEY!', 'OOPS!', 'NOT FAIR!', 'NO WAY!'][(Math.random() * 5) | 0]); G.shake = Math.max(G.shake, 0.4); Sfx.land(); }
       else { sayCat.say(['MEOW!', 'MEEEOW!', 'MROWW!'][(Math.random() * 3) | 0]); Sfx.meow(Math.random() < 0.5); runner.react.meowT = 0.45; }
     }
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
@@ -567,7 +605,7 @@
     stopContinueCountdown();
     if (!free) { save.coins -= CONT_COST; }
     persist();
-    G.revived = true; G.state = 'playing';
+    G.revived = true; G.state = 'playing'; catBack(); runner.react.jumpT = 0.4;
     obstacles.forEach(function (o) { if (o.mesh.position.z > SPAWN_Z * 0.45) { particles.burst(o.mesh.position.x, 1, o.mesh.position.z, o.hit.color, 12, 5, 2); o.dead = true; } });
     purge();
     G.dogTimer = 0; P.invuln = 2.5; P.shield = true; P.shieldMax = P.shieldT = 3; P.stumbleT = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0;
@@ -1096,6 +1134,15 @@
   }
   function toggleSound() { save.muted = !save.muted; Sfx.setMuted(save.muted); persist(); refreshSoundBtns(); if (!save.muted) Sfx.click(); }
   btn('btnSound', toggleSound);
+  /* Arabic / English: the start-screen tagline, the rescue cinematic's captions and the hero's shout */
+  function applyLang() {
+    $('tagline').textContent = L('أنقذ قطتك واهرب بأقصى سرعة!', 'Rescue Your Cat & Outrun the Pack!');
+    $('tagline').dir = save.lang === 'ar' ? 'rtl' : 'ltr';
+    $('btnLang').textContent = save.lang === 'ar' ? 'EN' : 'ع';
+    $('btnLang').setAttribute('aria-label', save.lang === 'ar' ? 'Switch to English' : 'التبديل للعربية');
+  }
+  btn('btnLang', function () { save.lang = save.lang === 'ar' ? 'en' : 'ar'; persist(); applyLang(); Sfx.click(); });
+  applyLang();
   btn('btnHudSound', toggleSound);
   btn('btnRevive', function () {
     if (G.state !== 'over' || G.revived) return;
@@ -1253,10 +1300,10 @@
     var b = G.camBlend; b = b * b * (3 - 2 * b);
     camPos.lerpVectors(menuPos, gamePos, b); camLook.lerpVectors(menuLook, gameLook, b);
     if (G.state === 'story') {
-      var sk = smooth01((SC.t - 0.9) / 1.5), spor = aspect < 1;
-      tmpV.set(spor ? 1.0 : 1.8, spor ? 2.2 : 2.0, spor ? -3.0 : -2.8).lerp(introLook.set(spor ? 1.5 : 2.3, 1.75, spor ? -2.4 : -2.2), sk);
-      var sl = new T.Vector3(spor ? 0.4 : 0.3, 0.5, spor ? 4.0 : 3.8).lerp(new T.Vector3(0.1, 0.9, 2.2), sk);
-      var se = smooth01(SC.t / 0.4);
+      var sk = smooth01(SC.t / STORY_T), spor = aspect < 1;
+      tmpV.set(spor ? 0.6 : 0.2, spor ? 2.5 : 2.2, spor ? -4.6 : -3.6).lerp(introLook.set(spor ? 1.3 : 1.0, spor ? 2.1 : 1.9, spor ? -4.0 : -3.0), sk);
+      var sl = new T.Vector3(spor ? 2.0 : 1.6, 0.7, 2.0).lerp(new T.Vector3(spor ? 2.1 : 1.9, 1.0, 1.0), sk);
+      var se = smooth01(SC.t / 0.3);
       camPos.lerpVectors(IN.from, tmpV, se); camLook.lerpVectors(IN.fromLook, sl, se);
       G.camBlend = 1; b = 1;
     } else if (G.state === 'intro') {
@@ -1289,7 +1336,7 @@
   function updateVisuals(dt) {
     var mode = 'run', playing = G.state === 'playing' || G.state === 'paused' || G.state === 'ad';
     if (G.state === 'intro') mode = IN.t < 1.4 ? 'stand' : 'run';
-    else if (G.state === 'story') mode = 'stand';
+    else if (G.state === 'story') mode = SC.t < 0.55 ? 'run' : 'stand';
     else if (G.state === 'dying' || G.state === 'over') mode = 'dead';
     else if (G.state === 'menu') mode = G.shopK > 0.5 ? 'stand' : 'idle';
     else if (P.slideT > 0 && P.grounded) mode = 'slide';
@@ -1344,7 +1391,7 @@
       runner.cat.scale.set(0.86 * (1 - stv * 0.06), 0.86 * (1 + stv * 0.22), 0.86);
     } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
     if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
-    else if (G.state === 'story') runner.root.rotation.set(0, Math.PI, 0);
+    else if (G.state === 'story') runner.root.rotation.set(0, SC.yaw, 0);
     // blink while invulnerable
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
     runner.blob.position.set(P.x, 0.03, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 0.35 * bs;
@@ -1396,7 +1443,8 @@
       if (G.barkT <= 0) { G.barkT = 0.75 + Math.random() * 0.4; Sfx.barkOne(); if (Math.random() < 0.4) Sfx.growl(); G.shake = Math.max(G.shake, 0.16); G.bubbleT = 0.45; G.barkDog = 1 - (G.barkDog || 0); dogs[G.barkDog].barkT = 0.4; }
     }
     [[sayBoy, -0.7, 2.7], [sayCat, 0.75, 2.45]].forEach(function (b) {
-      var o = b[0]; if (o.t > 0) { o.t -= dt; var u = 1 - o.t / o.life; o.sprite.visible = true; o.sprite.position.set(P.x + b[1], b[2] + u * 0.5, 0.4); var sc = 0.85 + Math.min(0.3, u * 2.2); o.sprite.scale.set(2.6 * sc, 1.14 * sc, 1); } else o.sprite.visible = false;
+      var o = b[0]; if (o.t > 0) { o.t -= dt; var u = 1 - o.t / o.life; o.sprite.visible = true; o.sprite.position.set(P.x + b[1], b[2] + u * 0.5, 0.4);
+        if (o === sayCat && SAFE.t >= 0) o.sprite.position.set(SAFE.cat.position.x - Math.sign(SAFE.cat.position.x) * 0.6, SAFE.cat.position.y + 1.0 + u * 0.4, SAFE.cat.position.z); var sc = 0.85 + Math.min(0.3, u * 2.2); o.sprite.scale.set(2.6 * sc, 1.14 * sc, 1); } else o.sprite.visible = false;
     });
     if (G.bubbleT > 0) { G.bubbleT -= dt; bubble.visible = true; var bd = dogs[G.barkDog = (G.barkDog || 0)]; bubble.position.set(bd.root.position.x + (G.barkDog ? 0.9 : -0.9), 2.0 + (0.45 - G.bubbleT) * 0.8, bd.root.position.z); var bs2 = 0.8 + Math.min(0.3, (0.45 - G.bubbleT) * 2); bubble.scale.set(1.5 * bs2, 0.75 * bs2, 1); } else bubble.visible = false;
   }
@@ -1439,7 +1487,7 @@
     else if (G.state === 'story') updateStory(dt);
     else if (G.state === 'dying') {
       G.deadT += dt; G.speed = Math.max(0, G.speed - 40 * dt); P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 10);
-      updateCaught(dt);
+      updateCaught(dt); updateSafeCat(dt, performance.now() / 1000);
       if (G.deadT > 2.8) showOver();
     } else if (G.state === 'menu') G.speed = G.shop ? Math.max(0, G.speed - 30 * dt) : menuSpeed;
     else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') G.speed = 0;
@@ -1494,6 +1542,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); },
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    skipIntro: skipIntro, IN: IN, info: renderer.info, clear: clearEntities, revive: revive, gameOver: gameOver, showOver: showOver
+    skipIntro: skipIntro, IN: IN, SAFE: SAFE, info: renderer.info, clear: clearEntities, revive: revive, gameOver: gameOver, showOver: showOver
   };
 })();

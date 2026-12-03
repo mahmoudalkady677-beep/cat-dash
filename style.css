@@ -344,7 +344,7 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 /* Arabic catchphrase: comic speech bubble that follows the hero's head */
 .hero-say{position:absolute;z-index:30;pointer-events:none;transform:translate(-50%,-100%);will-change:left,top}
 .hero-say b{display:block;position:relative;max-width:min(64vw,300px);padding:9px 16px 10px;border-radius:20px;background:#fff;border:3px solid #16243a;
-  color:#16243a;font:900 clamp(17px,5vw,23px)/1.3 "Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif;text-align:center;white-space:nowrap;
+  color:#16243a;font:900 clamp(17px,5vw,23px)/1.3 "Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif;text-align:center;white-space:normal;width:max-content;
   box-shadow:0 5px 0 rgba(22,36,58,.35),0 10px 18px rgba(0,0,0,.28)}
 .hero-say.m b{color:#1d4ed8}.hero-say.f b{color:#d6247f}
 .hero-say b::after{content:"";position:absolute;left:50%;bottom:-15px;width:22px;height:18px;margin-left:-11px;background:#fff;border:3px solid #16243a;border-top:0;border-left:0;
@@ -352,3 +352,8 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 .hero-say b.pop{animation:sayPop .42s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes sayPop{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 .hero-say.side b::after{left:16%}
+/* language toggle next to the sound button + the story tagline under the logo */
+#screen-start .lang-btn{right:calc(14px + 54px + var(--sar));font:900 18px/1 "Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:0}
+.tagline{display:inline-block;margin:10px auto 0;padding:6px 16px;border-radius:999px;background:rgba(10,18,34,.55);border:1.5px solid rgba(255,200,61,.55);
+  color:#fff;font:800 clamp(14px,4.2vw,19px)/1.3 "Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.45);animation:fadeUp .6s .75s ease both}
+@media (orientation:landscape) and (max-height:520px){.tagline{margin-top:6px;font-size:14px}}

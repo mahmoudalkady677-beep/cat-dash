@@ -476,13 +476,14 @@
       nova: ['طاقة كاملة للانطلاق!', 'إحنا قد التحدي!', 'محدش يلحقنا!'],
       dash: ['الأسطورة وصل!', 'مفيش مستحيل!', 'القوة والسرعة معانا!']
     },
-    FEMALE: /hoda|salma|laila|layla|zariyah|mariam|maryam|amina|fatima|sara|noura|nora|reem|amira|female|woman/i,
-    MALE: /maged|majed|naayf|naif|tarik|tareq|hamed|shakir|omar|hamdan|fahed|male|man\b/i,
+    FEMALE: /hoda|salma|laila|layla|zariyah|mariam|maryam|amina|fatima|sara|noura|nora|reem|amira|samantha|karen|moira|tessa|victoria|zira|aria|jenny|susan|serena|female|woman/i,
+    MALE: /maged|majed|naayf|naif|tarik|tareq|hamed|shakir|omar|hamdan|fahed|daniel|alex|fred|david|mark|guy|tom|aaron|arthur|\bmale|\bman\b/i,
+    _all: [],
     _voices: [], _last: {}, _unlocked: false, _duckUntil: 0,
     ok: function () { return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'; },
     init: function () {
       if (!this.ok() || this._inited) return; this._inited = true;
-      var self = this, load = function () { try { self._voices = speechSynthesis.getVoices().filter(function (v) { return /^ar/i.test(v.lang); }); } catch (e) {} };
+      var self = this, load = function () { try { self._all = speechSynthesis.getVoices(); self._voices = self._all.filter(function (v) { return /^ar/i.test(v.lang); }); } catch (e) {} };
       load(); try { speechSynthesis.addEventListener('voiceschanged', load); } catch (e) { speechSynthesis.onvoiceschanged = load; }
     },
     /* iOS only lets speech start from a tap: speak a silent blank on the first touch so later lines (every 60 s) can play */
@@ -490,9 +491,10 @@
       if (this._unlocked || !this.ok()) return; this._unlocked = true; this.init();
       try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ar-EG'; speechSynthesis.speak(u); } catch (e) {}
     },
-    pick: function (male) {
-      var vs = this._voices; if (!vs.length) return null;
-      var rank = function (v) { return (/^ar[-_]EG/i.test(v.lang) ? 0 : /^ar[-_]SA/i.test(v.lang) ? 1 : 2) + (v.localService ? 0 : 0.5); };
+    pick: function (male, lang) {
+      var en = lang === 'en', vs = en ? this._all.filter(function (v) { return /^en/i.test(v.lang); }) : this._voices; if (!vs.length) return null;
+      var rank = en ? function (v) { return (/^en[-_]US/i.test(v.lang) ? 0 : /^en[-_]GB/i.test(v.lang) ? 1 : 2) + (v.localService ? 0 : 0.5); }
+        : function (v) { return (/^ar[-_]EG/i.test(v.lang) ? 0 : /^ar[-_]SA/i.test(v.lang) ? 1 : 2) + (v.localService ? 0 : 0.5); };
       var g = vs.filter(function (v) { return male ? Voice.MALE.test(v.name) : Voice.FEMALE.test(v.name); });
       var list = (g.length ? g : vs).slice().sort(function (a, b) { return rank(a) - rank(b); });
       return { v: list[0], matched: g.length > 0 };
@@ -503,14 +505,14 @@
       this._last[id] = i; return L[i].replace('{cat}', catName || '');
     },
     /* speaks the text (if sound is on) and returns how long the speech bubble should stay up, in seconds */
-    say: function (text, male, muted) {
+    say: function (text, male, muted, lang) {
       var dur = Math.max(2, 0.75 + text.length * 0.075);
       if (muted || !this.ok()) return dur;
       this.init();
       try {
         speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(text), p = this.pick(male);
-        u.lang = p ? p.v.lang : 'ar-EG'; if (p) u.voice = p.v;
+        var u = new SpeechSynthesisUtterance(text), p = this.pick(male, lang);
+        u.lang = p ? p.v.lang : (lang === 'en' ? 'en-US' : 'ar-EG'); if (p) u.voice = p.v;
         u.rate = 1.05; u.volume = 1;
         u.pitch = male ? (p && p.matched ? 1.0 : 0.8) : (p && p.matched ? 1.15 : 1.45);   // no voice of the right gender: shift the pitch instead
         var self = this; u.onend = u.onerror = function () { self.unduck(0.25); };
