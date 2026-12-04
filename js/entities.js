@@ -574,8 +574,56 @@
     })(root);
     return baked;
   }
+  /* one draw call per material for a whole jointed figure: every part becomes a vertex of ONE skinned mesh whose "bones" are the
+     existing joint groups (weight 1 to the joint it hangs from), so the game still animates by rotating those groups.
+     Only for figures whose groups are never hidden during play (dogs, the hero without the cat carrier). */
+  function skinBake(root, skipGroup, skipMesh) {
+    root.updateMatrixWorld(true);
+    var bones = [], meshes = [], v = new T.Vector3();
+    (function walk(g) {
+      if ((skipGroup && skipGroup(g)) || !g.visible) return;
+      bones.push(g);
+      g.children.forEach(function (ch) {
+        if (ch.isMesh) { if (ch.visible && !ch.isSkinnedMesh && !ch.children.length && !(skipMesh && skipMesh(ch)) && !Array.isArray(ch.material) && ch.geometry.index && ch.geometry.attributes.normal) meshes.push(ch); }
+        else walk(ch);
+      });
+    })(root);
+    var buckets = new Map();
+    meshes.forEach(function (ch) { var key = matKey(ch.material) + '|' + ch.renderOrder; var l = buckets.get(key); if (!l) buckets.set(key, l = []); l.push(ch); });
+    var inv = new T.Matrix4().copy(root.matrixWorld).invert(), M = new T.Matrix4(), N = new T.Matrix3(), baked = [], skel = new T.Skeleton(bones), c = new T.Color();
+    buckets.forEach(function (list, key) {
+      if (list.length < 2) return;
+      var mixed = list.some(function (ch) { return ch.material !== list[0].material; });
+      var pos = [], nor = [], uv = [], col = [], sk = [], sw = [], idx = [], n = 0;
+      list.forEach(function (ch) {
+        var bi = bones.indexOf(ch.parent); M.multiplyMatrices(inv, ch.matrixWorld); N.getNormalMatrix(M);
+        var geo = ch.geometry, pa = geo.attributes.position, na = geo.attributes.normal, ua = geo.attributes.uv; c.copy(ch.material.color || c.setHex(0xffffff));
+        for (var i = 0; i < pa.count; i++) {
+          v.fromBufferAttribute(pa, i).applyMatrix4(M); pos.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(na, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z);
+          if (ua) uv.push(ua.getX(i), ua.getY(i)); else uv.push(0, 0);
+          if (mixed) col.push(c.r, c.g, c.b);
+          sk.push(bi, 0, 0, 0); sw.push(1, 0, 0, 0);
+        }
+        var ix = geo.index; for (var j = 0; j < ix.count; j++) idx.push(ix.getX(j) + n);
+        n += pa.count;
+      });
+      var geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      if (mixed) geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(sk, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
+      geo.setIndex(n > 65535 ? new T.Uint32BufferAttribute(idx, 1) : new T.Uint16BufferAttribute(idx, 1));
+      geo.computeBoundingSphere(); geo.boundingSphere.radius += 1.2;            // room for every pose (limbs swing, cloth streams)
+      var mesh = new T.SkinnedMesh(geo, mixed ? vcTwin(list[0].material, key) : list[0].material);
+      mesh.renderOrder = list[0].renderOrder; mesh.boundingSphere = geo.boundingSphere.clone();
+      root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(skel, mesh.matrixWorld);
+      list.forEach(function (ch) { ch.visible = false; });
+      baked.push({ parent: root, mesh: mesh, parts: list });
+    });
+    return baked;
+  }
   function unbakeRunner(r) { unbakeTree(r.baked); r.baked = null; }
-  function bakeRunner(r) { r.shoeMat.userData.live = true; r.baked = bakeTree(r.rig, function (g) { return g === r.carrier; }); }
+  function bakeRunner(r) { r.shoeMat.userData.live = true; r.baked = skinBake(r.rig, function (g) { return g === r.carrier; }); }
   function catDynamic(u) {                 // cat parts the game shows / hides / reshapes during play: never merged
     var set = new Set([].concat(u.happy || [], u.blush || [], u.bodyParts || [], u.patches || [], u.mouth ? [u.mouth] : []));
     if (u.fluff && u.fluff.length > 1) set.add(u.fluff[u.fluff.length - 2]);
@@ -787,6 +835,7 @@
       sph(0.085, dark, 0, -0.3, -0.03, lo, 1, 0.6, 1.35);
     });
     mergeByMaterial(head); mergeByMaterial(jaw); lowers.forEach(function (lo) { mergeByMaterial(lo); });   // fewer draw calls: same look, joints untouched
+    skinBake(g);                                                                        // the whole dog: one skinned mesh per material, joints still animate
     g.scale.setScalar(1.12);
     return { root: g, lunge: 0, torso: torso, legs: legs, lowers: lowers, tail: tail, tsegs: tsegs, head: head, jaw: jaw, ears: ears, bark: 0, barkT: 0, side: variant % 2 ? -1 : 1 };
   };
@@ -853,6 +902,7 @@
     u.legs = legs; u.root = c;
     var fish = Ent.createFish(0.78, 0xe08a2e); fish.position.set(0, -0.12, 0.3); fish.rotation.y = Math.PI / 2; fish.visible = false; u.head.add(fish); u.fish = fish;
     var sh = softShadow(0.34); sh.position.y = -0.37; c.add(sh);
+    unbakeTree(u.baked); var dyn = catDynamic(u); u.baked = bakeTree(c, null, function (m) { return dyn.has(m); });   // re-merge now that the legs are on
     return c;
   };
 
