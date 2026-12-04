@@ -1271,7 +1271,7 @@
     $('trialArt').innerHTML = kind === 'runner' ? runnerArt(it) : catArt(it);
     $('trialName').textContent = 'LIKED ' + it.name.toUpperCase() + '?';
     $('trialPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
-    $('trialCash').innerHTML = '<span class="cash-ic">EGP</span>' + fmt(it.egp);
+    $('trialCash').innerHTML = '<span class="cash-ic">EGP</span>' + fmt(it.egp); $('trialCash').classList.toggle('hidden', !ENABLE_DIRECT_CASH_PURCHASE);
     $('trialCoins').innerHTML = '<i class="coin-ic"></i>' + fmt(it.cost);
     $('trialCoins').classList.toggle('poor', save.coins < it.cost);
   }
@@ -1405,12 +1405,16 @@
       '<span class="rtag">' + RAR[it.rarity] + '</span><div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
       '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : it.blurb) + '</small>' +
       '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button>' +
-      (st.own || !it.egp ? '' : '<button class="cbtn cash" data-cash="' + key + '"><span class="cash-ic">EGP</span>' + fmt(it.egp) + '</button>') + '</div>';
+      (st.own || !it.egp || !ENABLE_DIRECT_CASH_PURCHASE ? '' : '<button class="cbtn cash" data-cash="' + key + '"><span class="cash-ic">EGP</span>' + fmt(it.egp) + '</button>') + '</div>';
   }
   /* ---------- cash purchase (EGP). Demo checkout for now; a real gateway / in-app purchase plugs in through window.CatDashPay ----------
      window.CatDashPay = function (item, onPaid, onFail) { ... }  where item = { kind, id, name, egp } */
+  /* Store build: no real-money purchases. Every hero, cat and upgrade unlocks with Tuna Coins earned by playing.
+     Flip to true only after a real Google Play Billing / payment gateway is wired in through window.CatDashPay. */
+  var ENABLE_DIRECT_CASH_PURCHASE = false;
   var payItem = null;
   function openPay(key) {
+    if (!ENABLE_DIRECT_CASH_PURCHASE) return;
     var p = key.split(':'), kind = p[0], id = p[1], it = kind === 'runner' ? runnerById(id) : skinById(id);
     if (!it || itemState(kind, it).own) return;
     payItem = { kind: kind, id: id, name: it.name, egp: it.egp };
@@ -1573,13 +1577,13 @@
       ar: ['سياسة الخصوصية',
         ['المعلومات اللي بنحفظها', 'اللعبة بتحفظ تقدّمك (النقاط والعملات والشخصيات والإعدادات والسن اللي اخترته) على جهازك أنت بس، جوه المتصفح. مفيش حساب ولا إيميل ولا رقم تليفون، ومش بنجمع أي بيانات شخصية عنك.'],
         ['السن', 'بنسألك عن سنّك مرة واحدة عشان نظبط التجربة. السن بيتحفظ على جهازك ومبيتبعتش لأي سيرفر من عندنا.'],
-        ['الإعلانات والخدمات الخارجية', 'ممكن يظهر إعلان اختياري بمكافأة (مثلًا لما تكمّل بعد ما تتمسك). مقدّم الإعلانات ممكن يستخدم معرّفات الجهاز حسب سياسته هو. وكمان الخطوط بتتحمّل من Google Fonts.'],
+        ['الإعلانات والخدمات الخارجية', 'زرار «شوف إعلان وكمّل» بيعرض دلوقتي شاشة انتظار قصيرة بس، ومفيش أي شبكة إعلانات مركّبة ولا بنجمع معرّفات الجهاز. لو أضفنا مقدّم إعلانات بعدين هنحدّث السياسة دي. الخطوط بتتحمّل من Google Fonts.'],
         ['مسح البيانات', 'تقدر تمسح كل اللي اتحفظ في أي وقت من إعدادات المتصفح (مسح بيانات الموقع)، وهيرجع تقدّمك من الأول.'],
         ['الأطفال', 'اللعبة مناسبة لكل الأعمار. ننصح الأطفال بأخذ إذن ولي الأمر قبل أي شراء.']],
       en: ['Privacy Policy',
         ['What we store', 'The game saves your progress (score, coins, characters, settings and the age you chose) only on your own device, inside your browser. There is no account, email or phone number, and we do not collect personal data about you.'],
         ['Age', 'We ask your age once to tune the experience. It is stored on your device and is not sent to any server of ours.'],
-        ['Ads and third parties', 'An optional rewarded ad may appear (for example to continue after you are caught). The ad provider may use device identifiers under its own policy. Fonts are loaded from Google Fonts.'],
+        ['Ads and third parties', 'The "Watch ad to continue" option currently shows a short placeholder screen only; no ad network is integrated and no device identifiers are collected. If an ad provider is added later, this policy will be updated. Fonts are loaded from Google Fonts.'],
         ['Deleting your data', 'You can erase everything the game saved at any time from your browser settings (clear site data). Your progress will start over.'],
         ['Children', 'The game is suitable for all ages. Children should ask a parent before any purchase.']]
     },
@@ -1587,14 +1591,14 @@
       ar: ['شروط الاستخدام',
         ['الاستخدام', 'اللعبة مجانية للعب الشخصي. باستخدامك ليها أنت موافق على الشروط دي.'],
         ['العملات والشخصيات', 'العملات والشخصيات والتطويرات عناصر داخل اللعبة وملهاش قيمة نقدية ومينفعش تتبدل بفلوس.'],
-        ['الشراء', 'أي دفع بالجنيه بيتم عن طريق مزوّد الدفع، وعمليات الشراء التجريبية داخل اللعبة مبتسحبش فلوس. العناصر المفتوحة بتفضل على جهازك.'],
+        ['الشراء', 'مفيش أي شراء بفلوس حقيقية. كل الأبطال والقطط والتطويرات بتتفتح بعملات التونة اللي بتكسبها من اللعب، والعناصر المفتوحة بتفضل على جهازك.'],
         ['اللعب النظيف', 'ممنوع التلاعب باللعبة أو محاولة اختراقها أو استغلال أخطاء فيها بشكل يضر بالتجربة.'],
         ['إخلاء المسؤولية', 'اللعبة بتتقدّم كما هي، وممكن نعدّلها أو نحدّثها في أي وقت. بنبذل جهدنا إنها تشتغل بدون أخطاء لكن مش بنضمن ده.'],
         ['تغيير الشروط', 'ممكن نحدّث الشروط دي، واستمرارك في اللعب بعد التحديث معناه موافقتك عليها.']],
       en: ['Terms of Use',
         ['Use', 'The game is free for personal play. By using it you agree to these terms.'],
         ['Coins and characters', 'Coins, characters and upgrades are in-game items with no cash value and cannot be exchanged for money.'],
-        ['Purchases', 'Any payment in EGP is handled by the payment provider; demo purchases inside the game charge no money. Unlocked items stay on your device.'],
+        ['Purchases', 'There are no real-money purchases. Every hero, cat and upgrade is unlocked with Tuna Coins earned by playing, and unlocked items stay on your device.'],
         ['Fair play', 'Do not tamper with, hack or exploit the game in ways that harm the experience.'],
         ['Disclaimer', 'The game is provided as is and may be changed or updated at any time. We work to keep it error-free but cannot guarantee it.'],
         ['Changes', 'We may update these terms; continuing to play after an update means you accept them.']]
