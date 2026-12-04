@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
   var T = THREE;
-  var Ent = {};
+  var Ent = { allTex: [] };
 
   /* ---------- helpers ---------- */
   var geoCache = {}, matCache = {};
@@ -31,7 +31,7 @@
   function canvasTex(w, h, fn, srgb) {
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     fn(cv.getContext('2d'), w, h);
-    var t = new T.CanvasTexture(cv); t.colorSpace = srgb === false ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = 4;
+    var t = new T.CanvasTexture(cv); t.colorSpace = srgb === false ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = 4; Ent.allTex.push(t);
     return t;
   }
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -1709,8 +1709,8 @@
     var HEIGHTS = [9, 13, 18], HOUSE_H = [5, 6.5], wallMats = {}, glowMats = [], shopGlow = [];
     HEIGHTS.concat(HOUSE_H).forEach(function (h) {
       wallMats[h] = PALETTES.map(function (c, i) {
-        var t = wallBase[i].clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, HOUSE_H.indexOf(h) >= 0 ? h / 4.5 : h / 9);   // small houses: taller storeys
-        var et = wallBase[i].userData.em.clone(); et.needsUpdate = true; et.wrapS = et.wrapT = T.RepeatWrapping; et.repeat.copy(t.repeat);
+        var t = wallBase[i].clone(); t.needsUpdate = true; Ent.allTex.push(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, HOUSE_H.indexOf(h) >= 0 ? h / 4.5 : h / 9);   // small houses: taller storeys
+        var et = wallBase[i].userData.em.clone(); et.needsUpdate = true; Ent.allTex.push(et); et.wrapS = et.wrapT = T.RepeatWrapping; et.repeat.copy(t.repeat);
         var wm = new T.MeshLambertMaterial({ map: t, emissiveMap: et, emissive: 0x000000 }); glowMats.push(wm);
         return wm;
       });

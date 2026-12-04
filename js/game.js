@@ -329,7 +329,7 @@
   function missionsHTML() {
     return save.missions.map(function (m) {
       var pct = Math.min(100, Math.round(m.p / m.n * 100));
-      return '<div class="mrow' + (m.done ? ' done' : '') + '"><div class="mtxt">' + (m.done ? '&#10003; ' : '') + M_DEFS[m.k].text(m.n) + '</div><div class="mbar"><i style="width:' + pct + '%"></i></div><small>' + Math.min(m.p, m.n) + ' / ' + m.n + '</small></div>';
+      return '<div class="mrow' + (m.done ? ' done' : '') + '"><div class="mtxt">' + (m.done ? '<b class="mchk">&#10003;</b> ' : '') + M_DEFS[m.k].text(m.n) + '</div><div class="mbar"><i style="width:' + pct + '%"></i></div><small>' + Math.min(m.p, m.n) + ' / ' + m.n + '</small></div>';
     }).join('');
   }
   function refreshMissionUI() {
@@ -2192,8 +2192,12 @@
       step(dt);
       if (G.state === 'menu' && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
         G.pbT = 0; G.pbSkip = true;
-        var pm = null; try { pm = Ent.prebuildNext(); if (pm) renderer.compile(pm, camera, scene); } catch (e) { pm = null; }
-        if (!pm) G.prebuilt = true;
+        var pm = null; try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); } } catch (e) { pm = null; }
+        if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick
+          var sent = 0, all = Ent.allTex;
+          for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
+          G.texI = ti; if (ti >= all.length) G.prebuilt = true;
+        }
       }
     }
     sky.material.uniforms.time.value += dt;
@@ -2201,6 +2205,18 @@
   }
 
   /* compile every shader up front (hidden storm, scooter, night and effect materials too), so nothing stalls the first time it shows up mid-run */
+  var upDone = new Set();
+  function upTex(root) {
+    root.traverse(function (o) {
+      if (!o.material) return;
+      [].concat(o.material).forEach(function (m) {
+        ['map', 'emissiveMap', 'bumpMap', 'normalMap', 'alphaMap', 'roughnessMap'].forEach(function (k) {
+          var t = m[k]; if (!t || upDone.has(t) || !t.image) return; upDone.add(t);
+          try { renderer.initTexture(t); } catch (e) {}
+        });
+      });
+    });
+  }
   function warmShaders() {
     try {
       if (!WX.bolt) makeBolt();
@@ -2211,6 +2227,7 @@
       });
       scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
       renderer.compile(scene, camera);
+      upTex(scene);                                                               // upload every texture now, so none is first sent to the GPU mid-run
       for (var i = 0; i < hid.length; i++) hid[i].visible = false;
       for (var j = 0; j < tmp.length; j++) scene.remove(tmp[j]);
     } catch (e) {}
