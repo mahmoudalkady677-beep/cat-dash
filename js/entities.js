@@ -1731,6 +1731,7 @@
   }
 
   Ent.createWorld = function (scene, renderer) {
+    var CR = buildCritters(scene), ballGeo = vcMerge([[sphG(0.11, 12, 9), 0xfafafa, new T.Matrix4()], [sphG(0.05, 6, 4), 0x222222, TRS(0, 0.075, 0.045)], [sphG(0.05, 6, 4), 0x222222, TRS(0.07, -0.03, -0.05)], [sphG(0.05, 6, 4), 0x222222, TRS(-0.07, -0.02, -0.05)]]), ballMat = new T.MeshLambertMaterial({ vertexColors: true });
     var maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     var wallBase = PALETTES.map(wallTex);
     // road: worn asphalt with darker wheel tracks, cracks, patches and a manhole
@@ -1800,6 +1801,90 @@
       }
       mergeByMaterial(g); mergeVC(g); return g;
     }
+
+  /* ---------- sidewalk critters: pigeon flocks and street cats. Every critter of a kind shares instanced meshes,
+     so all the pigeons cost 3 draw calls (body + two wings) and all the cats 2 (body + head), however many there are. ---------- */
+  function vcMerge(parts) {                  // parts: [geometry, hex colour, Matrix4] -> one vertex-coloured geometry
+    var pos = [], nor = [], col = [], idx = [], n = 0, v = new T.Vector3(), N = new T.Matrix3(), c = new T.Color();
+    parts.forEach(function (pt) {
+      var g = pt[0], M = pt[2], pa = g.attributes.position, na = g.attributes.normal; N.getNormalMatrix(M); c.setHex(pt[1]);
+      for (var i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(M); pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(na, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b);
+      }
+      for (var j = 0; j < g.index.count; j++) idx.push(g.index.getX(j) + n); n += pa.count;
+    });
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx); return geo;
+  }
+  function TRS(x, y, z, rx, ry, rz, sx, sy, sz) {
+    return new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0)), new T.Vector3(sx || 1, sy || sx || 1, sz || sx || 1));
+  }
+  function critterMesh(geo, cap, side) {
+    var m = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: side || T.FrontSide }), cap);
+    m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    m.setColorAt(0, new T.Color(1, 1, 1)); m.instanceColor.setUsage(T.DynamicDrawUsage); return m;
+  }
+  var PIGEON_TINTS = [0xffffff, 0xe8e8ee, 0xcfcfd8, 0xfff4ea, 0xb8a898], CAT_TINTS = [0xffa04a, 0x8d8d94, 0x2e2a2a, 0xf4efe6, 0xc9a27a, 0x6b5a4a];
+  function buildCritters(scene) {
+    var C = {};
+    // pigeon (faces +z, ~0.3 m long): plump grey body, darker head with a green-violet sheen on the neck, beak, tail
+    C.pigeon = critterMesh(vcMerge([
+      [sphG(0.09, 10, 8), 0x9aa0ab, TRS(0, 0.1, 0, 0, 0, 0, 0.95, 0.82, 1.45)],
+      [sphG(0.055, 10, 8), 0x6f7480, TRS(0, 0.19, 0.11)],
+      [sphG(0.05, 8, 6), 0x5f8a7a, TRS(0, 0.15, 0.085, 0, 0, 0, 1, 1.1, 0.8)],
+      [cylG(0.004, 0.012, 0.04, 6), 0xd8a868, TRS(0, 0.19, 0.17, Math.PI / 2)],
+      [sphG(0.012, 6, 4), 0x201010, TRS(0.04, 0.205, 0.135)], [sphG(0.012, 6, 4), 0x201010, TRS(-0.04, 0.205, 0.135)],
+      [boxG(0.07, 0.015, 0.11), 0x50545e, TRS(0, 0.1, -0.15, -0.25)],
+      [cylG(0.008, 0.008, 0.06, 5), 0xd06a5a, TRS(0.03, 0.03, 0.01)], [cylG(0.008, 0.008, 0.06, 5), 0xd06a5a, TRS(-0.03, 0.03, 0.01)]
+    ]), 160);
+    C.wing = critterMesh(vcMerge([[boxG(0.17, 0.012, 0.11), 0x8a909b, TRS(0.085, 0, 0)], [boxG(0.06, 0.013, 0.1), 0x3a3e46, TRS(0.15, 0, -0.01)]]), 320, T.DoubleSide);
+    // street cat sitting up (faces +z): body, haunches, front legs, curled tail; the head is its own instance so it can turn
+    C.cat = critterMesh(vcMerge([
+      [sphG(0.12, 10, 8), 0xffffff, TRS(0, 0.17, -0.02, -0.35, 0, 0, 0.85, 1.25, 0.95)],
+      [sphG(0.1, 10, 8), 0xffffff, TRS(0.06, 0.08, -0.06, 0, 0, 0, 0.7, 0.8, 1.2)], [sphG(0.1, 10, 8), 0xffffff, TRS(-0.06, 0.08, -0.06, 0, 0, 0, 0.7, 0.8, 1.2)],
+      [cylG(0.025, 0.028, 0.2, 6), 0xffffff, TRS(0.045, 0.1, 0.07)], [cylG(0.025, 0.028, 0.2, 6), 0xffffff, TRS(-0.045, 0.1, 0.07)],
+      [sphG(0.03, 6, 4), 0xf2ece4, TRS(0.045, 0.01, 0.085)], [sphG(0.03, 6, 4), 0xf2ece4, TRS(-0.045, 0.01, 0.085)],
+      [sphG(0.075, 8, 6), 0xf2ece4, TRS(0, 0.22, 0.06, 0, 0, 0, 0.9, 1.2, 0.6)],
+      [cylG(0.022, 0.026, 0.3, 6), 0xffffff, TRS(0.1, 0.02, -0.04, 0, 0.5, Math.PI / 2 - 0.1)]
+    ]), 40);
+    C.head = critterMesh(vcMerge([
+      [sphG(0.085, 12, 9), 0xffffff, TRS(0, 0, 0, 0, 0, 0, 1.05, 0.92, 0.95)],
+      [cylG(0, 0.04, 0.07, 4), 0xffffff, TRS(0.05, 0.08, -0.005, 0, Math.PI / 4, -0.3)], [cylG(0, 0.04, 0.07, 4), 0xffffff, TRS(-0.05, 0.08, -0.005, 0, Math.PI / 4, 0.3)],
+      [cylG(0, 0.026, 0.045, 4), 0xf0a0a8, TRS(0.05, 0.075, 0.005, 0, Math.PI / 4, -0.3)], [cylG(0, 0.026, 0.045, 4), 0xf0a0a8, TRS(-0.05, 0.075, 0.005, 0, Math.PI / 4, 0.3)],
+      [sphG(0.045, 8, 6), 0xf6f0e8, TRS(0, -0.025, 0.06, 0, 0, 0, 1.1, 0.75, 0.8)],
+      [sphG(0.019, 8, 6), 0x9acd32, TRS(0.033, 0.015, 0.072)], [sphG(0.019, 8, 6), 0x9acd32, TRS(-0.033, 0.015, 0.072)],
+      [sphG(0.009, 6, 4), 0x101010, TRS(0.034, 0.015, 0.088, 0, 0, 0, 0.5, 1, 1)], [sphG(0.009, 6, 4), 0x101010, TRS(-0.034, 0.015, 0.088, 0, 0, 0, 0.5, 1, 1)],
+      [sphG(0.012, 6, 4), 0xe07a8a, TRS(0, -0.005, 0.105)]
+    ]), 40);
+    [C.pigeon, C.wing, C.cat, C.head].forEach(function (m) { scene.add(m); });
+    var M = new T.Matrix4(), W = new T.Matrix4(), H = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), pv = new T.Vector3(), sv = new T.Vector3(), tc = new T.Color();
+    C.begin = function () { C.np = 0; C.nc = 0; };
+    C.bird = function (x, y, z, yaw, pitch, flap, tint) {           // flap: wing angle (0 = folded along the body)
+      if (C.np >= 160) return;
+      e.set(pitch, yaw, 0); q.setFromEuler(e); M.compose(pv.set(x, y, z), q, sv.set(1, 1, 1));
+      C.pigeon.setMatrixAt(C.np, M); C.pigeon.setColorAt(C.np, tc.setHex(tint));
+      for (var k = 0; k < 2; k++) {
+        var sgn = k ? -1 : 1, fold = 1.0 - flap;                     // folded: wing tucked down along the flank
+        W.makeRotationZ(sgn * (flap * 0.9 - fold * 1.35)); W.premultiply(H.makeTranslation(sgn * 0.06, 0.15, -0.01)); W.scale(sv.set(sgn, 1, 1));
+        C.wing.setMatrixAt(C.np * 2 + k, W.premultiply(M)); C.wing.setColorAt(C.np * 2 + k, tc.setHex(tint));
+      }
+      C.np++;
+    };
+    C.kitty = function (x, y, z, yaw, headYaw, headTilt, tint) {
+      if (C.nc >= 40) return;
+      e.set(0, yaw, 0); q.setFromEuler(e); M.compose(pv.set(x, y, z), q, sv.set(1, 1, 1));
+      C.cat.setMatrixAt(C.nc, M); C.cat.setColorAt(C.nc, tc.setHex(tint));
+      e.set(-0.1, yaw + headYaw, headTilt); q.setFromEuler(e); W.compose(pv.set(x + Math.sin(yaw) * 0.06, y + 0.34, z + Math.cos(yaw) * 0.06), q, sv.set(1, 1, 1));
+      C.head.setMatrixAt(C.nc, W); C.head.setColorAt(C.nc, tc.setHex(tint));
+      C.nc++;
+    };
+    C.end = function () {
+      C.pigeon.count = C.np; C.wing.count = C.np * 2; C.cat.count = C.head.count = C.nc;
+      [C.pigeon, C.wing, C.cat, C.head].forEach(function (m) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+    };
+    return C;
+  }
 
   /* ---------- street life: pedestrians, couples, kiosks and ful carts on the sidewalks (never in the 3 lanes) ---------- */
   var SKINS_P = [0xf1c8a4, 0xe0ac84, 0xc98e62, 0xa86e48, 0x8a5634];
@@ -1941,6 +2026,10 @@
       if (p.mode === 'eat') A[1].rotation.x = -1.2 - Math.max(0, Math.sin(t * 1.3 + p.ph)) * 1.0;      // bites of the sandwich
       else if (p.mode === 'talk') { A[1].rotation.x = -0.55 + Math.sin(t * 3.1 + p.ph) * 0.35; A[1].rotation.z = -0.15 * p.s; p.head.rotation.x = Math.sin(t * 2.3 + p.ph) * 0.08; }
       else if (p.mode === 'serve') { A[0].rotation.x = -0.9 + Math.sin(t * 2.4 + p.ph) * 0.35; A[1].rotation.x = -0.7 + Math.sin(t * 2.4 + p.ph + 1.5) * 0.35; }
+      else if (p.mode === 'kick') {                                                                   // kids' football: a swing of the right leg as the ball arrives
+        var kk = p.kick || 0; L[1].rotation.x = 0.2 - kk * 1.25; L[0].rotation.x = kk * 0.2;
+        A[0].rotation.x = -0.25 - kk * 0.5; A[1].rotation.x = 0.35 + kk * 0.4; p.body.position.y = Math.abs(Math.sin(t * 7 + p.ph)) * 0.03;
+      }
       else A[1].rotation.x = 0.05 - br * 0.03;
       p.body.rotation.z = br * 0.015;
     }
@@ -2031,7 +2120,8 @@
       var KINDS = [Math.random() < 0.6 ? 'galabiya' : 'man', 'man', Math.random() < 0.6 ? 'hijab' : 'woman', personKind(), personKind(), 'man', Math.random() < 0.5 ? 'hijab' : 'woman', personKind()];
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
-      return { crowd: crowd, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, s: s };
+      var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
+      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, s: s };
     }
     var MOSQUE = { cool: 6, side: 1 };
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -2068,7 +2158,7 @@
     function placeLife(sd) {
       var s = sd.s, P = sd.people, r = Math.random(), used = 0;
       P.forEach(function (p) { p.root.visible = false; p.active = false; });
-      sd.kiosk.visible = sd.cart.visible = false;
+      sd.kiosk.visible = sd.cart.visible = false; sd.ball.visible = false; sd.foot = null; sd.flock = null; sd.kit = null;
       function take() { if (used >= P.length) return null; var q = P[used++]; dressPerson(q); q.root.visible = q.active = true; q.walk = 0; q.mode = 'idle'; return q; }
       function put(q, x, z, yaw, y) { q.root.position.set(x, y == null ? 0.28 : y, z); q.root.rotation.y = yaw; q.base = yaw; }
       var scene = r < 0.24 ? 'kiosk' : r < 0.45 ? 'cart' : null, busyNeg = false, busyPos = false;
@@ -2097,6 +2187,22 @@
           q.mode = Math.random() < 0.55 ? 'talk' : 'idle';
         }
       }
+      // two kids kicking a football back and forth on the open half of the sidewalk
+      if (P.length - used >= 2 && (!busyNeg || !busyPos) && Math.random() < 0.3) {
+        var fz = !busyPos ? rnd(2.8, 4.2) : rnd(-4.2, -2.8); if (!busyPos) { busyPos = true; sd.tree.visible = false; } else { busyNeg = true; sd.bin.visible = false; }
+        var fx = s * (ROAD_W / 2 + 1.75), ka = take(), kb = take();
+        [ka, kb].forEach(function (k, i) { k.root.scale.setScalar(rnd(0.55, 0.64)); put(k, fx, fz + (i ? 1.45 : -1.45), i ? Math.PI : 0); k.mode = 'kick'; k.kick = 0; k.ph = Math.random() * 6; });
+        sd.foot = { a: ka, b: kb, x: fx, z0: fz - 1.2, z1: fz + 1.2, ph: Math.random() * 2, spd: rnd(0.62, 0.78) }; sd.ball.visible = true;
+      }
+      // pigeons pecking by the curb (they burst into the air when the runner gets close)
+      if (Math.random() < 0.38) {
+        var bz = (Math.random() < 0.5 ? -1 : 1) * rnd(1.3, 5.5), bx = s * (ROAD_W / 2 + rnd(0.35, 0.9)), nb = 4 + ((Math.random() * 6) | 0), birds = [];
+        for (var bi = 0; bi < nb; bi++) birds.push({ x: bx + rnd(-0.45, 0.45), z: bz + rnd(-0.8, 0.8), y: 0.28, yaw: Math.random() * 6.28, ph: Math.random() * 6, hop: 0,
+          tint: pick(PIGEON_TINTS), vx: 0, vy: 0, vz: 0, fly: 0, delay: rnd(0, 0.25) });
+        sd.flock = { birds: birds, up: false, z: bz };
+      }
+      // a street cat sitting by a shop front, watching the street (its head follows the runner)
+      if (Math.random() < 0.3 && (!busyPos || !busyNeg)) sd.kit = { x: s * (ROAD_W / 2 + rnd(2.0, 2.25)), z: (!busyPos ? 1 : -1) * (Math.random() < 0.5 ? rnd(1.2, 2.8) : rnd(5.6, 6.6)), yaw: -s * Math.PI / 2 + rnd(-0.5, 0.5), tint: pick(CAT_TINTS), hy: 0, ph: Math.random() * 6, lick: 0 };
       // walkers: singles, couples and families (mum, dad and a child) strolling away from whatever stands in the segment
       var groups = busyNeg && busyPos ? 0 : (!busyNeg && !busyPos && Math.random() < 0.5) ? 2 : (Math.random() < 0.85 ? 1 : 0);
       for (var gi = 0; gi < groups && used < P.length; gi++) {
@@ -2117,8 +2223,54 @@
       randomize(sl); randomize(sr); segs.push(sl, sr);
     }
 
+    function lifeCritters(sd, gz, dt, t) {
+      var f = sd.flock;
+      if (f) {
+        var wz = gz + f.z;
+        if (!f.up && wz > -11 && wz < 6) { f.up = true; if (Ent.onFlock) Ent.onFlock(f.birds.length); }   // the runner is coming: everyone takes off
+        var alive = false;
+        for (var k = 0; k < f.birds.length; k++) {
+          var b = f.birds[k];
+          if (f.up && b.fly === 0) { b.delay -= dt; if (b.delay <= 0) { b.fly = 0.001; var out = sd.s * rnd(0.6, 1.4); b.vx = out; b.vy = rnd(3.2, 4.6); b.vz = rnd(-2.5, 1.0); b.yaw = Math.atan2(b.vx, b.vz); } }
+          if (b.fly > 0) {
+            b.fly += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy = Math.max(1.6, b.vy - dt * 1.2); b.vx += sd.s * dt * 0.8;
+            if (b.y > 14) continue;
+            alive = true; CR.bird(b.x, b.y, gz + b.z, b.yaw, -0.35, 0.5 + 0.5 * Math.sin(b.fly * 34 + b.ph), b.tint);
+          } else {
+            alive = true; b.ph += dt;
+            var peck = Math.max(0, Math.sin(b.ph * 5.5 + k)) * 0.55;                                    // head-down pecks
+            if (Math.random() < dt * 0.35) { b.hop = 1; b.yaw += rnd(-1.2, 1.2); }                     // a little hop round to a new crumb
+            if (b.hop > 0) { b.hop = Math.max(0, b.hop - dt * 4); b.x += Math.sin(b.yaw) * dt * 0.5; b.z += Math.cos(b.yaw) * dt * 0.5; }
+            CR.bird(b.x, 0.28 + Math.sin(b.hop * Math.PI) * 0.08, gz + b.z, b.yaw, peck, 0, b.tint);
+          }
+        }
+        if (!alive) sd.flock = null;
+      }
+      var c = sd.kit;
+      if (c) {
+        var cz = gz + c.z;
+        if (cz > -60 && cz < 14) {
+          var want = cz > -22 && cz < 8 ? Math.atan2(-c.x, -cz) - c.yaw : Math.sin(t * 0.4 + c.ph) * 0.5;   // watches the runner go by, else looks about
+          want = Math.atan2(Math.sin(want), Math.cos(want)); want = Math.max(-1.3, Math.min(1.3, want));
+          c.hy += (want - c.hy) * Math.min(1, dt * 4);
+          CR.kitty(c.x, 0.28, cz, c.yaw, c.hy, Math.sin(t * 1.1 + c.ph) * 0.12, c.tint);
+        }
+      }
+      var fb = sd.foot;
+      if (fb) sd.ball.visible = fb.a.root.visible || fb.b.root.visible;
+      if (fb && sd.ball.visible) {
+        fb.ph = (fb.ph + dt * fb.spd) % 2; var u = fb.ph % 1, toB = fb.ph < 1, e = u * u * (3 - 2 * u);
+        var z = toB ? fb.z0 + (fb.z1 - fb.z0) * e : fb.z1 + (fb.z0 - fb.z1) * e;
+        sd.ball.position.set(fb.x + Math.sin(u * Math.PI) * 0.12 * sd.s, 0.39 + Math.sin(u * Math.PI) * (toB ? 0.32 : 0.12), z);
+        sd.ball.rotation.x += dt * (toB ? 9 : -9);
+        var kickA = toB ? Math.max(0, 1 - u / 0.18) : Math.max(0, 1 - (1 - u) / 0.18), kickB = toB ? Math.max(0, 1 - (1 - u) / 0.18) : Math.max(0, 1 - u / 0.18);
+        fb.a.kick = kickA * kickA; fb.b.kick = kickB * kickB;
+      }
+    }
+
     var off = 0, padOff = 0;
     return {
+      segs: segs, critters: CR,
       roadMat: road.material,
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
       setNight: function (n) {
@@ -2143,13 +2295,16 @@
           var gz = sd.grp.position.z; if (gz + SEG / 2 < zw - half - 1.5 || gz - SEG / 2 > zw + half + 1.5) continue;
           sd.kiosk.visible = sd.cart.visible = sd.tree.visible = sd.bin.visible = sd.lamp.visible = false;
           sd.people.forEach(function (p) { p.active = false; p.root.visible = false; });
+          sd.foot = null; sd.flock = null; sd.kit = null; sd.ball.visible = false;
         }
       },
       /* animate the townspeople; react = true while the runner is sprinting (heads turn, some wave as he flashes past) */
       updateLife: function (dt, t, react) {
+        CR.begin(); dt = Math.min(dt, 0.1);
         for (var i = 0; i < segs.length; i++) {
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
+          lifeCritters(sd, gz, dt, t);
           var anyP = false;
           for (var j = 0; j < sd.people.length; j++) {
             var p = sd.people[j]; if (!p.active) continue;
@@ -2169,6 +2324,7 @@
           }
           sd.crowd.visible = anyP;
         }
+        CR.end();
       }
     };
   };

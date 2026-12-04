@@ -125,6 +125,11 @@
       this.noise(0.22, { type: 'bandpass', f0: 3200, f1: 320, q: 0.8, vol: 0.24, attack: 0.02 });
       this.tone(520, 0.14, { to: 170, type: 'triangle', vol: 0.12 });
     },
+    flutter: function (n) {                // a flock of pigeons taking off: a quick ragged burst of wing claps + one soft coo
+      var k = Math.min(9, 4 + (n || 5));
+      for (var i = 0; i < k; i++) this.noise(0.05, { type: 'bandpass', f0: 900 + Math.random() * 900, f1: 500, q: 1.4, vol: 0.07 + Math.random() * 0.05, delay: i * 0.035 + Math.random() * 0.03 });
+      this.tone(420, 0.22, { to: 330, type: 'sine', vol: 0.05, delay: 0.05 });
+    },
     whooshHigh: function () { this.noise(0.32, { type: 'bandpass', f0: 380, f1: 3200, q: 0.8, vol: 0.22, attack: 0.07 }); },
     suspendHard: function () { try { if (this.ctx && this.ctx.state === 'running') { var p = this.ctx.suspend(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} },
     whisker: function (n) {                // near-miss: airy zip + a bright pip that climbs with the chain

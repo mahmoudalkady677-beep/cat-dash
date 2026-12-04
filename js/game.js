@@ -40,6 +40,7 @@
   var rim = new T.DirectionalLight(0xbfe0ff, 1.6); rim.position.set(3, 6, -12); scene.add(rim);   // cool back light: rim highlight on the characters
 
   Ent.init();
+  Ent.onFlock = function (n) { if (G.state === 'playing' || G.state === 'intro') Sfx.flutter(n); };   // pigeons bursting into the air as the runner nears
   scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
@@ -2243,7 +2244,7 @@
 
   /* test / debug hook */
   window.__cd = {
-    scene: scene, camera: camera, renderer: renderer,
+    scene: scene, camera: camera, renderer: renderer, world: world,
     G: G, P: P, SC: SC, runner: runner, save: save, act: act, step: step, startRun: startRun, goMenu: goMenu,
     obstacles: function () { return obstacles; }, pickups: function () { return pickups; },
     spawnEvent: function () { G.nextEvent = 0; return spawnEvent(SPAWN_Z); }, keepDistance: keepDistance, laneClear: laneClear,
