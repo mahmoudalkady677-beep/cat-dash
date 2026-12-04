@@ -99,12 +99,12 @@
   /* ---------- cat (faces +z, i.e. towards the camera) ---------- */
   /* merge every plain-coloured (untextured, opaque Lambert/Standard) direct child mesh into ONE vertex-coloured mesh: 1 draw call */
   var vcMat = null;
-  function mergeVC(group) {
+  function mergeVC(group, noGlow) {          // noGlow: leave emissive (glowing) parts as they are
     vcMat = vcMat || new T.MeshLambertMaterial({ vertexColors: true });
     var list = [], pos = [], nor = [], col = [], idx = [], n = 0, v = new T.Vector3(), c = new T.Color();
     group.children.forEach(function (ch) {
       var m = ch.material;
-      if (ch.isMesh && ch.visible && m && !Array.isArray(m) && !m.map && !m.transparent && !m.vertexColors && (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.userData.keep) list.push(ch);
+      if (ch.isMesh && ch.visible && m && !Array.isArray(m) && !m.map && !m.transparent && !m.vertexColors && (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.userData.keep && !(noGlow && m.emissive && m.emissive.getHex())) list.push(ch);
     });
     if (list.length < 2) return group;
     list.forEach(function (ch) {
@@ -747,6 +747,7 @@
       cap(0.072, 0.2, dark, 0, -0.15, 0, lo);
       sph(0.085, dark, 0, -0.3, -0.03, lo, 1, 0.6, 1.35);
     });
+    mergeByMaterial(head); mergeByMaterial(jaw); lowers.forEach(function (lo) { mergeByMaterial(lo); });   // fewer draw calls: same look, joints untouched
     g.scale.setScalar(1.12);
     return { root: g, lunge: 0, torso: torso, legs: legs, lowers: lowers, tail: tail, tsegs: tsegs, head: head, jaw: jaw, ears: ears, bark: 0, barkT: 0, side: variant % 2 ? -1 : 1 };
   };
@@ -913,10 +914,10 @@
     box(0.5, 0.2, 0.5, 0x2a3040, 0, 0.08, 0.14, body);                                // lap
     box(0.14, 0.14, 0.52, shirt, -0.3, 0.6, 0.26, body); sph(0.08, skin, -0.3, 0.52, 0.55, body);   // left arm + hand on the wheel
     cyl(0.22, 0.22, 0.04, 0x1d1d22, 0, 0.55, 0.56, body, 14).rotation.x = 1.15;       // steering wheel
-    mergeByMaterial(body);
+    mergeVC(mergeByMaterial(body), true);
     var arm = new T.Group(); arm.name = 'drvArm'; arm.position.set(0.3, 0.7, 0.05); arm.rotation.x = 0.55; dr.add(arm);
     box(0.14, 0.14, 0.5, shirt, 0, 0, 0.25, arm); sph(0.085, skin, 0, 0, 0.52, arm);   // right arm (presses the horn)
-    mergeByMaterial(arm);
+    mergeVC(mergeByMaterial(arm), true);
     var head = new T.Group(); head.name = 'drvHead'; head.position.set(0, 0.86, 0.02); dr.add(head);
     sph(0.25, skin, 0, 0.22, 0, head, 1, 1.08, 1);                                    // big cartoon head
     sph(0.05, skin, 0, 0.18, 0.25, head);                                              // nose
@@ -931,7 +932,7 @@
     if (di % 4 === 0) { cyl(0.255, 0.26, 0.14, 0x2f6fd0, 0, 0.43, 0, head, 14); box(0.3, 0.03, 0.2, 0x2f6fd0, 0, 0.38, 0.27, head); }   // cap
     else if (di % 4 === 2) { cyl(0.2, 0.24, 0.16, 0xffffff, 0, 0.45, 0, head, 14); }                                                   // white skull cap
     else { var hr = new T.Mesh(new T.SphereGeometry(0.255, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(hair)); hr.position.set(0, 0.26, -0.01); head.add(hr); }
-    mergeByMaterial(head);
+    mergeVC(mergeByMaterial(head), true);
     g.add(dr); return dr;
   }
 
@@ -1110,7 +1111,7 @@
       hit = { halfW: 0.95, halfD: 1.3, y0: 0, y1: 2.45, color: 0xff7b29, tall: true };
     }
     var czShift = 0;
-    mergeByMaterial(g);
+    mergeByMaterial(g); mergeVC(g, true);          // the static body's many colours in one draw call
     if (type === 'van' || type === 'cart' || type === 'tuktuk' || type === 'taxi' || type === 'truck') {   // centre the model on its hit box so the visible nose is exactly where it hurts
       var bb = new T.Box3().setFromObject(g), cz = (bb.max.z + bb.min.z) / 2;
       g.children.forEach(function (c) { c.position.z -= cz; }); czShift = -cz;
@@ -1144,6 +1145,7 @@
       m.traverse(function (c) { if (c.name === 'axle') vp.axles.push(c); });
       ['blP', 'blN', 'tail', 'tailPool'].forEach(function (n) { var c = m.getObjectByName(n); if (c) { c.material = c.material.clone(); vp[n] = c; } });
       var fm = null; m.traverse(function (c) { if (c.name === 'hflash') { if (!fm) fm = c.material.clone(); c.material = fm; vp.flash.push(c); } });
+      vp.lamps = []; m.traverse(function (c) { if (c.material && (c.material === Ent.headGlowMat || c.material === Ent.beamMat)) vp.lamps.push(c); });
       vp.fm = fm; o.vp = vp;
     }
     return o;
@@ -1172,6 +1174,10 @@
       vp.tailPool.material.opacity = o.brk * 0.5 + night * 0.22;
       // 150 ms high-beam flash
       if (o.flashT > 0) { o.flashT -= dt; vp.fm.opacity = o.flashT > 0 ? 1 : 0; } else if (vp.fm.opacity) vp.fm.opacity = 0;
+      // fully transparent glows still cost a draw call each: skip them while they are invisible (daytime, no braking, no flash)
+      vp.tailPool.visible = vp.tailPool.material.opacity > 0.004;
+      for (var fi = 0; fi < vp.flash.length; fi++) vp.flash[fi].visible = vp.fm.opacity > 0;
+      for (var li = 0; li < vp.lamps.length; li++) vp.lamps[li].visible = vp.lamps[li].material.opacity > 0.004;
     }
   };
 
@@ -1705,20 +1711,25 @@
     bakeFar(p);
     return p;
   }
-  /* level of detail: far away a person is ONE vertex-coloured mesh (1 draw call instead of ~8); close up the animated model takes over */
+  /* one draw call per person: the whole body is ONE vertex-coloured skinned mesh whose "bones" are the existing joint groups
+     (body, hips, shoulders, head), so animPerson still just rotates those groups. Far away the joints simply stop animating. */
   var farMat = new T.MeshLambertMaterial({ vertexColors: true }), tmpC = new T.Color();
   function bakeFar(p) {
     var root = p.root; root.updateMatrixWorld(true);
+    var bones = [p.body, p.legs[0], p.legs[1], p.arms[0], p.arms[1], p.head];
     var inv = new T.Matrix4().copy(root.matrixWorld).invert(), M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3();
-    var pos = [], nor = [], idx = [], src = [], n = 0, slots = [p.mats.skin, p.mats.shirt, p.mats.pants, p.mats.hair];
+    var pos = [], nor = [], idx = [], src = [], sk = [], sw = [], n = 0, slots = [p.mats.skin, p.mats.shirt, p.mats.pants, p.mats.hair], parts = [];
     p.body.traverse(function (m) {
       if (!m.isMesh || m === p.food) return;
+      parts.push(m);
+      var bi = 0; for (var a = m.parent; a; a = a.parent) { var k = bones.indexOf(a); if (k >= 0) { bi = k; break; } }
       M.multiplyMatrices(inv, m.matrixWorld); N.getNormalMatrix(M);
       var g = m.geometry, pa = g.attributes.position, na = g.attributes.normal, slot = slots.indexOf(m.material);
       for (var i = 0; i < pa.count; i++) {
         v.fromBufferAttribute(pa, i).applyMatrix4(M); pos.push(v.x, v.y, v.z);
         v.fromBufferAttribute(na, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z);
         src.push(slot >= 0 ? slot : m.material.color.getHex());          // live slot (re-coloured on dress) or a fixed colour
+        sk.push(bi, 0, 0, 0); sw.push(1, 0, 0, 0);
       }
       var ix = g.index; for (var j = 0; j < ix.count; j++) idx.push(ix.getX(j) + n);
       n += pa.count;
@@ -1726,7 +1737,11 @@
     var geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
     geo.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(n * 3), 3)); geo.setIndex(idx);
-    p.far = new T.Mesh(geo, farMat); p.far.visible = false; p.farSrc = src; root.add(p.far);
+    geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(sk, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
+    p.far = new T.SkinnedMesh(geo, farMat); p.farSrc = src; root.add(p.far);
+    p.far.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 1.6);    // fixed: covers every pose (waving arm included)
+    p.far.updateMatrixWorld(true); p.far.bind(new T.Skeleton(bones), p.far.matrixWorld);
+    for (var i = 0; i < parts.length; i++) parts[i].visible = false;      // the separate meshes stay only as the source of the bake
   }
   function colourFar(p) {
     var col = p.far.geometry.attributes.color, slots = [p.mats.skin, p.mats.shirt, p.mats.pants, p.mats.hair], last = -1;
@@ -1971,9 +1986,7 @@
             var wz = gz + p.root.position.z;                                   // world z (runner is at 0, camera behind at +z)
             p.root.visible = wz > -58 && wz < 14;                              // far ones are lost in the haze anyway: skip drawing them
             if (!p.root.visible) continue;
-            var close = wz > -19;                                              // LOD: animated model close up, one merged mesh further away
-            p.body.visible = close; p.far.visible = !close;
-            if (!close) continue;
+            if (wz <= -19) continue;                                           // far away: the joints stop animating (still one draw call)
             var near = false;                                                  // townspeople mind their own business: they never turn toward or wave at the runner
             // head turns towards the road (and the runner) relative to the body
             var toRoad = -p.s * Math.PI / 2, rel = toRoad - p.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
