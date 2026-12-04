@@ -1844,7 +1844,7 @@
     box(0.85, 0.06, 1.62, wood, 0, 1.02, 0, c);
     for (var w = -1; w <= 1; w += 2) { var wh = cyl(0.3, 0.3, 0.07, 0x2b2b30, s * 0.1, 0.3, w * 0.55, c, 14); wh.rotation.x = Math.PI / 2; wh.rotation.z = Math.PI / 2; }
     var pot = new T.Group(); pot.position.set(0, 1.05, -0.35); c.add(pot);
-    cyl(0.2, 0.26, 0.42, copper, 0, 0.21, 0, pot, 16); sph(0.2, copper, 0, 0.44, 0, pot, 1, 0.55, 1); cyl(0.03, 0.03, 0.12, copper, 0, 0.58, 0, pot, 6);
+    cyl(0.2, 0.26, 0.42, copper, 0, 0.21, 0, pot, 16); sph(0.2, copper, 0, 0.44, 0, pot, 1, 0.55, 1); cyl(0.03, 0.03, 0.12, copper, 0, 0.58, 0, pot, 6); mergeByMaterial(pot);
     for (var b = 0; b < 4; b++) cyl(0.09, 0.09, 0.03, lam(0xe0b070), 0.05, 1.08 + b * 0.035, 0.35, c, 10);      // baladi bread stack
     for (var q = 0; q < 3; q++) cyl(0.05, 0.04, 0.06, lam(0xffffff), -s * 0.25, 1.08, 0.0 + q * 0.13, c, 8);    // little bowls
     cyl(0.025, 0.025, 1.5, 0x8a8a8a, s * 0.3, 1.8, 0.6, c, 6);
@@ -1872,9 +1872,9 @@
       var bin = new T.Group(); bin.position.set(s * (ROAD_W / 2 + 2.1), 0.28, -4.5); grp.add(bin);   // pot plants by the shop doors
       cyl(0.28, 0.2, 0.42, 0xc4572f, 0, 0.21, 0, bin, 8); sph(0.32, 0x4aa85a, 0, 0.62, 0, bin, 1, 0.9, 1); sph(0.09, 0xff5d8f, 0.15, 0.85, 0.1, bin); sph(0.09, 0xffc83d, -0.12, 0.8, -0.1, bin);
       var roofTop = new T.Group(); grp.add(roofTop);                                         // rooftop water tank, dish and hut
-      var tank = new T.Group(); roofTop.add(tank); cyl(0.7, 0.7, 1.2, tankMat, 0, 1.2, 0, tank, 12); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, -0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, -0.3, tank, 5); mergeByMaterial(tank);
-      var dish = new T.Group(); roofTop.add(dish); dish.position.set(2, 0, 3); cyl(0.03, 0.03, 0.8, legMat, 0, 0.4, 0, dish, 5); var dsh = sph(0.4, dishMat, 0, 0.95, 0, dish, 1, 0.35, 1); dsh.rotation.x = -0.8; mergeByMaterial(dish);
-      var hut = new T.Group(); roofTop.add(hut); hut.position.set(-1.5, 0, -4); box(1.8, 1.3, 1.6, hutMat, 0, 0.65, 0, hut); box(2, 0.1, 1.8, 0x8c8472, 0, 1.35, 0, hut); mergeByMaterial(hut);
+      var tank = new T.Group(); roofTop.add(tank); cyl(0.7, 0.7, 1.2, tankMat, 0, 1.2, 0, tank, 12); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, -0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, -0.3, tank, 5); mergeVC(mergeByMaterial(tank));
+      var dish = new T.Group(); roofTop.add(dish); dish.position.set(2, 0, 3); cyl(0.03, 0.03, 0.8, legMat, 0, 0.4, 0, dish, 5); var dsh = sph(0.4, dishMat, 0, 0.95, 0, dish, 1, 0.35, 1); dsh.rotation.x = -0.8; mergeVC(mergeByMaterial(dish));
+      var hut = new T.Group(); roofTop.add(hut); hut.position.set(-1.5, 0, -4); box(1.8, 1.3, 1.6, hutMat, 0, 0.65, 0, hut); box(2, 0.1, 1.8, 0x8c8472, 0, 1.35, 0, hut); mergeVC(mergeByMaterial(hut));
       var mosque = new T.Group(); grp.add(mosque); mosque.visible = false;                    // mosque: dome, crescent and a tall minaret (replaces the plain roof when picked)
       var mwall = lam(0xf3ecd8), mgold = new T.MeshLambertMaterial({ color: 0xd4a437 }), mgreen = lam(0x2e8b57);
       sph(2.6, mgreen, 0, 0.6, 0, mosque, 1, 0.85, 1);
@@ -1886,11 +1886,12 @@
       sph(0.22, mgold, 3.6, 12.2, 2.6, mosque);
       box(0.06, 0.06, 0.06, mgold, 3.6, 12.4, 2.6, mosque);
       for (var wy = 0; wy < 3; wy++) box(0.5, 0.35, 0.05, lam(0x2a4a3a), 3.6, 3 + wy * 2.2, 3.1, mosque);
-      mergeByMaterial(mosque);
+      mergeVC(mergeByMaterial(mosque));
       var bunt = new T.Group(); bunt.position.y = 10.8; grp.add(bunt);
       if (s === -1) {
         box(ROAD_W + 5, 0.03, 0.03, 0x333333, 0, 0, 0, bunt);
         for (var i = 0; i < 16; i++) { var f = box(0.38, 0.5, 0.03, bunting[i % 6], -ROAD_W / 2 - 2.2 + i * ((ROAD_W + 4.4) / 15), -0.27, 0, bunt); f.rotation.z = Math.PI / 4 * (i % 2 ? 1 : -1) * 0.2; }
+        mergeVC(mergeByMaterial(bunt));
       }
       mergeVC(mergeByMaterial(lamp)); mergeVC(mergeByMaterial(tree)); mergeVC(mergeByMaterial(bin));
       // street life slots (shown/hidden and re-dressed every time the segment is recycled)
