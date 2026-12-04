@@ -809,6 +809,7 @@
     $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
     if (isBest) showRecord(sc); else showResults();
+    setTimeout(menuMusic, isBest ? 2200 : 900);                      // the soft tune comes back under the results (after the record fanfare)
   }
   var recTok = 0;
   function showRecord(sc) {
@@ -1212,8 +1213,8 @@
     }, { passive: false });
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); else { Sfx.resume(); menuMusic(); } });
-  /* soft background music on the main menu (it needs a first tap on iPhone before any sound may play) */
-  function menuMusic() { if (G.state === 'menu' && !document.hidden && Sfx.ctx) Music.start('menu'); }
+  /* soft background music on the main menu and the results screen (it needs a first tap on iPhone before any sound may play) */
+  function menuMusic() { if ((G.state === 'menu' || G.state === 'over') && !document.hidden && Sfx.ctx) Music.start('menu'); }
   window.addEventListener('blur', function () { autoPause(); });
   window.addEventListener('pagehide', function () { autoPause(); });
   document.addEventListener('freeze', function () { autoPause(); });
