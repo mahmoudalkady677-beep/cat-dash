@@ -5,7 +5,7 @@
   'use strict';
   var AR = {
     /* start */
-    'STREET ESCAPE': 'هروب الشوارع', 'BEST': 'الأفضل', 'TUNA COINS': 'عملات التونة', 'SHOP': 'المتجر', 'NEW': 'جديد', 'MISSIONS': 'المهام',
+    'STREET ESCAPE': 'هروب الشوارع', 'TAP TO PLAY': 'المس الشاشة للبدء', 'BEST': 'الأفضل', 'TUNA COINS': 'عملات التونة', 'SHOP': 'المتجر', 'NEW': 'جديد', 'MISSIONS': 'المهام',
     'TAP TO RUN': 'اضغط عشان تجري', 'TAP TO SKIP ▶▶': 'اضغط للتخطي ◀◀',
     /* pause */
     'PAUSED': 'إيقاف مؤقت', 'MISSIONS · SCORE': 'المهام · النقاط', 'RESUME': 'كمّل', 'MUSIC: ON': 'الموسيقى: شغّالة', 'MUSIC: OFF': 'الموسيقى: مقفولة', 'QUIT TO MENU': 'الخروج للقائمة',

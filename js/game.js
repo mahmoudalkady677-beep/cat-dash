@@ -567,7 +567,7 @@
       }
       var d = h.userData; d.alive = true; d.t = -i * 0.09; d.life = 1.5 + Math.random() * 0.7; d.vx = (Math.random() - 0.5) * 0.7; d.vy = 0.8 + Math.random() * 0.6;
       d.sz = (0.2 + Math.random() * 0.14) * (big ? 1.35 : 1); d.ph = Math.random() * 6;
-      h.position.set(HEARTS.v.x + (Math.random() - 0.5) * 0.45, HEARTS.v.y + 0.12 + Math.random() * 0.2, HEARTS.v.z + 0.2 + Math.random() * 0.15); h.visible = false;
+      h.position.set(HEARTS.v.x + (Math.random() - 0.5) * 0.45, HEARTS.v.y + 0.12 + Math.random() * 0.2, HEARTS.v.z + (camera.position.z < HEARTS.v.z ? -1 : 1) * (0.2 + Math.random() * 0.15)); h.visible = false;
     }
   }
   function updateHearts(dt) {
@@ -602,13 +602,13 @@
   stage_hook();
   function stage_hook() {
     var st = $('app');
-    st.addEventListener('pointerdown', function (e) { petDown = G.state === 'menu' ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
+    st.addEventListener('pointerdown', function (e) { var vs = document.querySelector('.screen:not(.hidden)'); petDown = (G.state === 'menu' && vs && (vs.id === 'screen-start' || vs.id === 'screen-shop')) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
     st.addEventListener('pointerup', function (e) {
       var d = petDown; petDown = null; if (!d || G.state !== 'menu' || G.shop) return;           // (the shop has its own tap handler on the showcase)
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 600) return;
-      if (e.target.closest && e.target.closest('button,.scard,.carousel,.panel,.ui-btn,a,input,select,label,.tabs')) return;
+      if (e.target.closest && e.target.closest('button,.scard,.carousel,.panel,.ui-btn,a,input,select,label,.tabs,.stats')) return;
       var sc = document.querySelector('.screen:not(.hidden)'); if (sc && sc.id !== 'screen-start' && sc.id !== 'screen-shop') return;
-      if (catHit(e.clientX, e.clientY)) petCat();
+      if (catHit(e.clientX, e.clientY)) petCat(); else { Sfx.init(); Sfx.resume(); Sfx.click(); startRun(); }      // tap anywhere on the open screen = run
     });
   }
   function updateLove(dt) {
@@ -1032,7 +1032,7 @@
   function moveLane(d) {
     if (G.state !== 'playing') return;
     var n = Math.max(-1, Math.min(1, P.lane + d));
-    if (n !== P.lane) { var oldLane = P.lane; P.lane = n; Sfx.whoosh(); tutAction('lr'); nearMissCheck(oldLane); }
+    if (n !== P.lane) { var oldLane = P.lane; P.lx0 = P.x; P.lt = 0; P.lane = n; Sfx.whoosh(); tutAction('lr'); nearMissCheck(oldLane); }
   }
   /* swerving out of a vehicle's lane when it is about to hit = +50 "near miss" (once per vehicle) */
   var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1 };
@@ -1040,6 +1040,7 @@
     var el = document.createElement('div'); el.className = 'fl-txt'; el.textContent = txt; $('app').appendChild(el);
     el.addEventListener('animationend', function () { if (el.parentNode) el.parentNode.removeChild(el); }); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
+  var LANE_T = 0.16;
   function nearMissCheck(oldLane) {
     var ox = lx(oldLane), nx = lx(P.lane);
     for (var i = 0; i < obstacles.length; i++) {
@@ -1114,9 +1115,10 @@
   });
   stage.addEventListener('pointermove', function (e) {
     if (!ptr || e.pointerId !== ptr.id) return;
+    if (ptr.done) return;                                                         // swipeConsumed: one gesture = one move (one lane), until the finger lifts
     var dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, th = 22;                 // fires the moment the finger has moved 22 px: no waiting for touchend
     if (Math.abs(dx) < th && Math.abs(dy) < th) return;
-    ptr.done = true; ptr.x = e.clientX; ptr.y = e.clientY;                        // re-anchor so one long drag can chain a second move
+    ptr.done = true;
     if (Math.abs(dx) > Math.abs(dy)) act(dx > 0 ? 'R' : 'L'); else act(dy < 0 ? 'U' : 'D');
   });
   var lastTap = null;
@@ -1145,7 +1147,6 @@
 
   // buttons
   function btn(id, fn) { $(id).addEventListener('click', function (e) { e.stopPropagation(); Sfx.init(); Sfx.resume(); fn(); }); }
-  btn('btnPlay', function () { Sfx.click(); startRun(); });
   btn('btnPause', function () { Sfx.click(); pause(); });
   btn('btnResume', resume);
   refreshMissionUI();
@@ -1449,7 +1450,7 @@
   /* Arabic / English: the start-screen tagline, the rescue cinematic's captions and the hero's shout */
   function applyLang() {
     if (window.I18N) I18N.set(save.lang);
-    $('tagline').textContent = L('أنقذ قطتك واهرب بأقصى سرعة!', 'Rescue Your Cat & Outrun the Pack!');
+    $('tagline').textContent = L('أنقذ قطتك واهرب بأقصى سرعة!', 'Rescue your cat and dash at top speed!');
     refreshMusicBtn(); refreshMissionUI(); if (typeof refreshSettings === 'function') refreshSettings();
   }
   btn('btnLang', function () { save.lang = save.lang === 'ar' ? 'en' : 'ar'; persist(); applyLang(); Sfx.click(); });
@@ -1717,7 +1718,8 @@
       if (P.jumpBuf > 0) P.jumpBuf -= dt;
     }
     if (P.slideT > 0) P.slideT -= dt;
-    P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 14);
+    if (P.lt != null && P.lt < 1) { P.lt = Math.min(1, P.lt + dt / LANE_T); var lk = 1 - Math.pow(1 - P.lt, 2.2); P.x = P.lx0 + (lx(P.lane) - P.lx0) * lk; }   // adjacent lane in ~0.16 s, gentle ease-out
+    else P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 14);
     if (P.invuln > 0) P.invuln -= dt;
     if (P.stumbleT > 0) P.stumbleT -= dt;
     if (P.magnet > 0) P.magnet -= dt;
@@ -1837,9 +1839,9 @@
     gamePos.set(P.x * 0.45, 1.3 + dist * 0.45 + cd * 1.5, dist * 0.92 + 0.5 - cd * dist * 0.16);
     gameLook.set(P.x * 0.3, 1.0 + cd * 0.15, -9.5 - (aspect < 1 ? 2 : 0) - cd * 2.5);
     var portrait = aspect < 1;
-    menuPos.set(portrait ? 1.6 : 3.2, portrait ? 2.2 : 2.3, portrait ? 4.5 : 6.4);
-    menuLook.set(portrait ? 0.08 : 1.5, portrait ? 1.98 : 1.0, 0);
-    menuPos.x += Math.sin(G.t * 0.5) * 0.35; menuPos.y += Math.sin(G.t * 0.37) * 0.07;   // slow hero-shot sway on the menu
+    menuPos.set(portrait ? 3.3 : 2.6, portrait ? 2.9 : 1.9, portrait ? -4.2 : -5.6);          // front three-quarter: faces, expressions and the cat's hearts
+    menuLook.set(portrait ? 0.1 : -0.9, portrait ? 2.25 : 1.3, 0);
+    menuPos.x += Math.sin(G.t * 0.5) * 0.25; menuPos.y += Math.sin(G.t * 0.37) * 0.07;   // slow hero-shot sway on the menu
     G.shopK += ((G.shop && G.state === 'menu' ? 1 : 0) - G.shopK) * Math.min(1, dt * 4);
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
       var sk3 = G.shopK * G.shopK * (3 - 2 * G.shopK);
@@ -1901,6 +1903,8 @@
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
     Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
+    G.mf = (G.mf || 0) + (((G.state === 'menu' && !G.shop) ? 1 : 0) - (G.mf || 0)) * Math.min(1, dt * 9);      // on the start screen she turns round to face the front camera
+    if (runner.cat.userData.inCarrier) { runner.cat.rotation.y = Math.PI * G.mf; runner.cat.position.x = 0.3 * G.mf; for (var rp = 0; rp < 2; rp++) runner.rimPaws[rp].position.z *= 1 - 2 * G.mf; }
     if (G.state === 'intro') poseIntro(t); else if (G.state === 'story') poseStory();
     if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
