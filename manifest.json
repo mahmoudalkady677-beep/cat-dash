@@ -7,7 +7,7 @@
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#16243a",
   "theme_color": "#16243a",
   "categories": ["games", "entertainment"],

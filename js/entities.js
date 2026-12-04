@@ -577,6 +577,17 @@
       S[0].rotation.x = 2.8 + fl2 * 0.4; S[1].rotation.x = 2.8 - fl * 0.4; S[0].rotation.z = -0.3 - fl * 0.25; S[1].rotation.z = 0.3 + fl2 * 0.25; E[0].rotation.x = E[1].rotation.x = 0.2 + Math.abs(fl) * 0.5;
       r.head.rotation.x = -0.3 + fl2 * 0.15; r.head.rotation.y = fl * 0.3;
     }
+    if (r.surf > 0.02 && mode !== 'dead' && mode !== 'idle') {          // riding the hover-scooter: surfer stance, feet planted on the deck, arms out for balance
+      var sk = Math.min(1, r.surf), sw = Math.sin(t * 5) * 0.03, ln = (r.lean || 0) * 1.4;
+      var tr = function (cur, tg) { return cur + (tg - cur) * sk; };
+      r.rig.position.y = tr(r.rig.position.y, 0.84); r.rig.rotation.x = tr(r.rig.rotation.x, -0.1 - ln);
+      H[0].rotation.x = tr(H[0].rotation.x, 0.5); H[1].rotation.x = tr(H[1].rotation.x, -0.28);
+      K[0].rotation.x = tr(K[0].rotation.x, -0.75); K[1].rotation.x = tr(K[1].rotation.x, -0.5);
+      S[0].rotation.x = tr(S[0].rotation.x, 0.25 + sw); S[1].rotation.x = tr(S[1].rotation.x, -0.15 - sw);
+      S[0].rotation.z = tr(S[0].rotation.z, -0.85); S[1].rotation.z = tr(S[1].rotation.z, 0.85);
+      E[0].rotation.x = tr(E[0].rotation.x, 0.35); E[1].rotation.x = tr(E[1].rotation.x, 0.35);
+      r.torso.rotation.y = tr(r.torso.rotation.y, 0.35); r.head.rotation.y = tr(r.head.rotation.y, -0.2);
+    }
     // keep the soles roughly parallel to the ground
     for (var i = 0; i < 2; i++) F[i].rotation.x = -(H[i].rotation.x + K[i].rotation.x + r.rig.rotation.x) * 0.75;
 
@@ -1061,12 +1072,23 @@
       g.children.forEach(function (c) { c.position.z -= cz; }); czShift = -cz;
       hit.halfD = (bb.max.z - bb.min.z) / 2;
     }
+    var sbb = new T.Box3().setFromObject(g);                              // soft ground shadow under every vehicle (cheap, crisp, no shadow maps)
+    var shd = new T.Mesh(new T.PlaneGeometry((sbb.max.x - sbb.min.x) * 1.25, (sbb.max.z - sbb.min.z) * 1.2), softShadowMat());
+    shd.rotation.x = -Math.PI / 2; shd.position.set((sbb.max.x + sbb.min.x) / 2, 0.035, (sbb.max.z + sbb.min.z) / 2); shd.renderOrder = -1; g.add(shd);
     if (rig) {                                                           // driver + night headlights go in after the merge/centering
       var host = addVehicleFX(g, rig, hit, czShift);
       addDriver(host, rig.sx, rig.sy, rig.sz + czShift, rig.sc, (di === undefined ? vi : di) + (type === "taxi" ? 2 : type === "truck" ? 1 : 0));
       headlights(host, rig.lights, rig.ly, hit.halfD, 5);
     }
     return { mesh: g, hit: hit, type: type, drv: !!rig };
+  }
+  var _softShadow = null;
+  function softShadowMat() {
+    if (_softShadow) return _softShadow;
+    var cv = document.createElement('canvas'); cv.width = cv.height = 64; var cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 4, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    _softShadow = new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.85 });
+    return _softShadow;
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
@@ -1548,7 +1570,7 @@
     });
     roadTex.wrapS = T.ClampToEdgeWrapping; roadTex.wrapT = T.RepeatWrapping; roadTex.anisotropy = maxAniso;
     var roadLen = 220, tile = 8; roadTex.repeat.set(1, roadLen / tile);
-    var road = new T.Mesh(new T.PlaneGeometry(ROAD_W, roadLen), new T.MeshLambertMaterial({ map: roadTex }));
+    var road = new T.Mesh(new T.PlaneGeometry(ROAD_W, roadLen), new T.MeshStandardMaterial({ map: roadTex, roughness: 0.95, metalness: 0 }));
     road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -roadLen / 2 + 30); scene.add(road);
 
     var padTex = canvasTex(128, 128, function (g, w, h) {
@@ -1868,6 +1890,7 @@
 
     var off = 0, padOff = 0;
     return {
+      roadMat: road.material,
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
       setNight: function (n) {
         glowMats.forEach(function (m) { m.emissive.setRGB(n, n * 0.9, n * 0.75); });
@@ -1907,7 +1930,7 @@
             var close = wz > -19;                                              // LOD: animated model close up, one merged mesh further away
             p.body.visible = close; p.far.visible = !close;
             if (!close) continue;
-            var near = react && wz > -9 && wz < 4;
+            var near = false;                                                  // townspeople mind their own business: they never turn toward or wave at the runner
             // head turns towards the road (and the runner) relative to the body
             var toRoad = -p.s * Math.PI / 2, rel = toRoad - p.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
             p.lookYaw = Math.max(-1.2, Math.min(1.2, rel));

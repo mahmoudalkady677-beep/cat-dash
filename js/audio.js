@@ -404,6 +404,22 @@
       this.noise(0.5, { type: 'lowpass', f0: 900, f1: 90, q: 0.8, vol: 0.7, attack: 0.005 });
       this.tone(130, 0.4, { to: 38, vol: 0.55, attack: 0.005 });
     },
+    thunder: function () {                                                   // crack + long rolling rumble
+      this.noise(0.14, { type: 'highpass', f0: 2000, f1: 900, vol: 0.32, attack: 0.004 });
+      this.noise(3.0, { type: 'lowpass', f0: 560, f1: 70, q: 0.7, vol: 1.0, attack: 0.12 });
+      this.noise(1.8, { type: 'lowpass', f0: 280, f1: 50, q: 0.7, vol: 0.8, attack: 0.3, delay: 0.55 });
+      this.tone(64, 2.4, { to: 30, vol: 0.55, attack: 0.1 });
+    },
+    rainSet: function (k) {                                                  // steady rain hiss, follows the storm intensity
+      var c = this.ctx; if (!c || !this.noiseBuf) return;
+      if (!this._rain) {
+        if (k <= 0.01) return;
+        var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+        src.buffer = this.noiseBuf; src.loop = true; f.type = 'highpass'; f.frequency.value = 2400; g.gain.value = 0;
+        src.connect(f); f.connect(g); g.connect(this.master); src.start(); this._rain = { g: g };
+      }
+      this._rain.g.gain.setTargetAtTime(this.muted ? 0 : k * 0.09, c.currentTime, 0.4);
+    },
     shieldBreak: function () {
       this.noise(0.3, { type: 'highpass', f0: 2500, f1: 6000, vol: 0.25, attack: 0.005 });
       this.tone(900, 0.25, { to: 200, type: 'triangle', vol: 0.25 });
