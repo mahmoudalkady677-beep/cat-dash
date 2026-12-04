@@ -789,46 +789,7 @@
     }
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
   }
-  var CONT_COST = 100, CONT_SECS = 5, contTok = 0;
-  /* Rewarded-ad hook. Today it plays a 3-second simulated ad; to use a real portal SDK, replace ONLY the body of
-     window.showRewardedAd, e.g. CrazyGames: window.CrazyGames.SDK.ad.requestAd('rewarded', { adFinished: function () { onComplete(true); }, adError: function () { onComplete(false); } })
-     or Poki: PokiSDK.rewardedBreak().then(onComplete). onComplete(true) = reward earned, onComplete(false) = skipped/failed. */
-  window.showRewardedAd = window.showRewardedAd || function (onComplete) {
-    var scr = $('screen-ad'), fill = $('adFill'), cnt = $('adCount'), t0 = performance.now(), dur = 3000;
-    scr.classList.remove('hidden');
-    (function tick() {
-      var f = Math.min(1, (performance.now() - t0) / dur);
-      fill.style.width = (f * 100) + '%'; cnt.textContent = Math.max(1, Math.ceil(3 - f * 3)) + 's';
-      if (f < 1) { requestAnimationFrame(tick); return; }
-      scr.classList.add('hidden'); onComplete(true);
-    })();
-  };
-  var adBusy = false;
-  function watchAdToContinue() {
-    if (adBusy || G.state !== 'over' || G.revived) return;
-    adBusy = true; stopContinueCountdown(); G.state = 'ad';
-    screens.over.classList.add('hidden'); Music.stop(); Sfx.setMuted(true);       // portals require sound off while an ad plays
-    window.showRewardedAd(function (ok) {
-      adBusy = false; Sfx.setMuted(save.muted); Sfx.resume();
-      if (ok) revive(true);
-      else { G.state = 'over'; showScreen('over'); $('contRow').classList.add('hidden'); toast('AD NOT AVAILABLE', true); }
-    });
-  }
-  function stopContinueCountdown() { contTok++; }
-  function startContinueCountdown() {
-    var tok = ++contTok, row = $('contRow'), b = $('btnRevive'), t0 = performance.now();
-    var can = !G.revived;
-    row.classList.toggle('hidden', !can);
-    if (!can) return;
-    b.classList.toggle('poor', save.coins < CONT_COST);
-    (function tick() {
-      if (tok !== contTok || G.state !== 'over') return;
-      var left = CONT_SECS - (performance.now() - t0) / 1000;
-      if (left <= 0) { row.classList.add('hidden'); return; }
-      $('contFill').style.width = (left / CONT_SECS * 100) + '%'; $('contCount').textContent = Math.ceil(left);
-      setTimeout(tick, 50);
-    })();
-  }
+  function stopContinueCountdown() {}                                          // no continue / no ads: a lost run simply ends
   function showOver() {
     G.state = 'over'; $('skipHint').classList.add('hidden');
     save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
@@ -837,7 +798,7 @@
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
     $('resHero').innerHTML = runnerArt(rd) + hugScene() + notes; $('recHero').innerHTML = runnerArt(rd) + hugScene();
-    $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins; $('contCost').textContent = CONT_COST;
+    $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
     if (isBest) showRecord(sc); else showResults();
   }
@@ -858,20 +819,9 @@
   }
   function showResults() {
     if (G.state !== 'over') return;
-    showScreen('over'); startContinueCountdown(); showTrialOffer();
+    showScreen('over'); showTrialOffer();
   }
-  function revive(free) {                     // "Save Me": clears what is ahead and keeps running (free = rewarded-ad path)
-    stopContinueCountdown();
-    if (!free) { save.coins -= CONT_COST; }
-    persist();
-    G.revived = true; G.state = 'playing'; catBack(); runner.react.jumpT = 0.4;
-    obstacles.forEach(function (o) { if (o.mesh.position.z > SPAWN_Z * 0.45) { particles.burst(o.mesh.position.x, 1, o.mesh.position.z, o.hit.color, 12, 5, 2); o.dead = true; } });
-    purge();
-    G.dogTimer = 0; P.invuln = 2.5; P.shield = true; P.shieldMax = P.shieldT = 3; P.stumbleT = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0;
-    runner.root.rotation.set(0, 0, 0);
-    G.speedMul = 0.7; G.spawnGap = 22;
-    showScreen(null); toast('GO GO GO!'); Sfx.power(); Sfx.meow(true); Music.start();
-  }
+
   function pause() { if (G.state !== 'playing') return; G.state = 'paused'; refreshMissionUI(); showScreen('pause'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
@@ -1539,7 +1489,6 @@
   ['runners', 'cats', 'ups'].forEach(function (t) { btn('tab-' + t, function () { Sfx.click(); shopTab = t; pendingBuy = null; renderShop(); $('shopBody').scrollLeft = 0; }); });
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
   btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
-  btn('btnAd', function () { Sfx.click(); watchAdToContinue(); });
   function refreshSoundBtns() {
     $('sndOn').style.display = save.muted ? 'none' : ''; $('sndOff').style.display = save.muted ? '' : 'none';
     $('hudSndOn').style.display = save.muted ? 'none' : ''; $('hudSndOff').style.display = save.muted ? '' : 'none';
@@ -1555,12 +1504,6 @@
   }
   btn('btnLang', function () { save.lang = save.lang === 'ar' ? 'en' : 'ar'; persist(); applyLang(); Sfx.click(); });
   btn('btnHudSound', toggleSound);
-  btn('btnRevive', function () {
-    return;                                   // continue is by rewarded ad only (no coin option)
-    if (G.state !== 'over' || G.revived) return;
-    if (save.coins < CONT_COST) { Sfx.deny(); toast('NEED ' + CONT_COST + ' COINS', true); return; }
-    revive(false);
-  });
 
   /* ---------- v2 UI: settings, legal pages, age gate ---------- */
   function ov(id, on) { $(id).classList.toggle('hidden', !on); }
@@ -1577,13 +1520,13 @@
       ar: ['سياسة الخصوصية',
         ['المعلومات اللي بنحفظها', 'اللعبة بتحفظ تقدّمك (النقاط والعملات والشخصيات والإعدادات والسن اللي اخترته) على جهازك أنت بس، جوه المتصفح. مفيش حساب ولا إيميل ولا رقم تليفون، ومش بنجمع أي بيانات شخصية عنك.'],
         ['السن', 'بنسألك عن سنّك مرة واحدة عشان نظبط التجربة. السن بيتحفظ على جهازك ومبيتبعتش لأي سيرفر من عندنا.'],
-        ['الإعلانات والخدمات الخارجية', 'زرار «شوف إعلان وكمّل» بيعرض دلوقتي شاشة انتظار قصيرة بس، ومفيش أي شبكة إعلانات مركّبة ولا بنجمع معرّفات الجهاز. لو أضفنا مقدّم إعلانات بعدين هنحدّث السياسة دي. الخطوط بتتحمّل من Google Fonts.'],
+        ['الإعلانات والخدمات الخارجية', 'اللعبة مفيهاش أي إعلانات، ومش بنجمع معرّفات الجهاز. الخطوط بتتحمّل من Google Fonts.'],
         ['مسح البيانات', 'تقدر تمسح كل اللي اتحفظ في أي وقت من إعدادات المتصفح (مسح بيانات الموقع)، وهيرجع تقدّمك من الأول.'],
         ['الأطفال', 'اللعبة مناسبة لكل الأعمار. ننصح الأطفال بأخذ إذن ولي الأمر قبل أي شراء.']],
       en: ['Privacy Policy',
         ['What we store', 'The game saves your progress (score, coins, characters, settings and the age you chose) only on your own device, inside your browser. There is no account, email or phone number, and we do not collect personal data about you.'],
         ['Age', 'We ask your age once to tune the experience. It is stored on your device and is not sent to any server of ours.'],
-        ['Ads and third parties', 'The "Watch ad to continue" option currently shows a short placeholder screen only; no ad network is integrated and no device identifiers are collected. If an ad provider is added later, this policy will be updated. Fonts are loaded from Google Fonts.'],
+        ['Ads and third parties', 'The game contains no ads and collects no device identifiers. Fonts are loaded from Google Fonts.'],
         ['Deleting your data', 'You can erase everything the game saved at any time from your browser settings (clear site data). Your progress will start over.'],
         ['Children', 'The game is suitable for all ages. Children should ask a parent before any purchase.']]
     },
@@ -2260,6 +2203,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); },
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    WX: WX, strike: strike, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, revive: revive, gameOver: gameOver, showOver: showOver
+    WX: WX, strike: strike, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
   };
 })();

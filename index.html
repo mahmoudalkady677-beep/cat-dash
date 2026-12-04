@@ -139,11 +139,6 @@
           <div class="res-row"><span>COINS</span><b><i class="coin-ic"></i><span id="finalCoins">0</span></b></div>
           <div class="res-row"><span>SCORE MULTIPLIER</span><b id="resMult">x1</b></div>
         </div>
-        <div id="contRow" class="controw hidden">
-          <button id="btnRevive" class="ui-btn cont" style="display:none">CONTINUE &middot; <i class="coin-ic"></i><span id="contCost">100</span><em id="contCount">3</em></button>
-          <div class="contbar"><i id="contFill"></i></div>
-          <button id="btnAd" class="ui-btn ad">&#9654; WATCH AD TO CONTINUE</button>
-        </div>
         <div id="trialRow" class="trialrow hidden">
           <div id="trialArt" class="trial-art"></div>
           <div class="trial-txt"><b id="trialName">LIKED HIM?</b><small id="trialPerk"></small></div>
@@ -184,7 +179,7 @@
     </div>
   </section>
 
-  <!-- REWARDED AD (simulated until a portal SDK is plugged into window.showRewardedAd) -->
+
   <section id="screen-pay" class="screen hidden">
       <div class="panel paybox">
         <div class="pay-tag">SECURE CHECKOUT</div>
@@ -197,15 +192,6 @@
         <button id="payCancel" class="ui-btn ghost">Cancel</button>
       </div>
     </section>
-    <section id="screen-ad" class="screen hidden center">
-    <div class="panel adpanel">
-      <small>ADVERTISEMENT</small>
-      <h3>Playing Rewarded Ad&hellip;</h3>
-      <div class="adbar"><i id="adFill"></i></div>
-      <div id="adCount">3s</div>
-      <small>Your cat gets a free shield when it ends</small>
-    </div>
-  </section>
 
   <!-- first-run tutorial (hand + arrows) -->
   <div id="tut" class="hidden" aria-live="polite">
