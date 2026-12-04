@@ -854,6 +854,44 @@
     mergeByMaterial(head);
     g.add(dr); return dr;
   }
+
+  /* ---------- vehicle lighting + moving parts (added after the merge so each clone can animate its own copy) ----------
+     body group (bounces / rolls on its springs), spinning axles, amber blinkers (+x side / -x side), red tail lights + a red pool on the road behind,
+     and two hidden high-beam flare sprites. Per-clone materials are created in Ent.createObstacle. */
+  function addVehicleFX(g, rig, hit, czShift) {
+    var body = new T.Group(); body.name = 'vbody';
+    g.children.slice().forEach(function (c) { body.add(c); });
+    g.add(body);
+    var hz = hit.halfD, lx = rig.lamp, ly = rig.ly + 0.32;
+    var amber = new T.MeshBasicMaterial({ color: 0x4a3000 });
+    function lampSet(sign, name) {
+      var grp = new T.Group();
+      box(0.22, 0.14, 0.06, amber, sign * lx, ly, hz + 0.02, grp); box(0.22, 0.14, 0.06, amber, sign * lx, ly, -hz - 0.02, grp);
+      mergeByMaterial(grp); var m = grp.children[0]; m.name = name; body.add(m);
+    }
+    lampSet(1, 'blP'); lampSet(-1, 'blN');
+    var tg = new T.Group(), red = new T.MeshBasicMaterial({ color: 0x5a0c0c });
+    box(0.32, 0.15, 0.05, red, -lx * 0.85, rig.ly + 0.08, -hz - 0.03, tg); box(0.32, 0.15, 0.05, red, lx * 0.85, rig.ly + 0.08, -hz - 0.03, tg);
+    mergeByMaterial(tg); tg.children[0].name = 'tail'; body.add(tg.children[0]);
+    var pool = new T.Mesh(new T.PlaneGeometry(lx * 2.2, 2.6), new T.MeshBasicMaterial({ map: glowTex2(), color: 0xff2a1a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: true }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.05, -hz - 1.3); pool.renderOrder = 2; pool.name = 'tailPool'; body.add(pool);
+    rig.lights.forEach(function (x) {
+      var sp = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: 0xfff6d0, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+      sp.position.set(x, rig.ly, hz + 0.2); sp.scale.setScalar(3.4); sp.name = 'hflash'; body.add(sp);
+    });
+    var hubM = lam(0xc9ced8), tireM = lam(0x1a1a1f);
+    rig.ax.forEach(function (a) {
+      var ag = new T.Group(); ag.name = 'axle'; ag.userData.r = a.r; ag.position.set(0, a.r, a.z + czShift);
+      a.xs.forEach(function (x) {
+        var w = cyl(a.r, a.r, a.w, tireM, x, 0, 0, ag, 14); w.rotation.z = Math.PI / 2;
+        box(a.w + 0.05, a.r * 1.25, a.r * 0.2, hubM, x, 0, 0, ag); box(a.w + 0.05, a.r * 0.2, a.r * 1.25, hubM, x, 0, 0, ag);   // a "+" hub so the spin reads
+      });
+      mergeByMaterial(ag); g.add(ag);
+    });
+    return body;
+  }
+  var GT2 = null;
+  function glowTex2() { return GT2 || (GT2 = canvasTex(64, 64, function (g) { var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); })); }
   var VAN_COLORS = [0xf2c94c, 0x4a90d9, 0xe35d6a, 0x58b368, 0xf2f2f2, 0xa66cd1];
   function buildObstacle(type, vi, di) {
     var g = new T.Group(), hit, rig = null;
@@ -914,9 +952,6 @@
       box(2.04, 0.12, 2.8, 0xffffff, 0, 2.47, -0.85, g).material = lam(0xe9edf2);
       box(2.04, 0.3, 4.6, 0x333a46, 0, 0.62, 0.1, g);
       box(1.1, 0.5, 0.05, 0xffffff, 0, 1.7, -2.22, g);
-      for (var wx = -1; wx <= 1; wx += 2) for (var wz = -1; wz <= 1; wz += 2) {
-        var w = cyl(0.42, 0.42, 0.3, tire, wx * 1.0, 0.42, wz * 1.4 + 0.3, g, 14); w.rotation.z = Math.PI / 2;
-      }
       var decal = new T.MeshLambertMaterial({ map: T_VAN });
       box(0.02, 0.9, 2.2, decal, 1.01, 1.6, -0.85, g); box(0.02, 0.9, 2.2, decal, -1.01, 1.6, -0.85, g);
       box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 2.3, g);                                  // front bumper
@@ -924,7 +959,7 @@
       box(0.08, 0.16, 0.22, 0x222a33, -1.05, 1.75, 2.15, g); box(0.08, 0.16, 0.22, 0x222a33, 1.05, 1.75, 2.15, g); // mirrors
       box(1.2, 0.12, 0.3, 0xff8a00, 0, 2.55, -0.4, g);                                   // roof beacon bar
       hit = { halfW: 1.02, halfD: 2.5, y0: 0, y1: 2.5, color: c, tall: true };
-      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.95 };
+      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.1, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }, { z: 1.7, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }] };
       g.position.z = 0;
     } else if (type === 'tuktuk') {
       var tc = [0x2e8b57, 0xf2c94c, 0x2f6fd0][vi % 3], tm = lam(tc), tw = lam(0x1a1a1f), tg = glassMat();
@@ -936,12 +971,9 @@
       box(1.1, 0.5, 0.1, lam(0x3a2e24), 0, 1.3, -0.95, g);                               // back seat rest
       box(0.5, 0.55, 0.9, tm, 0, 0.6, 1.25, g);
       box(0.3, 0.14, 0.05, 0xffee99, 0, 0.8, 1.72, g);
-      var tw1 = cyl(0.33, 0.33, 0.2, tw, 0, 0.33, 1.3, g, 12); tw1.rotation.z = Math.PI / 2;
-      var tw2 = cyl(0.33, 0.33, 0.2, tw, -0.7, 0.33, -0.6, g, 12); tw2.rotation.z = Math.PI / 2;
-      var tw3 = cyl(0.33, 0.33, 0.2, tw, 0.7, 0.33, -0.6, g, 12); tw3.rotation.z = Math.PI / 2;
       box(0.5, 0.14, 0.04, 0xffffff, 0, 1.9, 0.9, g);
       hit = { halfW: 0.8, halfD: 1.1, y0: 0, y1: 2.1, color: tc, tall: true };
-      rig = { sx: 0, sy: 0.85, sz: 0.3, sc: 0.78, lights: [0], ly: 0.8 };
+      rig = { sx: 0, sy: 0.85, sz: 0.3, sc: 0.78, lights: [0], ly: 0.8, lamp: 0.55, ax: [{ z: 1.3, r: 0.33, xs: [0], w: 0.2 }, { z: -0.6, r: 0.33, xs: [-0.7, 0.7], w: 0.2 }] };
     } else if (type === 'taxi') {
       var xm = lam(0x111111), yl = lam(0xf5c518), xg = glassMat(), xt = lam(0x1a1a1f);
       box(1.9, 0.8, 4.2, yl, 0, 0.8, 0, g);
@@ -955,9 +987,8 @@
       box(1.5, 0.5, 0.25, 0x3a2e24, 0, 1.45, -1.05, g);                                  // rear seat back
       box(0.6, 0.18, 0.2, 0xffffff, 0, 2.24, -0.2, g);                                   // TAXI sign
       box(0.4, 0.16, 0.05, 0xffee99, -0.6, 0.85, 2.12, g); box(0.4, 0.16, 0.05, 0xffee99, 0.6, 0.85, 2.12, g);
-      for (var kx = -1; kx <= 1; kx += 2) for (var kz = -1; kz <= 1; kz += 2) { var kw = cyl(0.38, 0.38, 0.26, xt, kx * 0.95, 0.38, kz * 1.3, g, 12); kw.rotation.z = Math.PI / 2; }
       hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0xf5c518, tall: true };
-      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85 };
+      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85, lamp: 0.8, ax: [{ z: -1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }, { z: 1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }] };
     } else if (type === 'truck') {
       var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rt = lam(0x1a1a1f), rg = glassMat();
       box(2.1, 2.6, 5.4, lam(0xd9d2c0), 0, 2.0, -1.0, g);                                // cargo box
@@ -971,11 +1002,10 @@
       box(0.4, 0.18, 0.06, 0xffee99, -0.65, 0.95, 3.32, g); box(0.4, 0.18, 0.06, 0xffee99, 0.65, 0.95, 3.32, g);
       box(2.1, 0.3, 7.4, 0x333a46, 0, 0.7, 0.2, g);
       box(2.1, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 3.35, g);
-      for (var ux = -1; ux <= 1; ux += 2) for (var uz = -1; uz <= 1; uz++) { var uw = cyl(0.5, 0.5, 0.34, rt, ux * 1.05, 0.5, uz * 1.9 + 0.3, g, 14); uw.rotation.z = Math.PI / 2; }
       box(1.6, 0.4, 0.05, 0xffffff, 0, 2.4, -3.72, g);
       box(0.9, 0.3, 0.1, 0xe63946, 0, 1.2, -3.72, g);
       hit = { halfW: 1.1, halfD: 3.5, y0: 0, y1: 3.4, color: rc, tall: true };
-      rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.95 };
+      rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.6, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 0.3, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 2.2, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }] };
     } else if (type === 'pedestrian') {
       var pc = [0xc9302c, 0x2f6fd0, 0x58b368, 0xf2c94c, 0xeeeeee][vi % 5], sk = [0xd9a066, 0xb98050, 0x8d5a34][vi % 3];
       box(0.28, 0.8, 0.2, lam(0x37474f), 0, 0.4, 0, g);
@@ -1007,8 +1037,9 @@
       hit.halfD = (bb.max.z - bb.min.z) / 2;
     }
     if (rig) {                                                           // driver + night headlights go in after the merge/centering
-      addDriver(g, rig.sx, rig.sy, rig.sz + czShift, rig.sc, (di === undefined ? vi : di) + (type === "taxi" ? 2 : type === "truck" ? 1 : 0));
-      headlights(g, rig.lights, rig.ly, hit.halfD, 5);
+      var host = addVehicleFX(g, rig, hit, czShift);
+      addDriver(host, rig.sx, rig.sy, rig.sz + czShift, rig.sc, (di === undefined ? vi : di) + (type === "taxi" ? 2 : type === "truck" ? 1 : 0));
+      headlights(host, rig.lights, rig.ly, hit.halfD, 5);
     }
     return { mesh: g, hit: hit, type: type, drv: !!rig };
   }
@@ -1016,7 +1047,41 @@
   Ent.createObstacle = function (type) {
     var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
-    return { mesh: p.mesh.clone(), hit: p.hit, type: type };
+    var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type };
+    if (p.drv) {                                                    // each clone owns the materials it animates (lamps, flare) and keeps handles to its moving parts
+      var vp = { body: m.getObjectByName('vbody'), axles: [], flash: [] };
+      m.traverse(function (c) { if (c.name === 'axle') vp.axles.push(c); });
+      ['blP', 'blN', 'tail', 'tailPool'].forEach(function (n) { var c = m.getObjectByName(n); if (c) { c.material = c.material.clone(); vp[n] = c; } });
+      var fm = null; m.traverse(function (c) { if (c.name === 'hflash') { if (!fm) fm = c.material.clone(); c.material = fm; vp.flash.push(c); } });
+      vp.fm = fm; o.vp = vp;
+    }
+    return o;
+  };
+  /* per-frame: wheels turn with the vehicle's own speed, springs bounce (tuk-tuks the most), blinkers blink, brake lights flare, high-beam flash.
+     night = 0..1 time-of-day factor. Obstacle fields used: vz, vz0, sig (-1/+1 = blinking towards -x/+x), tilt, yaw, brk, flashT. */
+  Ent.updateVehicles = function (t, dt, list, night) {
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i], vp = o.vp; if (!vp || o.dead) continue;
+      var mv = Math.max(0, o.vz || 0), ph = o.ph == null ? (o.ph = Math.random() * 6.28) : o.ph, moving = mv > 0.5, k = (moving ? 1 : 0.35) * (o.type === 'tuktuk' ? 2.2 : 1);
+      for (var a = 0; a < vp.axles.length; a++) vp.axles[a].rotation.x += mv / vp.axles[a].userData.r * dt;
+      var b = vp.body, tl = o.tilt || 0;
+      b.position.y = Math.abs(Math.sin(t * (8 + mv * 0.12) + ph)) * 0.03 * k;
+      b.rotation.z = Math.sin(t * 6.3 + ph) * 0.014 * k - tl * 0.16;
+      b.rotation.x = Math.sin(t * 4.7 + ph * 2) * 0.012 * k;
+      b.rotation.y = (o.yaw || 0) * 0.35;
+      // blinkers
+      var on = o.sig && (Math.floor(t * 5 + ph) % 2 === 0);
+      vp.blP.material.color.setHex(on && o.sig > 0 ? 0xffb000 : 0x4a3000); vp.blN.material.color.setHex(on && o.sig < 0 ? 0xffb000 : 0x4a3000);
+      // brake lights: flare when the vehicle is slowing or held back by the traffic ahead
+      var pv = o.pvz == null ? mv : o.pvz; o.pvz = mv;
+      var slowing = (pv - mv) / Math.max(dt, 0.001) > 1.5 || (o.vz0 > 0.5 && mv < o.vz0 * 0.7);
+      o.brk = (o.brk || 0) + ((slowing ? 1 : 0) - (o.brk || 0)) * Math.min(1, dt * 12);
+      var base = 0.3 + 0.45 * night, c = base + (1 - base) * o.brk;
+      vp.tail.material.color.setRGB(c, c * 0.12, c * 0.1);
+      vp.tailPool.material.opacity = o.brk * 0.5 + night * 0.22;
+      // 150 ms high-beam flash
+      if (o.flashT > 0) { o.flashT -= dt; vp.fm.opacity = o.flashT > 0 ? 1 : 0; } else if (vp.fm.opacity) vp.fm.opacity = 0;
+    }
   };
 
   /* ---------- once-per-run street events: a cinematic set-piece parked in an OUTER lane (the hit box covers that lane only);
@@ -1782,8 +1847,8 @@
       setNight: function (n) {
         glowMats.forEach(function (m) { m.emissive.setRGB(n, n * 0.9, n * 0.75); });
         shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.75, n * 0.7, n * 0.6); });
-        if (Ent.headGlowMat) Ent.headGlowMat.opacity = n * 0.85;
-        if (Ent.beamMat) Ent.beamMat.opacity = n * 0.5;
+        if (Ent.headGlowMat) Ent.headGlowMat.opacity = Math.min(1, n * 1.7) * 0.9;
+        if (Ent.beamMat) Ent.beamMat.opacity = Math.min(1, n * 1.6) * 0.55;
       },
       update: function (dt, speed) {
         roadTex.offset.y = (roadTex.offset.y + speed * dt / tile) % 1;

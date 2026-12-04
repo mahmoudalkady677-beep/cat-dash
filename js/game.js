@@ -47,14 +47,18 @@
   var ATM = [
     { hor: 0xf6dcb8, top: 0x1f63c9, mid: 0x6fb8ee, sun: 0xffe6b0, hemiS: 0xdcecff, hemiG: 0x9a8a76, hemiI: 2.1, sunC: 0xfff0d0, sunI: 2.6, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
     { hor: 0xf2a07a, top: 0x3b3f94, mid: 0xe58a74, sun: 0xffb070, hemiS: 0xffd2b0, hemiG: 0x806060, hemiI: 1.9, sunC: 0xff9a58, sunI: 2.3, rimC: 0xff8fb0, rimI: 1.5, night: 0.3 },
-    { hor: 0x2d2560, top: 0x050722, mid: 0x1b1b52, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 }
-  ], ATM_CYC = [0, 1, 2, 1];
+    { hor: 0x2d2560, top: 0x050722, mid: 0x1b1b52, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 },
+    { hor: 0xf7c88a, top: 0x2a6bc2, mid: 0xefb878, sun: 0xffd27a, hemiS: 0xfff0d8, hemiG: 0xa08a6a, hemiI: 2.0, sunC: 0xffd890, sunI: 2.8, rimC: 0xffd0a0, rimI: 1.4, night: 0 }
+  ];
+  /* one real-time gameplay clock (G.clockT, only runs while playing, so pause / ads / countdown freeze it); each phase lasts 5 minutes:
+     0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
+  var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   function updateAtmosphere(dt) {
-    var tgt = (G.state === 'playing' || G.state === 'dying' || G.state === 'over' || G.state === 'paused') ? Math.max(0, G.score) / 1000 : 0;
+    var tgt = (G.state === 'playing' || G.state === 'dying' || G.state === 'over' || G.state === 'paused') ? Math.max(0, G.clockT || 0) / PHASE_SEC : 0;
     var base = Math.floor(atmV), u = atmV - base, k = u * u * (3 - 2 * u);
-    var useK = Math.max(0, Math.min(1, (u - 0.35) / 0.65)); useK = useK * useK * (3 - 2 * useK);
+    var useK = Math.max(0, Math.min(1, (u - 0.88) / 0.12)); useK = useK * useK * (3 - 2 * useK);
     var A = ATM[ATM_CYC[base % 4]], B = ATM[ATM_CYC[(base + 1) % 4]];
     atmV += (tgt - atmV) * Math.min(1, dt * (tgt < atmV ? 1.2 : 2.5));          // follows the score smoothly (and winds back to daylight in the menu)
     var u2 = useK, c = new T.Color();
@@ -277,7 +281,7 @@
   }
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
-    G.coinChain = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
+    G.coinChain = 0; G.clockT = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
     G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
@@ -772,6 +776,48 @@
       }
     }
   }
+  /* some tuk-tuks and compact cars signal (amber blinker, 0.8 s) and then drift into an open neighbouring lane, far from the hero.
+     They only do it when nothing else is near them in z (so a row's escape gap is never closed) and never in the tutorial. */
+  var LS_P = { tuktuk: 0.5, taxi: 0.35 };
+  function laneShiftOk(o, nl) {
+    var z = o.mesh.position.z;
+    for (var j = 0; j < obstacles.length; j++) {
+      var q = obstacles[j]; if (q === o || q.dead) continue;
+      var dz = Math.abs(q.mesh.position.z - z), w = q.hit.halfD + o.hit.halfD;
+      if (dz < w + 9) return false;                                                  // keep rows intact: only isolated vehicles move
+      if ((q.hit.wide || q.lane === nl) && dz < w + 20) return false;                // room in the target lane, front and back
+    }
+    return true;
+  }
+  function trafficLanes(dt) {
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i]; if (o.dead || !LS_P[o.type] || !(o.vz > 2)) continue;
+      var z = o.mesh.position.z;
+      if (o.ls == null) o.ls = Math.random() < LS_P[o.type] ? 0 : 9;                 // 0 = wants to switch, 9 = never
+      if (o.ls === 0 && z < -58 && z > -90 && !TUT.on) {
+        o.lsWait = (o.lsWait || 0) - dt; if (o.lsWait > 0) continue; o.lsWait = 0.35;
+        var cands = [o.lane - 1, o.lane + 1].filter(function (l) { return l >= -1 && l <= 1; }); if (Math.random() < 0.5) cands.reverse();
+        for (var c = 0; c < cands.length; c++) if (laneShiftOk(o, cands[c])) { o.lsTo = cands[c]; o.ls = 1; o.lsT = 0.8; o.sig = lx(cands[c]) > o.x ? 1 : -1; o.lsFrom = o.x; o.lane = cands[c]; break; }   // lane reserved as soon as it signals
+      } else if (o.ls === 0 && z >= -58) o.ls = 9;
+      else if (o.ls === 1) { o.lsT -= dt; if (o.lsT <= 0) { o.ls = 2; o.lsP = 0; } }
+      else if (o.ls === 2) {
+        o.lsP = Math.min(1, o.lsP + dt / 0.6); var e = o.lsP * o.lsP * (3 - 2 * o.lsP), tx = lx(o.lsTo);
+        o.x = o.lsFrom + (tx - o.lsFrom) * e; o.mesh.position.x = o.x;
+        var dir = o.sig, bell = Math.sin(o.lsP * Math.PI);                            // lean into the turn, nose swings the way it goes
+        o.tilt = dir * bell; o.yaw = dir * bell;
+        if (o.lsP >= 1) { o.ls = 3; o.sig = 0; o.tilt = 0; o.yaw = 0; o.x = tx; o.mesh.position.x = tx; }
+      }
+    }
+  }
+  function exhaust(dt) {                                                             // little cartoon puffs from moving tuk-tuks and trucks
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i]; if (o.dead || !(o.vz > 0.5) || (o.type !== 'tuktuk' && o.type !== 'truck')) continue;
+      var z = o.mesh.position.z; if (z < -62 || z > 6) continue;
+      o.exT = (o.exT == null ? Math.random() * 0.2 : o.exT) - dt; if (o.exT > 0) continue;
+      o.exT = 0.13 + Math.random() * 0.08;
+      dust.burst(o.x + (o.type === 'truck' ? 0.7 : 0.25), o.type === 'truck' ? 0.7 : 0.45, z - o.hit.halfD - 0.15, 0x8c8c94, 1, 0.9, 0.9);
+    }
+  }
   /* ---- once-per-run street events ---- */
   function spawnEvent(z) {
     var left = Ent.EVENTS.filter(function (e) { return !G.evUsed[e]; });
@@ -914,7 +960,7 @@
       if (Math.abs(o.x - ox) > o.hit.halfW + 0.55 || Math.abs(o.x - nx) < o.hit.halfW + 0.35) continue;      // must have been in its lane, and the new lane must be clear
       var dist = -(o.mesh.position.z + o.hit.halfD), closing = Math.max(8, G.speed + (o.vz || 0));
       if (dist < -0.3 || dist / closing > 0.5) continue;                                                       // only "right before" the hit (under half a second)
-      o.nm = o.scored = true; G.score += 50 * sm(); missionEvent('near', 1);
+      o.nm = o.scored = true; o.flashT = 0.15; if (G.t - (G.lastHorn || -9) > 0.6) { G.lastHorn = G.t; Sfx.horn(o.type); } G.score += 50 * sm(); missionEvent('near', 1);
       floatText(L('+50 مراوغة قريبة!', '+50 Near Miss!')); Sfx.whisker(2); buzz(18); G.shake = Math.max(G.shake, 0.14);
       runner.react.glanceT = 0.9; runner.react.glanceDir = nx > ox ? -1 : 1;
       particles.burst(P.x + (nx > ox ? -0.6 : 0.6), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
@@ -955,6 +1001,7 @@
   function act(a) {
     if (G.state === 'story') { skipStory(); return; }
     if (G.state === 'intro') { skipIntro(); return; }
+    if (tutGate(a)) return;
     if (a === 'L') moveLane(-1); else if (a === 'R') moveLane(1); else if (a === 'U') jump(); else if (a === 'D') slide();
     else if (a === 'P') { if (G.state === 'playing') pause(); else if (G.state === 'paused' && !(G.cdT > 0)) resume(); }
     else if (a === 'S') summonScooter();
@@ -1364,7 +1411,7 @@
   btn('setMusic', function () { save.music = !save.music; Music.setMuted(!save.music); persist(); refreshMusicBtn(); refreshSettings(); Sfx.click(); });
   btn('setSound', function () { toggleSound(); refreshSettings(); });
   btn('setLang', function () { $('btnLang').click(); });
-  btn('setTut', function () { Sfx.click(); save.tutDone = false; persist(); ov('screen-settings', false); if (G.state === 'menu') startRun(false); });
+  btn('setTut', function () { Sfx.click(); save.tutDone = false; persist(); try { localStorage.removeItem('tutorialCompleted'); } catch (e) {} ov('screen-settings', false); if (G.state === 'menu') startRun(false); });
   function ageGateOpen() { return !$('screen-age').classList.contains('hidden'); }
   function showAgeGate() {
     var h = ''; ['kid', 'aria', 'leo'].forEach(function (id) { h += runnerArt(runnerById(id)); });
@@ -1401,6 +1448,7 @@
   }
   function summonScooter() {
     if (G.state !== 'playing' || HV.active) return;
+    if (tutGate('S')) return;
     if (HV.charges <= 0) { Sfx.deny(); toast(L('مفيش سكوتر دلوقتي', 'No scooter charge'), true); return; }
     buildHover(); HV.charges--; HV.active = true; HV.max = HV.t = upDur('hover'); Sfx.power(); Sfx.whoosh(); buzz(30); G.shake = Math.max(G.shake, 0.2);
     particles.burst(P.x, 0.3, 0, 0x6ff3ff, 24, 6, 2); toast(L('سكوتر الطيران!', 'HOVER-SCOOTER!'), true); tutAction('tap');
@@ -1449,36 +1497,51 @@
   }
   function nextLetterIdx() { for (var i = 0; i < 4; i++) if (!G.letterGot[i]) return i; return 0; }
   /* first-run tutorial: scripted obstacles, the world crawls to a stop in front of each one until the gesture is made */
-  var TUT = { on: false, step: 0, phase: 'off', delay: 0, obs: null, need: '', trig: 0, fz: 1, wait: 0 };
+  var TUT = { on: false, step: 0, phase: 'off', delay: 0, obs: null, need: '', trig: 0, fz: 1, wait: 0, frozen: false };
+  /* the card only appears at the action point: the world stops and the prompt shows in the same frame; only the asked-for gesture is accepted */
   var TUT_STEPS = [
-    { s: 'lr', need: 'lr', type: 'van', trig: 24, ar: 'اسحب يميناً أو يساراً للتنقل', en: 'Swipe left or right to move' },
+    { s: 'lr', need: 'lr', type: 'van', trig: 15, ar: 'اسحب يميناً أو يساراً للتنقل', en: 'Swipe left or right to move' },
     { s: 'up', need: 'up', type: 'crate', trig: 6.5, ar: 'اسحب للأعلى للقفز', en: 'Swipe up to jump' },
     { s: 'down', need: 'down', type: 'sign', trig: 5, ar: 'اسحب للأسفل للانزلاق', en: 'Swipe down to slide' },
     { s: 'tap', need: 'tap', type: null, trig: 0, ar: 'اضغط مرتين لتفعيل السكوتر', en: 'Double-tap to activate the scooter' }
   ];
-  function tutStart() { TUT.on = true; TUT.step = 0; TUT.phase = 'spawn'; TUT.delay = 0.9; TUT.fz = 1; TUT.obs = null; $('tut').classList.add('hidden'); }
-  function tutStop(done) { TUT.on = false; TUT.phase = 'off'; TUT.fz = 1; $('tut').classList.add('hidden'); if (done) { save.tutDone = true; persist(); } }
+  function tutStart() { TUT.on = true; TUT.step = 0; TUT.phase = 'spawn'; TUT.delay = 0.9; TUT.fz = 1; TUT.obs = null; TUT.frozen = false; $('tut').classList.add('hidden'); }
+  function tutStop(done) {
+    TUT.on = false; TUT.phase = 'off'; TUT.fz = 1; TUT.frozen = false; $('tut').classList.add('hidden');
+    if (done) { save.tutDone = true; persist(); try { localStorage.setItem('tutorialCompleted', 'true'); } catch (e) {} }
+  }
   function tutSpawn() {
-    var d = TUT_STEPS[TUT.step]; TUT.need = d.need; TUT.trig = d.trig; TUT.obs = null;
+    var d = TUT_STEPS[TUT.step]; TUT.need = d.need; TUT.trig = d.trig; TUT.obs = null; TUT.frozen = false; TUT.fz = 1; TUT.wait = 0;
     if (d.type) { TUT.obs = addObs(d.type, P.lane, SPAWN_Z); if (TUT.obs.skipped) TUT.obs = null; }
-    if (TUT.step === 3) HV.charges = Math.max(1, HV.charges);
-    $('tut').setAttribute('data-s', d.s); $('tutTxt').textContent = L(d.ar, d.en); $('tut').classList.remove('hidden'); TUT.phase = 'wait'; TUT.wait = 0; TUT.fz = 1;
+    if (TUT.step === 3) { HV.charges = Math.max(1, HV.charges); TUT.delay = 1.2; }
+    TUT.phase = 'approach';                                                    // hero keeps running at full speed; nothing is shown yet
+  }
+  function tutFreeze() {                                                       // reached the obstacle: stop + show the card, same frame
+    var d = TUT_STEPS[TUT.step]; TUT.phase = 'wait'; TUT.frozen = true;
+    $('tut').setAttribute('data-s', d.s); $('tutTxt').textContent = L(d.ar, d.en); $('tut').classList.remove('hidden');
+  }
+  function tutGate(a) {                                                        // true = swallow this input (only the requested gesture passes while frozen)
+    if (!TUT.on || G.state !== 'playing' || a === 'P' || a === 'N') return false;
+    var n = TUT.need, ok = TUT.phase === 'wait' && TUT.frozen && ((n === 'lr' && (a === 'L' || a === 'R')) || (n === 'up' && a === 'U') || (n === 'down' && a === 'D') || (n === 'tap' && a === 'S'));
+    return !ok;
   }
   function tutAction(kind) {
-    if (!TUT.on || TUT.phase !== 'wait' || kind !== TUT.need) return;
-    if ((kind === 'up' || kind === 'down') && TUT.fz > 0) return;            // only counts at the frozen moment right before the obstacle
-    TUT.phase = 'pass'; TUT.fz = 1; TUT.delay = 1.1; $('tut').classList.add('hidden'); Sfx.power(); toast(L('برافو!', 'Great!'), true);
-    if (TUT.step === 3) { tutStop(true); }
+    if (!TUT.on || TUT.phase !== 'wait' || !TUT.frozen || kind !== TUT.need) return;
+    $('tut').classList.add('hidden');                                          // 0 ms: card gone the instant the gesture lands; the hero's move was already applied
+    TUT.frozen = false; TUT.phase = 'pass'; TUT.delay = 1.1; Sfx.power(); toast(L('برافو!', 'Great!'), true);
+    if (TUT.step === 3) tutStop(true);
   }
   function tutUpdate(dt) {
     if (TUT.phase === 'spawn') { TUT.delay -= dt; if (TUT.delay <= 0) tutSpawn(); }
-    else if (TUT.phase === 'wait') {
-      TUT.wait += dt;
+    else if (TUT.phase === 'approach') {
       var o = TUT.obs;
-      if (o && !o.dead) { var d = -o.mesh.position.z; TUT.fz = d <= TUT.trig + 0.4 ? 0 : Math.max(0.05, Math.min(1, (d - TUT.trig) / 10)); }
-      else if (TUT.step === 3 && TUT.wait > 14) { tutStop(true); }
-      else TUT.fz = 1;
+      if (o && !o.dead) { if (-o.mesh.position.z <= TUT.trig) tutFreeze(); }
+      else { TUT.delay -= dt; if (TUT.delay <= 0) tutFreeze(); }
+    } else if (TUT.phase === 'wait') {
+      TUT.fz += (0 - TUT.fz) * Math.min(1, dt * 22);                           // brake to a stop in ~0.1 s
+      if (TUT.fz < 0.01) TUT.fz = 0;
     } else if (TUT.phase === 'pass') {
+      TUT.fz += (1 - TUT.fz) * Math.min(1, dt * 8);                            // smooth restart
       TUT.delay -= dt;
       var ob = TUT.obs; if (!ob || ob.dead || ob.mesh.position.z > 8 || TUT.delay < -4) { if (TUT.delay <= 0) { TUT.step++; TUT.phase = 'spawn'; TUT.delay = 0.4; } }
     }
@@ -1530,6 +1593,7 @@
     G.speedMul += (1 - G.speedMul) * Math.min(1, dt * 0.45);
     G.speed = Math.min(MAX_SPEED, baseSpeed() * G.speedMul);
     if (TUT.on) { tutUpdate(dt); G.speed *= TUT.fz; G.dogTimer = 0; }
+    if (G.state === 'playing') G.clockT = (G.clockT || 0) + dt;
     var step = G.speed * dt; G.dist += step;
     G.mult = Math.min(5, 1 + Math.floor(G.dist / 500));
     G.score += step * sm() * 0.6;
@@ -1558,6 +1622,7 @@
     // move world entities
     var i, o, p;
     keepDistance(dt);
+    if (G.state === 'playing') { trafficLanes(dt); exhaust(dt); }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.mesh.position.y = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.event && !o.announced && o.mesh.position.z > -64) { o.announced = true; Sfx.siren(o.event); toast(Ent.EVENT_NAMES[o.event], true); } }
     var ph = P.slideT > 0 ? 0.7 : 1.7, y0 = P.y, y1 = P.y + ph;
@@ -1582,7 +1647,8 @@
         o = obstacles[i];
         if (o.dead || o.honked || !VEH[o.type] || !(o.vz > 0.5)) continue;
         var hz = o.mesh.position.z; if (hz < -15 || hz > -2 || Math.abs(o.x - P.x) > 3.4) continue;
-        o.honked = true; if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type); break; }
+        o.honked = true; o.flashT = 0.15;                                                  // high-beam flash (150 ms) on every close pass; the beep follows most of the time
+        if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type); break; }
       }
     }
     obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > 18) { scene.remove(ob.mesh); return false; } return true; });
@@ -1881,6 +1947,7 @@
     world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10);
     Ent.updateFx(performance.now() / 1000, obstacles);
     Ent.updateDrivers(performance.now() / 1000, obstacles, P.x);
+    Ent.updateVehicles(performance.now() / 1000, (G.state === 'paused' || G.state === 'ad') ? 0 : dt * (TUT.on ? TUT.fz : 1), obstacles, Math.max(0, Math.min(1, atmN)));
     if (G.state === 'menu') G.dogTimer = 0;
     particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws);
     lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.5, (G.speed - 20) / 14 * 0.5)) : 0);
