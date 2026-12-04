@@ -1184,6 +1184,76 @@
       box(0.4, 0.1, 0.4, 0xf5f5f0, 0, 1.88, 0, g);
       box(0.14, 0.55, 0.14, lam(pc), -0.34, 1.15, 0, g); box(0.14, 0.55, 0.14, lam(pc), 0.34, 1.15, 0, g);
       hit = { halfW: 0.35, halfD: 0.3, y0: 0, y1: 1.9, color: pc };
+    } else if (type === 'sheep') {                                       // vi 0: woolly white sheep, 1: brown goat, 2: black goat. Built facing +z
+      var goat = vi > 0, coat = lam([0xf2ede0, 0x9a6a3e, 0x2e2a28][vi]), face = lam([0x3a302a, 0x7a5232, 0x1e1a18][vi]), hoof = lam(0x2a2420);
+      var bodyG = grp(0, 0, 0, g);
+      sph(0.3, coat, 0, 0.66, 0, bodyG, goat ? 0.72 : 0.95, goat ? 0.72 : 0.85, goat ? 1.45 : 1.3);
+      if (!goat) for (var w = 0; w < 6; w++) sph(0.16, coat, (w % 2 ? 0.16 : -0.16), 0.78 + (w % 3) * 0.04, -0.22 + Math.floor(w / 2) * 0.2, bodyG);   // fluffy wool
+      sph(0.06, coat, 0, 0.72, -0.42, bodyG, 1, goat ? 1.8 : 1, 1);                                                   // tail
+      mergeVC(mergeByMaterial(bodyG));
+      var head = grp(0, 0.86, 0.42, g); head.name = 'head';
+      sph(0.13, face, 0, 0, 0.05, head, 0.85, 0.95, 1.35);
+      box(0.15, 0.04, 0.07, face, 0.13, 0.03, -0.02, head).rotation.z = -0.4; box(0.15, 0.04, 0.07, face, -0.13, 0.03, -0.02, head).rotation.z = 0.4;   // floppy ears
+      sph(0.03, 0xffffff, 0.07, 0.06, 0.14, head); sph(0.03, 0xffffff, -0.07, 0.06, 0.14, head);
+      sph(0.017, 0x111111, 0.075, 0.06, 0.165, head); sph(0.017, 0x111111, -0.075, 0.06, 0.165, head);
+      if (!goat) sph(0.12, coat, 0, 0.1, -0.04, head, 1.1, 0.6, 1);                                                   // wool cap
+      else { var hl = cyl(0.012, 0.035, 0.2, 0xcfc3a8, 0.06, 0.14, -0.06, head, 6); hl.rotation.x = -0.7; var hr = cyl(0.012, 0.035, 0.2, 0xcfc3a8, -0.06, 0.14, -0.06, head, 6); hr.rotation.x = -0.7;
+        cyl(0.03, 0.005, 0.12, face, 0, -0.14, 0.12, head, 6); }                                                       // horns + little beard
+      mergeVC(mergeByMaterial(head));
+      for (var lg = 0; lg < 4; lg++) {
+        var leg = grp((lg % 2 ? 0.13 : -0.13), 0.5, lg < 2 ? 0.24 : -0.24, g); leg.name = 'leg' + lg;
+        cyl(0.04, 0.035, 0.42, goat ? coat : face, 0, -0.22, 0, leg, 6); cyl(0.042, 0.042, 0.07, hoof, 0, -0.46, 0, leg, 6);
+        mergeVC(mergeByMaterial(leg));
+      }
+      hit = { halfW: 0.5, halfD: 0.35, y0: 0, y1: 0.95, color: [0xf2ede0, 0x9a6a3e, 0x2e2a28][vi] };
+    } else if (type === 'camel') {                                       // a stubborn camel planted in the lane, its Bedouin owner hauling on the rope. Faces +x
+      var fur = lam(0xc89a5c), furD = lam(0xa87a44);
+      var cam = grp(0, 0, 0, g); cam.name = 'cam';
+      sph(0.55, fur, 0, 1.45, 0, cam, 1.45, 0.75, 0.68);                                                              // body
+      sph(0.42, fur, -0.05, 1.85, 0, cam, 1.0, 0.9, 0.85);                                                            // hump
+      box(0.8, 0.08, 0.95, 0xc0392b, -0.05, 1.72, 0, cam); box(0.82, 0.05, 0.97, 0xf1c40f, -0.05, 1.68, 0, cam);      // saddle blanket
+      for (var tz = -1; tz <= 1; tz += 2) for (var tx = 0; tx < 4; tx++) box(0.05, 0.16, 0.05, [0xf1c40f, 0x27ae60, 0xffffff, 0x2980b9][tx], -0.38 + tx * 0.22, 1.55, tz * 0.49, cam);   // tassels
+      var tail = cyl(0.03, 0.05, 0.4, furD, -0.82, 1.3, 0, cam, 6); tail.rotation.z = -0.4;
+      for (var cl = 0; cl < 4; cl++) {                                                                                 // long legs, braced: front legs dug in, back legs leaning
+        var cx2 = cl < 2 ? 0.5 : -0.5, czz = cl % 2 ? 0.22 : -0.22, lgg = grp(cx2, 1.25, czz, cam);
+        lgg.rotation.z = cl < 2 ? -0.18 : -0.08;
+        cyl(0.09, 0.06, 0.62, fur, 0, -0.3, 0, lgg, 7); cyl(0.06, 0.05, 0.55, fur, 0, -0.85, 0, lgg, 7); sph(0.07, fur, 0, -0.6, 0, lgg); cyl(0.09, 0.1, 0.08, furD, 0, -1.14, 0.0, lgg, 7);
+        mergeVC(mergeByMaterial(lgg));
+      }
+      mergeVC(mergeByMaterial(cam));
+      var neck = grp(0.7, 1.55, 0, g); neck.name = 'neck'; neck.rotation.z = -0.5;                                   // pulled back against the rope
+      var nk = cyl(0.13, 0.2, 0.85, fur, 0.3, 0.32, 0, neck, 8); nk.rotation.z = -0.75;
+      var chead = grp(0.62, 0.66, 0, neck); chead.name = 'chead';
+      sph(0.17, fur, 0.12, 0, 0, chead, 1.6, 0.9, 0.85); sph(0.12, furD, 0.33, -0.05, 0, chead, 1, 0.8, 0.95);        // head + muzzle
+      box(0.18, 0.05, 0.035, 0x5a3a20, 0.36, -0.05, 0.11, chead); box(0.18, 0.05, 0.035, 0x5a3a20, 0.36, -0.05, -0.11, chead);   // halter
+      sph(0.045, 0xffffff, 0.12, 0.07, 0.12, chead); sph(0.045, 0xffffff, 0.12, 0.07, -0.12, chead);
+      sph(0.022, 0x111111, 0.15, 0.05, 0.15, chead); sph(0.022, 0x111111, 0.15, 0.05, -0.15, chead);                   // half-closed unimpressed eyes
+      box(0.1, 0.03, 0.06, furD, 0.12, 0.11, 0.12, chead); box(0.1, 0.03, 0.06, furD, 0.12, 0.11, -0.12, chead);       // heavy lids
+      sph(0.04, furD, -0.05, 0.15, 0.1, chead); sph(0.04, furD, -0.05, 0.15, -0.1, chead);                             // ears
+      mergeVC(mergeByMaterial(chead));
+      var jaw = grp(0.3, -0.14, 0, chead); jaw.name = 'jaw'; sph(0.09, furD, 0.06, 0, 0, jaw, 1.4, 0.5, 0.9); box(0.12, 0.04, 0.08, 0xf2f0e6, 0.12, 0.03, 0, jaw);   // chewing lower lip + teeth
+      mergeVC(mergeByMaterial(jaw));
+      // the Bedouin: white robe, red-and-white shemagh with a black agal, moustache, rope in both hands, stick on his back
+      var bed = grp(2.75, 0, 0.3, g); bed.name = 'bed'; bed.rotation.y = Math.PI / 2;                                // faces +x (away from the camel), leaning back
+      var bod = grp(0, 0, 0, bed); bod.name = 'bod';
+      cyl(0.22, 0.36, 1.25, 0xf3efe2, 0, 0.62, 0, bod, 10); cap(0.2, 0.25, 0xf3efe2, 0, 1.32, 0, bod);
+      sph(0.15, 0xb07a4e, 0, 1.68, 0, bod); box(0.14, 0.035, 0.04, 0x1a1210, 0, 1.63, 0.14, bod);                      // face + moustache
+      sph(0.022, 0x111111, 0.05, 1.71, 0.135, bod); sph(0.022, 0x111111, -0.05, 1.71, 0.135, bod);
+      sph(0.175, 0xd8343a, 0, 1.73, -0.02, bod, 1.05, 0.95, 1.05); box(0.34, 0.45, 0.06, 0xd8343a, 0, 1.52, -0.16, bod);   // shemagh + drape
+      box(0.36, 0.05, 0.36, 0xffffff, 0, 1.79, 0, bod);
+      var agal = new T.Mesh(new T.TorusGeometry(0.15, 0.025, 6, 16), lam(0x151515)); agal.rotation.x = Math.PI / 2; agal.position.set(0, 1.86, -0.01); bod.add(agal);
+      var stick = cyl(0.025, 0.025, 1.3, 0x7a4a22, 0.12, 1.0, -0.2, bod, 6); stick.rotation.z = 0.5;
+      cyl(0.04, 0.04, 0.12, 0x3a2a1a, 0.1, 0.03, 0.1, bod, 6); cyl(0.04, 0.04, 0.12, 0x3a2a1a, -0.1, 0.03, 0.1, bod, 6);   // sandals
+      mergeVC(mergeByMaterial(bod));
+      var arms = grp(0, 1.38, 0, bed); arms.name = 'arms';
+      for (var ar = -1; ar <= 1; ar += 2) { var a1 = cyl(0.06, 0.055, 0.6, 0xf3efe2, ar * 0.2, -0.05, -0.28, arms, 7); a1.rotation.x = Math.PI / 2 + 0.25; sph(0.06, 0xb07a4e, ar * 0.12, -0.12, -0.58, arms); }
+      mergeVC(mergeByMaterial(arms));
+      bod.rotation.x = -0.2; arms.rotation.x = -0.25; g.updateMatrixWorld(true);                                      // rope: from his fists to the camel's halter
+      var ra = arms.localToWorld(new T.Vector3(0, -0.12, -0.58)), rb = chead.localToWorld(new T.Vector3(0.36, -0.05, 0)), rl = ra.distanceTo(rb);
+      var rope = new T.Mesh(cylG(0.02, 0.02, 1, 5), lam(0xc9b27a)); rope.scale.y = rl; rope.position.copy(ra).add(rb).multiplyScalar(0.5);
+      rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), rb.clone().sub(ra).normalize()); g.add(rope);
+      g.children.forEach(function (c) { c.position.x -= 0.45; });                                          // centre camel + man on the lane
+      hit = { halfW: 1.35, halfD: 0.8, y0: 0, y1: 2.5, color: 0xc89a5c, tall: true };
     } else { // cart
       var wood = lam(0xa8672e), wh = lam(0x2a2a30);
       box(1.7, 0.9, 2.2, wood, 0, 0.95, 0, g);
@@ -1226,9 +1296,13 @@
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
-    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : 0, k = type + vi;
+    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
     var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type };
+    if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
+      o.ap = {}; ['head', 'leg0', 'leg1', 'leg2', 'leg3', 'neck', 'chead', 'jaw', 'bed', 'bod', 'arms'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.ap[n] = c; });
+      o.ph = Math.random() * 6;
+    }
     if (p.drv) {                                                    // each clone owns the materials it animates (lamps, flare) and keeps handles to its moving parts
       var vp = { body: m.getObjectByName('vbody'), axles: [], flash: [] };
       m.traverse(function (c) { if (c.name === 'axle') vp.axles.push(c); });
@@ -1452,16 +1526,88 @@
       VAN_COLORS.forEach(function (c, i) { prebuildJobs.push(['ob', 'van', i]); });
       ['laundry', 'tuktuk', 'truck'].forEach(function (t) { for (var i = 0; i < 3; i++) prebuildJobs.push(['ob', t, i]); });
       for (var i = 0; i < 15; i++) prebuildJobs.push(['ob', 'pedestrian', i]);
+      for (var hv = 0; hv < 3; hv++) prebuildJobs.push(['ob', 'sheep', hv]);
+      prebuildJobs.push(['ob', 'camel', 0], ['xg', 1], ['xg', -1]);
       ['magnet', 'shield', 'sneakers', 'double'].forEach(function (k) { prebuildJobs.push(['pw', k]); });
     }
     while (prebuildJobs.length) {
       var j = prebuildJobs.shift();
       if (j[0] === 'pw') { if (powerProto[j[1]]) continue; powerProto[j[1]] = buildPower(j[1]); return powerProto[j[1]].root; }
+      if (j[0] === 'xg') { if (xingProto[j[1]]) continue; xingProto[j[1]] = buildCrossing(j[1]); return xingProto[j[1]].mesh; }
       if (j[0] === 'ev') { if (evCache[j[1] + j[2]]) continue; evCache[j[1] + j[2]] = buildEvent(j[1], j[2]); return evCache[j[1] + j[2]].mesh; }
       var k = j[1] + j[2]; if (protoCache[k]) continue;
       protoCache[k] = buildObstacle(j[1], j[2]); return protoCache[k].mesh;
     }
     return null;
+  };
+  /* ---------- zebra crossing with an overhead traffic light and a traffic policeman on his little podium ---------- */
+  var xingProto = {};
+  function buildCrossing(s) {
+    var g = new T.Group(), RW = 7.2;
+    var zeb = new T.Group(); g.add(zeb);
+    for (var i = 0; i < 8; i++) box(0.46, 0.02, 2.6, 0xf4f4ee, -RW / 2 + 0.45 + i * ((RW - 0.9) / 7), 0.012, 0, zeb);
+    box(RW, 0.02, 0.14, 0xf4f4ee, 0, 0.012, -1.75, zeb);                                                               // stop line
+    mergeByMaterial(zeb);
+    var px = s * (RW / 2 + 0.35), pole = new T.Group(); g.add(pole);
+    cyl(0.09, 0.11, 5.2, 0x2f3a3f, px, 2.6, -2.0, pole, 8);
+    var armL = 3.3, arm = box(armL, 0.12, 0.12, 0x2f3a3f, px - s * armL / 2, 5.05, -2.0, pole);
+    box(0.5, 1.35, 0.42, 0x1d2326, px - s * (armL - 0.25), 4.45, -2.0, pole);                                       // signal head over the road
+    box(0.62, 1.5, 0.05, 0xf1c40f, px - s * (armL - 0.25), 4.45, -2.23, pole);                                       // yellow backboard
+    box(0.3, 0.85, 0.28, 0x1d2326, px - s * 0.2, 2.6, -1.85, pole);                                                  // small signal on the pole
+    for (var v = 0; v < 3; v++) box(0.42, 0.05, 0.2, 0x1d2326, px - s * (armL - 0.25), 4.98 - v * 0.42, -1.72, pole);  // visors
+    mergeVC(mergeByMaterial(pole));
+    var lampCols = [0xff2a1a, 0xffc01a, 0x1aff5a], lamps = [];
+    for (var k = 0; k < 3; k++) {
+      var lm = new T.MeshBasicMaterial({ color: lampCols[k] }); lm.userData.on = lampCols[k]; lamps.push(lm);
+      sph(0.15, lm, px - s * (armL - 0.25), 4.87 - k * 0.42, -1.78, g, 1, 1, 0.5);
+      sph(0.09, lm, px - s * 0.2, 2.87 - k * 0.27, -1.7, g, 1, 1, 0.5);
+    }
+    // traffic policeman (white summer uniform, black beret and belt, white gloves) on a red-and-white podium by the curb
+    var cop = new T.Group(); cop.position.set(s * (RW / 2 + 1.0), 0.28, 0.6); cop.rotation.y = -s * Math.PI / 2 + s * 0.5; g.add(cop);
+    var cb = new T.Group(); cop.add(cb);
+    cyl(0.42, 0.45, 0.3, 0xd63031, 0, 0.15, 0, cb, 14); cyl(0.43, 0.43, 0.1, 0xffffff, 0, 0.32, 0, cb, 14);
+    cyl(0.1, 0.09, 0.8, 0xf7f7f2, 0.1, 0.78, 0, cb, 7); cyl(0.1, 0.09, 0.8, 0xf7f7f2, -0.1, 0.78, 0, cb, 7);
+    cap(0.2, 0.36, 0xf7f7f2, 0, 1.45, 0, cb); box(0.42, 0.07, 0.3, 0x111111, 0, 1.2, 0, cb);
+    sph(0.15, 0xc98e62, 0, 1.88, 0, cb); sph(0.16, 0x111111, 0.03, 1.98, -0.02, cb, 1.1, 0.5, 1.05);                 // head + black beret
+    box(0.13, 0.03, 0.04, 0x1a1210, 0, 1.83, 0.14, cb);
+    sph(0.022, 0x111111, 0.05, 1.91, 0.135, cb); sph(0.022, 0x111111, -0.05, 1.91, 0.135, cb);
+    box(0.06, 0.03, 0.1, 0xc0c0c0, 0, 1.79, 0.18, cb);                                                                // whistle
+    mergeVC(mergeByMaterial(cb));
+    var arms = [];
+    for (var a = -1; a <= 1; a += 2) { var sh = grp(a * 0.27, 1.6, 0, cop); cyl(0.06, 0.055, 0.6, 0xf7f7f2, 0, -0.3, 0, sh, 7); sph(0.07, 0xffffff, 0, -0.62, 0, sh); mergeVC(mergeByMaterial(sh)); arms.push(sh); }
+    return { mesh: g, lamps: lamps, arms: arms, cop: cop };
+  }
+  Ent.createCrossing = function (s) {
+    var p = xingProto[s] || (xingProto[s] = buildCrossing(s)), m = p.mesh.clone(), lamps = p.lamps.map(function (l) { return l.clone(); }), arms = [];
+    var li = 0; m.traverse(function (c) { if (c.material && c.material.isMeshBasicMaterial && c.material.userData.on) c.material = lamps[p.lamps.indexOf(c.material)]; });
+    var cop = m.children[p.mesh.children.indexOf(p.cop)]; arms = p.arms.map(function (a) { return cop.children[p.cop.children.indexOf(a)]; });
+    return { mesh: m, lamps: lamps, arms: arms, light: 2, t: 0 };
+  };
+  var DIM = new T.Color(0x2a2a2a);
+  Ent.setLight = function (x, k) { x.light = k; for (var i = 0; i < 3; i++) x.lamps[i].color.setHex(x.lamps[i].userData.on).lerp(DIM, i === k ? 0 : 0.85); };
+  Ent.animCop = function (x, t) {                     // red: one gloved hand up "STOP!" while the other waves you on anyway; green: windmills the traffic through
+    var A = x.arms;
+    if (x.light === 0) { A[0].rotation.set(0, 0, 2.7 + Math.sin(t * 9) * 0.12); A[1].rotation.set(-1.4 + Math.sin(t * 7) * 0.5, 0, 0); }
+    else { A[0].rotation.set(0, 0, 1.4 + Math.sin(t * 4) * 0.6); A[1].rotation.set(0, 0, -1.4 - Math.sin(t * 4 + 1) * 0.6); }
+  };
+  /* sheep trot, the camel chews and shakes its head "no", the Bedouin heaves on the rope */
+  Ent.updateHerd = function (t, obstacles) {
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i], a = o.ap; if (!a) continue; var z = o.mesh.position.z; if (z < -70 || z > 8) continue;
+      var ph = t + o.ph;
+      if (o.type === 'sheep') {
+        var mv = o.vx ? 1 : 0.15, sw = Math.sin(ph * 11) * 0.5 * mv;
+        a.leg0.rotation.x = sw; a.leg3.rotation.x = sw; a.leg1.rotation.x = -sw; a.leg2.rotation.x = -sw;
+        a.head.rotation.x = o.vx ? Math.sin(ph * 11) * 0.08 : 0.5 + Math.max(0, Math.sin(ph * 3)) * 0.4;        // trotting nod, or grazing
+        o.mesh.position.y = Math.abs(Math.sin(ph * 11)) * 0.05 * mv;
+      } else {
+        a.chead.rotation.y = Math.sin(ph * 2.2) * 0.45;                                                               // "nope"
+        a.jaw.rotation.y = Math.sin(ph * 9) * 0.25; a.jaw.position.y = -0.14 - Math.abs(Math.sin(ph * 9)) * 0.03;     // chewing sideways
+        a.neck.rotation.z = -0.5 + Math.max(0, Math.sin(ph * 1.6)) * 0.08;
+        var tug = Math.max(0, Math.sin(ph * 3.2));
+        a.bod.rotation.x = -0.2 - tug * 0.1; a.arms.rotation.x = -0.25 - tug * 0.2; a.arms.position.y = 1.38 - tug * 0.05;   // leaning back and heaving
+      }
+    }
   };
   Ent.EVENT_NAMES = { accident: 'ACCIDENT AHEAD!', ambulance: 'AMBULANCE AHEAD!', fire: 'FIRE AHEAD!', police: 'POLICE CHECKPOINT!' };
   var evCache = {};

@@ -130,6 +130,18 @@
       for (var i = 0; i < k; i++) this.noise(0.05, { type: 'bandpass', f0: 900 + Math.random() * 900, f1: 500, q: 1.4, vol: 0.07 + Math.random() * 0.05, delay: i * 0.035 + Math.random() * 0.03 });
       this.tone(420, 0.22, { to: 330, type: 'sine', vol: 0.05, delay: 0.05 });
     },
+    baa: function (k) {                    // a wobbly sheep "baaa" (k: 0..1 picks a voice)
+      var f = 380 + (k || 0) * 260; this.tone(f, 0.55, { type: 'sawtooth', to: f * 0.92, vib: 13, vol: 0.07, filter: 'lowpass', ff: 1500, attack: 0.04 });
+      this.tone(f * 2, 0.5, { type: 'triangle', to: f * 1.8, vib: 13, vol: 0.03, attack: 0.05 });
+    },
+    camel: function () {                   // a grumpy camel groan: low gargling growl
+      this.tone(95, 0.9, { type: 'sawtooth', to: 70, vib: 23, vol: 0.12, filter: 'lowpass', ff: 520, attack: 0.08 });
+      this.noise(0.8, { type: 'lowpass', f0: 420, f1: 180, vol: 0.06, attack: 0.1 });
+    },
+    whistle: function () {                 // traffic policeman: two sharp trilled blasts
+      this.tone(2900, 0.28, { type: 'sine', vib: 38, vol: 0.09, attack: 0.01 });
+      this.tone(2900, 0.5, { type: 'sine', vib: 38, vol: 0.09, attack: 0.01, delay: 0.36 });
+    },
     whooshHigh: function () { this.noise(0.32, { type: 'bandpass', f0: 380, f1: 3200, q: 0.8, vol: 0.22, attack: 0.07 }); },
     suspendHard: function () { try { if (this.ctx && this.ctx.state === 'running') { var p = this.ctx.suspend(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} },
     whisker: function (n) {                // near-miss: airy zip + a bright pip that climbs with the chain

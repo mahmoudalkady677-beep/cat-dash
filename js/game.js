@@ -365,6 +365,7 @@
     obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles.length = 0;
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear();
+    xings.forEach(function (x) { scene.remove(x.mesh); }); xings.length = 0;
   }
   /* ---------- opening cinematic: petting the cat on a street corner, dogs sneak up and bark,
      the cat goes into the carrier and the runner sprints off while the camera swings behind him ---------- */
@@ -970,6 +971,35 @@
     else coinLine(-lane, z - 4, 6);
     return true;
   }
+  /* zebra crossing + overhead traffic light (green until you come near, then amber, then red: you run it anyway) */
+  var xings = [];
+  function crossing(z) {
+    var s = Math.random() < 0.5 ? -1 : 1, x = Ent.createCrossing(s); x.mesh.position.z = z; x.s = s; scene.add(x.mesh); Ent.setLight(x, 2); xings.push(x); return x;
+  }
+  function updateXings(dt, step, t) {
+    for (var i = xings.length - 1; i >= 0; i--) {
+      var x = xings[i], z = (x.mesh.position.z += step);
+      if (z > 24) { scene.remove(x.mesh); xings.splice(i, 1); continue; }
+      if (x.light === 2 && z > -46) { Ent.setLight(x, 1); x.t = 0.6; }
+      else if (x.light === 1 && (x.t -= dt) <= 0) { Ent.setLight(x, 0); }
+      if (x.light === 0 && !x.blown && z > -24) { x.blown = true; Sfx.whistle(); }
+      if (x.light === 0 && !x.passed && z > 0.5) { x.passed = true; G.score += 50 * sm(); toast(L('عدّيت في الأحمر! 🚦 +٥٠', 'RAN THE RED LIGHT! 🚦 +50'), true); }
+      if (z > -60 && z < 14) Ent.animCop(x, t);
+    }
+  }
+  function herd(z) {
+    var s = Math.random() < 0.5 ? -1 : 1, camLane = -s;          // the herd comes from side s; the camel has dug in on the far lane
+    crossing(z + 1.5);
+    var c = Ent.createObstacle('camel'); c.lane = camLane; c.x = lx(camLane);
+    if (laneClear(c, z)) { c.mesh.position.set(c.x, 0, z); c.mesh.rotation.y = camLane > 0 ? 0 : Math.PI; scene.add(c.mesh); obstacles.push(c); c.herd = true; }
+    var ta = -z / Math.max(16, G.speed), lanes = LANES.filter(function (l) { return l !== camLane; }), n = 3 + ((Math.random() * 3) | 0);
+    for (var i = 0; i < n; i++) {                                // sheep and goats trotting across: each reaches its spot in a free lane just as you arrive (hop over them)
+      var sh = Ent.createObstacle('sheep'), vx = -s * (0.8 + Math.random() * 0.5), tgt = lx(lanes[i % 2]) + (Math.random() - 0.5) * 0.7, zz = z + (i % 2 ? 0.9 : -0.9) + (Math.random() - 0.5) * 0.8;
+      sh.x = tgt - vx * ta; sh.lane = lanes[i % 2]; sh.vx = vx; sh.mesh.position.set(sh.x, 0, zz); sh.mesh.rotation.y = vx > 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(sh.mesh); obstacles.push(sh);
+    }
+    coinArc(lanes[0], z + 3.5, 6, 1.3);
+    return 6;
+  }
   function coinLine(lane, z, n, y, kind) { for (var i = 0; i < n; i++) newPickup(kind || 'coin', lx(lane), y == null ? 0.85 : y, z - i * 2); return n * 2; }
   function coinArc(lane, z, n, peak) {
     for (var i = 0; i < n; i++) { var u = n === 1 ? 0 : i / (n - 1); newPickup('coin', lx(lane), 0.85 + Math.sin(u * Math.PI) * peak, z - i * 1.7); } return n * 1.7;
@@ -1012,6 +1042,9 @@
     { w: 3, min: 80, f: function (z) { var l = shuffled(), n = 1 + (Math.random() < 0.5 ? 1 : 0); for (var i = 0; i < n; i++) drive('pedestrian', l[i], z - i * 3, 1.5 + Math.random() * 1.5); coinLine(l[2], z, 7); return 3; } },
     { w: 3, min: 180, f: function (z) { var l = shuffled(); drive('taxi', l[0], z, 11); drive('truck', l[1], z - 5, 8); coinLine(l[2], z, 9); return 5; } },
     { w: 2, min: 260, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 12); drive('tuktuk', l[1], z - 11, 10); drive('taxi', l[0], z - 24, 13); coinLine(l[2], z, 9); return 6; } },
+    // ---- funny street life: a Bedouin hauling a stubborn camel while his sheep and goats wander across the zebra crossing ----
+    { w: 2, min: 150, f: function (z) { return herd(z); } },
+    { w: 2, min: 60, f: function (z) { crossing(z); var l = shuffled(); addObs(lowType(), l[0], z - 4); coinLine(l[1], z + 2, 9); return 4; } },
     // ---- mid game ----
     { w: 3, min: 190, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); addObs('sign', l[1], z); coinLine(l[2], z + 4, 6); return 3; } },
     { w: 2, min: 230, f: function (z) { addObs('barrier', -1, z); addObs('barrier', 0, z); addObs('barrier', 1, z); coinArc(0, z + 3, 6, 1.4); return 3; } },
@@ -1834,7 +1867,10 @@
     var i, o, p;
     keepDistance(dt);
     if (G.state === 'playing') { trafficLanes(dt); exhaust(dt); }
-    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.mesh.position.y = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; } }
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.mesh.position.y = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; }
+      if (o.vx) { o.x += o.vx * dt; o.mesh.position.x = o.x; if (Math.abs(o.x) > 7 && o.x * o.vx > 0) o.vx = 0; } }
+    updateXings(dt, step, G.t); Ent.updateHerd(G.t, obstacles);
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.event && !o.announced && o.mesh.position.z > -64) { o.announced = true; Sfx.siren(o.event); toast(Ent.EVENT_NAMES[o.event], true); } }
     var ph = P.slideT > 0 ? 0.7 : 1.7, y0 = P.y, y1 = P.y + ph;
     for (i = 0; i < obstacles.length; i++) {
@@ -2253,6 +2289,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); },
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    WX: WX, strike: strike, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
+    WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
   };
 })();
