@@ -251,11 +251,16 @@
     fluffParts.push(sphH(0.13, M.light, 0, -0.15, 0.02, g, 1.1, 1, 0.9), sphH(0.085, M.light, 0, 0.18, -0.2, tail, 1.3, 2.2, 1.3));
     var aura = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide }));
     aura.position.set(0, 0.02, 0); head.add(aura); ninjaParts.push(aura);
+    var happy = [], blush = [], blushM = new T.MeshBasicMaterial({ color: 0xff5f8d, transparent: true, opacity: 0.0, depthWrite: false });
+    for (var hs = -1; hs <= 1; hs += 2) {                                                              // love: closed, curved "^ ^" eyes and rosy cheeks (hidden until the cat feels the love)
+      var hp = new T.Mesh(new T.TorusGeometry(0.05, 0.0095, 5, 16, Math.PI), dark); hp.position.set(hs * 0.115, 0.03, 0.262); hp.visible = false; head.add(hp); happy.push(hp);
+      var bl = new T.Mesh(sphG(0.05, 10, 8), blushM); bl.scale.set(1.5, 0.75, 0.3); bl.position.set(hs * 0.175, -0.04, 0.232); bl.visible = false; head.add(bl); blush.push(bl);
+    }
     var collarParts = [], gold = new T.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.25, emissive: 0x3a2600 });
     var collar = new T.Mesh(new T.TorusGeometry(0.19, 0.028, 8, 28), gold); collar.rotation.x = Math.PI / 2 - 0.25; collar.position.set(0, -0.2, 0.03); head.add(collar); collarParts.push(collar);
     var tagM = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), gold); tagM.position.set(0, -0.27, 0.2); head.add(tagM); collarParts.push(tagM);
     ninjaParts.forEach(function (p) { p.visible = false; }); fluffParts.forEach(function (p) { p.visible = false; }); collarParts.forEach(function (p) { p.visible = false; });
-    g.userData = { M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, ninja: ninjaParts, fluff: fluffParts, collar: collarParts, bodyParts: bodyParts.concat([patch2, tail]) };
+    g.userData = { happy: happy, blush: blush, blushM: blushM, M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, ninja: ninjaParts, fluff: fluffParts, collar: collarParts, bodyParts: bodyParts.concat([patch2, tail]) };
     return g;
   }
   Ent.createCat = createCat;
@@ -491,7 +496,7 @@
       legs: hips, arms: shoulders, cat: cat, mats: { top: hood, topDk: hoodDk, sleeve: sleeve, fore: fore, pants: jeans, shin: shin, skin: skinC, hair: hair, sole: sole, mouth: mouthM, cape: capeM, scarf: scarfM, tip: tipM },
       acc: acc, chains: chains, hat: hat, gAura: gAura, gRing: gRing, neonM: neonM, def: null, carrier: carrier, rimPaws: rimPaws, catBaseY: 0.1, shoeMat: shoe,
       shield: shield, ring: ring, aura: aura, groundGlow: groundGlow, blob: blob,
-      react: { jump: 0, meow: 0, hurt: 0, cheer: 0, glance: 0, glanceDir: 1 }, stepped: false, _step: 0
+      react: { jump: 0, meow: 0, hurt: 0, cheer: 0, glance: 0, glanceDir: 1, love: 0, pet: 0, loveT: 0, petT: 0 }, stepped: false, _step: 0
     };
   };
 
@@ -597,6 +602,26 @@
     u.mouth.visible = mw > 0.04;
     u.mouth.scale.set(1, 0.12 + mw * 0.9, 0.45);
     u.tail.rotation.z = Math.sin(t * (7 + ch * 8)) * (0.35 + ch * 0.2); u.tail.rotation.x = Math.sin(t * 5) * 0.15;
+
+    /* love: she nuzzles the hero's head & shoulder, eyes closed happy "^ ^", rosy cheeks, licks a cheek; a tap on her makes her lean into the finger and wag */
+    var lv = R.love || 0, pk = R.pet || 0, lw = Math.max(lv, pk), on = lw > 0.3;
+    for (var h = 0; h < 2; h++) {
+      u.happy[h].visible = on; u.eyes[h].visible = !on; u.blush[h].visible = lw > 0.12;
+    }
+    u.blushM.opacity = Math.min(0.62, lw * 0.75);
+    var rub = Math.sin(t * 8.5), swp = Math.sin(t * 0.85);
+    if (lw > 0.001) {
+      u.head.rotation.y = u.head.rotation.y * (1 - lv) + (swp * 0.5 + rub * 0.07) * lv;          // leans toward the hero's head, sweeping across it, face still turned to us
+      u.head.rotation.z += lv * (-swp * 0.34 + rub * 0.12);
+      u.head.rotation.x = u.head.rotation.x * (1 - lv * 0.7) - lv * 0.14 + pk * 0.12;            // chin a little up to rub his cheek / forward into a petting hand
+      var lick = Math.pow(Math.max(0, Math.sin(t * 4.6)), 4) * lv;
+      if (lick > 0.05) { u.mouth.visible = true; u.mouth.scale.set(1, 0.14 + lick * 0.55, 0.45); }
+      u.tail.rotation.z = Math.sin(t * (9 + pk * 10)) * (0.35 + lw * 0.3); u.tail.rotation.x += lw * 0.25;
+      for (var q = 0; q < 2; q++) { r.rimPaws[q].position.y += lw * 0.05 + Math.max(0, Math.sin(t * 6 + q * 1.7)) * lv * 0.05; }
+    }
+    if (u.inCarrier) { c.rotation.x = -lv * 0.1 + pk * 0.08; c.rotation.z = -swp * lv * 0.12 + rub * lv * 0.035; }
+    if (u.inCarrier) c.position.y += lw * (0.03 + Math.abs(rub) * 0.012) + pk * 0.05;
+    u.head.position.z = 0.04 + pk * 0.07; u.head.position.y = 0.42 - pk * 0.03;
   };
 
   /* ---------- dogs (face -z, chase from behind) ---------- */

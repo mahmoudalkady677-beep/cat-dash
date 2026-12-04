@@ -306,7 +306,7 @@
     P.y = 0; P.vy = 0; P.grounded = true; G.speed = 14; G.camBlend = 1;
     G.dogTimer = 4; G.barkT = skipped ? 0.25 : 0.7; G.sayT = 22;
     if (skipped) { G.dogZ = 3; Sfx.meow(false); runner.react.meowT = 0.5; }
-    showScreen(null); $('skipHint').classList.add('hidden');
+    showScreen(null); $('skipHint').classList.add('hidden'); G.peekCd = 9 + Math.random() * 3; catLove(2.4, 7, false); Sfx.heart();
     if (!save.tutDone && !G.trial) { tutStart(); G.dogTimer = 0; }
   }
 
@@ -545,6 +545,93 @@
       if (P.y > 0) { var hp = P.y / 0.5; runner.hips[0].rotation.x = 0.7 * hp; runner.hips[1].rotation.x = 0.35 * hp; runner.knees[0].rotation.x = -1.1 * hp; runner.knees[1].rotation.x = -0.8 * hp; }
     }
   }
+  /* ---------- love: floating hearts, the cat nuzzles / purrs / thanks the hero, and can be petted on the start screen & in the shop ---------- */
+  var HEARTS = { pool: [], tex: null, v: new T.Vector3(), v2: new T.Vector3() };
+  function heartTex() {
+    if (HEARTS.tex) return HEARTS.tex;
+    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d');
+    x.translate(32, 34); x.beginPath(); x.moveTo(0, 22); x.bezierCurveTo(-34, -2, -22, -30, 0, -12); x.bezierCurveTo(22, -30, 34, -2, 0, 22); x.closePath();
+    var g = x.createRadialGradient(-8, -8, 2, 0, 0, 30); g.addColorStop(0, '#ffc2d3'); g.addColorStop(0.55, '#ff5d8f'); g.addColorStop(1, '#e0245e');
+    x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.92)'; x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.8)'; x.beginPath(); x.ellipse(-12, -8, 5, 3, -0.6, 0, 7); x.fill();
+    HEARTS.tex = new T.CanvasTexture(c); HEARTS.tex.colorSpace = T.SRGBColorSpace; return HEARTS.tex;
+  }
+  function spawnHearts(n, big) {
+    var head = runner.cat.userData.head; head.getWorldPosition(HEARTS.v);
+    for (var i = 0; i < n; i++) {
+      var h = null;
+      for (var k = 0; k < HEARTS.pool.length; k++) if (!HEARTS.pool[k].userData.alive) { h = HEARTS.pool[k]; break; }
+      if (!h) {
+        if (HEARTS.pool.length >= 40) return;
+        h = new T.Sprite(new T.SpriteMaterial({ map: heartTex(), transparent: true, depthTest: false, depthWrite: false })); h.renderOrder = 20; h.userData = {}; scene.add(h); HEARTS.pool.push(h);
+      }
+      var d = h.userData; d.alive = true; d.t = -i * 0.09; d.life = 1.5 + Math.random() * 0.7; d.vx = (Math.random() - 0.5) * 0.7; d.vy = 0.8 + Math.random() * 0.6;
+      d.sz = (0.2 + Math.random() * 0.14) * (big ? 1.35 : 1); d.ph = Math.random() * 6;
+      h.position.set(HEARTS.v.x + (Math.random() - 0.5) * 0.45, HEARTS.v.y + 0.12 + Math.random() * 0.2, HEARTS.v.z + 0.2 + Math.random() * 0.15); h.visible = false;
+    }
+  }
+  function updateHearts(dt) {
+    for (var i = 0; i < HEARTS.pool.length; i++) {
+      var h = HEARTS.pool[i], d = h.userData; if (!d.alive) continue;
+      d.t += dt; if (d.t < 0) continue;
+      var k = d.t / d.life; if (k >= 1) { d.alive = false; h.visible = false; continue; }
+      h.visible = true; h.position.x += (d.vx + Math.sin(d.t * 5 + d.ph) * 0.3) * dt; h.position.y += d.vy * dt * (1 - k * 0.35);
+      var pop = Math.min(1, d.t * 7) * (1 + 0.12 * Math.sin(d.t * 9 + d.ph)); h.scale.set(d.sz * pop, d.sz * pop, 1);
+      h.material.opacity = 1 - smooth01((k - 0.6) / 0.4); h.material.rotation = Math.sin(d.t * 4 + d.ph) * 0.25;
+    }
+  }
+  function catLove(sec, hearts, sound) {
+    var R = runner.react; R.loveT = Math.max(R.loveT || 0, sec);
+    if (hearts) spawnHearts(hearts);
+    if (sound && G.t - (G.lastLoveSnd || -9) > 1.1) { G.lastLoveSnd = G.t; Sfx.meow(false); Sfx.heart(); R.meowT = 0.35; }
+  }
+  function catHit(px, py) {                  // is the finger on (or near) the cat? projected head position + a generous radius
+    var rect = renderer.domElement.getBoundingClientRect(), v = HEARTS.v2;
+    runner.cat.userData.head.getWorldPosition(v);
+    var dist = Math.max(0.5, v.distanceTo(camera.position)); v.project(camera);
+    var sx = rect.left + (v.x * 0.5 + 0.5) * rect.width, sy = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+    var ppu = rect.height / (2 * Math.tan(camera.fov * Math.PI / 360) * dist);
+    return Math.hypot(px - sx, py - sy) < Math.max(46, 0.6 * ppu);
+  }
+  function petCat(quiet) {                   // quiet = the shop already played the cat's own voice
+    var R = runner.react; R.petT = 1.7; R.loveT = Math.max(R.loveT || 0, 2.4); spawnHearts(9, true); Sfx.heart(); buzz(12);
+    if (G.t - (G.lastPurr || -9) > 1.2) { G.lastPurr = G.t; Sfx.purr(1.6); }
+    if (!quiet && G.t - (G.lastPetMeow || -9) > 2.6) { G.lastPetMeow = G.t; Sfx.meow(false); R.meowT = 0.35; }
+  }
+  var petDown = null;
+  stage_hook();
+  function stage_hook() {
+    var st = $('app');
+    st.addEventListener('pointerdown', function (e) { petDown = G.state === 'menu' ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
+    st.addEventListener('pointerup', function (e) {
+      var d = petDown; petDown = null; if (!d || G.state !== 'menu' || G.shop) return;           // (the shop has its own tap handler on the showcase)
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 600) return;
+      if (e.target.closest && e.target.closest('button,.scard,.carousel,.panel,.ui-btn,a,input,select,label,.tabs')) return;
+      var sc = document.querySelector('.screen:not(.hidden)'); if (sc && sc.id !== 'screen-start' && sc.id !== 'screen-shop') return;
+      if (catHit(e.clientX, e.clientY)) petCat();
+    });
+  }
+  function updateLove(dt) {
+    var R = runner.react, nowS = performance.now() / 1000;
+    R.loveT = Math.max(0, (R.loveT || 0) - dt); R.petT = Math.max(0, (R.petT || 0) - dt);
+    var amb = 0;
+    if (G.state === 'menu') {                                  // idling on the start screen: she cuddles up to him, then looks around for a moment
+      var cyc = nowS % 7.5; amb = cyc < 5.3 ? 1 : 0;
+      G.loveHT = (G.loveHT == null ? 0.6 : G.loveHT) - dt;
+      if (amb && G.loveHT <= 0) { G.loveHT = 1.5 + Math.random() * 0.5; spawnHearts(1 + (Math.random() < 0.4 ? 1 : 0)); }
+    } else G.loveHT = 0.6;
+    if (G.state === 'playing' && !TUT.on && !HV.active) {      // calm stretch: she peeks over his shoulder for a gentle head-rub
+      if (G.peekCd == null) G.peekCd = 9;
+      G.peekCd -= dt;
+      if (G.peekCd <= 0) {
+        var calm = P.grounded && G.dogTimer <= 0 && !obstacles.some(function (o) { return !o.dead && o.mesh.position.z > -34 && o.mesh.position.z < 3; });
+        if (calm) { catLove(2.2, 2, false); Sfx.purr(1.0, 0.45); G.peekCd = 11 + Math.random() * 7; } else G.peekCd = 1.2;
+      }
+    }
+    var lT = (R.loveT > 0 && G.state !== 'dying' && G.state !== 'over') ? 1 : amb, pT = R.petT > 0 ? 1 : 0;
+    R.love += (lT - R.love) * Math.min(1, dt * 6); R.pet += (pT - R.pet) * Math.min(1, dt * 12);
+    updateHearts(dt);
+  }
   function goMenu() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
@@ -657,7 +744,7 @@
     persist();
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
-    $('resHero').innerHTML = runnerArt(rd) + notes; $('recHero').innerHTML = runnerArt(rd);
+    $('resHero').innerHTML = runnerArt(rd) + hugScene() + notes; $('recHero').innerHTML = runnerArt(rd) + hugScene();
     $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins; $('contCost').textContent = CONT_COST;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
     if (isBest) showRecord(sc); else showResults();
@@ -962,7 +1049,7 @@
       if (dist < -0.3 || dist / closing > 0.5) continue;                                                       // only "right before" the hit (under half a second)
       o.nm = o.scored = true; o.flashT = 0.15; if (G.t - (G.lastHorn || -9) > 0.6) { G.lastHorn = G.t; Sfx.horn(o.type); } G.score += 50 * sm(); missionEvent('near', 1);
       floatText(L('+50 مراوغة قريبة!', '+50 Near Miss!')); Sfx.whisker(2); buzz(18); G.shake = Math.max(G.shake, 0.14);
-      runner.react.glanceT = 0.9; runner.react.glanceDir = nx > ox ? -1 : 1;
+      runner.react.glanceT = 0.9; runner.react.glanceDir = nx > ox ? -1 : 1; catLove(1.5, 6, true);
       particles.burst(P.x + (nx > ox ? -0.6 : 0.6), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
       return;
     }
@@ -1171,6 +1258,29 @@
       '<path d="M40 60 Q50 70 60 60 Z" fill="' + hex(d.mouth || 0x7a2a22) + '"/><path d="M42 60.5 Q50 63.5 58 60.5" stroke="#fff" stroke-width="2.4" fill="none"/>';
     return v + '</svg>';
   }
+  /* the cat from the hero's backpack: a cartoon portrait for the results screens (happy closed eyes, rosy cheeks, paws wrapped round the hero's face) */
+  function catHugArt(sk) {
+    var b = hex(sk.body), l = hex(sk.light), lum = ((sk.body >> 16 & 255) * 0.3 + (sk.body >> 8 & 255) * 0.59 + (sk.body & 255) * 0.11), dk = lum < 70 ? '#f6ecd6' : '#2a1a12';
+    var st = (sk.stripes === false || sk.ninja) ? '' : '<path d="M44 24 v8 M50 22 v9 M56 24 v8" stroke="' + shade(sk.body, 0.62) + '" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+    var band = sk.ninja ? '<path d="M19 38 Q50 27 81 38 L81 45 Q50 34 19 45 Z" fill="#d62839"/>' : '';
+    var col = sk.collar ? '<path d="M30 70 Q50 82 70 70" stroke="#ffc83d" stroke-width="5" fill="none" stroke-linecap="round"/>' : '';
+    return '<svg viewBox="0 0 100 100" class="cat-art">' +
+      '<path class="ctail" d="M70 92 Q96 86 92 62 Q90 54 84 58" stroke="' + b + '" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="50" cy="86" rx="25" ry="16" fill="' + b + '"/><ellipse cx="50" cy="90" rx="14" ry="9" fill="' + l + '"/>' +
+      '<path d="M20 40 L22 8 L44 26 Z" fill="' + b + '"/><path d="M80 40 L78 8 L56 26 Z" fill="' + b + '"/><path d="M26 32 L27 16 L38 26 Z" fill="#ff9fb5"/><path d="M74 32 L73 16 L62 26 Z" fill="#ff9fb5"/>' +
+      '<ellipse cx="50" cy="48" rx="33" ry="27" fill="' + b + '"/>' + st + '<ellipse cx="50" cy="60" rx="16" ry="11" fill="' + l + '"/>' + band + col +
+      '<path d="M29 47 Q36 36 43 47" stroke="' + dk + '" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M57 47 Q64 36 71 47" stroke="' + dk + '" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="25" cy="57" rx="6" ry="4" fill="#ff5f8d" opacity=".6"/><ellipse cx="75" cy="57" rx="6" ry="4" fill="#ff5f8d" opacity=".6"/>' +
+      '<path d="M46 55 h8 l-4 5 z" fill="#f08aa0"/><path d="M50 60 Q46 67 41 62 M50 60 Q54 67 59 62" stroke="' + dk + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M18 58 l-12 -3 M18 63 l-12 3 M82 58 l12 -3 M82 63 l12 3" stroke="' + dk + '" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>' +
+      '<g class="cpaws"><ellipse cx="13" cy="64" rx="12" ry="8.5" fill="' + b + '" transform="rotate(25 13 64)"/><ellipse cx="9" cy="80" rx="11" ry="8" fill="' + b + '" transform="rotate(-10 9 80)"/>' +
+      '<path d="M5 62 l2 4 M10 61 l1 5 M9 78 l1 4 M14 78 l0 4" stroke="' + shade(sk.body, 0.6) + '" stroke-width="1.3" stroke-linecap="round"/></g></svg>';
+  }
+  function hugScene(sk) {                    // backpack on one side, the cat leaps over the hero's head and hugs his face, then they dance together with hearts
+    var hs = '', cols = ['#ff5d8f', '#ff2d6f', '#ff8fb0', '#e0245e'];
+    for (var i = 0; i < 7; i++) hs += '<i class="hh" style="left:' + (46 + (i * 17) % 40) + '%;color:' + cols[i % 4] + ';animation-delay:' + (1.7 + i * 0.32) + 's;font-size:' + (14 + (i % 3) * 5) + 'px">&#9829;</i>';
+    return '<div class="hug-follow"><div class="hug-flip"><div class="hug-bag"></div><div class="hug-cat">' + catHugArt(skinById(curCat())) + '</div>' + hs + '</div></div>';
+  }
   var UP_DEFS = [
     { k: 'hover', name: 'HOVER-SCOOTER', rarity: 'epic', icon: '<ellipse cx="50" cy="78" rx="30" ry="7" fill="#6ff3ff" opacity=".5"/><rect x="20" y="58" width="60" height="10" rx="5" fill="#cfd8e6" stroke="#5b6b82" stroke-width="2"/><rect x="62" y="22" width="6" height="38" rx="3" fill="#2ee6d6" stroke="#0d7a74" stroke-width="2"/><rect x="54" y="18" width="22" height="7" rx="3" fill="#1d2b44"/><circle cx="30" cy="68" r="7" fill="#2ee6d6" stroke="#0d7a74" stroke-width="2"/>' },
     { k: 'dbl', name: '2X SCORE', rarity: 'legendary', icon: '<circle cx="50" cy="50" r="38" fill="#ffc83d" stroke="#a86a00" stroke-width="4"/><text x="50" y="64" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="40" fill="#fff" stroke="#7a4a00" stroke-width="3" paint-order="stroke">x2</text>' },
@@ -1301,7 +1411,7 @@
     st.addEventListener('pointermove', function (e) { if (!d) return; var dx = e.clientX - d.x; d.x = e.clientX; G.spin += dx * 0.012; G.spinV = dx * 0.6; });
     function up(e) {
       if (!d) return; var moved = Math.abs(e.clientX - d.x0); d = null;
-      if (moved < 8) { Sfx.init(); Sfx.resume(); if (shopTab === 'cats') { G.waveT = 1.8; G.stretchT = 1.4; runner.react.meowT = 0.7; Sfx.catVoice(prev.cat); } else dance(prev.runner); }
+      if (moved < 8) { Sfx.init(); Sfx.resume(); if (shopTab === 'cats') { G.waveT = 1.8; G.stretchT = 1.4; runner.react.meowT = 0.7; Sfx.catVoice(prev.cat); petCat(true); } else dance(prev.runner); }
     }
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', function () { d = null; });
   })();
@@ -1450,7 +1560,7 @@
     if (G.state !== 'playing' || HV.active) return;
     if (tutGate('S')) return;
     if (HV.charges <= 0) { Sfx.deny(); toast(L('مفيش سكوتر دلوقتي', 'No scooter charge'), true); return; }
-    buildHover(); HV.charges--; HV.active = true; HV.max = HV.t = upDur('hover'); Sfx.power(); Sfx.whoosh(); buzz(30); G.shake = Math.max(G.shake, 0.2);
+    buildHover(); HV.charges--; HV.active = true; HV.max = HV.t = upDur('hover'); Sfx.power(); Sfx.whoosh(); buzz(30); G.shake = Math.max(G.shake, 0.2); catLove(1.6, 6, true);
     particles.burst(P.x, 0.3, 0, 0x6ff3ff, 24, 6, 2); toast(L('سكوتر الطيران!', 'HOVER-SCOOTER!'), true); tutAction('tap');
   }
   function breakScooter() {
@@ -1491,7 +1601,7 @@
     if (G.letterGot.every(Boolean)) {
       G.runCoins += LET_BONUS; G.score += 200 * sm(); missionEvent('coins', G.runCoins); HV.charges++;
       for (var k = 0; k < 6; k++) particles.burst(P.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 3, k % 2 ? 0xffd54a : 0xfff3b0, 14, 7, 3);
-      Sfx.fanfare(); buzz([40, 40, 90]); G.shake = Math.max(G.shake, 0.35); toast(L('مكافأة M-E-O-W! +1000', 'M-E-O-W BONUS! +1000'));
+      Sfx.fanfare(); buzz([40, 40, 90]); G.shake = Math.max(G.shake, 0.35); toast(L('مكافأة M-E-O-W! +1000', 'M-E-O-W BONUS! +1000')); catLove(2.6, 12, true);
       G.letterGot = [false, false, false, false]; setTimeout(refreshLetters, 900);
     }
   }
@@ -1727,8 +1837,8 @@
     gamePos.set(P.x * 0.45, 1.3 + dist * 0.45 + cd * 1.5, dist * 0.92 + 0.5 - cd * dist * 0.16);
     gameLook.set(P.x * 0.3, 1.0 + cd * 0.15, -9.5 - (aspect < 1 ? 2 : 0) - cd * 2.5);
     var portrait = aspect < 1;
-    menuPos.set(portrait ? 2.2 : 3.2, 2.3, portrait ? 5.6 : 6.4);
-    menuLook.set(portrait ? 0.15 : 1.5, portrait ? 0.35 : 1.0, 0);
+    menuPos.set(portrait ? 1.6 : 3.2, portrait ? 2.2 : 2.3, portrait ? 4.5 : 6.4);
+    menuLook.set(portrait ? 0.08 : 1.5, portrait ? 1.98 : 1.0, 0);
     menuPos.x += Math.sin(G.t * 0.5) * 0.35; menuPos.y += Math.sin(G.t * 0.37) * 0.07;   // slow hero-shot sway on the menu
     G.shopK += ((G.shop && G.state === 'menu' ? 1 : 0) - G.shopK) * Math.min(1, dt * 4);
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
@@ -1786,6 +1896,7 @@
     // cat reactions (smoothed so the cat pops and settles instead of snapping)
     R.meowT = Math.max(0, (R.meowT || 0) - dt); R.hurtT = Math.max(0, (R.hurtT || 0) - dt); R.glanceT = Math.max(0, (R.glanceT || 0) - dt);
     var chT = (G.state === 'playing' && (HV.active || (!P.grounded && P.y > 1.2))) ? 1 : 0, glT = R.glanceT > 0 ? 1 : 0;
+    updateLove(dt);
     R.cheer += (chT - R.cheer) * Math.min(1, dt * 9); R.glance += (glT - R.glance) * Math.min(1, dt * 12);
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
@@ -1994,6 +2105,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); },
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, revive: revive, gameOver: gameOver, showOver: showOver
+    catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, revive: revive, gameOver: gameOver, showOver: showOver
   };
 })();

@@ -493,3 +493,26 @@ html[dir=rtl] #app .mbox>small{direction:rtl}
 .scard.up small{display:block;line-height:1.35}.scard.up small em{display:block}.scard.up .lvl{margin:4px 0 2px}
 .scard.up small,.scard.up .lvl,.scard.up b{flex:none}
 .scard.up .art{width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px)}.scard.up small{line-height:1.2;min-height:0}.scard.up .lvl{margin:3px 0 4px}.scard.up{padding-top:12px}
+
+/* the cat hugs the hero on the results / new-record screens */
+.res-hero .hug-follow,.rec-hero .hug-follow{position:absolute;inset:0;pointer-events:none;transform-origin:50% 100%;z-index:3}
+.res-hero .hug-follow{animation:dance .9s ease-in-out infinite}
+.rec-hero .hug-follow{animation:cheer .7s ease-in-out infinite}
+.hug-flip{position:absolute;inset:0}
+html[dir=rtl] .hug-flip{transform:scaleX(-1)}
+.hug-bag{position:absolute;left:-9%;top:56%;width:30%;height:30%;background:repeating-linear-gradient(90deg,#ffb020 0 6px,#e8960f 6px 8px);border:3px solid #d98400;border-radius:8px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:hugBag 5s 1.7s both}
+.hug-cat{position:absolute;width:46%;height:46%;left:56%;top:30%;animation:hugX 1.25s .35s cubic-bezier(.4,0,.6,1) both,hugY 1.25s .35s linear both}
+.res-hero .hug-cat svg.cat-art,.rec-hero .hug-cat svg.cat-art{width:100%;height:100%;overflow:visible;transform-origin:50% 90%;filter:drop-shadow(0 3px 0 rgba(0,0,0,.28));animation:hugSpin 1.25s .35s ease-in-out both,hugBob .62s 1.6s ease-in-out infinite}
+html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
+.cat-art .ctail{transform-origin:70% 92%;animation:catTail .45s ease-in-out infinite alternate}
+.cat-art .cpaws{transform-origin:20% 70%;animation:hugSqueeze .62s 1.6s ease-in-out infinite}
+.hug-flip .hh{position:absolute;top:34%;font-style:normal;opacity:0;text-shadow:0 1px 0 rgba(255,255,255,.6);animation:hugHeart 2.2s ease-out infinite}
+@keyframes hugX{0%{left:-6%}14%{left:-6%}100%{left:56%}}
+@keyframes hugY{0%{top:44%;animation-timing-function:ease-out}14%{top:44%;animation-timing-function:ease-out}52%{top:-26%;animation-timing-function:ease-in}100%{top:30%}}
+@keyframes hugSpin{0%{transform:scale(1,1) rotate(0)}14%{transform:scale(1.12,.82) rotate(0)}30%{transform:scale(.9,1.14) rotate(-18deg)}55%{transform:rotate(-200deg)}82%{transform:rotate(-345deg) scale(1,1)}92%{transform:rotate(-360deg) scale(1.16,.84)}100%{transform:rotate(-360deg) scale(1,1)}}
+@keyframes hugBob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-7%) rotate(7deg)}}
+@keyframes hugSqueeze{0%,100%{transform:scale(1)}50%{transform:scale(1.13,1.06)}}
+@keyframes catTail{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@keyframes hugHeart{0%{opacity:0;transform:translateY(0) scale(.4)}12%{opacity:1}100%{opacity:0;transform:translateY(-190%) translateX(14px) scale(1.25)}}
+@keyframes hugBag{0%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hug-cat,.hug-cat svg.cat-art{animation:none!important}}

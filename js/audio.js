@@ -110,6 +110,17 @@
         this.tone(f * 1.26, 0.11, { type: 'square', vol: 0.035, delay: i * 0.17, filter: 'lowpass', ff: 1700 });
       }
     },
+    heart: function () {                   // soft sparkle for the cat's love
+      this.tone(1319, 0.16, { type: 'sine', vol: 0.1 }); this.tone(1760, 0.22, { type: 'sine', vol: 0.09, delay: 0.07 }); this.tone(2349, 0.28, { type: 'triangle', vol: 0.05, delay: 0.14 });
+    },
+    purr: function (sec, vol) {            // a low rumbling purr: ~22 soft pulses a second
+      if (!this.ctx || this.muted) return;
+      var n = Math.min(44, Math.round((sec || 1.2) * 22)), v = vol == null ? 1 : vol;
+      for (var i = 0; i < n; i++) {
+        var env = Math.min(1, (i + 1) / 5, (n - i) / 7);
+        this.tone(86 + ((i * 37) % 19), 0.055, { type: 'sawtooth', vol: 0.06 * v * env, filter: 'lowpass', ff: 360, delay: i * 0.045, attack: 0.008 });
+      }
+    },
     dash: function () {                    // fast-fall slam: a falling whoosh
       this.noise(0.22, { type: 'bandpass', f0: 3200, f1: 320, q: 0.8, vol: 0.24, attack: 0.02 });
       this.tone(520, 0.14, { to: 170, type: 'triangle', vol: 0.12 });
