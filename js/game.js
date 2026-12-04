@@ -11,7 +11,7 @@
   var SAVE_KEY = 'catdash.v1';
   var save = { high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', runner: 'kid', ownedRunners: ['kid'], muted: false, music: true, up: { magnet: 0, shield: 0, sneakers: 0, meow: 0, hover: 0, dbl: 0 }, upV: 2, pm: 1, missions: null, missionSets: 0 };
   var rawSave = null;
-  try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { rawSave = JSON.parse(raw); save = Object.assign(save, rawSave); } } catch (e) {}
+  try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { rawSave = JSON.parse(raw); if (rawSave && typeof rawSave === 'object' && !Array.isArray(rawSave)) save = Object.assign(save, rawSave); else rawSave = null; } } catch (e) { rawSave = null; }
   // migrate older saves: new default cat, upgrade levels, permanent score multiplier
   if (save.lang !== 'en' && save.lang !== 'ar') save.lang = 'ar';                                   // Arabic first, English on the toggle
   if (!Array.isArray(save.owned)) save.owned = ['tabby'];
@@ -25,6 +25,8 @@
   save.upV = 2;
   ['magnet', 'shield', 'sneakers', 'meow', 'hover', 'dbl'].forEach(function (k) { save.up[k] = Math.max(0, Math.min(5, Math.floor(save.up[k]) || 0)); });
   save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
+  save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0);   // a damaged save never shows NaN or negative coins
+  if (!Array.isArray(save.missions)) save.missions = null;
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -303,7 +305,7 @@
     save.missions = kinds.map(function (k) { return { k: k, n: mTarget(k), p: 0, done: false }; });
     persist();
   }
-  if (!save.missions || !save.missions.length || save.missions.some(function (m) { return !M_DEFS[m.k]; })) newMissions();
+  if (!save.missions || !save.missions.length || save.missions.some(function (m) { return !m || !M_DEFS[m.k]; })) newMissions();
   function missionEvent(kind, amount) {              // amount: +1 style increments, or the run's best value for "in one run" missions
     var changed = false, anyNew = false;
     save.missions.forEach(function (m) {
@@ -1188,8 +1190,8 @@
     if (G.state === 'intro') { skipIntro(); return; }
     if (onUI(e.target) || G.shop) return;
     ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), done: false };
-    if (G.state === 'playing' && lastTap && ptr.t - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 110) {     // 2nd tap within 300 ms of the 1st: fire at once, no swipe can steal it
-      lastTap = null; ptr.done = true; summonScooter();
+    if (G.state === 'playing' && lastTap && ptr.t - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 110) {     // 2nd touch within 300 ms of a tap: a scooter if it lifts as a tap, a normal swipe if the finger moves
+      lastTap = null; ptr.dbl = true;
     }
   });
   stage.addEventListener('pointermove', function (e) {
@@ -1203,6 +1205,7 @@
   function endPtr(e) {
     if (!ptr || e.pointerId !== ptr.id) return;
     var p0 = ptr; ptr = null;
+    if (p0.dbl && !p0.done) { if (G.state === 'playing') summonScooter(); return; }   // double tap confirmed (the 2nd touch did not turn into a swipe)
     if (!p0.done && performance.now() - p0.t < 280 && G.state === 'playing') lastTap = { t: performance.now(), x: e.clientX, y: e.clientY };   // a quick tap is remembered for the double-tap
   }
   stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', function () { ptr = null; });

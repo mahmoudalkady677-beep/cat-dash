@@ -1238,7 +1238,7 @@
         mergeVC(leg);
       }
       mergeVC(bodyG);
-      hit = { halfW: 0.5, halfD: 0.35, y0: 0, y1: 0.95, color: goat ? coat : 0xf1ebdd };
+      hit = { halfW: 0.5, halfD: 0.25, y0: 0, y1: 0.95, color: goat ? coat : 0xf1ebdd };
     } else if (type === 'camel') {                                       // a stubborn dromedary planted in the lane, its Bedouin owner hauling on the rope. Faces +x
       var fur = 0xc9a06a, furL = 0xdcbc8c, furD = 0xa97c48, pad = 0x6b5038;
       function cs(r, c, x, y, z, par, sx, sy, sz) { var w = r >= 0.3 ? 14 : r >= 0.1 ? 10 : r >= 0.04 ? 7 : 5, m = new T.Mesh(sphG(r, w, Math.max(4, Math.round(w * 0.65))), mat(c)); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); par.add(m); return m; }
@@ -1308,7 +1308,7 @@
       var rope = new T.Mesh(cylG(0.02, 0.02, 1, 5), lam(0xc9b27a)); rope.scale.y = rl; rope.position.copy(ra).add(rb).multiplyScalar(0.5);
       rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), rb.clone().sub(ra).normalize()); g.add(rope);
       g.children.forEach(function (c) { c.position.x -= 0.45; });                                          // centre camel + man on the lane
-      hit = { halfW: 1.35, halfD: 0.8, y0: 0, y1: 2.5, color: 0xc89a5c, tall: true };
+      hit = { halfW: 1.35, halfD: 0.65, y0: 0, y1: 2.5, color: 0xc89a5c, tall: true };
     } else { // cart
       var wood = lam(0xa8672e), wh = lam(0x2a2a30);
       box(1.7, 0.9, 2.2, wood, 0, 0.95, 0, g);
