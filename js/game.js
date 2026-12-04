@@ -9,7 +9,7 @@
 
   /* ---------- save data ---------- */
   var SAVE_KEY = 'catdash.v1';
-  var save = { high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', runner: 'kid', ownedRunners: ['kid'], muted: false, music: true, up: { magnet: 0, shield: 0, sneakers: 0, meow: 0 }, upV: 2, pm: 1, missions: null, missionSets: 0 };
+  var save = { high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', runner: 'kid', ownedRunners: ['kid'], muted: false, music: true, up: { magnet: 0, shield: 0, sneakers: 0, meow: 0, hover: 0, dbl: 0 }, upV: 2, pm: 1, missions: null, missionSets: 0 };
   var rawSave = null;
   try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { rawSave = JSON.parse(raw); save = Object.assign(save, rawSave); } } catch (e) {}
   // migrate older saves: new default cat, upgrade levels, permanent score multiplier
@@ -20,10 +20,10 @@
   if (save.ownedRunners.indexOf('kid') < 0) save.ownedRunners.push('kid');
   // upgrades are now levels 0-5 (0 = not upgraded); older saves stored 1-5 with 1 = base
   var oldUp = (rawSave && rawSave.upV !== 2 && rawSave.up) || null;
-  save.up = Object.assign({ magnet: 0, shield: 0, sneakers: 0, meow: 0 }, save.up || {});
+  save.up = Object.assign({ magnet: 0, shield: 0, sneakers: 0, meow: 0, hover: 0, dbl: 0 }, save.up || {});
   if (oldUp) { ['magnet', 'shield', 'sneakers'].forEach(function (k) { save.up[k] = (Math.floor(oldUp[k]) || 1) - 1; }); save.up.meow = 0; }
   save.upV = 2;
-  ['magnet', 'shield', 'sneakers', 'meow'].forEach(function (k) { save.up[k] = Math.max(0, Math.min(5, Math.floor(save.up[k]) || 0)); });
+  ['magnet', 'shield', 'sneakers', 'meow', 'hover', 'dbl'].forEach(function (k) { save.up[k] = Math.max(0, Math.min(5, Math.floor(save.up[k]) || 0)); });
   save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
@@ -156,7 +156,7 @@
     spawnGap: 0, nextPower: 180, powerCount: 0, revived: false, shake: 0, camBlend: 0, deadT: 0, manual: false,
     dogTimer: 0, dogZ: 16, barkT: 0, bubbleT: 0, biteT: 0, yellT: 0, yellK: 0, biteDog: 0, sadDone: false, hits: 0, stumbles: 0, near: 0, whisk: 0, whiskT: 0, whiskBest: 0, roll: 0, baseFov: 60, fov: 0
   };
-  var P = { lane: 0, x: 0, y: 0, vy: 0, grounded: true, slideT: 0, wantSlide: false, invuln: 0, magnet: 0, sneakers: 0, magnetMax: 8, sneakersMax: 8, shieldT: 0, shieldMax: 10, shield: false, stumbleT: 0, lastGround: true };
+  var P = { lane: 0, x: 0, y: 0, vy: 0, grounded: true, slideT: 0, wantSlide: false, invuln: 0, magnet: 0, sneakers: 0, dbl: 0, dblMax: 8, magnetMax: 8, sneakersMax: 8, shieldT: 0, shieldMax: 10, shield: false, stumbleT: 0, lastGround: true };
   var obstacles = [], pickups = [], coinPool = [], tunaPool = [];
 
   /* ---------- skin helpers ---------- */
@@ -173,7 +173,7 @@
 
 
   /* ---------- upgrades (levels 1-5, saved): each level adds +25% power-up time ---------- */
-  var UP_BASE = { magnet: 8, shield: 10, sneakers: 8 }, UP_MAX = 5, UP_COSTS = [500, 1500, 3500, 7500, 15000];
+  var UP_BASE = { magnet: 8, shield: 10, sneakers: 8, hover: 10, dbl: 8 }, UP_MAX = 5, UP_COSTS = [500, 1500, 3500, 7500, 15000];
   function upLevel(k) { return save.up[k] || 0; }
   function upDur(k, lvl) { return UP_BASE[k] * (1 + 0.2 * (lvl == null ? upLevel(k) : lvl)) * (lvl == null && perk('power15') ? 1.15 : 1); }   // +20% time per level (x Finn's +15%)
   function upCost(k) { var l = upLevel(k); return l >= UP_MAX ? 0 : UP_COSTS[l]; }
@@ -183,7 +183,7 @@
   function curRunner() { return G.trial ? G.trial.runner : save.runner; }
   function curCat() { return G.trial ? G.trial.cat : save.skin; }
   function perk(p) { return [].concat(runnerById(curRunner()).perk || [], skinById(curCat()).perk || []).indexOf(p) >= 0; }
-  function sm() { return G.mult * save.pm * (perk('score10') ? 1.1 : perk('score15') ? 1.15 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
+  function sm() { return G.mult * save.pm * (P.dbl > 0 ? 2 : 1) * (perk('score10') ? 1.1 : perk('score15') ? 1.15 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
   function L(ar, en) { return save.lang === 'en' ? en : ar; }
   function fmt(n) { return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
@@ -277,10 +277,10 @@
   }
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
-    G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
+    G.coinChain = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
     G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
-    P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
+    P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
@@ -542,7 +542,7 @@
     }
   }
   function goMenu() {
-    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = 0; P.shield = false; P.invuln = 0;
+    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
     refreshSkinUI(); showScreen('start');
   }
@@ -690,7 +690,24 @@
     showScreen(null); toast('GO GO GO!'); Sfx.power(); Sfx.meow(true); Music.start();
   }
   function pause() { if (G.state !== 'playing') return; G.state = 'paused'; refreshMissionUI(); showScreen('pause'); Music.stop(); persist(); }
-  function resume() { if (G.state !== 'paused') return; G.state = 'playing'; showScreen(null); Sfx.click(); Music.start(); }
+  function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
+    if (G.state !== 'paused' || G.cdT > 0) return;
+    G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
+  }
+  function updateCountdown() {
+    var n = Math.ceil(G.cdT); if (n === G.cdShown) return; G.cdShown = n;
+    var el = $('cdNum'); el.textContent = n; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); Sfx.tone(n === 1 ? 880 : 560, 0.1, { type: 'triangle', vol: 0.16 });
+  }
+  function tickCountdown(dt) {
+    G.cdT -= dt;
+    if (G.cdT <= 0) { G.cdT = 0; $('countdown').classList.add('hidden'); G.state = 'playing'; Music.start(); Sfx.power(); return; }
+    updateCountdown();
+  }
+  function autoPause() {                                                 // tab hidden / app switched / phone call: freeze the game and silence everything
+    if (G.state === 'paused' && G.cdT > 0) { G.cdT = 0; $('countdown').classList.add('hidden'); showScreen('pause'); }
+    else pause();
+    Music.stop(); Sfx.suspendHard(); persist();
+  }
 
   /* ---------- pickups ---------- */
   function newPickup(kind, x, y, z) {
@@ -865,7 +882,7 @@
     if (Math.random() < 0.22) newPickup('tuna', lx(LANES[(Math.random() * 3) | 0]), 0.8, obsEnd - 3);
     if (G.dist >= G.nextPower) {
       G.nextPower = G.dist + 280 + Math.random() * 170;
-      var kinds = ['magnet', 'sneakers', 'shield'], k = kinds[G.powerCount++ % 3];
+      var kinds = ['magnet', 'sneakers', 'double', 'shield'], k = kinds[G.powerCount++ % 4];
       newPickup(k, lx(LANES[(Math.random() * 3) | 0]), 1.1, obsEnd - 8);
     }
     if (G.dist >= G.nextLetter && !G.letterLive) {
@@ -882,19 +899,40 @@
   function moveLane(d) {
     if (G.state !== 'playing') return;
     var n = Math.max(-1, Math.min(1, P.lane + d));
-    if (n !== P.lane) { P.lane = n; Sfx.whoosh(); tutAction('lr'); }
+    if (n !== P.lane) { var oldLane = P.lane; P.lane = n; Sfx.whoosh(); tutAction('lr'); nearMissCheck(oldLane); }
+  }
+  /* swerving out of a vehicle's lane when it is about to hit = +50 "near miss" (once per vehicle) */
+  var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1 };
+  function floatText(txt) {
+    var el = document.createElement('div'); el.className = 'fl-txt'; el.textContent = txt; $('app').appendChild(el);
+    el.addEventListener('animationend', function () { if (el.parentNode) el.parentNode.removeChild(el); }); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
+  }
+  function nearMissCheck(oldLane) {
+    var ox = lx(oldLane), nx = lx(P.lane);
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i]; if (o.dead || o.nm || !VEH[o.type]) continue;
+      if (Math.abs(o.x - ox) > o.hit.halfW + 0.55 || Math.abs(o.x - nx) < o.hit.halfW + 0.35) continue;      // must have been in its lane, and the new lane must be clear
+      var dist = -(o.mesh.position.z + o.hit.halfD), closing = Math.max(8, G.speed + (o.vz || 0));
+      if (dist < -0.3 || dist / closing > 0.5) continue;                                                       // only "right before" the hit (under half a second)
+      o.nm = o.scored = true; G.score += 50 * sm(); missionEvent('near', 1);
+      floatText(L('+50 مراوغة قريبة!', '+50 Near Miss!')); Sfx.whisker(2); buzz(18); G.shake = Math.max(G.shake, 0.14);
+      runner.react.glanceT = 0.9; runner.react.glanceDir = nx > ox ? -1 : 1;
+      particles.burst(P.x + (nx > ox ? -0.6 : 0.6), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
+      return;
+    }
   }
   function jump() {
     if (G.state !== 'playing') return;
+    if (!P.grounded) { P.jumpBuf = 0.14; return; }                             // jump pressed a hair before landing: it fires on touchdown
     if (P.grounded) {
-      P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); missionEvent('jumps', 1); tutAction('up');
+      P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); if (P.sneakers > 0) Sfx.whooshHigh(); missionEvent('jumps', 1); tutAction('up');
       if (G.t - (G.lastMeow || -9) > 3.5 && Math.random() < 0.3) { G.lastMeow = G.t; Sfx.meow(false); runner.react.meowT = 0.45; }
       particles.burst(P.x, 0.1, 0, 0xcccccc, 6, 2, 1);
     }
   }
   function slide() {
     if (G.state !== 'playing') return;
-    if (!P.grounded) { P.vy = Math.min(P.vy, -24); P.wantSlide = true; return; }
+    if (!P.grounded) { if (!P.wantSlide) Sfx.dash(); P.vy = Math.min(P.vy, -36); P.wantSlide = true; P.fastFall = true; particles.burst(P.x, P.y + 0.3, 0.2, 0xdfe6f2, 5, 2.5, 1); return; }
     if (P.slideT <= 0) { P.slideT = SLIDE_T; Sfx.slide(); missionEvent('slides', 1); tutAction('down'); particles.burst(P.x, 0.1, 0.3, 0xd9cdb5, 8, 2.5, 1); }
   }
 
@@ -918,7 +956,7 @@
     if (G.state === 'story') { skipStory(); return; }
     if (G.state === 'intro') { skipIntro(); return; }
     if (a === 'L') moveLane(-1); else if (a === 'R') moveLane(1); else if (a === 'U') jump(); else if (a === 'D') slide();
-    else if (a === 'P') { if (G.state === 'playing') pause(); else if (G.state === 'paused') resume(); }
+    else if (a === 'P') { if (G.state === 'playing') pause(); else if (G.state === 'paused' && !(G.cdT > 0)) resume(); }
     else if (a === 'S') summonScooter();
     else if (a === 'N') { if (ageGateOpen() || !$('screen-settings').classList.contains('hidden')) return; if (G.state === 'menu') startRun(); else if (G.state === 'over') startRun(); }
   }
@@ -941,10 +979,10 @@
     ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), done: false };
   });
   stage.addEventListener('pointermove', function (e) {
-    if (!ptr || ptr.done || e.pointerId !== ptr.id) return;
-    var dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, th = Math.max(22, Math.min(window.innerWidth, window.innerHeight) * 0.045);
+    if (!ptr || e.pointerId !== ptr.id) return;
+    var dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, th = 22;                 // fires the moment the finger has moved 22 px: no waiting for touchend
     if (Math.abs(dx) < th && Math.abs(dy) < th) return;
-    ptr.done = true;
+    ptr.done = true; ptr.x = e.clientX; ptr.y = e.clientY;                        // re-anchor so one long drag can chain a second move
     if (Math.abs(dx) > Math.abs(dy)) act(dx > 0 ? 'R' : 'L'); else act(dy < 0 ? 'U' : 'D');
   });
   var lastTap = null;
@@ -964,10 +1002,10 @@
       e.preventDefault();
     }, { passive: false });
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { pause(); persist(); } });
-  window.addEventListener('blur', function () { pause(); });
-  window.addEventListener('pagehide', function () { pause(); persist(); });
-  document.addEventListener('freeze', function () { pause(); persist(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); else Sfx.resume(); });
+  window.addEventListener('blur', function () { autoPause(); });
+  window.addEventListener('pagehide', function () { autoPause(); });
+  document.addEventListener('freeze', function () { autoPause(); });
   // phone call / Siri / alarm: iOS & Android interrupt the audio context, so treat that as "pause"
   var acWatch = setInterval(function () { if (Sfx.ctx) { clearInterval(acWatch); Sfx.ctx.addEventListener('statechange', function () { if (Sfx.ctx.state !== 'running' && G.state === 'playing') pause(); }); } }, 500);
 
@@ -1087,6 +1125,8 @@
     return v + '</svg>';
   }
   var UP_DEFS = [
+    { k: 'hover', name: 'HOVER-SCOOTER', rarity: 'epic', icon: '<ellipse cx="50" cy="78" rx="30" ry="7" fill="#6ff3ff" opacity=".5"/><rect x="20" y="58" width="60" height="10" rx="5" fill="#cfd8e6" stroke="#5b6b82" stroke-width="2"/><rect x="62" y="22" width="6" height="38" rx="3" fill="#2ee6d6" stroke="#0d7a74" stroke-width="2"/><rect x="54" y="18" width="22" height="7" rx="3" fill="#1d2b44"/><circle cx="30" cy="68" r="7" fill="#2ee6d6" stroke="#0d7a74" stroke-width="2"/>' },
+    { k: 'dbl', name: '2X SCORE', rarity: 'legendary', icon: '<circle cx="50" cy="50" r="38" fill="#ffc83d" stroke="#a86a00" stroke-width="4"/><text x="50" y="64" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="40" fill="#fff" stroke="#7a4a00" stroke-width="3" paint-order="stroke">x2</text>' },
     { k: 'magnet', name: 'MAGNET', rarity: 'epic', icon: '<path d="M22 18 h18 v34 a10 10 0 0 0 20 0 V18 h18 v34 a28 28 0 0 1 -56 0 Z" fill="#ff4d5a" stroke="#9e1b2b" stroke-width="2"/><rect x="22" y="18" width="18" height="12" fill="#e8ecf4"/><rect x="60" y="18" width="18" height="12" fill="#e8ecf4"/><path d="M84 30 l8 -6 M86 42 h10 M16 30 l-8 -6 M14 42 h-10" stroke="#ffd45a" stroke-width="3" stroke-linecap="round"/>' },
     { k: 'shield', name: 'SHIELD', rarity: 'rare', icon: '<path d="M50 10 l32 12 v24 c0 20 -14 36 -32 44 c-18 -8 -32 -24 -32 -44 V22 Z" fill="#4de3d1" stroke="#178a7e" stroke-width="2.5"/><path d="M50 20 l22 8 v18 c0 14 -9 25 -22 31 Z" fill="#c8fff7"/>' },
     { k: 'sneakers', name: 'SUPER SNEAKERS', rarity: 'rare', icon: '<path d="M8 62 c0 -10 6 -12 14 -12 l12 -16 12 8 c4 4 12 8 24 12 c12 4 20 8 20 16 v4 H8 Z" fill="#3aa0ff" stroke="#1c5fa8" stroke-width="2"/><rect x="8" y="70" width="82" height="10" rx="5" fill="#fff"/><path d="M40 46 l8 5 M46 42 l8 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M4 40 h16 M2 50 h12" stroke="#7fd4ff" stroke-width="3" stroke-linecap="round"/>' }
@@ -1362,7 +1402,7 @@
   function summonScooter() {
     if (G.state !== 'playing' || HV.active) return;
     if (HV.charges <= 0) { Sfx.deny(); toast(L('مفيش سكوتر دلوقتي', 'No scooter charge'), true); return; }
-    buildHover(); HV.charges--; HV.active = true; HV.t = HV.max; Sfx.power(); Sfx.whoosh(); buzz(30); G.shake = Math.max(G.shake, 0.2);
+    buildHover(); HV.charges--; HV.active = true; HV.max = HV.t = upDur('hover'); Sfx.power(); Sfx.whoosh(); buzz(30); G.shake = Math.max(G.shake, 0.2);
     particles.burst(P.x, 0.3, 0, 0x6ff3ff, 24, 6, 2); toast(L('سكوتر الطيران!', 'HOVER-SCOOTER!'), true); tutAction('tap');
   }
   function breakScooter() {
@@ -1498,13 +1538,16 @@
     var wasGrounded = P.grounded;
     if (!P.grounded) {
       P.vy -= GRAV * dt; P.y += P.vy * dt;
-      if (P.y <= 0) { P.y = 0; P.vy = 0; P.grounded = true; Sfx.land(); particles.burst(P.x, 0.1, 0, 0xd9cdb5, 8, 2.5, 1); if (P.wantSlide) { P.wantSlide = false; P.slideT = SLIDE_T; Sfx.slide(); } }
+      if (P.y <= 0) { P.y = 0; P.vy = 0; P.grounded = true; Sfx.land(); particles.burst(P.x, 0.1, 0, 0xd9cdb5, 8, 2.5, 1); if (P.wantSlide) { P.wantSlide = false; P.slideT = SLIDE_T; Sfx.slide(); if (P.fastFall) { G.shake = Math.max(G.shake, 0.18); particles.burst(P.x, 0.12, 0.2, 0xd9cdb5, 12, 3.5, 1.2); missionEvent('slides', 1); tutAction('down'); } P.fastFall = false; }
+        else if (P.jumpBuf > 0) { P.jumpBuf = 0; jump(); } }
+      if (P.jumpBuf > 0) P.jumpBuf -= dt;
     }
     if (P.slideT > 0) P.slideT -= dt;
     P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 14);
     if (P.invuln > 0) P.invuln -= dt;
     if (P.stumbleT > 0) P.stumbleT -= dt;
     if (P.magnet > 0) P.magnet -= dt;
+    if (P.dbl > 0) P.dbl -= dt;
     if (P.sneakers > 0) P.sneakers -= dt;
     if (P.shield && (P.shieldT -= dt) <= 0) { P.shield = false; Sfx.shieldBreak(); toast('SHIELD GONE', true); }
 
@@ -1534,6 +1577,14 @@
       if (!o.dead && !o.scored && o.minGap != null && o.mesh.position.z > o.hit.halfD + 0.4) { o.scored = true; if (o.minGap < 0.8) whisker(o); }
     }
     if (G.whiskT > 0) { G.whiskT -= dt; if (G.whiskT <= 0) G.whisk = 0; }
+    if (G.state === 'playing' && G.t - (G.lastHorn || -9) > 1.3) {            // a moving car / tuk-tuk beeps as it rushes past close by
+      for (i = 0; i < obstacles.length; i++) {
+        o = obstacles[i];
+        if (o.dead || o.honked || !VEH[o.type] || !(o.vz > 0.5)) continue;
+        var hz = o.mesh.position.z; if (hz < -15 || hz > -2 || Math.abs(o.x - P.x) > 3.4) continue;
+        o.honked = true; if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type); break; }
+      }
+    }
     obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > 18) { scene.remove(ob.mesh); return false; } return true; });
 
     // pickups
@@ -1557,6 +1608,7 @@
           if (Math.abs(p.x - ob2.x) < h2.halfW + 0.2 && Math.abs(p.z - ob2.mesh.position.z) < h2.halfD + 0.3 && p.y > h2.y0 - 0.2 && p.y < h2.y1 + 0.15) { p.taken = true; break; }
         }
       }
+      if (!p.taken && !p.missed && p.kind === 'coin' && p.z > 1.3) { p.missed = true; G.coinChain = 0; }   // a coin slipped past: the chime restarts low
       if (!p.taken && Math.abs(p.z) < 0.95 && Math.abs(p.x - P.x) < 0.95 && p.y > y0 - 0.35 && p.y < y1 + 0.3) collect(p);
     }
     pickups = pickups.filter(function (pk) { if (pk.taken || pk.z > 16) { releasePickup(pk); return false; } return true; });
@@ -1569,6 +1621,7 @@
   function whisker(o) {
     G.whisk++; G.whiskT = 4; G.whiskBest = Math.max(G.whiskBest, G.whisk);
     G.score += 40 * G.whisk * sm(); missionEvent('near', 1);
+    runner.react.glanceT = 0.8; runner.react.glanceDir = o.x > P.x ? 1 : -1;
     Sfx.whisker(G.whisk); buzz(15); G.shake = Math.max(G.shake, 0.12);
     particles.burst(P.x + (o.x > P.x ? 0.55 : -0.55), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
     toast(G.whisk > 1 ? 'WHISKER x' + G.whisk + '!' : 'WHISKER!', true);
@@ -1582,12 +1635,13 @@
       if (perk('coin2x') && Math.random() < 0.25) { v *= 2; particles.burst(P.x, P.y + 1.2, 0, 0xffd45a, 6, 2.5, 1.5); }   // Atlas: 25% chance a coin counts double
       G.runCoins += v; G.score += 10 * v * sm(); missionEvent('coins', G.runCoins);
       if (perk('coins10') || perk('coins15')) { G.coinBonus += v * (perk('coins15') ? 0.15 : 0.1); if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
-      Sfx.coin(); particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
+      Sfx.coin(G.coinChain); G.coinChain++; particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
     } else if (p.kind === 'letter') { collectLetter(p);
     } else {
-      Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : 0x4de3d1, 24, 6, 2);
+      Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : p.kind === 'double' ? 0xffc83d : 0x4de3d1, 24, 6, 2);
       missionEvent('power', 1);
       if (p.kind === 'magnet') { P.magnetMax = P.magnet = upDur('magnet'); toast('MAGNET!'); }
+      else if (p.kind === 'double') { P.dblMax = P.dbl = upDur('dbl'); toast(L('سكور ×٢!', '2X SCORE!')); }
       else if (p.kind === 'sneakers') { P.sneakersMax = P.sneakers = upDur('sneakers'); toast('SUPER SNEAKERS!'); }
       else { P.shield = true; P.shieldMax = P.shieldT = upDur('shield'); toast('SHIELD!'); }
     }
@@ -1664,7 +1718,9 @@
     else if (!P.grounded) mode = 'jump';
     var t = performance.now() / 1000, R = runner.react;
     // cat reactions (smoothed so the cat pops and settles instead of snapping)
-    R.meowT = Math.max(0, (R.meowT || 0) - dt); R.hurtT = Math.max(0, (R.hurtT || 0) - dt);
+    R.meowT = Math.max(0, (R.meowT || 0) - dt); R.hurtT = Math.max(0, (R.hurtT || 0) - dt); R.glanceT = Math.max(0, (R.glanceT || 0) - dt);
+    var chT = (G.state === 'playing' && (HV.active || (!P.grounded && P.y > 1.2))) ? 1 : 0, glT = R.glanceT > 0 ? 1 : 0;
+    R.cheer += (chT - R.cheer) * Math.min(1, dt * 9); R.glance += (glT - R.glance) * Math.min(1, dt * 12);
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
     Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
@@ -1723,7 +1779,7 @@
     runner.ring.visible = P.magnet > 0;
     if (P.magnet > 0) { runner.ring.scale.setScalar(1 + (t * 1.2 % 1) * 0.2); runner.ring.material.opacity = 0.8 - (t * 1.2 % 1) * 0.7; }
     var act = [];
-    if (P.magnet > 0) act.push(Ent.POWER_COL.magnet); if (P.sneakers > 0) act.push(Ent.POWER_COL.sneakers); if (P.shield) act.push(Ent.POWER_COL.shield);
+    if (P.magnet > 0) act.push(Ent.POWER_COL.magnet); if (P.sneakers > 0) act.push(Ent.POWER_COL.sneakers); if (P.shield) act.push(Ent.POWER_COL.shield); if (P.dbl > 0) act.push(Ent.POWER_COL.double);
     var auraOn = act.length > 0 && G.state !== 'menu';
     runner.aura.visible = runner.groundGlow.visible = auraOn;
     if (auraOn) {
@@ -1781,7 +1837,8 @@
     var sb = $('scooterBar'); sb.classList.toggle('hidden', !HV.active);
     if (HV.active) sb.querySelector('i').style.width = (HV.t / HV.max * 100) + '%';
     setText('scChip', HV.active ? '' : (HV.charges > 0 ? '\uD83D\uDEF4 \u00D7' + HV.charges : ''));
-    var m = $('pw-magnet'), s = $('pw-sneakers'), sh = $('pw-shield');
+    var m = $('pw-magnet'), s = $('pw-sneakers'), sh = $('pw-shield'), dbEl = $('pw-dbl');
+    dbEl.classList.toggle('on', P.dbl > 0); if (P.dbl > 0) dbEl.querySelector('i').style.width = (P.dbl / P.dblMax * 100) + '%';
     m.classList.toggle('on', P.magnet > 0); s.classList.toggle('on', P.sneakers > 0); sh.classList.toggle('on', P.shield);
     if (P.magnet > 0) m.querySelector('i').style.width = (P.magnet / P.magnetMax * 100) + '%';
     if (P.sneakers > 0) s.querySelector('i').style.width = (P.sneakers / P.sneakersMax * 100) + '%';
@@ -1816,7 +1873,7 @@
       updateCaught(dt); updateSafeCat(dt, performance.now() / 1000);
       if (G.deadT > 2.8) showOver();
     } else if (G.state === 'menu') G.speed = G.shop ? Math.max(0, G.speed - 30 * dt) : menuSpeed;
-    else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { G.speed = 0; if (G.state === 'over') updateSafeCat(dt, performance.now() / 1000); }
+    else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { if (G.state === 'paused' && G.cdT > 0) tickCountdown(dt); G.speed = 0; if (G.state === 'over') updateSafeCat(dt, performance.now() / 1000); }
     if (G.state === 'menu') { G.t += dt; }
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
     updateAtmosphere(dt);

@@ -90,16 +90,32 @@
     jump: function () { this.noise(0.14, { f0: 600, f1: 1800, vol: 0.14, attack: 0.03 }); this.tone(280, 0.16, { to: 620, type: 'triangle', vol: 0.2 }); },
     slide: function () { this.noise(0.28, { type: 'lowpass', f0: 1800, f1: 260, q: 0.7, vol: 0.28, attack: 0.03 }); },
     land: function () { this.tone(110, 0.1, { to: 55, vol: 0.25 }); this.noise(0.07, { type: 'lowpass', f0: 500, f1: 150, vol: 0.12 }); },
-    coin: function () {                    // chime that climbs while coins are picked up in a row
+    coin: function (n) {                   // pentatonic chime that climbs one step for every coin in an unbroken chain (n = chain length so far, 0-based)
       if (!this.ctx) return;
-      var now = this.ctx.currentTime;
-      if (now - this.lastCoinT < 0.7) this.coinStep = Math.min(this.coinStep + 1, 12); else this.coinStep = 0;
+      var now = this.ctx.currentTime, step;
+      if (n == null) { if (now - this.lastCoinT < 0.7) this.coinStep = Math.min(this.coinStep + 1, 14); else this.coinStep = 0; step = this.coinStep; }
+      else step = Math.max(0, Math.min(14, n | 0));
       this.lastCoinT = now;
-      var scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
-      var f = 880 * Math.pow(2, scale[this.coinStep] / 12);
-      this.tone(f, 0.14, { type: 'square', vol: 0.09 });
-      this.tone(f * 2, 0.2, { type: 'sine', vol: 0.14, delay: 0.035 });
+      var pent = [0, 2, 4, 7, 9], semis = pent[step % 5] + 12 * Math.floor(step / 5);
+      var f = 622 * Math.pow(2, semis / 12);
+      this.tone(f, 0.15, { type: 'square', vol: 0.07, to: f * 1.012 });
+      this.tone(f * 2, 0.22, { type: 'sine', vol: 0.13, delay: 0.03 });
+      if (step >= 10) this.tone(f * 3, 0.16, { type: 'triangle', vol: 0.05, delay: 0.06 });   // long chains get a sparkle on top
     },
+    horn: function (kind) {                // friendly cartoon "beep-beep": squeaky for tuk-tuks, rounder for cars, deeper for trucks
+      if (!this.ctx || this.muted) return;
+      var f = kind === 'tuktuk' ? 780 : kind === 'truck' ? 300 : kind === 'taxi' ? 470 : 400;
+      for (var i = 0; i < 2; i++) {
+        this.tone(f, 0.11, { type: 'square', vol: 0.05, delay: i * 0.17, filter: 'lowpass', ff: 1700, to: f * 0.98 });
+        this.tone(f * 1.26, 0.11, { type: 'square', vol: 0.035, delay: i * 0.17, filter: 'lowpass', ff: 1700 });
+      }
+    },
+    dash: function () {                    // fast-fall slam: a falling whoosh
+      this.noise(0.22, { type: 'bandpass', f0: 3200, f1: 320, q: 0.8, vol: 0.24, attack: 0.02 });
+      this.tone(520, 0.14, { to: 170, type: 'triangle', vol: 0.12 });
+    },
+    whooshHigh: function () { this.noise(0.32, { type: 'bandpass', f0: 380, f1: 3200, q: 0.8, vol: 0.22, attack: 0.07 }); },
+    suspendHard: function () { try { if (this.ctx && this.ctx.state === 'running') { var p = this.ctx.suspend(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} },
     whisker: function (n) {                // near-miss: airy zip + a bright pip that climbs with the chain
       this.noise(0.16, { type: 'bandpass', f0: 1200, f1: 5200, q: 1.1, vol: 0.2, attack: 0.02 });
       var f = 988 * Math.pow(2, Math.min(7, (n || 1) - 1) * 2 / 12);

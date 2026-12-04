@@ -14,9 +14,9 @@
     '▶ WATCH AD TO CONTINUE': 'شاهد إعلان وكمّل ▶', 'WATCH AD TO CONTINUE': 'شاهد إعلان وكمّل', 'LIKED HIM?': 'عجبك؟',
     /* shop */
     '‹ BACK': 'رجوع ›', 'BACK': 'رجوع', '▶ TRY FREE RUN': 'جرّب جولة مجانية ▶', 'TAP TO SAY HI · DRAG TO SPIN': 'اضغط عشان يسلّم · اسحب عشان يلف',
-    'CHARACTERS': 'الشخصيات', 'CATS': 'القطط', 'UPGRADES': 'التطويرات', 'COMMON': 'عادي', 'RARE': 'نادر', 'EPIC': 'ملحمي', 'LEGENDARY': 'أسطوري',
+    'CHARACTERS': 'الشخصيات', 'CATS': 'القطط', 'UPGRADES': 'الترقيات', 'COMMON': 'عادي', 'RARE': 'نادر', 'EPIC': 'ملحمي', 'LEGENDARY': 'أسطوري',
     'EQUIPPED': 'مُجهَّز', 'SELECT': 'اختيار', 'CONFIRM?': 'تأكيد؟', 'MAXED': 'أقصى مستوى', 'POWER-UPS': 'الدعمات', 'Longer power-ups, level by level.': 'دعمات أطول مع كل مستوى.',
-    'MAGNET': 'المغناطيس', 'SHIELD': 'الدرع', 'SUPER SNEAKERS': 'الحذاء السريع', 'MEOW': 'مياو',
+    'MAGNET': 'المغناطيس', 'HOVER-SCOOTER': 'سكوتر الطيران', '2X SCORE': 'سكور ×٢', '2X SCORE!': 'سكور ×٢!', 'SHIELD': 'الدرع', 'SUPER SNEAKERS': 'الحذاء السريع', 'MEOW': 'مياو',
     /* missions */
     'SCORE MULTIPLIER': 'مضاعف النقاط', 'NEXT': 'التالي', 'Finish all 3 to raise your score multiplier forever.': 'خلّص التلاتة وارفع مضاعف نقاطك للأبد.',
     /* pay */
@@ -56,7 +56,7 @@
     [/^NEED ([\d,]+) COINS$/, function (m) { return 'محتاج ' + m[1] + ' عملة'; }],
     [/^(.+) LV (\d+)!$/, function (m) { return (AR[m[1]] || m[1]) + ' مستوى ' + m[2] + '!'; }],
     [/^COPY THIS: (.+)$/, function (m) { return 'انسخ ده: ' + m[1]; }],
-    [/^LV (\d+) \/ (\d+)$/, function (m) { return 'مستوى ' + m[1] + ' / ' + m[2]; }],
+    [/^LV (\d+) \/ (\d+)$/, function (m) { return 'مستوى \u2066' + m[1] + ' / ' + m[2] + '\u2069'; }],
     [/^Reach (\d+)% · (\d+) start charges?$/, function (m) { return 'يوصل ' + m[1] + '% · ' + m[2] + ' شحنة بداية'; }],
     [/^([\d.]+)s duration$/, function (m) { return 'المدة ' + m[1] + ' ث'; }],
     [/^(\d+)s$/, function (m) { return m[1] + ' ث'; }],

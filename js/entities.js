@@ -491,7 +491,7 @@
       legs: hips, arms: shoulders, cat: cat, mats: { top: hood, topDk: hoodDk, sleeve: sleeve, fore: fore, pants: jeans, shin: shin, skin: skinC, hair: hair, sole: sole, mouth: mouthM, cape: capeM, scarf: scarfM, tip: tipM },
       acc: acc, chains: chains, hat: hat, gAura: gAura, gRing: gRing, neonM: neonM, def: null, carrier: carrier, rimPaws: rimPaws, catBaseY: 0.1, shoeMat: shoe,
       shield: shield, ring: ring, aura: aura, groundGlow: groundGlow, blob: blob,
-      react: { jump: 0, meow: 0, hurt: 0 }, stepped: false, _step: 0
+      react: { jump: 0, meow: 0, hurt: 0, cheer: 0, glance: 0, glanceDir: 1 }, stepped: false, _step: 0
     };
   };
 
@@ -577,23 +577,26 @@
 
     // the cat reacts: pops up & flattens its ears on jumps, opens its mouth to meow, squints when hurt
     var c = r.cat, u = c.userData, R = r.react;
-    var jmp = R.jump, mw = R.meow, hurt = R.hurt;
-    if (u.inCarrier) c.position.y = r.catBaseY + jmp * 0.17 + mw * 0.12 + ((mode === 'run' || mode === 'idle') ? Math.abs(sn) * 0.025 : 0);
+    var jmp = R.jump, mw = R.meow, hurt = R.hurt, ch = R.cheer || 0, gl = R.glance || 0, gd = R.glanceDir || 1;
+    mw = Math.max(mw, ch * (0.35 + 0.35 * Math.sin(t * 11)));
+    if (u.inCarrier) c.position.y = r.catBaseY + jmp * 0.17 + mw * 0.12 + ch * (0.1 + Math.abs(Math.sin(t * 12)) * 0.05) + ((mode === 'run' || mode === 'idle') ? Math.abs(sn) * 0.025 : 0);
     u.head.rotation.x = -mw * 0.5 + jmp * 0.12;
     u.head.rotation.z = Math.sin(t * 3.1) * 0.09 * (1 - mw);
-    u.head.rotation.y = Math.sin(t * 1.3) * 0.15 * (1 - jmp);
+    u.head.rotation.y = Math.sin(t * 1.3) * 0.15 * (1 - jmp) * (1 - gl) + gl * gd * 0.95;
+    u.head.rotation.z += gl * gd * -0.22; u.head.rotation.x -= gl * 0.12;
     for (var e = 0; e < 2; e++) {
       var sd = e ? 1 : -1;
-      u.ears[e].rotation.x = -jmp * 0.95 - hurt * 0.7 + mw * 0.15;
+      u.ears[e].rotation.x = -jmp * 0.95 - hurt * 0.7 + mw * 0.15 - ch * 0.35;
       u.ears[e].rotation.z = -sd * (0.3 + jmp * 0.5 + hurt * 0.4) + Math.sin(t * 9 + e) * 0.04;
-      var es = 1 + jmp * 0.35 + mw * 0.15;
+      var es = 1 + jmp * 0.35 + mw * 0.15 + gl * 0.2;
       u.eyes[e].scale.set(es, es * (1 - hurt * 0.8), es);
-      r.rimPaws[e].position.y = 0.29 + jmp * (0.2 + e * 0.04) + mw * 0.08;
-      r.rimPaws[e].position.z = 0.13 + jmp * 0.06;
+      r.rimPaws[e].position.y = 0.29 + jmp * (0.2 + e * 0.04) + mw * 0.08 + ch * (0.3 + Math.sin(t * 13 + e * 2.4) * 0.07);   // cheering: both paws shoot up and wave
+      r.rimPaws[e].position.z = 0.13 + jmp * 0.06 + ch * 0.03;
+      r.rimPaws[e].rotation.z = sd * ch * 0.5;
     }
     u.mouth.visible = mw > 0.04;
     u.mouth.scale.set(1, 0.12 + mw * 0.9, 0.45);
-    u.tail.rotation.z = Math.sin(t * 7) * 0.35; u.tail.rotation.x = Math.sin(t * 5) * 0.15;
+    u.tail.rotation.z = Math.sin(t * (7 + ch * 8)) * (0.35 + ch * 0.2); u.tail.rotation.x = Math.sin(t * 5) * 0.15;
   };
 
   /* ---------- dogs (face -z, chase from behind) ---------- */
@@ -1247,7 +1250,7 @@
     var m = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.4, 16), [side, metal, metal]); m.rotation.x = Math.PI / 2; g.add(m);
     return g;
   };
-  var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8 }, powerMats = {}, beamGeo;
+  var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8, double: 0xffc83d }, powerMats = {}, beamGeo;
   Ent.POWER_COL = POWER_COL;
   Ent.createPower = function (kind) {
     var col = POWER_COL[kind];
@@ -1271,6 +1274,12 @@
       box(0.66, 0.1, 0.34, wt, 0, -0.18, 0, inner); box(0.1, 0.12, 0.31, wt, 0.3, 0.02, 0, inner);
       var wing = box(0.3, 0.04, 0.2, wt, -0.34, 0.26, 0.2, inner); wing.rotation.z = 0.5;
       inner.scale.setScalar(1.35);
+    } else if (kind === 'double') {
+      var dc = canvasTex(128, 128, function (g) {
+        g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#a86a00'; g.stroke();
+        g.font = '900 64px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#7a4a00'; g.strokeText('x2', 64, 68); g.fillStyle = '#fff'; g.fillText('x2', 64, 68);
+      });
+      var dsp = new T.Sprite(new T.SpriteMaterial({ map: dc, transparent: true })); dsp.scale.set(1.0, 1.0, 1); inner.add(dsp);
     } else {
       var sp = new T.Mesh(new T.SphereGeometry(0.44, 14, 10), new T.MeshBasicMaterial({ color: 0x4de3d1, transparent: true, opacity: 0.45 })); inner.add(sp);
       box(0.34, 0.42, 0.1, em(0xffffff, 0x666666), 0, 0, 0, inner); box(0.22, 0.3, 0.12, em(0x2bbfae, 0x0a4a40), 0, 0, 0, inner);

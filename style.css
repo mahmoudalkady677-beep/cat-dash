@@ -481,3 +481,15 @@ html[dir=rtl] #app .mrow{direction:rtl}
 html[dir=rtl] #app .mrow small{text-align:left!important}
 html[dir=rtl] #app .mbox>small{direction:rtl}
 @media (max-width:400px){.res-hero{align-self:flex-end;width:40vw;height:32vw;margin:0 6vw -14px 0}}
+
+/* ---- v3: pause countdown, near-miss floating text, x2 power-up chip ---- */
+#countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:40;background:radial-gradient(circle,rgba(0,0,0,.35),rgba(0,0,0,0) 70%)}
+#countdown.hidden{display:none}
+#cdNum{font-family:'Fredoka One','Cairo',system-ui,sans-serif;font-weight:900;font-size:clamp(110px,34vw,200px);color:#fff;-webkit-text-stroke:8px #7a4a00;paint-order:stroke fill;text-shadow:0 8px 0 #7a4a00,0 0 30px rgba(255,200,61,.7);line-height:1}
+#cdNum.pop{animation:cdPop .9s ease-out forwards}
+@keyframes cdPop{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}80%{transform:scale(.92);opacity:1}100%{transform:scale(.7);opacity:0}}
+.fl-txt{position:absolute;left:50%;top:44%;transform:translate(-50%,0);pointer-events:none;z-index:30;white-space:nowrap;font-family:'Cairo','Fredoka One',system-ui,sans-serif;font-weight:900;font-size:clamp(22px,6.4vw,34px);color:#ffe27a;-webkit-text-stroke:5px #7a4a00;paint-order:stroke fill;text-shadow:0 3px 0 #7a4a00,0 0 16px rgba(255,200,61,.8);animation:flUp 1.2s ease-out forwards}
+@keyframes flUp{0%{transform:translate(-50%,20px) scale(.5);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}30%{transform:translate(-50%,-6px) scale(1)}100%{transform:translate(-50%,-90px) scale(1);opacity:0}}
+.scard.up small{display:block;line-height:1.35}.scard.up small em{display:block}.scard.up .lvl{margin:4px 0 2px}
+.scard.up small,.scard.up .lvl,.scard.up b{flex:none}
+.scard.up .art{width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px)}.scard.up small{line-height:1.2;min-height:0}.scard.up .lvl{margin:3px 0 4px}.scard.up{padding-top:12px}
