@@ -1186,7 +1186,7 @@
       hit = { halfW: 0.35, halfD: 0.3, y0: 0, y1: 1.9, color: pc };
     } else if (type === 'sheep') {                                       // vi 0: Barki sheep (white fleece, tan face, fat tail), 1: brown Baladi goat with a white blaze, 2: black goat. Built facing +z
       var goat = vi > 0;
-      function sp(r, c, x, y, z, par, sx, sy, sz) { var m = new T.Mesh(sphG(r, 14, 10), mat(c)); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); par.add(m); return m; }
+      function sp(r, c, x, y, z, par, sx, sy, sz) { var w = r >= 0.15 ? 11 : r >= 0.07 ? 7 : r >= 0.03 ? 6 : 5, m = new T.Mesh(sphG(r, w, Math.max(4, Math.round(w * 0.65))), mat(c)); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); par.add(m); return m; }
       function lim(r, len, c, x, y, z, par, rx, rz) { var m = cap(r, len, c, x, y, z, par); m.rotation.set(rx || 0, 0, rz || 0); return m; }
       var bodyG = grp(0, 0, 0, g), coat, face, legC, hoofC = 0x2a221c;
       if (!goat) {
@@ -1241,7 +1241,7 @@
       hit = { halfW: 0.5, halfD: 0.35, y0: 0, y1: 0.95, color: goat ? coat : 0xf1ebdd };
     } else if (type === 'camel') {                                       // a stubborn dromedary planted in the lane, its Bedouin owner hauling on the rope. Faces +x
       var fur = 0xc9a06a, furL = 0xdcbc8c, furD = 0xa97c48, pad = 0x6b5038;
-      function cs(r, c, x, y, z, par, sx, sy, sz) { var m = new T.Mesh(sphG(r, 16, 12), mat(c)); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); par.add(m); return m; }
+      function cs(r, c, x, y, z, par, sx, sy, sz) { var w = r >= 0.3 ? 14 : r >= 0.1 ? 10 : r >= 0.04 ? 7 : 5, m = new T.Mesh(sphG(r, w, Math.max(4, Math.round(w * 0.65))), mat(c)); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); par.add(m); return m; }
       var cam = grp(0, 0, 0, g); cam.name = 'cam';
       cs(0.6, fur, 0, 1.5, 0, cam, 1.25, 0.6, 0.55);                                                                 // barrel
       cs(0.4, fur, 0.55, 1.44, 0, cam, 1.0, 1.05, 0.85);                                                            // deep chest
@@ -1268,7 +1268,7 @@
       mergeVC(cam);
       var neck = grp(0.78, 1.62, 0, g); neck.name = 'neck'; neck.rotation.z = -0.35;                                  // pulled forward against the rope
       var ncurve = new T.CatmullRomCurve3([new T.Vector3(-0.05, 0, 0), new T.Vector3(0.22, -0.12, 0), new T.Vector3(0.5, 0.02, 0), new T.Vector3(0.66, 0.36, 0), new T.Vector3(0.7, 0.5, 0)]);
-      neck.add(new T.Mesh(new T.TubeGeometry(ncurve, 16, 0.125, 10, false), lam(fur)));
+      neck.add(new T.Mesh(new T.TubeGeometry(ncurve, 12, 0.125, 8, false), lam(fur)));
       cs(0.2, fur, -0.02, 0, 0, neck, 1, 1.1, 0.8); cs(0.13, fur, 0.7, 0.5, 0, neck);                                // blend into chest and head
       cs(0.09, furD, 0.3, 0.05, 0, neck, 1.6, 0.8, 0.9);                                                              // shaggy throat
       mergeVC(neck);
@@ -2031,11 +2031,11 @@
     var C = {};
     // pigeon (faces +z, ~0.3 m long): plump grey body, darker head with a green-violet sheen on the neck, beak, tail
     C.pigeon = critterMesh(vcMerge([
-      [sphG(0.09, 10, 8), 0x9aa0ab, TRS(0, 0.1, 0, 0, 0, 0, 0.95, 0.82, 1.45)],
-      [sphG(0.055, 10, 8), 0x6f7480, TRS(0, 0.19, 0.11)],
-      [sphG(0.05, 8, 6), 0x5f8a7a, TRS(0, 0.15, 0.085, 0, 0, 0, 1, 1.1, 0.8)],
+      [sphG(0.09, 8, 5), 0x9aa0ab, TRS(0, 0.1, 0, 0, 0, 0, 0.95, 0.82, 1.45)],
+      [sphG(0.055, 7, 5), 0x6f7480, TRS(0, 0.19, 0.11)],
+      [sphG(0.05, 6, 4), 0x5f8a7a, TRS(0, 0.15, 0.085, 0, 0, 0, 1, 1.1, 0.8)],
       [cylG(0.004, 0.012, 0.04, 6), 0xd8a868, TRS(0, 0.19, 0.17, Math.PI / 2)],
-      [sphG(0.012, 6, 4), 0x201010, TRS(0.04, 0.205, 0.135)], [sphG(0.012, 6, 4), 0x201010, TRS(-0.04, 0.205, 0.135)],
+      [sphG(0.012, 4, 3), 0x201010, TRS(0.04, 0.205, 0.135)], [sphG(0.012, 4, 3), 0x201010, TRS(-0.04, 0.205, 0.135)],
       [boxG(0.07, 0.015, 0.11), 0x50545e, TRS(0, 0.1, -0.15, -0.25)],
       [cylG(0.008, 0.008, 0.06, 5), 0xd06a5a, TRS(0.03, 0.03, 0.01)], [cylG(0.008, 0.008, 0.06, 5), 0xd06a5a, TRS(-0.03, 0.03, 0.01)]
     ]), 160);
@@ -2094,6 +2094,10 @@
   var ROBES = [0xe8e2d0, 0x8a7a5c, 0x5c6b7a, 0xd9cdb0, 0x4a5a3c];               // galabiya colours
   var SCARVES = [0xb5838d, 0x2a9d8f, 0x6d597a, 0xe76f51, 0x264653, 0xf4a261, 0x8ab17d];
   var HAIRS = [0x1b1310, 0x3a2418, 0x5a3a1c, 0x2b2b30, 0x8a8a8a];
+  /* townspeople are small on screen and there are ~80 of them: build them from low-facet parts (about a quarter of the triangles) */
+  function psph(r, c, x, y, z, parent, sx, sy, sz) { var w = r >= 0.1 ? 10 : 6, m = new T.Mesh(sphG(r, w, w >= 10 ? 7 : 4), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m; }
+  function pcap(r, len, c, x, y, z, parent) { var k = 'pl' + r + ',' + len, g = geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, 2, 6)); var m = new T.Mesh(g, mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
+  function pcyl(rt, rb, h, c, x, y, z, parent, seg) { return cyl(rt, rb, h, c, x, y, z, parent, Math.min(seg || 12, 8)); }
   function createPerson(kind) {             // kind is fixed per slot (man | galabiya | woman | hijab); only colours change on recycle
     var root = new T.Group(), body = grp(0, 0, 0, root);
     root.userData.life = 'ped';
@@ -2103,23 +2107,23 @@
     var long = kind === 'galabiya' || kind === 'hijab';
     for (var s = -1; s <= 1; s += 2) {
       var hip = grp(s * 0.09, 0.82, 0, body); p.legs.push(hip);
-      cap(0.07, 0.62, long ? lam(0x2b2b30) : pantsM, 0, -0.38, 0, hip);
+      pcap(0.07, 0.62, long ? lam(0x2b2b30) : pantsM, 0, -0.38, 0, hip);
       var sh = grp(s * 0.22, 1.36, 0, body); p.arms.push(sh);
-      cap(0.055, 0.5, shirtM, 0, -0.28, 0, sh);
+      pcap(0.055, 0.5, shirtM, 0, -0.28, 0, sh);
     }
-    var torso = cap(0.17, 0.36, shirtM, 0, 1.12, 0, body); torso.scale.set(1.05, 1, 0.72);
-    if (long) cyl(0.19, 0.3, 1.0, shirtM, 0, 0.5, 0, body, 10);                     // galabiya / long abaya
-    else if (kind === 'woman') cyl(0.18, 0.3, 0.55, shirtM, 0, 0.62, 0, body, 10);    // skirt
+    var torso = pcap(0.17, 0.36, shirtM, 0, 1.12, 0, body); torso.scale.set(1.05, 1, 0.72);
+    if (long) pcyl(0.19, 0.3, 1.0, shirtM, 0, 0.5, 0, body, 10);                     // galabiya / long abaya
+    else if (kind === 'woman') pcyl(0.18, 0.3, 0.55, shirtM, 0, 0.62, 0, body, 10);    // skirt
     mergeByMaterial(body);
     p.head = grp(0, 1.58, 0, body);
-    cyl(0.055, 0.06, 0.12, skinM, 0, -0.1, 0, p.head, 8);
-    sph(0.13, skinM, 0, 0.04, 0, p.head, 1, 1.12, 1);
-    for (var se = -1; se <= 1; se += 2) sph(0.021, lam(0x1b1b1b), se * 0.048, 0.065, 0.118, p.head, 1, 1.2, 0.6);   // eyes (merged into one mesh)
-    sph(0.022, skinM, 0, 0.0, 0.13, p.head, 1, 1, 1.2);                                                                   // nose
-    if (kind === 'hijab') { sph(0.15, hairM, 0, 0.035, -0.05, p.head, 1.02, 1.2, 1); cyl(0.12, 0.2, 0.22, hairM, 0, -0.16, -0.02, p.head, 10); }
+    pcyl(0.055, 0.06, 0.12, skinM, 0, -0.1, 0, p.head, 8);
+    psph(0.13, skinM, 0, 0.04, 0, p.head, 1, 1.12, 1);
+    for (var se = -1; se <= 1; se += 2) psph(0.021, lam(0x1b1b1b), se * 0.048, 0.065, 0.118, p.head, 1, 1.2, 0.6);   // eyes (merged into one mesh)
+    psph(0.022, skinM, 0, 0.0, 0.13, p.head, 1, 1, 1.2);                                                                   // nose
+    if (kind === 'hijab') { psph(0.15, hairM, 0, 0.035, -0.05, p.head, 1.02, 1.2, 1); pcyl(0.12, 0.2, 0.22, hairM, 0, -0.16, -0.02, p.head, 10); }
     else {
-      var hair = new T.Mesh(new T.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); hair.position.set(0, 0.06, -0.01); p.head.add(hair);
-      if (kind === 'woman') sph(0.13, hairM, 0, -0.05, -0.07, p.head, 1, 1.4, 0.8);
+      var hair = new T.Mesh(new T.SphereGeometry(0.14, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); hair.position.set(0, 0.06, -0.01); p.head.add(hair);
+      if (kind === 'woman') psph(0.13, hairM, 0, -0.05, -0.07, p.head, 1, 1.4, 0.8);
       if (kind === 'galabiya' && Math.random() < 0.5) { hairM.userData.cap = true; }               // some wear a white taqiya cap
     }
     mergeByMaterial(p.head);

@@ -2230,7 +2230,7 @@
       step(dt);
       if (G.state === 'menu' && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
         G.pbT = 0; G.pbSkip = true;
-        var pm = null; try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); } } catch (e) { pm = null; }
+        var pm = null; try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
         if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick
           var sent = 0, all = Ent.allTex;
           for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
@@ -2242,6 +2242,15 @@
     renderer.render(scene, camera);
   }
 
+  /* send a freshly built model's vertex buffers to the GPU now (one 1x1-pixel draw while the menu idles) instead of on the frame it first
+     shows up mid-run: a herd of sheep and a camel used to arrive with a visible stutter */
+  var _pv = new T.Vector4(), _pd = new T.Vector3();
+  function preUpload(pm) {
+    var p0 = pm.position.clone(), q0 = pm.quaternion.clone();
+    camera.getWorldDirection(_pd); pm.position.copy(camera.position).addScaledVector(_pd, 12); scene.add(pm); pm.updateMatrixWorld(true);
+    renderer.getViewport(_pv); renderer.setViewport(0, 0, 1, 1);
+    try { renderer.render(scene, camera); } finally { renderer.setViewport(_pv); scene.remove(pm); pm.position.copy(p0); pm.quaternion.copy(q0); pm.updateMatrixWorld(true); }
+  }
   /* compile every shader up front (hidden storm, scooter, night and effect materials too), so nothing stalls the first time it shows up mid-run */
   var upDone = new Set();
   function upTex(root) {
