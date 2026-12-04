@@ -1,9 +1,9 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v37';
+var VERSION = 'catdash-v38';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
-  'js/i18n.js', 'js/audio.js', 'js/entities.js', 'js/game.js', 'lib/three.min.js',
+  'js/i18n.js', 'js/audio.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
   'sfx/sounds.mp3.0', 'sfx/sounds.mp3.1', 'sfx/sounds.mp3.2', 'sfx/sounds.mp3.3',
   'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
