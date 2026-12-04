@@ -46,6 +46,10 @@
   scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
+  /* ---------- bridges and tunnels: FEAT holds the structures on the road; gh(z) is the road height at z ---------- */
+  var FEAT = [];
+  function gh(z) { var h = 0; for (var i = 0; i < FEAT.length; i++) { var f = FEAT[i]; h += Ent.profile(f.z - z, f.L, f.R, f.H); } return h; }
+  function ceilAt(z) { for (var i = 0; i < FEAT.length; i++) { var f = FEAT[i], s = f.z - z; if (f.kind === 'tunnel' && s > f.c0 - 1 && s < f.c1 + 1) return -0.6; } return 1e9; }
 
   /* ---------- time of day: sunny day -> sunset -> neon night, one step every 1,000 score points ---------- */
   var ATM = [
@@ -58,7 +62,7 @@
      0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
   var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
-  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a], stTint = new T.Color(HORIZON), stK = 0;
+  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   function updateAtmosphere(dt) {
     var tgt = (G.state === 'playing' || G.state === 'dying' || G.state === 'over' || G.state === 'paused') ? Math.max(0, G.clockT || 0) / PHASE_SEC : 0;
@@ -72,11 +76,13 @@
     if (tint != null) stTint.lerp(tc1.setHex(tint), Math.min(1, dt * 0.5));
     stK += ((tint != null ? 0.45 : 0) - stK) * Math.min(1, dt * 0.5);
     if (stK > 0.003) c.lerp(stTint, stK * (1 - nn));
+    var tin = G.state !== 'menu' && ceilAt(0) < 0 ? 1 : 0; G.tunK = (G.tunK || 0) + (tin - (G.tunK || 0)) * Math.min(1, dt * 3);
     scene.fog.color.copy(c); renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
     mixC(sky.material.uniforms.top.value, A.top, B.top, u2); mixC(sky.material.uniforms.mid.value, A.mid, B.mid, u2); mixC(sky.material.uniforms.sun.value, A.sun, B.sun, u2);
     mixC(hemi.color, A.hemiS, B.hemiS, u2); mixC(hemi.groundColor, A.hemiG, B.hemiG, u2); hemi.intensity = A.hemiI + (B.hemiI - A.hemiI) * u2;
     mixC(sun.color, A.sunC, B.sunC, u2); sun.intensity = A.sunI + (B.sunI - A.sunI) * u2;
     mixC(rim.color, A.rimC, B.rimC, u2); rim.intensity = A.rimI + (B.rimI - A.rimI) * u2;
+    if (G.tunK > 0.01) { hemi.intensity *= 1 - 0.45 * G.tunK; sun.intensity *= 1 - 0.75 * G.tunK; rim.intensity *= 1 - 0.3 * G.tunK; hemi.color.lerp(tc2.setHex(0xffd9a0), 0.4 * G.tunK); }   // sodium-lit underpass
     var n = A.night + (B.night - A.night) * u2; sky.material.uniforms.night.value = n;
     if (Math.abs(n - atmN) > 0.004) { atmN = n; world.setNight(n); }
     wxApply();
@@ -175,6 +181,7 @@
   }
   var particles = Ent.createParticles(scene, 360);
   var dust = Ent.createParticles(scene, 140, { normal: true, size: 0.55, grav: -0.6 });
+  [particles, dust].forEach(function (ps) { var b0 = ps.burst; ps.burst = function (x, y, z) { var a = Array.prototype.slice.call(arguments); a[1] = y + gh(z); return b0.apply(ps, a); }; });
   var lines = Ent.createSpeedLines(scene, 46);
   var runner = Ent.createRunner(Ent.SKINS[0]);
   scene.add(runner.root); scene.add(runner.blob); scene.add(runner.groundGlow);
@@ -373,6 +380,7 @@
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear();
     xings.forEach(function (x) { scene.remove(x.mesh); }); xings.length = 0;
+    FEAT.forEach(function (f) { scene.remove(f.mesh); }); FEAT.length = 0; world.setGround(null); G.ground = 0;
   }
   /* ---------- opening cinematic: petting the cat on a street corner, dogs sneak up and bark,
      the cat goes into the carrier and the runner sprints off while the camera swings behind him ---------- */
@@ -404,7 +412,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
-    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; if (world.stage() !== 0) world.setStage(0, true);
+    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -1041,7 +1049,7 @@
 
   // distance (m) the runner covers in t seconds at the current speed, so row spacing scales with the speed ramp
   function sec(t) { return Math.max(16, G.speed) * t; }
-  function village(t) { return G.stage >= 2 && t === 'taxi' ? 'tuktuk' : t; }        // out by the canal and the fields there are no taxis, only tuk-tuks
+  function village(t) { return G.stage >= 2 && G.stage < 5 && t === 'taxi' ? 'tuktuk' : t; }        // out by the canal and the fields there are no taxis, only tuk-tuks
   function mixType() { var r = Math.random(); return village(r < 0.25 ? 'crate' : r < 0.45 ? 'barrier' : r < 0.6 ? 'van' : r < 0.72 ? 'taxi' : r < 0.84 ? 'tuktuk' : r < 0.92 ? 'truck' : 'cart'); }
   function trafficType() { var r = Math.random(); return village(r < 0.3 ? 'taxi' : r < 0.6 ? 'tuktuk' : r < 0.78 ? 'van' : r < 0.9 ? 'truck' : 'cart'); }
   /* a moving vehicle closes in faster than the street scrolls, so it is spawned further back: it then reaches the runner exactly when a parked obstacle at z would,
@@ -1057,11 +1065,24 @@
   }
   function drive(type, lane, z, v) { return launch(addObs(type, lane, z), v); }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
+  var BRIDGE_NAMES = ['كوبري القرية', 'كوبري المحطة', 'كوبري الترعة', 'كوبري السكة الحديد'], TUNNEL_NAMES = ['نفق القرية', 'نفق المحطة', 'نفق الجامع', 'نفق السوق'];
+  function feature(z) {                                              // a bridge or a tunnel; the obstacles and coins on it sit on its slopes and deck
+    var kind = (G.featN++ % 2) ? 'tunnel' : 'bridge', nm = (kind === 'bridge' ? BRIDGE_NAMES : TUNNEL_NAMES)[(Math.random() * 4) | 0];
+    var f = Ent.createStructure(kind, nm); f.z = z; f.mesh.position.z = z; scene.add(f.mesh); FEAT.push(f);
+    var l = shuffled(), mid = f.L / 2;
+    coinLine(l[0], z - 4, 8); coinArc(l[1], z - mid + 6, 6, 1.3);
+    if (kind === 'bridge') { addObs('barrier', l[1], z - mid); addObs(lowType(), l[2], z - mid - 16); coinLine(l[0], z - mid - 10, 6); }
+    else { addObs('van', l[2], z - f.c0 - 12); addObs(lowType(), l[1], z - f.c0 - 30); coinLine(l[0], z - f.c0 - 22, 7); }
+    G.featEnd = z - f.L; G.nextFeat = G.dist + 650 + Math.random() * 350;
+    return f.L;
+  }
   function buffalo(lane, z) {                                      // a water buffalo standing across the lane, facing either way
     var o = addObs('buffalo', lane, z); if (!o.skipped) o.mesh.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; return o;
   }
 
   var PATTERNS = [
+    // ---- a bridge to climb or a tunnel to dive into, every 650-1000 m ----
+    { w: function () { return G.dist >= G.nextFeat ? 40 : 0; }, min: 300, f: function (z) { return feature(z); } },
     // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
     { w: 6, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addObs(lowType(), l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
@@ -1072,6 +1093,9 @@
     { w: 6, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('hay', l[0], z); coinArc(l[0], z + 4, 6, 1.4); coinLine(l[1], z + 3, 6); return 3; } },
     { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('hay', l[0], z); addObs('hay', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
     { w: 3, st: 4, min: 0, f: function (z) { addObs('hay', -1, z); addObs('hay', 0, z); addObs('hay', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
+    // ---- airport road: luggage trolleys left in the road, airport taxis ----
+    { w: 6, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); coinArc(l[0], z + 4, 6, 1.4); drive('taxi', l[1], z - 10, 4 + Math.random() * 2); return 3; } },
+    { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },
     // ---- warm-up set: always available ----
     { w: function () { return Math.max(0.3, 2.4 - G.dist / 250); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
     { w: 4, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
@@ -1136,6 +1160,7 @@
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
     for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, (ob.eqZ != null ? ob.eqZ : ob.mesh.position.z) - ob.hit.halfD); if (ob.hit.tall) tall = true; }
+    if (G.featEnd != null) { obsEnd = Math.min(obsEnd, G.featEnd); G.featEnd = null; tall = true; }
     var depth = SPAWN_Z - obsEnd;
     // occasional tuna can + power-ups ride behind the row
     if (Math.random() < 0.12) newPickup('tuna', lx(LANES[(Math.random() * 3) | 0]), 0.8, obsEnd - 3);
@@ -1735,7 +1760,7 @@
     var pt = P.grounded ? 0 : Math.max(-0.3, Math.min(0.3, -P.vy * 0.025 + 0.12));        // nose up on jumps (rider leans back)
     HV.pitch += (pt - HV.pitch) * Math.min(1, dt * 8);
     var bob = Math.sin(tt * 6.5) * 0.035 * HV.k;
-    HV.grp.position.set(P.x, P.y + 0.04 + bob, -0.3);
+    HV.grp.position.set(P.x, (G.ground || 0) + P.y + 0.04 + bob, -0.3);
     HV.grp.rotation.set(HV.pitch + Math.sin(tt * 4.3) * 0.015, runner.root.rotation.y * 0.6, HV.bank);
     HV.grp.scale.setScalar(Math.max(0.01, HV.k));
     HV.rim.material.opacity = 0.25 + Math.sin(tt * 12) * 0.08;
@@ -1832,7 +1857,7 @@
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
     Voice.duck(t + 1.4);
   }
-  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'] };
+  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
   var LETHAL = { van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
@@ -1902,9 +1927,12 @@
     var i, o, p;
     keepDistance(dt);
     if (G.state === 'playing') { trafficLanes(dt); exhaust(dt); }
-    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.mesh.position.y = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; }
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.lift = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; }
       if (o.vx) { o.x += o.vx * dt; o.mesh.position.x = o.x; if (Math.abs(o.x) > 7 && o.x * o.vx > 0) o.vx = 0; } }
     updateXings(dt, step, G.t); Ent.updateHerd(G.t, obstacles); Ent.updateRural(G.t, dt, obstacles);
+    for (i = FEAT.length - 1; i >= 0; i--) { var ft = FEAT[i]; ft.z += step; ft.mesh.position.z = ft.z; if (ft.z - ft.L > 34) { scene.remove(ft.mesh); FEAT.splice(i, 1); } }
+    world.setGround(FEAT.length ? gh : null); G.ground = gh(0);
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.event && !o.announced && o.mesh.position.z > -64) { o.announced = true; Sfx.siren(o.event); toast(Ent.EVENT_NAMES[o.event], true); } }
@@ -1942,8 +1970,8 @@
         var k = Math.min(1, dt * 9);
         p.x += (P.x - p.x) * k; p.y += (P.y + 0.9 - p.y) * k; p.z += (0 - p.z) * k + step * 0.2;
       } else p.z += step;
-      p.obj.position.set(p.x, p.kind === 'coin' || p.kind === 'tuna' ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12, p.z);
-      if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = p.y + Math.sin(G.t * 3 + p.spin) * 0.18; var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
+      p.obj.position.set(p.x, (p.kind === 'coin' || p.kind === 'tuna' ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12) + (FEAT.length ? gh(p.z) : 0), p.z);
+      if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = p.y + Math.sin(G.t * 3 + p.spin) * 0.18 + (FEAT.length ? gh(p.z) : 0); var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
       else if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
       else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
       if (!p.taken && !p.mag) {                                                  // a vehicle (or crate) that reaches a coin runs it over: nothing may float inside a solid object
@@ -1996,6 +2024,13 @@
     var cd = G.camDog * (aspect >= 1 ? 0.45 : 1);   // wide screens have room: keep the dogs in frame so their snarl shows
     gamePos.set(P.x * 0.45, 1.3 + dist * 0.45 + cd * 1.5, dist * 0.92 + 0.5 - cd * dist * 0.16);
     gameLook.set(P.x * 0.3, 1.0 + cd * 0.15, -9.5 - (aspect < 1 ? 2 : 0) - cd * 2.5);
+    // bridges / tunnels: the camera rides the road height, and ducks under a tunnel roof (looking a little ahead so it never pops)
+    G.camG = (G.camG || 0) + ((G.ground || 0) - (G.camG || 0)) * Math.min(1, dt * 8);
+    gamePos.y += G.camG; gameLook.y += G.camG * 0.6 + (FEAT.length ? gh(gameLook.z) : 0) * 0.4;
+    var wantC = 0;
+    if (FEAT.length) for (var ca = 0; ca <= 36; ca += 4) { var cy = ceilAt(gamePos.z - ca); if (cy < 1e8) wantC = Math.min(wantC, (cy - 0.9 - gamePos.y) * (1 - Math.max(0, ca - 14) / 26)); }
+    G.camC = (G.camC || 0) + (wantC - (G.camC || 0)) * Math.min(1, dt * (wantC < G.camC ? 5 : 2.2));
+    gamePos.y += G.camC; gamePos.z += G.camC * 0.35;
     var portrait = aspect < 1;
     menuPos.set(portrait ? 3.3 : 2.6, portrait ? 2.9 : 1.9, portrait ? -4.2 : -5.6);          // front three-quarter: faces, expressions and the cat's hearts
     menuLook.set(portrait ? 0.1 : -0.9, portrait ? 2.25 : 1.3, 0);
@@ -2073,7 +2108,8 @@
     if (G.state === 'playing' && P.slideT > 0 && P.grounded && Math.random() < 0.7) dust.burst(P.x, 0.08, -0.3, 0xcdbfa6, 1, 1.6, 0.8);
     var trail = runner.def && runner.def.trail;                                   // premium heroes leave their own coloured trail
     if (trail && G.state === 'playing' && Math.random() < 0.55) particles.burst(P.x + (Math.random() - 0.5) * 0.35, P.y + 0.12 + Math.random() * 0.5, 0.45, trail, 1, 0.5, 0.6);
-    runner.root.position.set(P.x, P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(performance.now() / 1000 * 6.5) * 0.035 * HV.k : 0), 0);
+    var G0 = G.ground || 0;
+    runner.root.position.set(P.x, G0 + P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(performance.now() / 1000 * 6.5) * 0.035 * HV.k : 0), 0);
     runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? (HV.bank || 0) * 0.8 * HV.k : 0);
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
     if (G.state === 'menu') { runner.root.rotation.y = Math.sin(t * 0.8) * 0.25; }
@@ -2111,7 +2147,7 @@
     else if (G.state === 'story') runner.root.rotation.set(0, SC.yaw, 0);
     // blink while invulnerable
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
-    runner.blob.position.set(P.x, 0.03, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 0.35 * bs;
+    runner.blob.position.set(P.x, 0.03 + G0, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 0.35 * bs;
     runner.blob.visible = runner.root.visible || G.state !== 'playing';
     if (G.shockT > 0) { G.shockT -= dt; var sk2 = 1 - G.shockT / 0.7; shockRing.visible = true; shockRing.position.set(P.x, 0.5, 0); shockRing.scale.setScalar(1 + sk2 * 22 * meowReach() * (perk('meowWide') ? 1.5 : 1)); shockRing.material.opacity = 0.85 * (1 - sk2); } else shockRing.visible = false;
     // power-up visuals: shield bubble, magnet ring and a coloured glowing aura for every active power-up
@@ -2130,7 +2166,7 @@
       var ap = 1 + Math.sin(t * 7) * 0.07; runner.aura.scale.set(3.0 * ap, 3.5 * ap, 1);
       runner.aura.material.opacity = 0.5 + Math.sin(t * 7) * 0.12;
       runner.aura.position.y = 1.05 + (P.slideT > 0 ? -0.45 : 0);
-      runner.groundGlow.position.set(P.x, 0.05, 0); var gs = (1 + Math.sin(t * 5) * 0.1) * Math.max(0.5, 1 - P.y * 0.15); runner.groundGlow.scale.set(gs, gs, gs);
+      runner.groundGlow.position.set(P.x, 0.05 + G0, 0); var gs = (1 + Math.sin(t * 5) * 0.1) * Math.max(0.5, 1 - P.y * 0.15); runner.groundGlow.scale.set(gs, gs, gs);
     }
     var hi = P.sneakers > 0; runner.shoeMat.color.setHex(hi ? 0x6fd0ff : (runner.shoeBase || 0xff4d5a)); runner.shoeMat.emissive.setHex(hi ? 0x1c6aa8 : (runner.shoeGlow || 0x000000));
     if (hi && playing && Math.random() < 0.6) particles.burst(P.x + (Math.random() - 0.5) * 0.4, P.y + 0.1, 0.25, 0x5fc8ff, 1, 1.5, 0.5);
@@ -2148,7 +2184,7 @@
       d.root.position.x += (dx - d.root.position.x) * Math.min(1, dt * 6);
       d.root.position.z = G.dogZ + (i ? (caught ? 0.45 : 0.7) : 0);
       d.bite = caught ? 1 : 0;
-      if (caught) d.root.position.y = Math.abs(Math.sin(t * 9 + i * 1.9)) * 0.14;
+      d.root.position.y = (caught ? Math.abs(Math.sin(t * 9 + i * 1.9)) * 0.14 : 0) + (FEAT.length ? gh(d.root.position.z) : 0);
       if (d.barkT > 0) d.barkT -= dt;
       var bTarget = (d.barkT > 0 || G.state === 'dying' || G.state === 'over') ? 1 : 0;
       d.bark += (bTarget - d.bark) * Math.min(1, dt * (bTarget ? 22 : 8));
@@ -2292,9 +2328,10 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
+      ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
       scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
       renderer.compile(scene, camera);
       upTex(scene);                                                               // upload every texture now, so none is first sent to the GPU mid-run
@@ -2318,7 +2355,7 @@
     spawnEvent: function () { G.nextEvent = 0; return spawnEvent(SPAWN_Z); }, keepDistance: keepDistance, laneClear: laneClear,
     stepN: function (n, dt) { for (var i = 0; i < n; i++) step(dt || 1 / 60); renderer.render(scene, camera); },
     render: function () { renderer.render(scene, camera); },
-    spawn: function (type, lane, z) { return addObs(type, lane, z); }, drive: function (type, lane, z, v) { return drive(type, lane, z, v); }, buffalo: function (l, z) { return buffalo(l, z); }, stageTick: stageTick, patterns: PATTERNS,
+    spawn: function (type, lane, z) { return addObs(type, lane, z); }, drive: function (type, lane, z, v) { return drive(type, lane, z, v); }, buffalo: function (l, z) { return buffalo(l, z); }, stageTick: stageTick, patterns: PATTERNS, feature: function (z) { return feature(z); }, FEAT: FEAT, gh: gh,
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
     WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
