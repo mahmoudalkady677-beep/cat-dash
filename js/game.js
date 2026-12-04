@@ -40,7 +40,7 @@
   var rim = new T.DirectionalLight(0xbfe0ff, 1.6); rim.position.set(3, 6, -12); scene.add(rim);   // cool back light: rim highlight on the characters
 
   Ent.init();
-  Ent.onFlock = function (n) { if (G.state === 'playing' || G.state === 'intro') Sfx.flutter(n); };   // pigeons bursting into the air as the runner nears
+  Ent.onFlock = function (n) { if ((G.state === 'playing' || G.state === 'intro') && G.t - (G.lastFlutter == null ? -99 : G.lastFlutter) > 8) { G.lastFlutter = G.t; Sfx.flutter(n); } };   // pigeons bursting into the air as the runner nears
   scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
@@ -291,7 +291,6 @@
     coins:  { run: true,  base: 50,   text: function (n) { return 'Collect ' + n + ' coins in one run'; } },
     jumps:  { run: false, base: 15,   text: function (n) { return 'Jump ' + n + ' times'; } },
     slides: { run: false, base: 10,   text: function (n) { return 'Slide ' + n + ' times'; } },
-    near:   { run: false, base: 6,    text: function (n) { return 'Get ' + n + ' whisker near-misses'; } },
     power:  { run: false, base: 3,    text: function (n) { return 'Collect ' + n + ' power-ups'; } },
     score:  { run: true,  base: 1500, text: function (n) { return 'Score ' + n + ' in one run'; } }
   };
@@ -381,7 +380,7 @@
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
-    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
+    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -682,8 +681,10 @@
   function catLove(sec, hearts, sound) {
     var R = runner.react; R.loveT = Math.max(R.loveT || 0, sec);
     if (hearts) spawnHearts(hearts);
-    if (sound && G.t - (G.lastLoveSnd || -9) > 1.1) { G.lastLoveSnd = G.t; Sfx.meow(false); Sfx.heart(); R.meowT = 0.35; }
+    if (sound && G.t - (G.lastLoveSnd || -9) > 1.1) { G.lastLoveSnd = G.t; Sfx.heart(); if (meowOk(8)) { Sfx.meow(false); R.meowT = 0.35; } }
   }
+  /* one shared budget for the cat's meows during a run, so it doesn't meow every few seconds */
+  function meowOk(gap) { if (G.t - (G.lastAnyMeow == null ? -99 : G.lastAnyMeow) < gap) return false; G.lastAnyMeow = G.t; return true; }
   function catHit(px, py) {                  // is the finger on (or near) the cat? projected head position + a generous radius
     var rect = renderer.domElement.getBoundingClientRect(), v = HEARTS.v2;
     runner.cat.userData.head.getWorldPosition(v);
@@ -695,7 +696,7 @@
   function petCat(quiet) {                   // quiet = the shop already played the cat's own voice
     var R = runner.react; R.petT = 1.7; R.loveT = Math.max(R.loveT || 0, 2.4); spawnHearts(9, true); Sfx.heart(); buzz(12);
     if (G.t - (G.lastPurr || -9) > 1.2) { G.lastPurr = G.t; Sfx.purr(1.6); }
-    if (!quiet && G.t - (G.lastPetMeow || -9) > 2.6) { G.lastPetMeow = G.t; Sfx.meow(false); R.meowT = 0.35; }
+    if (!quiet && meowOk(5)) { Sfx.meow(false); R.meowT = 0.35; }
   }
   var petDown = null;
   stage_hook();
@@ -1116,35 +1117,20 @@
   function moveLane(d) {
     if (G.state !== 'playing') return;
     var n = Math.max(-1, Math.min(1, P.lane + d));
-    if (n !== P.lane) { var oldLane = P.lane; P.lx0 = P.x; P.lt = 0; P.lane = n; Sfx.whoosh(); tutAction('lr'); nearMissCheck(oldLane); }
+    if (n !== P.lane) { var oldLane = P.lane; P.lx0 = P.x; P.lt = 0; P.lane = n; Sfx.whoosh(); tutAction('lr'); }
   }
-  /* swerving out of a vehicle's lane when it is about to hit = +50 "near miss" (once per vehicle) */
   var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1 };
   function floatText(txt) {
     var el = document.createElement('div'); el.className = 'fl-txt'; el.textContent = txt; $('app').appendChild(el);
     el.addEventListener('animationend', function () { if (el.parentNode) el.parentNode.removeChild(el); }); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
   var LANE_T = 0.16;
-  function nearMissCheck(oldLane) {
-    var ox = lx(oldLane), nx = lx(P.lane);
-    for (var i = 0; i < obstacles.length; i++) {
-      var o = obstacles[i]; if (o.dead || o.nm || !VEH[o.type]) continue;
-      if (Math.abs(o.x - ox) > o.hit.halfW + 0.55 || Math.abs(o.x - nx) < o.hit.halfW + 0.35) continue;      // must have been in its lane, and the new lane must be clear
-      var dist = -(o.mesh.position.z + o.hit.halfD), closing = Math.max(8, G.speed + (o.vz || 0));
-      if (dist < -0.3 || dist / closing > 0.5) continue;                                                       // only "right before" the hit (under half a second)
-      o.nm = o.scored = true; o.flashT = 0.15; if (G.t - (G.lastHorn || -9) > 0.6) { G.lastHorn = G.t; Sfx.horn(o.type); } G.score += 50 * sm(); missionEvent('near', 1);
-      floatText(L('+50 مراوغة قريبة!', '+50 Near Miss!')); Sfx.whisker(2); buzz(18); G.shake = Math.max(G.shake, 0.14);
-      runner.react.glanceT = 0.9; runner.react.glanceDir = nx > ox ? -1 : 1; catLove(1.5, 6, true);
-      particles.burst(P.x + (nx > ox ? -0.6 : 0.6), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
-      return;
-    }
-  }
   function jump() {
     if (G.state !== 'playing') return;
     if (!P.grounded) { P.jumpBuf = 0.14; return; }                             // jump pressed a hair before landing: it fires on touchdown
     if (P.grounded) {
       P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); if (P.sneakers > 0) Sfx.whooshHigh(); missionEvent('jumps', 1); tutAction('up');
-      if (G.t - (G.lastMeow || -9) > 3.5 && Math.random() < 0.3) { G.lastMeow = G.t; Sfx.meow(false); runner.react.meowT = 0.45; }
+      if (Math.random() < 0.12 && meowOk(14)) { Sfx.meow(false); runner.react.meowT = 0.45; }
       particles.burst(P.x, 0.1, 0, 0xcccccc, 6, 2, 1);
     }
   }
@@ -1830,9 +1816,9 @@
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1.25 : 1;
     G.t += dt;
     G.sayT = (G.sayT || 0) + dt;
-    if (G.sayT >= 30) {          // every 30 s of running: the cat meows, then the hero says something different
+    if (G.sayT >= 45) {          // every 45 s of running: the cat meows, then the hero says something different
       G.sayT = 0; G.gestT = 1.6;
-      Sfx.catVoice(curCat()); sayCat.say(L('مياو~', 'Meow~')); runner.react.meowT = 0.5;
+      G.lastAnyMeow = G.t; Sfx.catVoice(curCat()); sayCat.say(L('مياو~', 'Meow~')); runner.react.meowT = 0.5;
       var rid = curRunner(), cid = curCat();
       setTimeout(function () { if (G.state === 'playing') heroSpeak(rid, cid); }, 1000);
     }
@@ -1886,12 +1872,7 @@
       if (gapX <= 0 && hi >= -lim) { hitObstacle(o); o.minGap = 99; continue; }   // swept test: fast obstacles can't tunnel through the runner
       if (o.minGap == null || o.minGap < 90) o.minGap = Math.min(o.minGap == null ? 9 : o.minGap, gapX);   // dodged: how late (the last ~0.1 s count)
     }
-    // WHISKER: squeezed past an obstacle by less than a cat's whisker (late lane change) = bonus + combo
-    for (i = 0; i < obstacles.length; i++) {
-      o = obstacles[i];
-      if (!o.dead && !o.scored && o.minGap != null && o.mesh.position.z > o.hit.halfD + 0.4) { o.scored = true; if (o.minGap < 0.8) whisker(o); }
-    }
-    if (G.whiskT > 0) { G.whiskT -= dt; if (G.whiskT <= 0) G.whisk = 0; }
+    // (the WHISKER / near-miss bonus was removed on request: it popped up too often and cluttered the screen)
     if (G.state === 'playing' && G.t - (G.lastHorn || -9) > 1.3) {            // a moving car / tuk-tuk beeps as it rushes past close by
       for (i = 0; i < obstacles.length; i++) {
         o = obstacles[i];
@@ -1934,15 +1915,7 @@
 
   }
 
-  function whisker(o) {
-    G.whisk++; G.whiskT = 4; G.whiskBest = Math.max(G.whiskBest, G.whisk);
-    G.score += 40 * G.whisk * sm(); missionEvent('near', 1);
-    runner.react.glanceT = 0.8; runner.react.glanceDir = o.x > P.x ? 1 : -1;
-    Sfx.whisker(G.whisk); buzz(15); G.shake = Math.max(G.shake, 0.12);
-    particles.burst(P.x + (o.x > P.x ? 0.55 : -0.55), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
-    toast(G.whisk > 1 ? 'WHISKER x' + G.whisk + '!' : 'WHISKER!', true);
-  }
-  function coinMul() { return G.whisk >= 8 ? 3 : G.whisk >= 4 ? 2 : 1; }
+  function coinMul() { return 1; }
 
   function collect(p) {
     p.taken = true;
@@ -2149,7 +2122,7 @@
   function updateHud() {
     setText('score', String(Math.floor(G.score)));
     setText('mult', 'x' + (Math.round(sm() * 10) / 10));
-    var wk = G.whisk > 0 && G.state === 'playing';
+    var wk = false;
     setText('whisk', wk ? 'WHISKER x' + G.whisk + (coinMul() > 1 ? '  COINS x' + coinMul() : '') : '');
     setStyle($('whisk'), 'whisk', 'opacity', wk ? String(Math.round(Math.min(1, G.whiskT / 1.2) * 50) / 50) : '0');
     setText('coinCount', String(G.runCoins));

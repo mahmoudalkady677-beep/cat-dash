@@ -2400,8 +2400,8 @@
         sd.foot = { a: ka, b: kb, x: fx, z0: fz - 1.2, z1: fz + 1.2, ph: Math.random() * 2, spd: rnd(0.62, 0.78) }; sd.ball.visible = true;
       }
       // pigeons pecking by the curb (they burst into the air when the runner gets close)
-      if (Math.random() < 0.38) {
-        var bz = (Math.random() < 0.5 ? -1 : 1) * rnd(1.3, 5.5), bx = s * (ROAD_W / 2 + rnd(0.35, 0.9)), nb = 4 + ((Math.random() * 6) | 0), birds = [];
+      if (Math.random() < 0.14) {                                   // now and then, a small flock (was 38% of sidewalks, up to 9 birds)
+        var bz = (Math.random() < 0.5 ? -1 : 1) * rnd(1.3, 5.5), bx = s * (ROAD_W / 2 + rnd(0.35, 0.9)), nb = 3 + ((Math.random() * 3) | 0), birds = [];
         for (var bi = 0; bi < nb; bi++) birds.push({ x: bx + rnd(-0.45, 0.45), z: bz + rnd(-0.8, 0.8), y: 0.28, yaw: Math.random() * 6.28, ph: Math.random() * 6, hop: 0,
           tint: pick(PIGEON_TINTS), vx: 0, vy: 0, vz: 0, fly: 0, delay: rnd(0, 0.25) });
         sd.flock = { birds: birds, up: false, z: bz };

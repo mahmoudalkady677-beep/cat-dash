@@ -126,8 +126,8 @@
       this.tone(520, 0.14, { to: 170, type: 'triangle', vol: 0.12 });
     },
     flutter: function (n) {                // a flock of pigeons taking off: a quick ragged burst of wing claps + one soft coo
-      var k = Math.min(9, 4 + (n || 5));
-      for (var i = 0; i < k; i++) this.noise(0.05, { type: 'bandpass', f0: 900 + Math.random() * 900, f1: 500, q: 1.4, vol: 0.07 + Math.random() * 0.05, delay: i * 0.035 + Math.random() * 0.03 });
+      var k = Math.min(6, 3 + (n || 3));
+      for (var i = 0; i < k; i++) this.noise(0.05, { type: 'bandpass', f0: 900 + Math.random() * 900, f1: 500, q: 1.4, vol: 0.045 + Math.random() * 0.03, delay: i * 0.035 + Math.random() * 0.03 });
       this.tone(420, 0.22, { to: 330, type: 'sine', vol: 0.05, delay: 0.05 });
     },
     baa: function (k) {                    // a wobbly sheep "baaa" (k: 0..1 picks a voice)
