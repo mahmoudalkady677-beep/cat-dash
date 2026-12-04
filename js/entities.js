@@ -1363,6 +1363,27 @@
     return { mesh: root, hit: hit, type: type };
   }
   Ent.EVENTS = ['accident', 'ambulance', 'fire', 'police'];
+  /* background pre-build: one street event or obstacle variant per call (run while the menu is showing), so none of them
+     is built for the first time in the middle of a run. Returns the built mesh (for shader compiling) or null when all are done. */
+  var prebuildJobs = null;
+  Ent.prebuildNext = function () {
+    if (!prebuildJobs) {
+      prebuildJobs = [];
+      Ent.EVENTS.forEach(function (e) { prebuildJobs.push(['ev', e, -1], ['ev', e, 1]); });
+      VAN_COLORS.forEach(function (c, i) { prebuildJobs.push(['ob', 'van', i]); });
+      ['laundry', 'tuktuk', 'truck'].forEach(function (t) { for (var i = 0; i < 3; i++) prebuildJobs.push(['ob', t, i]); });
+      for (var i = 0; i < 15; i++) prebuildJobs.push(['ob', 'pedestrian', i]);
+      ['magnet', 'shield', 'sneakers', 'double'].forEach(function (k) { prebuildJobs.push(['pw', k]); });
+    }
+    while (prebuildJobs.length) {
+      var j = prebuildJobs.shift();
+      if (j[0] === 'pw') { if (powerProto[j[1]]) continue; powerProto[j[1]] = buildPower(j[1]); return powerProto[j[1]].root; }
+      if (j[0] === 'ev') { if (evCache[j[1] + j[2]]) continue; evCache[j[1] + j[2]] = buildEvent(j[1], j[2]); return evCache[j[1] + j[2]].mesh; }
+      var k = j[1] + j[2]; if (protoCache[k]) continue;
+      protoCache[k] = buildObstacle(j[1], j[2]); return protoCache[k].mesh;
+    }
+    return null;
+  };
   Ent.EVENT_NAMES = { accident: 'ACCIDENT AHEAD!', ambulance: 'AMBULANCE AHEAD!', fire: 'FIRE AHEAD!', police: 'POLICE CHECKPOINT!' };
   var evCache = {};
   Ent.createEvent = function (type, s) {
@@ -1424,7 +1445,14 @@
   };
   var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8, double: 0xffc83d }, powerMats = {}, beamGeo;
   Ent.POWER_COL = POWER_COL;
+  /* each power-up type is built once; every spawn is a clone that shares its geometry, materials and textures (no GPU leak per pickup) */
+  var powerProto = {};
   Ent.createPower = function (kind) {
+    var pr = powerProto[kind] || (powerProto[kind] = buildPower(kind));
+    var root = pr.root.clone(true), idx = pr.root.children.indexOf(pr.inner), gi = pr.root.children.indexOf(pr.glow), ri = pr.root.children.indexOf(pr.ring);
+    return { root: root, inner: root.children[idx], glow: root.children[gi], ring: root.children[ri] };
+  };
+  function buildPower(kind) {
     var col = POWER_COL[kind];
     var pm = powerMats[kind] || (powerMats[kind] = {
       glow: new T.SpriteMaterial({ map: GLOW_TEX, color: col, transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending }),
@@ -1457,7 +1485,7 @@
       box(0.34, 0.42, 0.1, em(0xffffff, 0x666666), 0, 0, 0, inner); box(0.22, 0.3, 0.12, em(0x2bbfae, 0x0a4a40), 0, 0, 0, inner);
     }
     return { root: g, inner: inner, glow: glow, ring: ring };
-  };
+  }
 
   /* ---------- particles ---------- */
   /* opts: { normal: true } for soft opaque dust (normal blending), size, grav */

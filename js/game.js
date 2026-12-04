@@ -2177,7 +2177,9 @@
     var dt = Math.min(0.05, raw);
     if (!G.manual) {
       // adaptive resolution: drop pixel ratio when frames run long, bring it back when there is headroom
-      G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08; G.adT = (G.adT || 0) + raw;
+      if (G.pbSkip) G.pbSkip = false;                                   // the frame after a background pre-build is not a sign of a slow phone
+      else G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08;
+      G.adT = (G.adT || 0) + raw;
       if (G.adT > 1.2) {
         G.adT = 0;
         // each change reallocates the canvas (a small hitch), so step down quickly but only step back up after a calm spell,
@@ -2188,6 +2190,11 @@
         else G.calm = 0;
       }
       step(dt);
+      if (G.state === 'menu' && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
+        G.pbT = 0; G.pbSkip = true;
+        var pm = null; try { pm = Ent.prebuildNext(); if (pm) renderer.compile(pm, camera, scene); } catch (e) { pm = null; }
+        if (!pm) G.prebuilt = true;
+      }
     }
     sky.material.uniforms.time.value += dt;
     renderer.render(scene, camera);
