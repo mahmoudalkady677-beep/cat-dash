@@ -994,7 +994,7 @@
     if (laneClear(c, z)) { c.mesh.position.set(c.x, 0, z); c.mesh.rotation.y = camLane > 0 ? 0 : Math.PI; scene.add(c.mesh); obstacles.push(c); c.herd = true; }
     var ta = -z / Math.max(16, G.speed), lanes = LANES.filter(function (l) { return l !== camLane; }), n = 3 + ((Math.random() * 3) | 0);
     for (var i = 0; i < n; i++) {                                // sheep and goats trotting across: each reaches its spot in a free lane just as you arrive (hop over them)
-      var sh = Ent.createObstacle('sheep'), vx = -s * (0.8 + Math.random() * 0.5), tgt = lx(lanes[i % 2]) + (Math.random() - 0.5) * 0.7, zz = z + (i % 2 ? 0.9 : -0.9) + (Math.random() - 0.5) * 0.8;
+      var sh = Ent.createObstacle('sheep'), vx = -s * (0.8 + Math.random() * 0.5), tgt = lx(lanes[i % 2]) + (Math.random() - 0.5) * 0.7, zz = z + (i - (n - 1) / 2) * 1.15 + (Math.random() - 0.5) * 0.3;
       sh.x = tgt - vx * ta; sh.lane = lanes[i % 2]; sh.vx = vx; sh.mesh.position.set(sh.x, 0, zz); sh.mesh.rotation.y = vx > 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(sh.mesh); obstacles.push(sh);
     }
     coinArc(lanes[0], z + 3.5, 6, 1.3);

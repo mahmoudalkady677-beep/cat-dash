@@ -1184,55 +1184,110 @@
       box(0.4, 0.1, 0.4, 0xf5f5f0, 0, 1.88, 0, g);
       box(0.14, 0.55, 0.14, lam(pc), -0.34, 1.15, 0, g); box(0.14, 0.55, 0.14, lam(pc), 0.34, 1.15, 0, g);
       hit = { halfW: 0.35, halfD: 0.3, y0: 0, y1: 1.9, color: pc };
-    } else if (type === 'sheep') {                                       // vi 0: woolly white sheep, 1: brown goat, 2: black goat. Built facing +z
-      var goat = vi > 0, coat = lam([0xf2ede0, 0x9a6a3e, 0x2e2a28][vi]), face = lam([0x3a302a, 0x7a5232, 0x1e1a18][vi]), hoof = lam(0x2a2420);
-      var bodyG = grp(0, 0, 0, g);
-      sph(0.3, coat, 0, 0.66, 0, bodyG, goat ? 0.72 : 0.95, goat ? 0.72 : 0.85, goat ? 1.45 : 1.3);
-      if (!goat) for (var w = 0; w < 6; w++) sph(0.16, coat, (w % 2 ? 0.16 : -0.16), 0.78 + (w % 3) * 0.04, -0.22 + Math.floor(w / 2) * 0.2, bodyG);   // fluffy wool
-      sph(0.06, coat, 0, 0.72, -0.42, bodyG, 1, goat ? 1.8 : 1, 1);                                                   // tail
-      mergeVC(mergeByMaterial(bodyG));
-      var head = grp(0, 0.86, 0.42, g); head.name = 'head';
-      sph(0.13, face, 0, 0, 0.05, head, 0.85, 0.95, 1.35);
-      box(0.15, 0.04, 0.07, face, 0.13, 0.03, -0.02, head).rotation.z = -0.4; box(0.15, 0.04, 0.07, face, -0.13, 0.03, -0.02, head).rotation.z = 0.4;   // floppy ears
-      sph(0.03, 0xffffff, 0.07, 0.06, 0.14, head); sph(0.03, 0xffffff, -0.07, 0.06, 0.14, head);
-      sph(0.017, 0x111111, 0.075, 0.06, 0.165, head); sph(0.017, 0x111111, -0.075, 0.06, 0.165, head);
-      if (!goat) sph(0.12, coat, 0, 0.1, -0.04, head, 1.1, 0.6, 1);                                                   // wool cap
-      else { var hl = cyl(0.012, 0.035, 0.2, 0xcfc3a8, 0.06, 0.14, -0.06, head, 6); hl.rotation.x = -0.7; var hr = cyl(0.012, 0.035, 0.2, 0xcfc3a8, -0.06, 0.14, -0.06, head, 6); hr.rotation.x = -0.7;
-        cyl(0.03, 0.005, 0.12, face, 0, -0.14, 0.12, head, 6); }                                                       // horns + little beard
-      mergeVC(mergeByMaterial(head));
+    } else if (type === 'sheep') {                                       // vi 0: Barki sheep (white fleece, tan face, fat tail), 1: brown Baladi goat with a white blaze, 2: black goat. Built facing +z
+      var goat = vi > 0;
+      function sp(r, c, x, y, z, par, sx, sy, sz) { var m = new T.Mesh(sphG(r, 14, 10), mat(c)); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); par.add(m); return m; }
+      function lim(r, len, c, x, y, z, par, rx, rz) { var m = cap(r, len, c, x, y, z, par); m.rotation.set(rx || 0, 0, rz || 0); return m; }
+      var bodyG = grp(0, 0, 0, g), coat, face, legC, hoofC = 0x2a221c;
+      if (!goat) {
+        coat = 0xf1ebdd; face = 0xc89a6a; legC = 0xb88a5c;
+        sp(0.3, coat, 0, 0.7, 0, bodyG, 1.05, 0.95, 1.5);                                                             // fleece core
+        for (var ci = 0; ci < 34; ci++) {                                                                             // tight curls hugging the fleece (golden-angle spread, none underneath)
+          var cy = 1 - (ci + 0.5) / 34 * 1.55, cr = Math.sqrt(Math.max(0, 1 - cy * cy)), ca = ci * 2.39996;
+          sp(0.085 + (ci % 3) * 0.012, ci % 5 === 2 ? 0xe6dfcf : coat, Math.cos(ca) * cr * 0.3, 0.7 + cy * 0.27, Math.sin(ca) * cr * 0.43, bodyG);
+        }
+        sp(0.13, coat, 0, 0.6, -0.5, bodyG, 1.3, 1.15, 0.8);                                                          // fat Barki tail
+        sp(0.14, coat, 0, 0.86, 0.4, bodyG, 1, 1.05, 1);                                                              // woolly neck
+      } else {
+        coat = vi === 1 ? 0x8a5a32 : 0x262220; face = coat; legC = coat;
+        var brl = cap(0.21, 0.5, coat, 0, 0.76, 0, bodyG); brl.rotation.x = Math.PI / 2; brl.scale.set(0.9, 1, 1.08);  // lean barrel
+        sp(0.19, coat, 0, 0.8, 0.27, bodyG, 0.95, 1.08, 1);                                                           // chest
+        sp(0.19, coat, 0, 0.8, -0.28, bodyG, 0.98, 1.02, 1);                                                          // haunch
+        if (vi === 1) { sp(0.16, 0xf3ece0, 0.12, 0.74, 0.05, bodyG, 0.6, 1, 1.6); sp(0.1, 0xf3ece0, 0, 0.6, 0.32, bodyG); }   // white blaze + bib
+        else sp(0.12, 0x4a3a30, 0, 0.94, -0.05, bodyG, 0.6, 0.4, 2.2);                                                // dark dorsal stripe
+        lim(0.03, 0.08, coat, 0, 0.96, -0.47, bodyG, -0.9);                                                           // perky tail
+        lim(0.085, 0.22, coat, 0, 0.94, 0.42, bodyG, 0.65);                                                           // neck
+      }
+      var head = grp(0, goat ? 1.08 : 0.97, goat ? 0.55 : 0.55, g); head.name = 'head';
+      var hd = grp(0, 0, 0, head); hd.rotation.x = 0.45;                                                              // nose tipped down
+      sp(0.1, face, 0, 0, 0.02, hd, 0.85, 0.95, 1.25);                                                               // skull
+      sp(0.075, face, 0, -0.02, 0.15, hd, 0.85, 0.85, 1.25);                                                         // long muzzle
+      sp(0.05, goat ? 0x3a2c24 : 0xe8c8b0, 0, -0.03, 0.235, hd, 1.1, 0.8, 0.7);                                       // nose pad
+      sp(0.012, 0x221810, 0.022, -0.012, 0.268, hd); sp(0.012, 0x221810, -0.022, -0.012, 0.268, hd);                  // nostrils
+      for (var e = -1; e <= 1; e += 2) {
+        sp(0.026, 0xf6f0e0, e * 0.075, 0.035, 0.05, hd); sp(0.016, 0x2a1a0a, e * 0.093, 0.035, 0.06, hd, 0.6, 0.7, 1.4);   // side-set eyes with dark pupils
+        var ear = sp(goat ? 0.075 : 0.055, face, e * (goat ? 0.105 : 0.12), goat ? -0.07 : 0.0, -0.01, hd, 0.32, goat ? 1.5 : 0.9, 0.75);   // goats: long floppy Baladi ears; sheep: droopy side ears
+        ear.rotation.z = e * (goat ? 0.3 : 1.1);
+      }
+      if (!goat) sp(0.085, coat, 0, 0.08, -0.02, hd, 1.15, 0.7, 1.1);                                                 // wool topknot
+      else {
+        for (var hn = -1; hn <= 1; hn += 2) {                                                                         // horns sweeping back
+          var curve = new T.CatmullRomCurve3([new T.Vector3(hn * 0.04, 0.06, 0.0), new T.Vector3(hn * 0.05, 0.11, -0.04), new T.Vector3(hn * 0.06, 0.12, -0.1), new T.Vector3(hn * 0.07, 0.09, -0.14)]);
+          var horn = new T.Mesh(new T.TubeGeometry(curve, 8, 0.016, 6, false), lam(0x8a7a60)); hd.add(horn); sp(0.022, 0x8a7a60, hn * 0.04, 0.055, 0, hd);
+        }
+        var beard = cyl(0.03, 0.004, 0.13, coat === 0x262220 ? 0x111111 : 0xd8cbb4, 0, -0.12, 0.1, hd, 6); beard.rotation.x = -0.3;
+      }
+      mergeVC(hd); 
+      var legTop = goat ? 0.58 : 0.52;
       for (var lg = 0; lg < 4; lg++) {
-        var leg = grp((lg % 2 ? 0.13 : -0.13), 0.5, lg < 2 ? 0.24 : -0.24, g); leg.name = 'leg' + lg;
-        cyl(0.04, 0.035, 0.42, goat ? coat : face, 0, -0.22, 0, leg, 6); cyl(0.042, 0.042, 0.07, hoof, 0, -0.46, 0, leg, 6);
-        mergeVC(mergeByMaterial(leg));
+        var leg = grp((lg % 2 ? 0.13 : -0.13) * (goat ? 0.85 : 1), legTop, lg < 2 ? 0.27 : -0.27, g); leg.name = 'leg' + lg;
+        if (!goat) sp(0.095, coat, 0, -0.04, 0, leg, 1, 1.2, 1); else sp(0.075, coat, 0, 0.0, lg < 2 ? 0.02 : -0.04, leg, 1, 1.9, 1.25);   // thigh
+        cap(goat ? 0.026 : 0.03, legTop - 0.2, legC, 0, -(legTop - 0.05) / 2 - 0.06, 0, leg);                       // slender shank
+        sp(goat ? 0.03 : 0.034, legC, 0, -legTop * 0.55, 0.005, leg);                                                // knee
+        cyl(0.032, 0.036, 0.06, hoofC, 0, -legTop + 0.03, 0.01, leg, 8);                                              // hoof
+        mergeVC(leg);
       }
-      hit = { halfW: 0.5, halfD: 0.35, y0: 0, y1: 0.95, color: [0xf2ede0, 0x9a6a3e, 0x2e2a28][vi] };
-    } else if (type === 'camel') {                                       // a stubborn camel planted in the lane, its Bedouin owner hauling on the rope. Faces +x
-      var fur = lam(0xc89a5c), furD = lam(0xa87a44);
+      mergeVC(bodyG);
+      hit = { halfW: 0.5, halfD: 0.35, y0: 0, y1: 0.95, color: goat ? coat : 0xf1ebdd };
+    } else if (type === 'camel') {                                       // a stubborn dromedary planted in the lane, its Bedouin owner hauling on the rope. Faces +x
+      var fur = 0xc9a06a, furL = 0xdcbc8c, furD = 0xa97c48, pad = 0x6b5038;
+      function cs(r, c, x, y, z, par, sx, sy, sz) { var m = new T.Mesh(sphG(r, 16, 12), mat(c)); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); par.add(m); return m; }
       var cam = grp(0, 0, 0, g); cam.name = 'cam';
-      sph(0.55, fur, 0, 1.45, 0, cam, 1.45, 0.75, 0.68);                                                              // body
-      sph(0.42, fur, -0.05, 1.85, 0, cam, 1.0, 0.9, 0.85);                                                            // hump
-      box(0.8, 0.08, 0.95, 0xc0392b, -0.05, 1.72, 0, cam); box(0.82, 0.05, 0.97, 0xf1c40f, -0.05, 1.68, 0, cam);      // saddle blanket
-      for (var tz = -1; tz <= 1; tz += 2) for (var tx = 0; tx < 4; tx++) box(0.05, 0.16, 0.05, [0xf1c40f, 0x27ae60, 0xffffff, 0x2980b9][tx], -0.38 + tx * 0.22, 1.55, tz * 0.49, cam);   // tassels
-      var tail = cyl(0.03, 0.05, 0.4, furD, -0.82, 1.3, 0, cam, 6); tail.rotation.z = -0.4;
-      for (var cl = 0; cl < 4; cl++) {                                                                                 // long legs, braced: front legs dug in, back legs leaning
-        var cx2 = cl < 2 ? 0.5 : -0.5, czz = cl % 2 ? 0.22 : -0.22, lgg = grp(cx2, 1.25, czz, cam);
-        lgg.rotation.z = cl < 2 ? -0.18 : -0.08;
-        cyl(0.09, 0.06, 0.62, fur, 0, -0.3, 0, lgg, 7); cyl(0.06, 0.05, 0.55, fur, 0, -0.85, 0, lgg, 7); sph(0.07, fur, 0, -0.6, 0, lgg); cyl(0.09, 0.1, 0.08, furD, 0, -1.14, 0.0, lgg, 7);
-        mergeVC(mergeByMaterial(lgg));
+      cs(0.6, fur, 0, 1.5, 0, cam, 1.25, 0.6, 0.55);                                                                 // barrel
+      cs(0.4, fur, 0.55, 1.44, 0, cam, 1.0, 1.05, 0.85);                                                            // deep chest
+      cs(0.42, fur, -0.6, 1.52, 0, cam, 1.0, 0.95, 0.82);                                                           // rump
+      cs(0.45, furL, 0.05, 1.27, 0, cam, 1.3, 0.55, 0.7);                                                           // pale belly
+      cs(0.44, fur, -0.05, 1.86, 0, cam, 1.15, 0.85, 0.72);                                                         // hump
+      cs(0.28, furD, -0.05, 2.16, 0, cam, 1.25, 0.75, 0.85);                                                        // shaggy hump top
+      cs(0.12, furD, 0.62, 1.12, 0, cam, 1, 0.6, 1.2);                                                              // chest pad
+      // bright Bedouin saddle blanket draped over the hump, with a yellow fringe and woolly pompoms
+      var blk = new T.Mesh(new T.CylinderGeometry(0.47, 0.47, 0.82, 18, 1, true, -0.35, Math.PI + 0.7), lam(0xc0392b)); blk.rotation.z = Math.PI / 2; blk.position.set(-0.05, 1.78, 0); cam.add(blk);
+      var frg = new T.Mesh(new T.CylinderGeometry(0.475, 0.475, 0.86, 18, 1, true, -0.42, 0.18), lam(0xf1c40f)); frg.rotation.z = Math.PI / 2; frg.position.set(-0.05, 1.78, 0); cam.add(frg);
+      var frg2 = new T.Mesh(new T.CylinderGeometry(0.475, 0.475, 0.86, 18, 1, true, Math.PI + 0.24, 0.18), lam(0xf1c40f)); frg2.rotation.z = Math.PI / 2; frg2.position.set(-0.05, 1.78, 0); cam.add(frg2);
+      for (var tz = -1; tz <= 1; tz += 2) for (var tx = 0; tx < 5; tx++) cs(0.05, [0xf1c40f, 0x27ae60, 0xffffff, 0x2980b9, 0xe67e22][tx], -0.4 + tx * 0.175, 1.52, tz * 0.49, cam);   // pompoms
+      var tail = cyl(0.025, 0.04, 0.55, furD, -1.0, 1.32, 0, cam, 6); tail.rotation.z = -0.25; cs(0.05, 0x5a4028, -1.06, 1.05, 0, cam, 1, 1.6, 1);   // tail + tuft
+      for (var cl = 0; cl < 4; cl++) {                                                                                 // long knobbly legs, braced: feet dug in ahead of the shoulders
+        var front = cl < 2, lgg = grp(front ? 0.52 : -0.55, 1.32, cl % 2 ? 0.2 : -0.2, cam); lgg.rotation.z = front ? 0.17 : 0.06;
+        cap(front ? 0.095 : 0.12, 0.28, fur, 0, -0.26, 0, lgg);                                                      // thigh / forearm
+        cs(0.075, furD, 0, -0.58, 0, lgg);                                                                            // knobbly knee (camel callus)
+        cap(0.05, 0.42, fur, 0, -0.86, 0, lgg);                                                                       // thin shank
+        cs(0.055, fur, 0, -1.12, 0, lgg);                                                                             // fetlock
+        cyl(0.1, 0.12, 0.08, pad, 0.03, -1.28, 0, lgg, 10);                                                           // broad padded foot
+        mergeVC(lgg);
       }
-      mergeVC(mergeByMaterial(cam));
-      var neck = grp(0.7, 1.55, 0, g); neck.name = 'neck'; neck.rotation.z = -0.5;                                   // pulled back against the rope
-      var nk = cyl(0.13, 0.2, 0.85, fur, 0.3, 0.32, 0, neck, 8); nk.rotation.z = -0.75;
-      var chead = grp(0.62, 0.66, 0, neck); chead.name = 'chead';
-      sph(0.17, fur, 0.12, 0, 0, chead, 1.6, 0.9, 0.85); sph(0.12, furD, 0.33, -0.05, 0, chead, 1, 0.8, 0.95);        // head + muzzle
-      box(0.18, 0.05, 0.035, 0x5a3a20, 0.36, -0.05, 0.11, chead); box(0.18, 0.05, 0.035, 0x5a3a20, 0.36, -0.05, -0.11, chead);   // halter
-      sph(0.045, 0xffffff, 0.12, 0.07, 0.12, chead); sph(0.045, 0xffffff, 0.12, 0.07, -0.12, chead);
-      sph(0.022, 0x111111, 0.15, 0.05, 0.15, chead); sph(0.022, 0x111111, 0.15, 0.05, -0.15, chead);                   // half-closed unimpressed eyes
-      box(0.1, 0.03, 0.06, furD, 0.12, 0.11, 0.12, chead); box(0.1, 0.03, 0.06, furD, 0.12, 0.11, -0.12, chead);       // heavy lids
-      sph(0.04, furD, -0.05, 0.15, 0.1, chead); sph(0.04, furD, -0.05, 0.15, -0.1, chead);                             // ears
-      mergeVC(mergeByMaterial(chead));
-      var jaw = grp(0.3, -0.14, 0, chead); jaw.name = 'jaw'; sph(0.09, furD, 0.06, 0, 0, jaw, 1.4, 0.5, 0.9); box(0.12, 0.04, 0.08, 0xf2f0e6, 0.12, 0.03, 0, jaw);   // chewing lower lip + teeth
-      mergeVC(mergeByMaterial(jaw));
+      mergeVC(cam);
+      var neck = grp(0.78, 1.62, 0, g); neck.name = 'neck'; neck.rotation.z = -0.35;                                  // pulled forward against the rope
+      var ncurve = new T.CatmullRomCurve3([new T.Vector3(-0.05, 0, 0), new T.Vector3(0.22, -0.12, 0), new T.Vector3(0.5, 0.02, 0), new T.Vector3(0.66, 0.36, 0), new T.Vector3(0.7, 0.5, 0)]);
+      neck.add(new T.Mesh(new T.TubeGeometry(ncurve, 16, 0.125, 10, false), lam(fur)));
+      cs(0.2, fur, -0.02, 0, 0, neck, 1, 1.1, 0.8); cs(0.13, fur, 0.7, 0.5, 0, neck);                                // blend into chest and head
+      cs(0.09, furD, 0.3, 0.05, 0, neck, 1.6, 0.8, 0.9);                                                              // shaggy throat
+      mergeVC(neck);
+      var chead = grp(0.74, 0.56, 0, neck); chead.name = 'chead';
+      cs(0.13, fur, 0.08, 0.02, 0, chead, 1.45, 0.92, 0.85);                                                         // skull
+      cs(0.1, fur, 0.3, -0.03, 0, chead, 1.35, 0.85, 0.8);                                                           // long muzzle
+      cs(0.065, furL, 0.42, -0.08, 0, chead, 1, 0.7, 1.15);                                                          // droopy split upper lip
+      cs(0.012, 0x3a2414, 0.43, -0.01, 0.045, chead, 2, 0.6, 0.6); cs(0.012, 0x3a2414, 0.43, -0.01, -0.045, chead, 2, 0.6, 0.6);   // slit nostrils
+      for (var ce = -1; ce <= 1; ce += 2) {
+        cs(0.038, 0x1a120c, 0.12, 0.06, ce * 0.1, chead);                                                            // big dark eye
+        cs(0.046, fur, 0.115, 0.085, ce * 0.098, chead, 1.05, 0.55, 1.0);                                            // heavy, unimpressed lid
+        box(0.06, 0.012, 0.012, 0x1a120c, 0.15, 0.058, ce * 0.137, chead).rotation.z = -0.3;                         // long lashes
+        cs(0.04, fur, -0.04, 0.13, ce * 0.085, chead, 0.7, 1.1, 0.6);                                                // small round ears
+        box(0.03, 0.12, 0.02, 0xd63031, 0.24, 0.01, ce * 0.085, chead);                                              // red halter
+      }
+      box(0.03, 0.03, 0.2, 0xd63031, 0.24, 0.07, 0, chead); box(0.03, 0.03, 0.2, 0xd63031, 0.24, -0.06, 0, chead); cs(0.04, 0xf1c40f, 0.24, -0.12, 0, chead);   // noseband + pompom
+      mergeVC(chead);
+      var jaw = grp(0.32, -0.11, 0, chead); jaw.name = 'jaw'; cs(0.07, furL, 0.06, 0, 0, jaw, 1.5, 0.55, 0.9); box(0.08, 0.03, 0.07, 0xf2eedc, 0.1, 0.03, 0, jaw);   // chewing lower lip + teeth
+      mergeVC(jaw);
       // the Bedouin: white robe, red-and-white shemagh with a black agal, moustache, rope in both hands, stick on his back
       var bed = grp(2.75, 0, 0.3, g); bed.name = 'bed'; bed.rotation.y = Math.PI / 2;                                // faces +x (away from the camel), leaning back
       var bod = grp(0, 0, 0, bed); bod.name = 'bod';
@@ -1603,7 +1658,7 @@
       } else {
         a.chead.rotation.y = Math.sin(ph * 2.2) * 0.45;                                                               // "nope"
         a.jaw.rotation.y = Math.sin(ph * 9) * 0.25; a.jaw.position.y = -0.14 - Math.abs(Math.sin(ph * 9)) * 0.03;     // chewing sideways
-        a.neck.rotation.z = -0.5 + Math.max(0, Math.sin(ph * 1.6)) * 0.08;
+        a.neck.rotation.z = -0.35 + Math.max(0, Math.sin(ph * 1.6)) * 0.08;
         var tug = Math.max(0, Math.sin(ph * 3.2));
         a.bod.rotation.x = -0.2 - tug * 0.1; a.arms.rotation.x = -0.25 - tug * 0.2; a.arms.position.y = 1.38 - tug * 0.05;   // leaning back and heaving
       }
