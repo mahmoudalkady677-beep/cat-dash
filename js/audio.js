@@ -485,17 +485,19 @@
   var P_WOOD  = '..............x.';
   function hit(p, b) { return p.charCodeAt(b) === 120; }
   var Music = {
-    on: false, muted: false, gain: null, step: 0, nextT: 0, timer: null,
-    vol: function () { return Sfx.has() ? 0.36 : 0.42; },
+    on: false, muted: false, gain: null, step: 0, nextT: 0, timer: null, mode: 'run',
+    vol: function () { return (Sfx.has() ? 0.36 : 0.42) * (this.mode === 'menu' ? 0.55 : 1); },   // the menu gets a softer, drum-light version of the tune
     _ensure: function () {
       var c = Sfx.ctx; if (!c) return null;
       if (!this.gain) { this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(Sfx.master); }
       return c;
     },
     setMuted: function (m) { this.muted = m; if (this.gain && Sfx.ctx) this.gain.gain.setTargetAtTime(m || !this.on ? 0 : this.vol(), Sfx.ctx.currentTime, 0.08); },
-    start: function () {
+    start: function (mode) {
       var c = this._ensure(); if (!c) return;
-      if (this.on) return;
+      mode = mode || 'run';
+      if (this.on) { if (this.mode !== mode) { this.mode = mode; this.gain.gain.cancelScheduledValues(c.currentTime); this.gain.gain.setTargetAtTime(this.muted ? 0 : this.vol(), c.currentTime, 0.4); } return; }
+      this.mode = mode;
       this.on = true; this.step = 0; this.nextT = c.currentTime + 0.06;
       this.gain.gain.cancelScheduledValues(c.currentTime);
       this.gain.gain.setTargetAtTime(this.muted ? 0 : this.vol(), c.currentTime, 0.05);
@@ -536,13 +538,14 @@
       var s = st % 64, bar = (s / 16) | 0, b = s % 16, pass = (st / 64) | 0, g = this.gain, sw = (b % 2) ? MSTEP * 0.12 : 0;
       var tt = t + sw;                                          // a touch of swing on the off 16ths
       // percussion
-      if (hit(P_KICK, b) || (pass % 2 && b === 14 && bar === 3)) Sfx.play('kick', { at: t, vol: 0.95, dest: g });
+      var calm = this.mode === 'menu';
+      if (!calm && (hit(P_KICK, b) || (pass % 2 && b === 14 && bar === 3))) Sfx.play('kick', { at: t, vol: 0.95, dest: g });
       if (hit(P_BONGH, b)) Sfx.play('bongoH', { at: tt, vol: 0.5, dest: g, rate: 1.02 });
       if (hit(P_BONGL, b)) Sfx.play('bongoL', { at: tt, vol: 0.55, dest: g });
       if (hit(P_BONGM, b)) Sfx.play('bongoM', { at: tt, vol: 0.45, dest: g });
-      if (hit(P_TAMB, b)) Sfx.play('tamb', { at: t, vol: 0.42, dest: g });
-      if (hit(P_WOOD, b) && bar % 2) Sfx.play('wood', { at: t, vol: 0.38, dest: g });
-      Sfx.play(b % 2 ? 'shakeU' : 'shakeD', { at: tt, vol: b % 4 === 2 ? 0.34 : 0.2, dest: g });
+      if (!calm && hit(P_TAMB, b)) Sfx.play('tamb', { at: t, vol: 0.42, dest: g });
+      if (!calm && hit(P_WOOD, b) && bar % 2) Sfx.play('wood', { at: t, vol: 0.38, dest: g });
+      if (!calm || b % 4 === 2) Sfx.play(b % 2 ? 'shakeU' : 'shakeD', { at: tt, vol: b % 4 === 2 ? 0.34 : 0.2, dest: g });
       // bass marimba: root on 1, octave bounce on the off-beats
       var r = MROOT[bar];
       if (b === 0 || b === 10) this._marNote(r, t, 0.95, 0.9);
@@ -556,8 +559,9 @@
     _note: function (st, t) {
       var s = st % 64, bar = (s / 16) | 0, b = s % 16, pass = (st / 64) | 0;
       // drums: four-on-the-floor kick, snare on 2 & 4, off-beat hats
-      if (b % 4 === 0) this._osc('sine', 150, t, 0.16, 0.9, 42);
-      if (b === 4 || b === 12) { this._noise(t, 0.14, 0.42, 'bandpass', 1800); this._osc('triangle', 220, t, 0.07, 0.25, 140); }
+      var calm = this.mode === 'menu';
+      if (!calm && b % 4 === 0) this._osc('sine', 150, t, 0.16, 0.9, 42);
+      if (!calm && (b === 4 || b === 12)) { this._noise(t, 0.14, 0.42, 'bandpass', 1800); this._osc('triangle', 220, t, 0.07, 0.25, 140); }
       if (b % 4 === 2) this._noise(t, 0.05, 0.22, 'highpass', 7000);
       else if (b % 2 === 1) this._noise(t, 0.025, 0.08, 'highpass', 8000);
       // bass: bouncing root / octave on 8ths

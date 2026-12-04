@@ -733,7 +733,7 @@
     updateHearts(dt);
   }
   function goMenu() {
-    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
+    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; menuMusic(); G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
     refreshSkinUI(); showScreen('start');
   }
@@ -1211,7 +1211,9 @@
       e.preventDefault();
     }, { passive: false });
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); else Sfx.resume(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); else { Sfx.resume(); menuMusic(); } });
+  /* soft background music on the main menu (it needs a first tap on iPhone before any sound may play) */
+  function menuMusic() { if (G.state === 'menu' && !document.hidden && Sfx.ctx) Music.start('menu'); }
   window.addEventListener('blur', function () { autoPause(); });
   window.addEventListener('pagehide', function () { autoPause(); });
   document.addEventListener('freeze', function () { autoPause(); });
@@ -2257,7 +2259,7 @@
   }
   warmShaders();
   goMenu(); applyLang(); if (!save.ageDone) showAgeGate();
-  ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); }, { capture: true, passive: true }); });
+  ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
   Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
