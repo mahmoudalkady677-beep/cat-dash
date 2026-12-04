@@ -266,6 +266,7 @@
   Ent.createCat = createCat;
   Ent.applySkin = function (catGroup, skin) {
     var M = catGroup.userData.M;
+    unbakeTree(catGroup.userData.baked); catGroup.userData.baked = null;
     M.body.color.setHex(skin.body); M.light.color.setHex(skin.light); M.eye.color.setHex(skin.eye); M.eyeDisc.color.setHex(skin.eye);
     var tabby = skin.stripes !== false; M.body.map = M.body.bumpMap = furTex(tabby);
     M.stripe.color.setHex(skin.body).multiplyScalar(0.45);
@@ -278,6 +279,7 @@
     catGroup.userData.patches.forEach(function (p) { p.visible = !!skin.patch; });
     if (catGroup.userData.inCarrier) catGroup.userData.bodyParts.forEach(function (p) { p.visible = false; });
     if (skin.fluffy && catGroup.userData.fluff) { var fl = catGroup.userData.fluff; fl[fl.length - 2].visible = !catGroup.userData.inCarrier; }
+    var dyn = catDynamic(catGroup.userData); catGroup.userData.baked = bakeTree(catGroup, null, function (m) { return dyn.has(m); });
   };
 
   /* ---------- runner (faces -z; pet carrier on his back, cat peeking out towards the camera) ---------- */
@@ -503,18 +505,19 @@
   /* Draw-call saver: the hero is built from ~150 small parts. Once the hero's gear is chosen, the visible parts that hang from the
      same joint and share a material are copied into one mesh and the originals hidden. Joints still move, so animation is unchanged.
      The carrier (with the cat) and the power-up effects are left alone. Re-run on every hero change. */
-  function unbakeRunner(r) {
-    if (!r.baked) return;
-    r.baked.forEach(function (b) { b.parent.remove(b.mesh); b.mesh.geometry.dispose(); b.parts.forEach(function (p) { p.visible = true; }); });
-    r.baked = null;
+  /* draw-call saver: inside every joint group, meshes that share a material are merged into one mesh (the originals are only hidden,
+     so unbake restores them exactly). skipGroup(g) leaves a subtree alone; skipMesh(m) keeps a mesh separate (parts toggled during play). */
+  function unbakeTree(list) {
+    if (!list) return;
+    list.forEach(function (b) { b.parent.remove(b.mesh); b.mesh.geometry.dispose(); b.parts.forEach(function (p) { p.visible = true; }); });
   }
-  function bakeRunner(r) {
+  function bakeTree(root, skipGroup, skipMesh) {
     var baked = [], v = new T.Vector3();
     (function walk(g) {
-      if (g === r.carrier || !g.visible) return;
+      if ((skipGroup && skipGroup(g)) || !g.visible) return;
       var buckets = new Map();
       g.children.forEach(function (ch) {
-        if (!ch.isMesh || !ch.visible || Array.isArray(ch.material) || !ch.geometry.index || !ch.geometry.attributes.normal) return;
+        if (!ch.isMesh || !ch.visible || ch.children.length || (skipMesh && skipMesh(ch)) || Array.isArray(ch.material) || !ch.geometry.index || !ch.geometry.attributes.normal) return;
         var l = buckets.get(ch.material); if (!l) buckets.set(ch.material, l = []); l.push(ch);
       });
       buckets.forEach(function (list, material) {
@@ -539,8 +542,15 @@
         baked.push({ parent: g, mesh: mesh, parts: list });
       });
       g.children.slice().forEach(function (ch) { if (!ch.isMesh) walk(ch); });
-    })(r.rig);
-    r.baked = baked;
+    })(root);
+    return baked;
+  }
+  function unbakeRunner(r) { unbakeTree(r.baked); r.baked = null; }
+  function bakeRunner(r) { r.baked = bakeTree(r.rig, function (g) { return g === r.carrier; }); }
+  function catDynamic(u) {                 // cat parts the game shows / hides / reshapes during play: never merged
+    var set = new Set([].concat(u.happy || [], u.blush || [], u.bodyParts || [], u.patches || [], u.mouth ? [u.mouth] : []));
+    if (u.fluff && u.fluff.length > 1) set.add(u.fluff[u.fluff.length - 2]);
+    return set;
   }
   Ent.applyRunner = function (r, d) {
     unbakeRunner(r);
