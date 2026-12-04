@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -22,6 +22,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>MeowRun: Street Escape – Free 3D Cat Runner Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -55,6 +57,7 @@
       <div id="score">0</div>
       <div id="mult">x1</div>
       <div id="whisk"></div>
+      <div id="scChip"></div>
     </div>
     <div id="hud-right">
       <div id="coinbox"><i class="coin-ic"></i><span id="coinCount">0</span></div>
@@ -75,15 +78,18 @@
 
   <!-- START -->
   <section id="screen-start" class="screen">
-    <button id="btnSound" class="ui-btn round top-right" aria-label="Sound">
-      <svg id="sndOn" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8c1.8 1.6 1.8 6.4 0 8M18.5 5.5c3.5 3.4 3.5 9.6 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-      <svg id="sndOff" viewBox="0 0 24 24" width="22" height="22" style="display:none"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
-    <button id="btnLang" class="ui-btn round top-right lang-btn" aria-label="Switch to English">EN</button>
+    <div class="topbar">
+      <button id="btnSound" class="ui-btn round" aria-label="Sound">
+        <svg id="sndOn" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8c1.8 1.6 1.8 6.4 0 8M18.5 5.5c3.5 3.4 3.5 9.6 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <svg id="sndOff" viewBox="0 0 24 24" width="22" height="22" style="display:none"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btnSettings" class="ui-btn round" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button>
+      <button id="btnLang" class="ui-btn langsw" aria-label="Language"><span data-l="ar">العربية</span><i>|</i><span data-l="en">English</span></button>
+    </div>
     <div class="title">
       <h1>MEOW RUN</h1>
       <h2>STREET ESCAPE</h2>
-      <p id="tagline" class="tagline" dir="rtl">أنقذ قطتك واهرب بأقصى سرعة!</p>
+      <p id="tagline" class="tagline">أنقذ قطتك واهرب بأقصى سرعة!</p>
     </div>
     <div class="spacer"></div>
     <div class="start-bottom">
@@ -111,24 +117,45 @@
     </div>
   </section>
 
-  <!-- GAME OVER -->
+  <!-- NEW RECORD (stage 1, only when the score beat the best) -->
+  <section id="screen-record" class="screen hidden">
+    <div class="burst"></div><div class="burst b2"></div>
+    <div class="rec-in">
+      <div class="rec-title">NEW RECORD!</div>
+      <div class="rec-score"><span id="recScore">0</span></div>
+      <div class="rec-hero" id="recHero"></div>
+      <div class="rec-tap">TAP TO CONTINUE</div>
+    </div>
+  </section>
+
+  <!-- RESULTS (stage 2) -->
   <section id="screen-over" class="screen hidden center">
-    <div class="panel">
-      <h3>BUSTED!</h3>
-      <div class="final"><small>TUNA COINS EARNED</small><b><i class="coin-ic big"></i><span id="finalCoins">0</span></b></div>
-      <div id="contRow" class="controw hidden">
-        <button id="btnRevive" class="ui-btn cont" style="display:none">CONTINUE &middot; <i class="coin-ic"></i><span id="contCost">100</span><em id="contCount">3</em></button>
-        <div class="contbar"><i id="contFill"></i></div>
-        <button id="btnAd" class="ui-btn ad">&#9654; WATCH AD TO CONTINUE</button>
+    <div class="res-wrap">
+      <div class="res-hero" id="resHero"></div>
+      <div class="panel res-panel">
+        <h3>GAME OVER</h3>
+        <div class="res-rows">
+          <div class="res-row"><span>SCORE</span><b id="resScore">0</b></div>
+          <div class="res-row"><span>COINS</span><b><i class="coin-ic"></i><span id="finalCoins">0</span></b></div>
+          <div class="res-row"><span>SCORE MULTIPLIER</span><b id="resMult">x1</b></div>
+        </div>
+        <div id="contRow" class="controw hidden">
+          <button id="btnRevive" class="ui-btn cont" style="display:none">CONTINUE &middot; <i class="coin-ic"></i><span id="contCost">100</span><em id="contCount">3</em></button>
+          <div class="contbar"><i id="contFill"></i></div>
+          <button id="btnAd" class="ui-btn ad">&#9654; WATCH AD TO CONTINUE</button>
+        </div>
+        <div id="trialRow" class="trialrow hidden">
+          <div id="trialArt" class="trial-art"></div>
+          <div class="trial-txt"><b id="trialName">LIKED HIM?</b><small id="trialPerk"></small></div>
+          <div class="trial-btns"><button id="trialCash" class="cbtn cash"></button><button id="trialCoins" class="cbtn buy"></button></div>
+        </div>
+        <button id="btnAgain" class="ui-btn big go">PLAY AGAIN</button>
+        <div class="res-icons">
+          <button id="btnHome" class="ui-btn round" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></button>
+          <button id="btnShopOver" class="ui-btn round" aria-label="Shop"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 8h16l-1.3 11.2a2 2 0 0 1-2 1.8H7.3a2 2 0 0 1-2-1.8zM8 8V7a4 4 0 0 1 8 0v1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button id="btnShare" class="ui-btn round" aria-label="Share"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M18 8a3 3 0 1 0-2.8-4M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12 6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 10.6l6.8-3.7M8.6 13.4l6.8 3.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        </div>
       </div>
-      <div id="trialRow" class="trialrow hidden">
-        <div id="trialArt" class="trial-art"></div>
-        <div class="trial-txt"><b id="trialName">LIKED HIM?</b><small id="trialPerk"></small></div>
-        <div class="trial-btns"><button id="trialCash" class="cbtn cash"></button><button id="trialCoins" class="cbtn buy"></button></div>
-      </div>
-      <button id="btnAgain" class="ui-btn big">PLAY AGAIN</button>
-      <button id="btnShare" class="ui-btn small share">&#10148; CHALLENGE A FRIEND</button>
-      <button id="btnHome" class="ui-btn small">MENU</button>
     </div>
   </section>
 
@@ -180,11 +207,56 @@
     </div>
   </section>
 
+  <!-- first-run tutorial (hand + arrows) -->
+  <div id="tut" class="hidden" aria-live="polite">
+    <div class="tut-arrows"><i class="ar-l"></i><i class="ar-u"></i><i class="ar-d"></i><i class="ar-r"></i></div>
+    <div class="tut-hand"><svg viewBox="0 0 64 80" width="76" height="96" aria-hidden="true"><path d="M26 6c4 0 6 3 6 7v18c2-2 6-3 9-1 4-3 8-1 9 2 4-1 8 1 8 6v14c0 12-8 20-20 20H34C24 72 18 66 14 58L6 44c-2-4 2-8 6-6l8 7V13c0-4 3-7 6-7z" fill="#ffe0bd" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/><path d="M32 31v10M41 30v10M50 33v8" stroke="#8a5a2b" stroke-width="2.4" stroke-linecap="round"/></svg><b class="tap-ring"></b></div>
+    <div class="tut-txt" id="tutTxt"></div>
+  </div>
+  <div id="letters" class="hidden"><i>M</i><i>E</i><i>O</i><i>W</i></div>
+  <div id="scooterBar" class="hidden"><span>HOVER-SCOOTER</span><b><i></i></b></div>
+
+  <!-- AGE GATE (first launch only) -->
+  <section id="screen-age" class="screen hidden ov">
+    <div class="age-card">
+      <div class="age-heroes" id="ageHeroes"></div>
+      <h3 id="ageTitle">Please enter your age</h3>
+      <div class="age-val" id="ageVal">00</div>
+      <input id="ageRange" type="range" min="0" max="99" value="0" step="1" aria-label="Age">
+      <div class="age-ticks"><span>00</span><span>99</span></div>
+      <button id="ageOk" class="ui-btn big go">Confirm</button>
+      <div class="age-links"><a href="#" data-legal="privacy">PRIVACY POLICY</a><i>&middot;</i><a href="#" data-legal="terms">TERMS OF USE</a></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screen-settings" class="screen hidden center ov">
+    <div class="panel">
+      <h3>SETTINGS</h3>
+      <button id="setMusic" class="ui-btn set-row"></button>
+      <button id="setSound" class="ui-btn set-row"></button>
+      <button id="setLang" class="ui-btn set-row"></button>
+      <button id="setTut" class="ui-btn set-row">REPLAY TUTORIAL</button>
+      <div class="age-links"><a href="#" data-legal="privacy">PRIVACY POLICY</a><i>&middot;</i><a href="#" data-legal="terms">TERMS OF USE</a></div>
+      <button id="setBack" class="ui-btn big">BACK</button>
+    </div>
+  </section>
+
+  <!-- PRIVACY / TERMS -->
+  <section id="screen-legal" class="screen hidden center ov">
+    <div class="panel legal">
+      <h3 id="legalTitle"></h3>
+      <div id="legalBody" class="legal-body scrollable"></div>
+      <button id="legalBack" class="ui-btn big">BACK</button>
+    </div>
+  </section>
+
   <div id="banner"><small>MISSIONS COMPLETE!</small><b id="bannerMult">SCORE x2</b></div>
 </div>
 
 <script src="lib/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"><\/script>')</script>
+<script src="js/i18n.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/game.js"></script>

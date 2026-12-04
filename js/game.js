@@ -35,13 +35,37 @@
   var scene = new T.Scene();
   scene.fog = new T.Fog(HORIZON, 30, 94);
   var camera = new T.PerspectiveCamera(60, 1, 0.1, 220);
-  scene.add(new T.HemisphereLight(0xdcecff, 0x9a8a76, 2.1));
+  var hemi = new T.HemisphereLight(0xdcecff, 0x9a8a76, 2.1); scene.add(hemi);
   var sun = new T.DirectionalLight(0xfff0d0, 2.6); sun.position.set(-5, 12, 8); scene.add(sun);
   var rim = new T.DirectionalLight(0xbfe0ff, 1.6); rim.position.set(3, 6, -12); scene.add(rim);   // cool back light: rim highlight on the characters
 
   Ent.init();
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
+
+  /* ---------- time of day: sunny day -> sunset -> neon night, one step every 1,000 score points ---------- */
+  var ATM = [
+    { hor: 0xf6dcb8, top: 0x1f63c9, mid: 0x6fb8ee, sun: 0xffe6b0, hemiS: 0xdcecff, hemiG: 0x9a8a76, hemiI: 2.1, sunC: 0xfff0d0, sunI: 2.6, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
+    { hor: 0xf2a07a, top: 0x3b3f94, mid: 0xe58a74, sun: 0xffb070, hemiS: 0xffd2b0, hemiG: 0x806060, hemiI: 1.9, sunC: 0xff9a58, sunI: 2.3, rimC: 0xff8fb0, rimI: 1.5, night: 0.3 },
+    { hor: 0x2d2560, top: 0x050722, mid: 0x1b1b52, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 }
+  ], ATM_CYC = [0, 1, 2, 1];
+  var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
+  function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
+  function updateAtmosphere(dt) {
+    var tgt = (G.state === 'playing' || G.state === 'dying' || G.state === 'over' || G.state === 'paused') ? Math.max(0, G.score) / 1000 : 0;
+    var base = Math.floor(atmV), u = atmV - base, k = u * u * (3 - 2 * u);
+    var useK = Math.max(0, Math.min(1, (u - 0.35) / 0.65)); useK = useK * useK * (3 - 2 * useK);
+    var A = ATM[ATM_CYC[base % 4]], B = ATM[ATM_CYC[(base + 1) % 4]];
+    atmV += (tgt - atmV) * Math.min(1, dt * (tgt < atmV ? 1.2 : 2.5));          // follows the score smoothly (and winds back to daylight in the menu)
+    var u2 = useK, c = new T.Color();
+    mixC(c, A.hor, B.hor, u2); scene.fog.color.copy(c); renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
+    mixC(sky.material.uniforms.top.value, A.top, B.top, u2); mixC(sky.material.uniforms.mid.value, A.mid, B.mid, u2); mixC(sky.material.uniforms.sun.value, A.sun, B.sun, u2);
+    mixC(hemi.color, A.hemiS, B.hemiS, u2); mixC(hemi.groundColor, A.hemiG, B.hemiG, u2); hemi.intensity = A.hemiI + (B.hemiI - A.hemiI) * u2;
+    mixC(sun.color, A.sunC, B.sunC, u2); sun.intensity = A.sunI + (B.sunI - A.sunI) * u2;
+    mixC(rim.color, A.rimC, B.rimC, u2); rim.intensity = A.rimI + (B.rimI - A.rimI) * u2;
+    var n = A.night + (B.night - A.night) * u2; sky.material.uniforms.night.value = n;
+    if (Math.abs(n - atmN) > 0.004) { atmN = n; world.setNight(n); }
+  }
   var particles = Ent.createParticles(scene, 360);
   var dust = Ent.createParticles(scene, 140, { normal: true, size: 0.55, grav: -0.6 });
   var lines = Ent.createSpeedLines(scene, 46);
@@ -217,8 +241,8 @@
   }
 
   /* ---------- UI plumbing ---------- */
-  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions') };
-  function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); }
+  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), record: $('screen-record') };
+  function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); if (name !== null && name !== 'pause') { $('letters').classList.add('hidden'); $('scooterBar').classList.add('hidden'); } }
   var toastEl = $('toast'), toastTimer = 0;
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function shareScore() {                   // "Challenge a Friend": best score + game link (share sheet, or copy to clipboard)
@@ -255,6 +279,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9;
+    G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
@@ -278,6 +303,7 @@
     G.dogTimer = 4; G.barkT = skipped ? 0.25 : 0.7; G.sayT = 22;
     if (skipped) { G.dogZ = 3; Sfx.meow(false); runner.react.meowT = 0.5; }
     showScreen(null); $('skipHint').classList.add('hidden');
+    if (!save.tutDone && !G.trial) { tutStart(); G.dogTimer = 0; }
   }
 
   /* ---------- "Cat Rescue" cinematic (~3 s with the intro swing, every run): the cat is cornered at the curb by two
@@ -623,12 +649,33 @@
   function showOver() {
     G.state = 'over'; $('skipHint').classList.add('hidden');
     save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
-    var isBest = Math.floor(G.score) > save.high; if (isBest) save.high = Math.floor(G.score);
+    var sc = Math.floor(G.score), isBest = sc > save.high && sc > 0; if (sc > save.high) save.high = sc;
     persist();
-    $('finalCoins').textContent = G.runCoins; $('contCost').textContent = CONT_COST;
-    showScreen('over');
-    startContinueCountdown();
-    showTrialOffer();
+    var rd = runnerById(curRunner()), notes = '';
+    for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
+    $('resHero').innerHTML = runnerArt(rd) + notes; $('recHero').innerHTML = runnerArt(rd);
+    $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins; $('contCost').textContent = CONT_COST;
+    $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
+    if (isBest) showRecord(sc); else showResults();
+  }
+  var recTok = 0;
+  function showRecord(sc) {
+    var tok = ++recTok, t0 = performance.now(), el = $('recScore'), ready = false;
+    showScreen('record'); Sfx.fanfare(); buzz([30, 30, 60]);
+    var old = document.querySelector('.rec-conf'); if (old) old.parentNode.removeChild(old);
+    var cf = document.createElement('div'); cf.className = 'rec-conf'; var cols = ['#fff3b0', '#ff5d8f', '#4de3d1', '#ffffff', '#7ee0ff'];
+    for (var i = 0; i < 28; i++) { var c = document.createElement('i'); c.style.cssText = 'left:' + ((i * 37) % 100) + '%;background:' + cols[i % 5] + ';animation-delay:' + ((i % 9) * 0.18) + 's;animation-duration:' + (2.2 + (i % 5) * 0.4) + 's'; cf.appendChild(c); }
+    $('screen-record').appendChild(cf);
+    (function tick() {
+      if (tok !== recTok) return;
+      var f = Math.min(1, (performance.now() - t0) / 1300); el.textContent = Math.floor(sc * (1 - Math.pow(1 - f, 3)));
+      if (f < 1) requestAnimationFrame(tick); else ready = true;
+    })();
+    $('screen-record').onclick = function () { if (performance.now() - t0 < 700 && !ready) return; recTok++; Sfx.click(); showResults(); };
+  }
+  function showResults() {
+    if (G.state !== 'over') return;
+    showScreen('over'); startContinueCountdown(); showTrialOffer();
   }
   function revive(free) {                     // "Save Me": clears what is ahead and keeps running (free = rewarded-ad path)
     stopContinueCountdown();
@@ -650,12 +697,13 @@
     var p = { kind: kind, x: x, y: y, z: z, taken: false, mag: false, spin: Math.random() * 6 };
     if (kind === 'coin') p.obj = coinPool.pop() || Ent.createCoin();
     else if (kind === 'tuna') p.obj = tunaPool.pop() || Ent.createTuna();
+    else if (kind === 'letter') { p.letter = 0; p.obj = new T.Group(); }
     else { var pw = Ent.createPower(kind); p.obj = pw.root; p.inner = pw.inner; p.glow = pw.glow; p.ring = pw.ring; }
     p.obj.position.set(x, y, z); p.obj.visible = true; scene.add(p.obj); pickups.push(p);
     return p;
   }
   function releasePickup(p) {
-    scene.remove(p.obj);
+    scene.remove(p.obj); if (p.kind === 'letter') { if (!p.got) G.letterLive = false; if (p.spr) p.spr.material.dispose(); }
     if (p.kind === 'coin') coinPool.push(p.obj); else if (p.kind === 'tuna') tunaPool.push(p.obj);
   }
 
@@ -820,6 +868,10 @@
       var kinds = ['magnet', 'sneakers', 'shield'], k = kinds[G.powerCount++ % 3];
       newPickup(k, lx(LANES[(Math.random() * 3) | 0]), 1.1, obsEnd - 8);
     }
+    if (G.dist >= G.nextLetter && !G.letterLive) {
+      G.nextLetter = G.dist + 230 + Math.random() * 150; G.letterLive = true;
+      var lp = newPickup('letter', lx(LANES[(Math.random() * 3) | 0]), 1.35, obsEnd - 14); lp.letter = nextLetterIdx();
+    }
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
     var react = Math.max(0.5, 0.9 - G.dist / 3500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
@@ -830,12 +882,12 @@
   function moveLane(d) {
     if (G.state !== 'playing') return;
     var n = Math.max(-1, Math.min(1, P.lane + d));
-    if (n !== P.lane) { P.lane = n; Sfx.whoosh(); }
+    if (n !== P.lane) { P.lane = n; Sfx.whoosh(); tutAction('lr'); }
   }
   function jump() {
     if (G.state !== 'playing') return;
     if (P.grounded) {
-      P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); missionEvent('jumps', 1);
+      P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); missionEvent('jumps', 1); tutAction('up');
       if (G.t - (G.lastMeow || -9) > 3.5 && Math.random() < 0.3) { G.lastMeow = G.t; Sfx.meow(false); runner.react.meowT = 0.45; }
       particles.burst(P.x, 0.1, 0, 0xcccccc, 6, 2, 1);
     }
@@ -843,7 +895,7 @@
   function slide() {
     if (G.state !== 'playing') return;
     if (!P.grounded) { P.vy = Math.min(P.vy, -24); P.wantSlide = true; return; }
-    if (P.slideT <= 0) { P.slideT = SLIDE_T; Sfx.slide(); missionEvent('slides', 1); particles.burst(P.x, 0.1, 0.3, 0xd9cdb5, 8, 2.5, 1); }
+    if (P.slideT <= 0) { P.slideT = SLIDE_T; Sfx.slide(); missionEvent('slides', 1); tutAction('down'); particles.burst(P.x, 0.1, 0.3, 0xd9cdb5, 8, 2.5, 1); }
   }
 
   /* ---------- MEOW shockwave: wipes the road ahead, scares the dogs back. Charges: 1 per run + 1 per 25 coins (max 3) ---------- */
@@ -861,13 +913,14 @@
   }
   function purge() { obstacles = obstacles.filter(function (o) { if (o.dead) { scene.remove(o.mesh); return false; } return true; }); }
 
-  var keyMap = { ArrowLeft: 'L', a: 'L', A: 'L', ArrowRight: 'R', d: 'R', D: 'R', ArrowUp: 'U', w: 'U', W: 'U', ' ': 'U', ArrowDown: 'D', s: 'D', S: 'D', p: 'P', P: 'P', m: 'M', M: 'M', Escape: 'P', Enter: 'N' };
+  var keyMap = { ArrowLeft: 'L', a: 'L', A: 'L', ArrowRight: 'R', d: 'R', D: 'R', ArrowUp: 'U', w: 'U', W: 'U', ' ': 'U', ArrowDown: 'D', s: 'D', S: 'D', p: 'P', P: 'P', m: 'M', M: 'M', Escape: 'P', Enter: 'N', e: 'S', E: 'S', q: 'S', Q: 'S' };
   function act(a) {
     if (G.state === 'story') { skipStory(); return; }
     if (G.state === 'intro') { skipIntro(); return; }
     if (a === 'L') moveLane(-1); else if (a === 'R') moveLane(1); else if (a === 'U') jump(); else if (a === 'D') slide();
     else if (a === 'P') { if (G.state === 'playing') pause(); else if (G.state === 'paused') resume(); }
-    else if (a === 'N') { if (G.state === 'menu') startRun(); else if (G.state === 'over') startRun(); }
+    else if (a === 'S') summonScooter();
+    else if (a === 'N') { if (ageGateOpen() || !$('screen-settings').classList.contains('hidden')) return; if (G.state === 'menu') startRun(); else if (G.state === 'over') startRun(); }
   }
   window.addEventListener('keydown', function (e) {
     var a = keyMap[e.key]; if (!a) return;
@@ -894,14 +947,20 @@
     ptr.done = true;
     if (Math.abs(dx) > Math.abs(dy)) act(dx > 0 ? 'R' : 'L'); else act(dy < 0 ? 'U' : 'D');
   });
+  var lastTap = null;
   function endPtr(e) {
     if (!ptr || e.pointerId !== ptr.id) return;
-    ptr = null;
+    var p0 = ptr; ptr = null;
+    if (!p0.done && performance.now() - p0.t < 320 && G.state === 'playing') {          // a quick tap: two in a row = hover-scooter
+      var now = performance.now();
+      if (lastTap && now - lastTap.t < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 80) { lastTap = null; summonScooter(); }
+      else lastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
   }
   stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', function () { ptr = null; });
   ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(function (n) {
     stage.addEventListener(n, function (e) {
-      if (n === 'touchmove' && e.target.closest && e.target.closest('.carousel, .scrollable')) return;   // let the shop cards (and lists) scroll natively
+      if (n === 'touchmove' && e.target.closest && e.target.closest('.carousel, .scrollable, .age-card')) return;   // let the shop cards (and lists) scroll natively
       e.preventDefault();
     }, { passive: false });
   });
@@ -923,6 +982,7 @@
   btn('btnQuit', function () { Sfx.click(); goMenu(); });
   btn('btnAgain', function () { Sfx.click(); stopContinueCountdown(); endTrial(); startRun(); });
   btn('btnHome', function () { Sfx.click(); stopContinueCountdown(); endTrial(); goMenu(); });
+  btn('btnShopOver', function () { Sfx.click(); stopContinueCountdown(); endTrial(); goMenu(); openShop(); });
   /* ---------- free trial: play one full run with a locked hero or cat before paying for it ---------- */
   function trialItem() { if (!G.trial) return null; return G.trial.kind === 'runner' ? runnerById(G.trial.runner) : skinById(G.trial.cat); }
   function startTrial() {
@@ -963,8 +1023,9 @@
   var shopTab = 'runners', prev = { runner: save.runner, cat: save.skin }, pendingBuy = null;
   var RAR = { common: 'COMMON', rare: 'RARE', epic: 'EPIC', legendary: 'LEGENDARY' };
   function shade(n, k) { var r = (n >> 16) & 255, g2 = (n >> 8) & 255, b2 = n & 255; function c(v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); } return '#' + ((1 << 24) + (c(r) << 16) + (c(g2) << 8) + c(b2)).toString(16).slice(1); }
+  var artN = 0;
   function catArt(s) {                        // detailed SVG cat head: ears, shading, whiskers, nose and each cat's accessories
-    var id = 'c' + s.id, b = hex(s.body), hiC = shade(s.body, 1.35), loC = shade(s.body, 0.62), l = hex(s.light || s.body), e = hex(s.eye);
+    var id = 'c' + s.id + (++artN), b = hex(s.body), hiC = shade(s.body, 1.35), loC = shade(s.body, 0.62), l = hex(s.light || s.body), e = hex(s.eye);
     var dark = s.body < 0x404040, wh = dark ? 'rgba(255,255,255,.75)' : 'rgba(60,40,30,.7)';
     var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'h" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="' + hiC + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + loC + '"/></radialGradient>' +
       '<radialGradient id="' + id + 'e" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="' + shade(s.eye, 1.4) + '"/><stop offset="1" stop-color="' + shade(s.eye, 0.7) + '"/></radialGradient></defs>';
@@ -986,7 +1047,7 @@
     return v + '</svg>';
   }
   function runnerArt(d) {                     // character portrait: head & shoulders with each hero's hair, outfit and gear
-    var id = 'r' + d.id, sk = hex(d.skin), top = hex(d.top), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
+    var id = 'r' + d.id + (++artN), sk = hex(d.skin), top = hex(d.top), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
     var neon = hex(d.neon || 0x35f2ff), girl = has('lashes');
     var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="' + shade(d.skin, 1.12) + '"/><stop offset="1" stop-color="' + shade(d.skin, 0.82) + '"/></radialGradient>' +
       '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(d.top, 1.15) + '"/><stop offset="1" stop-color="' + shade(d.top, 0.7) + '"/></linearGradient></defs>';
@@ -1190,13 +1251,11 @@
   btn('btnSound', toggleSound);
   /* Arabic / English: the start-screen tagline, the rescue cinematic's captions and the hero's shout */
   function applyLang() {
+    if (window.I18N) I18N.set(save.lang);
     $('tagline').textContent = L('أنقذ قطتك واهرب بأقصى سرعة!', 'Rescue Your Cat & Outrun the Pack!');
-    $('tagline').dir = save.lang === 'ar' ? 'rtl' : 'ltr';
-    $('btnLang').textContent = save.lang === 'ar' ? 'EN' : 'ع';
-    $('btnLang').setAttribute('aria-label', save.lang === 'ar' ? 'Switch to English' : 'التبديل للعربية');
+    refreshMusicBtn(); refreshMissionUI(); if (typeof refreshSettings === 'function') refreshSettings();
   }
   btn('btnLang', function () { save.lang = save.lang === 'ar' ? 'en' : 'ar'; persist(); applyLang(); Sfx.click(); });
-  applyLang();
   btn('btnHudSound', toggleSound);
   btn('btnRevive', function () {
     return;                                   // continue is by rewarded ad only (no coin option)
@@ -1204,6 +1263,186 @@
     if (save.coins < CONT_COST) { Sfx.deny(); toast('NEED ' + CONT_COST + ' COINS', true); return; }
     revive(false);
   });
+
+  /* ---------- v2 UI: settings, legal pages, age gate ---------- */
+  function ov(id, on) { $(id).classList.toggle('hidden', !on); }
+  function refreshSettings() {
+    $('setMusic').innerHTML = L('الموسيقى', 'Music') + '<em>' + (save.music ? L('شغّالة', 'ON') : L('مقفولة', 'OFF')) + '</em>';
+    $('setSound').innerHTML = L('المؤثرات الصوتية', 'Sound effects') + '<em>' + (save.muted ? L('مقفولة', 'OFF') : L('شغّالة', 'ON')) + '</em>';
+    $('setLang').innerHTML = L('اللغة', 'Language') + '<em>' + L('العربية', 'English') + '</em>';
+    $('setTut').textContent = L('إعادة الشرح', 'Replay tutorial');
+    $('setBack').textContent = L('رجوع', 'Back');
+    $('legalBack').textContent = L('رجوع', 'Back');
+  }
+  var LEGAL = {
+    privacy: {
+      ar: ['سياسة الخصوصية',
+        ['المعلومات اللي بنحفظها', 'اللعبة بتحفظ تقدّمك (النقاط والعملات والشخصيات والإعدادات والسن اللي اخترته) على جهازك أنت بس، جوه المتصفح. مفيش حساب ولا إيميل ولا رقم تليفون، ومش بنجمع أي بيانات شخصية عنك.'],
+        ['السن', 'بنسألك عن سنّك مرة واحدة عشان نظبط التجربة. السن بيتحفظ على جهازك ومبيتبعتش لأي سيرفر من عندنا.'],
+        ['الإعلانات والخدمات الخارجية', 'ممكن يظهر إعلان اختياري بمكافأة (مثلًا لما تكمّل بعد ما تتمسك). مقدّم الإعلانات ممكن يستخدم معرّفات الجهاز حسب سياسته هو. وكمان الخطوط بتتحمّل من Google Fonts.'],
+        ['مسح البيانات', 'تقدر تمسح كل اللي اتحفظ في أي وقت من إعدادات المتصفح (مسح بيانات الموقع)، وهيرجع تقدّمك من الأول.'],
+        ['الأطفال', 'اللعبة مناسبة لكل الأعمار. ننصح الأطفال بأخذ إذن ولي الأمر قبل أي شراء.']],
+      en: ['Privacy Policy',
+        ['What we store', 'The game saves your progress (score, coins, characters, settings and the age you chose) only on your own device, inside your browser. There is no account, email or phone number, and we do not collect personal data about you.'],
+        ['Age', 'We ask your age once to tune the experience. It is stored on your device and is not sent to any server of ours.'],
+        ['Ads and third parties', 'An optional rewarded ad may appear (for example to continue after you are caught). The ad provider may use device identifiers under its own policy. Fonts are loaded from Google Fonts.'],
+        ['Deleting your data', 'You can erase everything the game saved at any time from your browser settings (clear site data). Your progress will start over.'],
+        ['Children', 'The game is suitable for all ages. Children should ask a parent before any purchase.']]
+    },
+    terms: {
+      ar: ['شروط الاستخدام',
+        ['الاستخدام', 'اللعبة مجانية للعب الشخصي. باستخدامك ليها أنت موافق على الشروط دي.'],
+        ['العملات والشخصيات', 'العملات والشخصيات والتطويرات عناصر داخل اللعبة وملهاش قيمة نقدية ومينفعش تتبدل بفلوس.'],
+        ['الشراء', 'أي دفع بالجنيه بيتم عن طريق مزوّد الدفع، وعمليات الشراء التجريبية داخل اللعبة مبتسحبش فلوس. العناصر المفتوحة بتفضل على جهازك.'],
+        ['اللعب النظيف', 'ممنوع التلاعب باللعبة أو محاولة اختراقها أو استغلال أخطاء فيها بشكل يضر بالتجربة.'],
+        ['إخلاء المسؤولية', 'اللعبة بتتقدّم كما هي، وممكن نعدّلها أو نحدّثها في أي وقت. بنبذل جهدنا إنها تشتغل بدون أخطاء لكن مش بنضمن ده.'],
+        ['تغيير الشروط', 'ممكن نحدّث الشروط دي، واستمرارك في اللعب بعد التحديث معناه موافقتك عليها.']],
+      en: ['Terms of Use',
+        ['Use', 'The game is free for personal play. By using it you agree to these terms.'],
+        ['Coins and characters', 'Coins, characters and upgrades are in-game items with no cash value and cannot be exchanged for money.'],
+        ['Purchases', 'Any payment in EGP is handled by the payment provider; demo purchases inside the game charge no money. Unlocked items stay on your device.'],
+        ['Fair play', 'Do not tamper with, hack or exploit the game in ways that harm the experience.'],
+        ['Disclaimer', 'The game is provided as is and may be changed or updated at any time. We work to keep it error-free but cannot guarantee it.'],
+        ['Changes', 'We may update these terms; continuing to play after an update means you accept them.']]
+    }
+  };
+  var legalFrom = null;
+  function openLegal(kind) {
+    var d = LEGAL[kind][save.lang === 'en' ? 'en' : 'ar'], h = '';
+    for (var i = 1; i < d.length; i++) h += '<h4>' + d[i][0] + '</h4><p>' + d[i][1] + '</p>';
+    $('legalTitle').textContent = d[0]; $('legalBody').innerHTML = h; $('legalBody').scrollTop = 0;
+    $('legalBody').dir = save.lang === 'en' ? 'ltr' : 'rtl';
+    legalFrom = $('screen-age').classList.contains('hidden') ? 'settings' : 'age';
+    ov('screen-legal', true);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-legal]'), function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); Sfx.click(); openLegal(a.getAttribute('data-legal')); });
+  });
+  btn('legalBack', function () { Sfx.click(); ov('screen-legal', false); });
+  btn('btnSettings', function () { Sfx.click(); refreshSettings(); ov('screen-settings', true); });
+  btn('setBack', function () { Sfx.click(); ov('screen-settings', false); });
+  btn('setMusic', function () { save.music = !save.music; Music.setMuted(!save.music); persist(); refreshMusicBtn(); refreshSettings(); Sfx.click(); });
+  btn('setSound', function () { toggleSound(); refreshSettings(); });
+  btn('setLang', function () { $('btnLang').click(); });
+  btn('setTut', function () { Sfx.click(); save.tutDone = false; persist(); ov('screen-settings', false); if (G.state === 'menu') startRun(false); });
+  function ageGateOpen() { return !$('screen-age').classList.contains('hidden'); }
+  function showAgeGate() {
+    var h = ''; ['kid', 'aria', 'leo'].forEach(function (id) { h += runnerArt(runnerById(id)); });
+    $('ageHeroes').innerHTML = h;
+    $('ageTitle').textContent = L('من فضلك أدخل عمرك', 'Please enter your age'); $('ageOk').textContent = L('تأكيد', 'Confirm');
+    ov('screen-age', true);
+  }
+  function ageText(n) { return (n < 10 ? '0' : '') + n; }
+  $('ageRange').addEventListener('input', function () { $('ageVal').textContent = ageText(+$('ageRange').value); });
+  btn('ageOk', function () {
+    var n = +$('ageRange').value;
+    if (n < 1) { Sfx.deny(); $('ageVal').style.animation = 'none'; void $('ageVal').offsetWidth; $('ageVal').style.animation = 'pulse .4s 2'; return; }
+    save.age = n; save.ageDone = true; persist(); Sfx.power(); ov('screen-age', false);
+  });
+  window.__age = { show: showAgeGate };
+
+  /* ---------- v2 gameplay: hover-scooter (double tap), M-E-O-W letters, first-run tutorial ---------- */
+  var HV = { active: false, t: 0, max: 10, charges: 1, k: 0, grp: null, rim: null, flash: 0 };
+  function buildHover() {
+    if (HV.grp) return;
+    var g = new T.Group(), steel = new T.MeshLambertMaterial({ color: 0xcfd8e6 }), teal = new T.MeshLambertMaterial({ color: 0x2ee6d6, emissive: 0x0d7a74 }), dark = new T.MeshLambertMaterial({ color: 0x1d2b44 });
+    var deck = new T.Mesh(new T.BoxGeometry(0.98, 0.13, 1.8), teal); deck.position.set(0, 0.2, 0.05); g.add(deck);
+    var pad = new T.Mesh(new T.BoxGeometry(0.74, 0.04, 1.5), dark); pad.position.set(0, 0.275, 0.05); g.add(pad);
+    [-0.34, 0.34].forEach(function (x) { var ln = new T.Mesh(new T.BoxGeometry(0.04, 0.045, 1.5), new T.MeshBasicMaterial({ color: 0xbffcff })); ln.position.set(x, 0.285, 0.05); g.add(ln); });
+    var nose = new T.Mesh(new T.BoxGeometry(0.78, 0.11, 0.5), dark); nose.position.set(0, 0.2, -0.98); nose.rotation.x = -0.25; g.add(nose);
+    var post = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.95, 8), steel); post.position.set(0, 0.66, -0.78); post.rotation.x = -0.12; g.add(post);
+    var bar = new T.Mesh(new T.BoxGeometry(0.78, 0.07, 0.07), steel); bar.position.set(0, 1.12, -0.84); g.add(bar);
+    var strip = new T.Mesh(new T.BoxGeometry(1.04, 0.05, 1.86), new T.MeshBasicMaterial({ color: 0x7ffcff })); strip.position.set(0, 0.12, 0.05); g.add(strip);
+    var rim = new T.Mesh(new T.TorusGeometry(0.72, 0.06, 8, 28), new T.MeshBasicMaterial({ color: 0x4af0ff, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.04; rim.scale.set(1, 1.35, 1); g.add(rim); HV.rim = rim;
+    var halo = new T.Mesh(new T.CircleGeometry(1.25, 28), new T.MeshBasicMaterial({ color: 0x38d8ff, transparent: true, opacity: 0.28, blending: T.AdditiveBlending, depthWrite: false }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.025; halo.scale.set(1, 1.3, 1); g.add(halo);
+    g.visible = false; scene.add(g); HV.grp = g;
+  }
+  function summonScooter() {
+    if (G.state !== 'playing' || HV.active) return;
+    if (HV.charges <= 0) { Sfx.deny(); toast(L('مفيش سكوتر دلوقتي', 'No scooter charge'), true); return; }
+    buildHover(); HV.charges--; HV.active = true; HV.t = HV.max; Sfx.power(); Sfx.whoosh(); buzz(30); G.shake = Math.max(G.shake, 0.2);
+    particles.burst(P.x, 0.3, 0, 0x6ff3ff, 24, 6, 2); toast(L('سكوتر الطيران!', 'HOVER-SCOOTER!'), true); tutAction('tap');
+  }
+  function breakScooter() {
+    HV.active = false; HV.t = 0; P.invuln = 1.6; G.shake = 0.7; flash(false); Sfx.shieldBreak(); buzz([40, 30, 60]);
+    particles.burst(P.x, 0.5, 0, 0x6ff3ff, 34, 8, 3); particles.burst(P.x, 0.5, 0, 0xffffff, 14, 5, 2); toast(L('السكوتر اتحطم!', 'SCOOTER DESTROYED!'), true);
+  }
+  function updateHover(dt, tt) {
+    if (HV.active) { HV.t -= dt; if (HV.t <= 0) { HV.active = false; HV.t = 0; particles.burst(P.x, 0.4, 0, 0x6ff3ff, 14, 4, 1.5); } }
+    HV.k += ((HV.active ? 1 : 0) - HV.k) * Math.min(1, dt * 10);
+    if (!HV.grp) return;
+    var vis = HV.k > 0.02 && (G.state === 'playing' || G.state === 'paused' || G.state === 'dying');
+    HV.grp.visible = vis; if (!vis) return;
+    HV.grp.position.set(P.x, P.y + Math.sin(tt * 9) * 0.03 * HV.k, -0.3); HV.grp.rotation.z = runner.root.rotation.z; HV.grp.rotation.y = runner.root.rotation.y * 0.6;
+    HV.grp.scale.setScalar(Math.max(0.01, HV.k));
+    HV.rim.material.opacity = 0.55 + Math.sin(tt * 12) * 0.25;
+    if (G.state === 'playing' && Math.random() < 0.8) particles.burst(P.x + (Math.random() - 0.5) * 0.7, 0.12, 0.9, 0x62efff, 1, 1.2, 0.5);
+  }
+  /* M-E-O-W letters: gold glowing tiles that float along the lanes; spell the word for +1,000 coins */
+  var LETTERS = 'MEOW', letterTex = [], LET_BONUS = 1000;
+  function letterSprite(i) {
+    if (!letterTex[i]) {
+      var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
+      var g = x.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(255,240,150,.95)'); g.addColorStop(.55, 'rgba(255,190,40,.55)'); g.addColorStop(1, 'rgba(255,160,0,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+      x.beginPath(); x.arc(64, 64, 40, 0, 6.2832); x.fillStyle = '#ffcf3a'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#fff6c9'; x.stroke();
+      x.font = '900 52px Arial Rounded MT Bold, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = '#a35a00'; x.strokeText(LETTERS[i], 64, 68); x.fillStyle = '#fff'; x.fillText(LETTERS[i], 64, 68);
+      letterTex[i] = new T.CanvasTexture(c);
+    }
+    var s = new T.Sprite(new T.SpriteMaterial({ map: letterTex[i], transparent: true, depthWrite: false })); s.scale.set(1.9, 1.9, 1); return s;
+  }
+  function refreshLetters() {
+    var els = $('letters').children;
+    for (var i = 0; i < 4; i++) els[i].classList.toggle('on', !!G.letterGot[i]);
+  }
+  function collectLetter(p) {
+    var i = p.letter; p.got = true; G.letterGot[i] = true; G.letterLive = false; Sfx.power(); buzz(20);
+    particles.burst(p.x, p.y, p.z, 0xffd54a, 16, 5, 2); refreshLetters();
+    if (G.letterGot.every(Boolean)) {
+      G.runCoins += LET_BONUS; G.score += 200 * sm(); missionEvent('coins', G.runCoins); HV.charges++;
+      for (var k = 0; k < 6; k++) particles.burst(P.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 3, k % 2 ? 0xffd54a : 0xfff3b0, 14, 7, 3);
+      Sfx.fanfare(); buzz([40, 40, 90]); G.shake = Math.max(G.shake, 0.35); toast(L('مكافأة M-E-O-W! +1000', 'M-E-O-W BONUS! +1000'));
+      G.letterGot = [false, false, false, false]; setTimeout(refreshLetters, 900);
+    }
+  }
+  function nextLetterIdx() { for (var i = 0; i < 4; i++) if (!G.letterGot[i]) return i; return 0; }
+  /* first-run tutorial: scripted obstacles, the world crawls to a stop in front of each one until the gesture is made */
+  var TUT = { on: false, step: 0, phase: 'off', delay: 0, obs: null, need: '', trig: 0, fz: 1, wait: 0 };
+  var TUT_STEPS = [
+    { s: 'lr', need: 'lr', type: 'van', trig: 24, ar: 'اسحب يميناً أو يساراً للتنقل', en: 'Swipe left or right to move' },
+    { s: 'up', need: 'up', type: 'crate', trig: 6.5, ar: 'اسحب للأعلى للقفز', en: 'Swipe up to jump' },
+    { s: 'down', need: 'down', type: 'sign', trig: 5, ar: 'اسحب للأسفل للانزلاق', en: 'Swipe down to slide' },
+    { s: 'tap', need: 'tap', type: null, trig: 0, ar: 'اضغط مرتين لتفعيل السكوتر', en: 'Double-tap to activate the scooter' }
+  ];
+  function tutStart() { TUT.on = true; TUT.step = 0; TUT.phase = 'spawn'; TUT.delay = 0.9; TUT.fz = 1; TUT.obs = null; $('tut').classList.add('hidden'); }
+  function tutStop(done) { TUT.on = false; TUT.phase = 'off'; TUT.fz = 1; $('tut').classList.add('hidden'); if (done) { save.tutDone = true; persist(); } }
+  function tutSpawn() {
+    var d = TUT_STEPS[TUT.step]; TUT.need = d.need; TUT.trig = d.trig; TUT.obs = null;
+    if (d.type) { TUT.obs = addObs(d.type, P.lane, SPAWN_Z); if (TUT.obs.skipped) TUT.obs = null; }
+    if (TUT.step === 3) HV.charges = Math.max(1, HV.charges);
+    $('tut').setAttribute('data-s', d.s); $('tutTxt').textContent = L(d.ar, d.en); $('tut').classList.remove('hidden'); TUT.phase = 'wait'; TUT.wait = 0; TUT.fz = 1;
+  }
+  function tutAction(kind) {
+    if (!TUT.on || TUT.phase !== 'wait' || kind !== TUT.need) return;
+    if ((kind === 'up' || kind === 'down') && TUT.fz > 0) return;            // only counts at the frozen moment right before the obstacle
+    TUT.phase = 'pass'; TUT.fz = 1; TUT.delay = 1.1; $('tut').classList.add('hidden'); Sfx.power(); toast(L('برافو!', 'Great!'), true);
+    if (TUT.step === 3) { tutStop(true); }
+  }
+  function tutUpdate(dt) {
+    if (TUT.phase === 'spawn') { TUT.delay -= dt; if (TUT.delay <= 0) tutSpawn(); }
+    else if (TUT.phase === 'wait') {
+      TUT.wait += dt;
+      var o = TUT.obs;
+      if (o && !o.dead) { var d = -o.mesh.position.z; TUT.fz = d <= TUT.trig + 0.4 ? 0 : Math.max(0.05, Math.min(1, (d - TUT.trig) / 10)); }
+      else if (TUT.step === 3 && TUT.wait > 14) { tutStop(true); }
+      else TUT.fz = 1;
+    } else if (TUT.phase === 'pass') {
+      TUT.delay -= dt;
+      var ob = TUT.obs; if (!ob || ob.dead || ob.mesh.position.z > 8 || TUT.delay < -4) { if (TUT.delay <= 0) { TUT.step++; TUT.phase = 'spawn'; TUT.delay = 0.4; } }
+    }
+  }
 
   /* ---------- crash handling ---------- */
   /* after a stumble the hero catches himself: "hold on tight, <cat>!" (the kid has it with each cat's name) + "we nearly fell!" */
@@ -1220,6 +1459,7 @@
     G.hits++;
     particles.burst(o.mesh.position.x, 1, 0, o.hit.color, 18, 6, 3);
     var lethal = LETHAL[o.type];
+    if (HV.active) { o.dead = true; breakScooter(); return; }                 // the hover-scooter takes the crash instead of the run ending
     if (P.shield) {
       o.dead = true; P.shield = false; P.shieldT = 0; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); toast('SHIELD!', true); return;
     }
@@ -1249,6 +1489,7 @@
     }
     G.speedMul += (1 - G.speedMul) * Math.min(1, dt * 0.45);
     G.speed = Math.min(MAX_SPEED, baseSpeed() * G.speedMul);
+    if (TUT.on) { tutUpdate(dt); G.speed *= TUT.fz; G.dogTimer = 0; }
     var step = G.speed * dt; G.dist += step;
     G.mult = Math.min(5, 1 + Math.floor(G.dist / 500));
     G.score += step * sm() * 0.6;
@@ -1268,7 +1509,8 @@
     if (P.shield && (P.shieldT -= dt) <= 0) { P.shield = false; Sfx.shieldBreak(); toast('SHIELD GONE', true); }
 
     // spawner
-    G.spawnGap -= step; if (G.spawnGap <= 0) spawnPattern();
+    if (!TUT.on) { G.spawnGap -= step; if (G.spawnGap <= 0) spawnPattern(); }
+    updateHover(dt, performance.now() / 1000);
 
     // move world entities
     var i, o, p;
@@ -1306,7 +1548,8 @@
         p.x += (P.x - p.x) * k; p.y += (P.y + 0.9 - p.y) * k; p.z += (0 - p.z) * k + step * 0.2;
       } else p.z += step;
       p.obj.position.set(p.x, p.kind === 'coin' || p.kind === 'tuna' ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12, p.z);
-      if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
+      if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = p.y + Math.sin(G.t * 3 + p.spin) * 0.18; var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
+      else if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
       else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
       if (!p.taken && !p.mag) {                                                  // a vehicle (or crate) that reaches a coin runs it over: nothing may float inside a solid object
         for (var oi = 0; oi < obstacles.length; oi++) {
@@ -1340,6 +1583,7 @@
       G.runCoins += v; G.score += 10 * v * sm(); missionEvent('coins', G.runCoins);
       if (perk('coins10') || perk('coins15')) { G.coinBonus += v * (perk('coins15') ? 0.15 : 0.1); if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
       Sfx.coin(); particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
+    } else if (p.kind === 'letter') { collectLetter(p);
     } else {
       Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : 0x4de3d1, 24, 6, 2);
       missionEvent('power', 1);
@@ -1433,7 +1677,7 @@
     if (G.state === 'playing' && P.slideT > 0 && P.grounded && Math.random() < 0.7) dust.burst(P.x, 0.08, -0.3, 0xcdbfa6, 1, 1.6, 0.8);
     var trail = runner.def && runner.def.trail;                                   // premium heroes leave their own coloured trail
     if (trail && G.state === 'playing' && Math.random() < 0.55) particles.burst(P.x + (Math.random() - 0.5) * 0.35, P.y + 0.12 + Math.random() * 0.5, 0.45, trail, 1, 0.5, 0.6);
-    runner.root.position.set(P.x, P.y, 0);
+    runner.root.position.set(P.x, P.y + 0.3 * HV.k, 0);
     runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12;
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
     if (G.state === 'menu') { runner.root.rotation.y = Math.sin(t * 0.8) * 0.25; }
@@ -1533,6 +1777,10 @@
     setText('whisk', wk ? 'WHISKER x' + G.whisk + (coinMul() > 1 ? '  COINS x' + coinMul() : '') : '');
     $('whisk').style.opacity = wk ? String(Math.min(1, G.whiskT / 1.2)) : '0';
     setText('coinCount', String(G.runCoins));
+    $('letters').classList.toggle('hidden', G.state !== 'playing' && G.state !== 'paused');
+    var sb = $('scooterBar'); sb.classList.toggle('hidden', !HV.active);
+    if (HV.active) sb.querySelector('i').style.width = (HV.t / HV.max * 100) + '%';
+    setText('scChip', HV.active ? '' : (HV.charges > 0 ? '\uD83D\uDEF4 \u00D7' + HV.charges : ''));
     var m = $('pw-magnet'), s = $('pw-sneakers'), sh = $('pw-shield');
     m.classList.toggle('on', P.magnet > 0); s.classList.toggle('on', P.sneakers > 0); sh.classList.toggle('on', P.shield);
     if (P.magnet > 0) m.querySelector('i').style.width = (P.magnet / P.magnetMax * 100) + '%';
@@ -1571,9 +1819,11 @@
     else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { G.speed = 0; if (G.state === 'over') updateSafeCat(dt, performance.now() / 1000); }
     if (G.state === 'menu') { G.t += dt; }
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
+    updateAtmosphere(dt);
     world.update(dt, ws);
     world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10);
     Ent.updateFx(performance.now() / 1000, obstacles);
+    Ent.updateDrivers(performance.now() / 1000, obstacles, P.x);
     if (G.state === 'menu') G.dogTimer = 0;
     particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws);
     lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.5, (G.speed - 20) / 14 * 0.5)) : 0);
@@ -1602,7 +1852,7 @@
     renderer.render(scene, camera);
   }
 
-  goMenu();
+  goMenu(); applyLang(); if (!save.ageDone) showAgeGate();
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); }, { capture: true, passive: true }); });
   Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
@@ -1620,6 +1870,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); },
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    skipIntro: skipIntro, IN: IN, SAFE: SAFE, info: renderer.info, clear: clearEntities, revive: revive, gameOver: gameOver, showOver: showOver
+    skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, revive: revive, gameOver: gameOver, showOver: showOver
   };
 })();

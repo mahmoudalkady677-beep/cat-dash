@@ -802,9 +802,58 @@
     var d = new T.Mesh(new T.PlaneGeometry(w, 1.5), slideDecalMat);
     d.rotation.x = -Math.PI / 2; d.position.set(0, 0.025, 0.9); d.renderOrder = 1; g.add(d);
   }
+  /* headlight halos + light pools on the road: shared additive materials whose opacity follows the night factor (invisible by day) */
+  function glowMats() {
+    if (Ent.headGlowMat) return;
+    var rt = canvasTex(64, 64, function (g, w, h) { var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,244,190,1)'); gr.addColorStop(0.35, 'rgba(255,220,130,.55)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    Ent.headGlowMat = new T.MeshBasicMaterial({ map: rt, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false });
+    Ent.beamMat = new T.MeshBasicMaterial({ map: rt, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: true });
+  }
+  function headlights(g, xs, y, z, beamLen) {
+    glowMats();
+    xs.forEach(function (x) {
+      var h = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), Ent.headGlowMat); h.position.set(x, y, z + 0.06); g.add(h);
+      var b = new T.Mesh(new T.PlaneGeometry(1.3, beamLen), Ent.beamMat); b.rotation.x = -Math.PI / 2; b.position.set(x, 0.04, z + beamLen / 2); b.renderOrder = 2; g.add(b);
+    });
+  }
+
+  /* ---------- cartoon drivers: a seated figure with its own head (turns towards the hero, looks over the shoulder when passed) and a horn arm.
+     Built into a group named 'drv' and added AFTER the vehicle's merge so head + arm can be animated per clone. Faces +z like the vehicle. ---------- */
+  var DRV_SKIN = [0xf1c8a4, 0xd9a066, 0xb98050, 0x8d5a34], DRV_SHIRT = [0xf4f4f0, 0x2f6fd0, 0xc9302c, 0x58b368, 0xf2c94c, 0x7a5cbf, 0xe07b39, 0x37474f];
+  var GLASS_M = null;
+  function glassMat() { return GLASS_M || (GLASS_M = lam(0xa6d8ff, { transparent: true, opacity: 0.18, depthWrite: false })); }
+  function addDriver(g, sx, sy, sz, sc, di) {
+    var skin = DRV_SKIN[di % 4], shirt = DRV_SHIRT[(di * 3 + 1) % DRV_SHIRT.length], hair = [0x17100c, 0x2a1a12, 0x0e0e0e, 0x3a2a1c][di % 4], dr = new T.Group();
+    dr.name = 'drv'; dr.position.set(sx, sy, sz); dr.scale.setScalar(sc);
+    var body = new T.Group(); dr.add(body);
+    box(0.54, 0.62, 0.32, shirt, 0, 0.46, 0, body);                                   // torso
+    box(0.5, 0.2, 0.5, 0x2a3040, 0, 0.08, 0.14, body);                                // lap
+    box(0.14, 0.14, 0.52, shirt, -0.3, 0.6, 0.26, body); sph(0.08, skin, -0.3, 0.52, 0.55, body);   // left arm + hand on the wheel
+    cyl(0.22, 0.22, 0.04, 0x1d1d22, 0, 0.55, 0.56, body, 14).rotation.x = 1.15;       // steering wheel
+    mergeByMaterial(body);
+    var arm = new T.Group(); arm.name = 'drvArm'; arm.position.set(0.3, 0.7, 0.05); arm.rotation.x = 0.55; dr.add(arm);
+    box(0.14, 0.14, 0.5, shirt, 0, 0, 0.25, arm); sph(0.085, skin, 0, 0, 0.52, arm);   // right arm (presses the horn)
+    mergeByMaterial(arm);
+    var head = new T.Group(); head.name = 'drvHead'; head.position.set(0, 0.86, 0.02); dr.add(head);
+    sph(0.25, skin, 0, 0.22, 0, head, 1, 1.08, 1);                                    // big cartoon head
+    sph(0.05, skin, 0, 0.18, 0.25, head);                                              // nose
+    sph(0.05, skin, -0.25, 0.2, 0, head); sph(0.05, skin, 0.25, 0.2, 0, head);         // ears
+    if (di % 2 === 0) {                                                                // sunglasses
+      box(0.46, 0.09, 0.07, 0x0c0c10, 0, 0.28, 0.22, head); box(0.17, 0.12, 0.05, 0x14141a, -0.12, 0.27, 0.245, head); box(0.17, 0.12, 0.05, 0x14141a, 0.12, 0.27, 0.245, head);
+    } else {
+      sph(0.045, 0xffffff, -0.1, 0.28, 0.21, head); sph(0.045, 0xffffff, 0.1, 0.28, 0.21, head); sph(0.022, 0x1a1a1a, -0.1, 0.28, 0.25, head); sph(0.022, 0x1a1a1a, 0.1, 0.28, 0.25, head);
+    }
+    if (di % 4 === 1 || di % 4 === 3) box(0.26, 0.055, 0.06, hair, 0, 0.1, 0.235, head);   // moustache
+    box(0.16, 0.035, 0.05, 0x7a2a22, 0, 0.03, 0.235, head);                            // smile
+    if (di % 4 === 0) { cyl(0.255, 0.26, 0.14, 0x2f6fd0, 0, 0.43, 0, head, 14); box(0.3, 0.03, 0.2, 0x2f6fd0, 0, 0.38, 0.27, head); }   // cap
+    else if (di % 4 === 2) { cyl(0.2, 0.24, 0.16, 0xffffff, 0, 0.45, 0, head, 14); }                                                   // white skull cap
+    else { var hr = new T.Mesh(new T.SphereGeometry(0.255, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(hair)); hr.position.set(0, 0.26, -0.01); head.add(hr); }
+    mergeByMaterial(head);
+    g.add(dr); return dr;
+  }
   var VAN_COLORS = [0xf2c94c, 0x4a90d9, 0xe35d6a, 0x58b368, 0xf2f2f2, 0xa66cd1];
-  function buildObstacle(type, vi) {
-    var g = new T.Group(), hit;
+  function buildObstacle(type, vi, di) {
+    var g = new T.Group(), hit, rig = null;
     if (type === 'crate') {
       var m = new T.MeshLambertMaterial({ map: T_CRATE });
       box(1.4, 1.1, 1.4, m, 0, 0.55, 0, g);
@@ -850,62 +899,80 @@
       slideDecal(g, 2.0);
       hit = { halfW: 1.05, halfD: 0.3, y0: 1.38, y1: 3.4, color: 0xffc83d, slide: true };
     } else if (type === 'van') {
-      var c = VAN_COLORS[vi], bm = lam(c), glass = lam(0x203a55), tire = lam(0x1a1a1f);
-      box(2.0, 2.0, 4.5, bm, 0, 1.45, 0.1, g);                                  // box body
-      box(1.9, 1.45, 1.3, bm, 0, 1.12, 2.35, g);                                 // hood / nose (towards camera)
-      box(1.7, 0.7, 0.08, glass, 0, 1.75, 3.02, g);                              // windscreen
-      box(0.4, 0.2, 0.06, 0xffee99, -0.65, 0.95, 3.03, g); box(0.4, 0.2, 0.06, 0xffee99, 0.65, 0.95, 3.03, g);
-      box(2.04, 0.12, 4.6, 0xffffff, 0, 2.35, 0.1, g).material = lam(0xe9edf2);
+      var c = VAN_COLORS[vi], bm = lam(c), tire = lam(0x1a1a1f), gl = glassMat();
+      box(2.0, 2.0, 2.7, bm, 0, 1.45, -0.85, g);                                 // cargo box
+      box(1.9, 0.9, 1.9, bm, 0, 0.9, 1.35, g);                                   // hood + door sills
+      box(1.8, 0.95, 0.06, gl, 0, 1.8, 2.27, g);                                 // transparent windscreen
+      box(0.05, 0.9, 1.6, gl, 0.95, 1.8, 1.4, g); box(0.05, 0.9, 1.6, gl, -0.95, 1.8, 1.4, g);   // transparent side windows
+      box(0.1, 0.95, 0.1, 0x2b2f38, -0.9, 1.8, 2.25, g); box(0.1, 0.95, 0.1, 0x2b2f38, 0.9, 1.8, 2.25, g);
+      box(2.0, 0.1, 1.95, bm, 0, 2.3, 1.3, g);                                   // cab roof
+      box(1.7, 0.24, 0.5, 0x30343f, 0, 1.28, 1.95, g);                            // dashboard
+      box(0.4, 0.2, 0.06, 0xffee99, -0.65, 0.95, 2.31, g); box(0.4, 0.2, 0.06, 0xffee99, 0.65, 0.95, 2.31, g);
+      box(2.04, 0.12, 2.8, 0xffffff, 0, 2.47, -0.85, g).material = lam(0xe9edf2);
       box(2.04, 0.3, 4.6, 0x333a46, 0, 0.62, 0.1, g);
-      box(1.1, 0.5, 0.05, 0xffffff, 0, 1.7, -2.16, g);
+      box(1.1, 0.5, 0.05, 0xffffff, 0, 1.7, -2.22, g);
       for (var wx = -1; wx <= 1; wx += 2) for (var wz = -1; wz <= 1; wz += 2) {
         var w = cyl(0.42, 0.42, 0.3, tire, wx * 1.0, 0.42, wz * 1.4 + 0.3, g, 14); w.rotation.z = Math.PI / 2;
       }
       var decal = new T.MeshLambertMaterial({ map: T_VAN });
-      box(0.02, 0.9, 2.5, decal, 1.01, 1.6, -0.3, g); box(0.02, 0.9, 2.5, decal, -1.01, 1.6, -0.3, g);
-      box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 3.0, g);                                  // front bumper
-      box(0.5, 0.16, 0.03, 0xffffff, 0, 0.55, 3.07, g);                                  // plate
-      box(0.08, 0.16, 0.22, 0x222a33, -1.05, 1.75, 2.85, g); box(0.08, 0.16, 0.22, 0x222a33, 1.05, 1.75, 2.85, g); // mirrors
-      box(1.2, 0.12, 0.3, 0xff8a00, 0, 2.47, 1.4, g);                                    // roof beacon bar
+      box(0.02, 0.9, 2.2, decal, 1.01, 1.6, -0.85, g); box(0.02, 0.9, 2.2, decal, -1.01, 1.6, -0.85, g);
+      box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 2.3, g);                                  // front bumper
+      box(0.5, 0.16, 0.03, 0xffffff, 0, 0.55, 2.37, g);                                  // plate
+      box(0.08, 0.16, 0.22, 0x222a33, -1.05, 1.75, 2.15, g); box(0.08, 0.16, 0.22, 0x222a33, 1.05, 1.75, 2.15, g); // mirrors
+      box(1.2, 0.12, 0.3, 0xff8a00, 0, 2.55, -0.4, g);                                   // roof beacon bar
       hit = { halfW: 1.02, halfD: 2.5, y0: 0, y1: 2.5, color: c, tall: true };
+      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.95 };
       g.position.z = 0;
     } else if (type === 'tuktuk') {
-      var tc = [0x2e8b57, 0xf2c94c, 0x2f6fd0][vi % 3], tm = lam(tc), tw = lam(0x1a1a1f);
+      var tc = [0x2e8b57, 0xf2c94c, 0x2f6fd0][vi % 3], tm = lam(tc), tw = lam(0x1a1a1f), tg = glassMat();
       box(1.3, 0.6, 2.0, tm, 0, 0.75, 0, g);
-      box(1.3, 0.9, 0.08, lam(0x203a55), 0, 1.5, 0.75, g);
+      box(1.3, 0.9, 0.06, tg, 0, 1.5, 0.78, g);                                          // transparent windscreen
       box(1.4, 0.1, 1.9, lam(0x1f2a24), 0, 2.05, -0.15, g);
       for (var tx = -1; tx <= 1; tx += 2) box(0.07, 0.95, 0.07, 0x333333, tx * 0.62, 1.55, -0.9, g);
+      for (var tx2 = -1; tx2 <= 1; tx2 += 2) box(0.07, 0.95, 0.07, 0x333333, tx2 * 0.64, 1.55, 0.78, g);   // front posts: the cabin is open at the sides
+      box(1.1, 0.5, 0.1, lam(0x3a2e24), 0, 1.3, -0.95, g);                               // back seat rest
       box(0.5, 0.55, 0.9, tm, 0, 0.6, 1.25, g);
       box(0.3, 0.14, 0.05, 0xffee99, 0, 0.8, 1.72, g);
       var tw1 = cyl(0.33, 0.33, 0.2, tw, 0, 0.33, 1.3, g, 12); tw1.rotation.z = Math.PI / 2;
       var tw2 = cyl(0.33, 0.33, 0.2, tw, -0.7, 0.33, -0.6, g, 12); tw2.rotation.z = Math.PI / 2;
       var tw3 = cyl(0.33, 0.33, 0.2, tw, 0.7, 0.33, -0.6, g, 12); tw3.rotation.z = Math.PI / 2;
-      box(0.5, 0.14, 0.04, 0xffffff, 0, 1.9, 1.0, g);
+      box(0.5, 0.14, 0.04, 0xffffff, 0, 1.9, 0.9, g);
       hit = { halfW: 0.8, halfD: 1.1, y0: 0, y1: 2.1, color: tc, tall: true };
+      rig = { sx: 0, sy: 0.85, sz: 0.3, sc: 0.78, lights: [0], ly: 0.8 };
     } else if (type === 'taxi') {
-      var xm = lam(0x111111), yl = lam(0xf5c518), xg = lam(0x203a55), xt = lam(0x1a1a1f);
+      var xm = lam(0x111111), yl = lam(0xf5c518), xg = glassMat(), xt = lam(0x1a1a1f);
       box(1.9, 0.8, 4.2, yl, 0, 0.8, 0, g);
-      box(1.7, 0.7, 2.2, xm, 0, 1.55, -0.2, g);
-      box(1.72, 0.45, 2.0, xg, 0, 1.58, -0.2, g);
       box(1.9, 0.12, 4.22, 0x111111, 0, 0.62, 0, g);
-      box(0.6, 0.18, 0.2, 0xffffff, 0, 1.98, -0.2, g);
-      box(1.7, 0.4, 0.06, xg, 0, 1.3, 1.1, g);
+      box(1.74, 0.08, 2.2, yl, 0, 2.12, -0.2, g);                                        // roof
+      for (var pxx = -1; pxx <= 1; pxx += 2) for (var pzz = -1; pzz <= 1; pzz += 2) box(0.08, 0.85, 0.08, xm, pxx * 0.84, 1.62, -0.2 + pzz * 1.05, g);   // pillars
+      box(1.62, 0.78, 0.04, xg, 0, 1.6, 0.9, g);                                         // transparent windscreen
+      box(1.62, 0.7, 0.04, xg, 0, 1.6, -1.3, g);                                         // rear window
+      box(0.04, 0.78, 1.95, xg, 0.86, 1.6, -0.2, g); box(0.04, 0.78, 1.95, xg, -0.86, 1.6, -0.2, g);   // side windows
+      box(1.6, 0.4, 0.5, 0x2a2d36, 0, 1.2, 1.0, g);                                      // dashboard
+      box(1.5, 0.5, 0.25, 0x3a2e24, 0, 1.45, -1.05, g);                                  // rear seat back
+      box(0.6, 0.18, 0.2, 0xffffff, 0, 2.24, -0.2, g);                                   // TAXI sign
       box(0.4, 0.16, 0.05, 0xffee99, -0.6, 0.85, 2.12, g); box(0.4, 0.16, 0.05, 0xffee99, 0.6, 0.85, 2.12, g);
       for (var kx = -1; kx <= 1; kx += 2) for (var kz = -1; kz <= 1; kz += 2) { var kw = cyl(0.38, 0.38, 0.26, xt, kx * 0.95, 0.38, kz * 1.3, g, 12); kw.rotation.z = Math.PI / 2; }
       hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0xf5c518, tall: true };
+      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85 };
     } else if (type === 'truck') {
-      var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rt = lam(0x1a1a1f);
-      box(2.1, 2.6, 5.6, lam(0xd9d2c0), 0, 2.0, -0.8, g);
-      box(2.15, 0.14, 5.7, 0x7a7266, 0, 3.35, -0.8, g);
-      box(2.0, 1.7, 1.4, rm, 0, 1.45, 2.6, g);
-      box(1.8, 0.7, 0.07, lam(0x203a55), 0, 1.95, 3.32, g);
+      var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rt = lam(0x1a1a1f), rg = glassMat();
+      box(2.1, 2.6, 5.4, lam(0xd9d2c0), 0, 2.0, -1.0, g);                                // cargo box
+      box(2.15, 0.14, 5.5, 0x7a7266, 0, 3.35, -1.0, g);
+      box(2.0, 0.95, 1.5, rm, 0, 1.075, 2.55, g);                                        // cab lower body
+      box(1.8, 0.95, 0.06, rg, 0, 2.05, 3.3, g);                                         // transparent windscreen
+      box(0.05, 0.95, 1.2, rg, 0.99, 2.05, 2.65, g); box(0.05, 0.95, 1.2, rg, -0.99, 2.05, 2.65, g);   // side windows
+      box(0.1, 0.95, 0.1, 0x2b2f38, -0.95, 2.05, 3.28, g); box(0.1, 0.95, 0.1, 0x2b2f38, 0.95, 2.05, 3.28, g);
+      box(2.0, 0.12, 1.6, rm, 0, 2.58, 2.5, g);                                          // cab roof
+      box(1.8, 0.26, 0.5, 0x30343f, 0, 1.55, 2.95, g);                                    // dashboard
       box(0.4, 0.18, 0.06, 0xffee99, -0.65, 0.95, 3.32, g); box(0.4, 0.18, 0.06, 0xffee99, 0.65, 0.95, 3.32, g);
       box(2.1, 0.3, 7.4, 0x333a46, 0, 0.7, 0.2, g);
       box(2.1, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 3.35, g);
       for (var ux = -1; ux <= 1; ux += 2) for (var uz = -1; uz <= 1; uz++) { var uw = cyl(0.5, 0.5, 0.34, rt, ux * 1.05, 0.5, uz * 1.9 + 0.3, g, 14); uw.rotation.z = Math.PI / 2; }
-      box(1.6, 0.4, 0.05, 0xffffff, 0, 2.4, -3.62, g);
-      box(0.9, 0.3, 0.1, 0xe63946, 0, 1.2, -3.62, g);
+      box(1.6, 0.4, 0.05, 0xffffff, 0, 2.4, -3.72, g);
+      box(0.9, 0.3, 0.1, 0xe63946, 0, 1.2, -3.72, g);
       hit = { halfW: 1.1, halfD: 3.5, y0: 0, y1: 3.4, color: rc, tall: true };
+      rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.95 };
     } else if (type === 'pedestrian') {
       var pc = [0xc9302c, 0x2f6fd0, 0x58b368, 0xf2c94c, 0xeeeeee][vi % 5], sk = [0xd9a066, 0xb98050, 0x8d5a34][vi % 3];
       box(0.28, 0.8, 0.2, lam(0x37474f), 0, 0.4, 0, g);
@@ -929,13 +996,18 @@
       for (var lb = -1; lb <= 1; lb += 2) sph(0.1, new T.MeshBasicMaterial({ color: 0xffe08a }), lb * 0.75, 2.25, 1.15, g); // bulbs
       hit = { halfW: 0.95, halfD: 1.3, y0: 0, y1: 2.45, color: 0xff7b29, tall: true };
     }
+    var czShift = 0;
     mergeByMaterial(g);
     if (type === 'van' || type === 'cart' || type === 'tuktuk' || type === 'taxi' || type === 'truck') {   // centre the model on its hit box so the visible nose is exactly where it hurts
       var bb = new T.Box3().setFromObject(g), cz = (bb.max.z + bb.min.z) / 2;
-      g.children.forEach(function (c) { c.position.z -= cz; });
+      g.children.forEach(function (c) { c.position.z -= cz; }); czShift = -cz;
       hit.halfD = (bb.max.z - bb.min.z) / 2;
     }
-    return { mesh: g, hit: hit, type: type };
+    if (rig) {                                                           // driver + night headlights go in after the merge/centering
+      addDriver(g, rig.sx, rig.sy, rig.sz + czShift, rig.sc, (di === undefined ? vi : di) + (type === "taxi" ? 2 : type === "truck" ? 1 : 0));
+      headlights(g, rig.lights, rig.ly, hit.halfD, 5);
+    }
+    return { mesh: g, hit: hit, type: type, drv: !!rig };
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
@@ -1123,6 +1195,20 @@
     return { mesh: p.mesh.clone(), hit: p.hit, type: type, event: type };
   };
   /* flashing emergency lights, flames, smoke and the water jet (call every frame with the live obstacle list) */
+  /* drivers: head follows the hero (looks over the shoulder once passed); a driver honks (arm pumps) when the hero is close ahead in a nearby lane */
+  Ent.updateDrivers = function (t, list, px) {
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i]; if (!o.drv_ && o.drv_ !== false) { var d = o.mesh.getObjectByName('drv'); o.drv_ = d ? { head: d.getObjectByName('drvHead'), arm: d.getObjectByName('drvArm') } : false; }
+      var r = o.drv_; if (!r || o.dead) continue;
+      var m = o.mesh, dz = -m.position.z, dx = px - m.position.x, near = dz > -2 && dz < 30;
+      var yaw = dz < -1 ? (dx > 0 ? 0.9 : -0.9) * 0.9 + Math.sin(t * 3 + i) * 0.05 : Math.max(-0.6, Math.min(0.6, dx * 0.14));
+      r.head.rotation.y += (yaw - r.head.rotation.y) * 0.18;
+      r.head.rotation.z = Math.sin(t * 2.1 + i * 1.7) * 0.04;
+      var hon = near && Math.abs(dx) < 3.2 && dz > 0 && dz < 22;
+      r.arm.rotation.x = hon ? 1.25 + Math.abs(Math.sin(t * 9 + i)) * 0.35 : 0.55 + Math.sin(t * 1.5 + i) * 0.03;
+    }
+  };
+
   Ent.updateFx = function (t, list) {
     for (var i = 0; i < FX.length; i++) {
       var f = FX[i], v = Math.sin(t * f.rate + f.ph);
@@ -1280,7 +1366,8 @@
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
 
   function wallTex(pal) {
-    return canvasTex(256, 512, function (g, w, h) {
+    var wins = [];                                                           // every window pane (for the night-time glow map)
+    var tex = canvasTex(256, 512, function (g, w, h) {
       var wall = pal[0], trim = pal[1], shut = pal[2], acc = pal[3];
       g.fillStyle = wall; g.fillRect(0, 0, w, h);
       for (var n = 0; n < 1400; n++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.06).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 3); }
@@ -1294,16 +1381,16 @@
             g.fillStyle = shut; g.fillRect(x - 4, y + 6, 8, 38); g.fillRect(x + 36, y + 6, 8, 38);
             g.fillStyle = 'rgba(0,0,0,.25)'; for (var l = 0; l < 5; l++) { g.fillRect(x - 4, y + 10 + l * 7, 8, 1); g.fillRect(x + 36, y + 10 + l * 7, 8, 1); }
             g.fillStyle = trim; g.beginPath(); g.moveTo(x + 2, y + 44); g.lineTo(x + 2, y + 14); g.arc(x + 20, y + 14, 18, Math.PI, 0); g.lineTo(x + 38, y + 44); g.fill();
-            g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.beginPath(); g.moveTo(x + 6, y + 44); g.lineTo(x + 6, y + 14); g.arc(x + 20, y + 14, 14, Math.PI, 0); g.lineTo(x + 34, y + 44); g.fill();
+            wins.push([x + 7, y + 14, 26, 30]); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.beginPath(); g.moveTo(x + 6, y + 44); g.lineTo(x + 6, y + 14); g.arc(x + 20, y + 14, 14, Math.PI, 0); g.lineTo(x + 34, y + 44); g.fill();
           } else if (kind < 0.5) {                                               // balcony door with iron railing, plant and laundry
-            g.fillStyle = trim; g.fillRect(x + 2, y - 2, 36, 46); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 6, y + 2, 28, 42);
+            wins.push([x + 6, y + 2, 28, 42]); g.fillStyle = trim; g.fillRect(x + 2, y - 2, 36, 46); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 6, y + 2, 28, 42);
             g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 6, y + 2, 28, 8); g.fillStyle = trim; g.fillRect(x + 19, y + 2, 2, 42);
             g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - 2, y + 44, 44, 5);
             g.fillStyle = '#26262c'; g.fillRect(x - 2, y + 30, 44, 2); for (var b = 0; b < 8; b++) g.fillRect(x - 1 + b * 6, y + 30, 1.5, 14);
             if (Math.random() < 0.5) { g.fillStyle = '#3f9d4a'; g.beginPath(); g.arc(x + 8, y + 28, 6, 0, 7); g.fill(); g.fillStyle = '#d9694a'; g.fillRect(x + 4, y + 30, 8, 5); }
             else { g.fillStyle = pick(['#fff', '#ff8fb0', '#6ec6ff', '#ffd54a']); g.fillRect(x + 22, y + 32, 12, 10); g.fillStyle = pick(['#ffffff', '#ffb74d', '#81c784']); g.fillRect(x + 8, y + 32, 10, 8); }
           } else {                                                               // plain framed window, sometimes with curtains and an AC unit
-            g.fillStyle = trim; g.fillRect(x, y, 40, 44); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 4, y + 4, 32, 36);
+            wins.push([x + 4, y + 4, 32, 36]); g.fillStyle = trim; g.fillRect(x, y, 40, 44); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 4, y + 4, 32, 36);
             var gl = g.createLinearGradient(0, y + 4, 0, y + 40); gl.addColorStop(0, lit ? 'rgba(255,255,255,.35)' : 'rgba(170,215,245,.5)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(x + 4, y + 4, 32, 36);
             g.fillStyle = trim; g.fillRect(x + 19, y + 4, 2, 36); g.fillRect(x + 4, y + 20, 32, 2);
             if (lit) { g.fillStyle = 'rgba(190,90,70,.55)'; g.fillRect(x + 4, y + 4, 9, 30); g.fillRect(x + 27, y + 4, 9, 30); }
@@ -1318,6 +1405,12 @@
       }
       g.fillStyle = acc; g.globalAlpha = 0.0; g.globalAlpha = 1;
     });
+    tex.userData.em = canvasTex(256, 512, function (g, w, h) {                // neon night: ~60% of the windows light up in warm / pink / cyan
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+      var cols = ['#ffd98a', '#ffd98a', '#ffb86b', '#ff8fd0', '#7fe9ff'];
+      wins.forEach(function (r) { if (Math.random() < 0.6) { g.fillStyle = pick(cols); g.fillRect(r[0], r[1], r[2], r[3]); } });
+    });
+    return tex;
   }
   function shopTex(pal, sign) {
     return canvasTex(512, 128, function (g, w, h) {
@@ -1375,16 +1468,18 @@
     var ground = new T.Mesh(new T.PlaneGeometry(200, roadLen + 40), lam(0x6a6258)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, -roadLen / 2 + 30); scene.add(ground);
 
     // buildings & props recycled in segments
-    var HEIGHTS = [9, 13, 18], HOUSE_H = [5, 6.5], wallMats = {};
+    var HEIGHTS = [9, 13, 18], HOUSE_H = [5, 6.5], wallMats = {}, glowMats = [], shopGlow = [];
     HEIGHTS.concat(HOUSE_H).forEach(function (h) {
       wallMats[h] = PALETTES.map(function (c, i) {
         var t = wallBase[i].clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, HOUSE_H.indexOf(h) >= 0 ? h / 4.5 : h / 9);   // small houses: taller storeys
-        return new T.MeshLambertMaterial({ map: t });
+        var et = wallBase[i].userData.em.clone(); et.needsUpdate = true; et.wrapS = et.wrapT = T.RepeatWrapping; et.repeat.copy(t.repeat);
+        var wm = new T.MeshLambertMaterial({ map: t, emissiveMap: et, emissive: 0x000000 }); glowMats.push(wm);
+        return wm;
       });
     });
     var awnMats = ['#ff7b29', '#d62839', '#2a9d8f', '#3a7bd5'].map(function (c) { return new T.MeshLambertMaterial({ map: awnTex(c) }); });
     var shopSigns = ['BAKERY', 'FRUIT & VEG', 'CAFE', 'TEA HOUSE', 'SWEETS', 'TAILOR', 'FALAFEL', 'SPICES'];
-    var shopMats = PALETTES.map(function (p, i) { return new T.MeshLambertMaterial({ map: shopTex(p, shopSigns[i % shopSigns.length]) }); });
+    var shopMats = PALETTES.map(function (p, i) { var mp = shopTex(p, shopSigns[i % shopSigns.length]), sm2 = new T.MeshLambertMaterial({ map: mp, emissiveMap: mp, emissive: 0x000000 }); shopGlow.push(sm2); return sm2; });
     var trimMats = PALETTES.map(function (p) { return lam(new T.Color(p[1]).getHex()); });
     var tankMat = lam(0x5f8fb3), dishMat = lam(0xf2f2f2), legMat = lam(0x55555c), hutMat = lam(0xd9cdb0);
     // pitched roof prism (base width 1, height 1, ridge along the street) + tile colours, doors, 3D balconies
@@ -1674,6 +1769,13 @@
 
     var off = 0, padOff = 0;
     return {
+      /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
+      setNight: function (n) {
+        glowMats.forEach(function (m) { m.emissive.setRGB(n, n * 0.9, n * 0.75); });
+        shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.75, n * 0.7, n * 0.6); });
+        if (Ent.headGlowMat) Ent.headGlowMat.opacity = n * 0.85;
+        if (Ent.beamMat) Ent.beamMat.opacity = n * 0.5;
+      },
       update: function (dt, speed) {
         roadTex.offset.y = (roadTex.offset.y + speed * dt / tile) % 1;
         padTex.offset.y = (padTex.offset.y + speed * dt / 3) % 1;
@@ -1724,9 +1826,9 @@
   Ent.createSky = function (scene, horizon) {
     var m = new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
-      uniforms: { top: { value: new T.Color(0x1f63c9) }, mid: { value: new T.Color(0x6fb8ee) }, hor: { value: new T.Color(horizon) }, sun: { value: new T.Color(0xffe6b0) }, time: { value: 0 } },
+      uniforms: { top: { value: new T.Color(0x1f63c9) }, mid: { value: new T.Color(0x6fb8ee) }, hor: { value: new T.Color(horizon) }, sun: { value: new T.Color(0xffe6b0) }, time: { value: 0 }, night: { value: 0 } },
       vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 top, mid, hor, sun; uniform float time; varying vec3 vD;\n' +
+      fragmentShader: 'uniform vec3 top, mid, hor, sun; uniform float time, night; varying vec3 vD;\n' +
         'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
         'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
         'float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }\n' +
@@ -1738,6 +1840,7 @@
         '   float shade = smoothstep(0.5, 0.9, fbm(uv * 1.4 + vec2(0.15, 0.22)));\n' +
         '   vec3 cc = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.8, 0.62), pow(sd, 2.0)); cc = mix(cc, mid * 0.95, shade * 0.35);\n' +
         '   c = mix(c, cc, cl * 0.88); }\n' +
+        ' if (night > 0.01 && h > 0.05) { vec2 sp = floor(vD.xz / (h + 0.3) * 38.0); float st = step(0.985, hash(sp)); float tw = 0.6 + 0.4 * sin(time * 3.0 + hash(sp) * 40.0); c += vec3(1.0, 0.95, 0.85) * st * tw * night * smoothstep(0.05, 0.3, h); }\n' +
         ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}'
     });
     var dome = new T.Mesh(new T.SphereGeometry(150, 32, 18), m); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
