@@ -1000,8 +1000,11 @@
     coinArc(lanes[0], z + 3.5, 6, 1.3);
     return 6;
   }
-  function coinLine(lane, z, n, y, kind) { for (var i = 0; i < n; i++) newPickup(kind || 'coin', lx(lane), y == null ? 0.85 : y, z - i * 2); return n * 2; }
+  /* harder economy: coin rows get shorter the further you run (60% of the old length, then down to about 40%) */
+  function thin(n) { return Math.max(3, Math.round(n * Math.max(0.4, 0.6 - G.dist / 15000))); }
+  function coinLine(lane, z, n, y, kind) { n = thin(n); for (var i = 0; i < n; i++) newPickup(kind || 'coin', lx(lane), y == null ? 0.85 : y, z - i * 2); return n * 2; }
   function coinArc(lane, z, n, peak) {
+    n = thin(n);
     for (var i = 0; i < n; i++) { var u = n === 1 ? 0 : i / (n - 1); newPickup('coin', lx(lane), 0.85 + Math.sin(u * Math.PI) * peak, z - i * 1.7); } return n * 1.7;
   }
   var LANES = [-1, 0, 1];
@@ -1028,7 +1031,7 @@
 
   var PATTERNS = [
     // ---- warm-up set: always available ----
-    { w: function () { return Math.max(0.6, 2.4 - G.dist / 350); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
+    { w: function () { return Math.max(0.3, 2.4 - G.dist / 250); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
     { w: 4, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
     { w: 3, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinArc(l[0], z + 4, 6, 1.1); return 3; } },
     { w: 3, min: 40, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); addObs(lowType(), l[1], z); coinLine(l[2], z + 3, 7); return 3; } },
@@ -1093,19 +1096,19 @@
     for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, (ob.eqZ != null ? ob.eqZ : ob.mesh.position.z) - ob.hit.halfD); if (ob.hit.tall) tall = true; }
     var depth = SPAWN_Z - obsEnd;
     // occasional tuna can + power-ups ride behind the row
-    if (Math.random() < 0.22) newPickup('tuna', lx(LANES[(Math.random() * 3) | 0]), 0.8, obsEnd - 3);
+    if (Math.random() < 0.12) newPickup('tuna', lx(LANES[(Math.random() * 3) | 0]), 0.8, obsEnd - 3);
     if (G.dist >= G.nextPower) {
-      G.nextPower = G.dist + 280 + Math.random() * 170;
+      G.nextPower = G.dist + 380 + Math.random() * 220;
       var kinds = ['magnet', 'sneakers', 'double', 'shield'], k = kinds[G.powerCount++ % 4];
       newPickup(k, lx(LANES[(Math.random() * 3) | 0]), 1.1, obsEnd - 8);
     }
     if (G.dist >= G.nextLetter && !G.letterLive) {
-      G.nextLetter = G.dist + 230 + Math.random() * 150; G.letterLive = true;
+      G.nextLetter = G.dist + 480 + Math.random() * 260; G.letterLive = true;
       var lp = newPickup('letter', lx(LANES[(Math.random() * 3) | 0]), 1.35, obsEnd - 14); lp.letter = nextLetterIdx();
     }
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.5, 0.9 - G.dist / 3500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
+    var react = Math.max(0.42, 0.85 - G.dist / 2800) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -1711,8 +1714,8 @@
     HV.beam.material.opacity = Math.max(atmN > 0 ? atmN : 0, WX.k * 0.8) * (0.1 + Math.sin(tt * 9) * 0.015);
     if (G.state === 'playing' && Math.random() < 0.7) particles.burst(P.x + (Math.random() > 0.5 ? 0.27 : -0.27), 0.14, 1.2, 0x62efff, 1, 1.6, 0.5);
   }
-  /* M-E-O-W letters: gold glowing tiles that float along the lanes; spell the word for +1,000 coins */
-  var LETTERS = 'MEOW', letterTex = [], LET_BONUS = 1000;
+  /* M-E-O-W letters: gold glowing tiles that float along the lanes; spell the word for +150 coins (was +1,000: far too generous) */
+  var LETTERS = 'MEOW', letterTex = [], LET_BONUS = 150;
   function letterSprite(i) {
     if (!letterTex[i]) {
       var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
@@ -1734,7 +1737,7 @@
     if (G.letterGot.every(Boolean)) {
       G.runCoins += LET_BONUS; G.score += 200 * sm(); missionEvent('coins', G.runCoins); HV.charges++;
       for (var k = 0; k < 6; k++) particles.burst(P.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 3, k % 2 ? 0xffd54a : 0xfff3b0, 14, 7, 3);
-      Sfx.fanfare(); buzz([40, 40, 90]); G.shake = Math.max(G.shake, 0.35); toast(L('مكافأة M-E-O-W! +1000', 'M-E-O-W BONUS! +1000')); catLove(2.6, 12, true);
+      Sfx.fanfare(); buzz([40, 40, 90]); G.shake = Math.max(G.shake, 0.35); toast(L('مكافأة M-E-O-W! +' + LET_BONUS, 'M-E-O-W BONUS! +' + LET_BONUS)); catLove(2.6, 12, true);
       G.letterGot = [false, false, false, false]; setTimeout(refreshLetters, 900);
     }
   }
@@ -1821,8 +1824,8 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  var MIN_SPEED = 16, MAX_SPEED = 31;          // top speed cap: fast and thrilling but still readable (it used to climb past 40 m/s)
-  function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 2600)); }   // ~22 m/s at 1 km, ~28 at 3 km, then eases into the cap
+  var MIN_SPEED = 17, MAX_SPEED = 34;          // top speed cap: hard but still readable (it used to climb past 40 m/s)
+  function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 2000)); }   // ~24 m/s at 1 km, ~31 at 3 km, then eases into the cap
 
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1.25 : 1;
     G.t += dt;
@@ -1939,7 +1942,7 @@
     particles.burst(P.x + (o.x > P.x ? 0.55 : -0.55), P.y + 0.9, 0, 0xfff3b0, 10, 5, 1.5);
     toast(G.whisk > 1 ? 'WHISKER x' + G.whisk + '!' : 'WHISKER!', true);
   }
-  function coinMul() { return G.whisk >= 6 ? 3 : G.whisk >= 3 ? 2 : 1; }
+  function coinMul() { return G.whisk >= 8 ? 3 : G.whisk >= 4 ? 2 : 1; }
 
   function collect(p) {
     p.taken = true;
