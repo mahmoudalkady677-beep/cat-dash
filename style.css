@@ -467,6 +467,7 @@ html[dir=rtl] .legal-body{direction:rtl;text-align:right}
 
 /* MEOW letters + hover-scooter bar */
 #letters{position:absolute;left:50%;top:calc(72px + var(--sat));transform:translateX(-50%);display:flex;gap:6px;z-index:3;pointer-events:none;direction:ltr}
+#screen-pause:not(.hidden)~#letters{display:none}
 #letters i{width:34px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;line-height:1;background:rgba(10,18,34,.55);color:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.25);transition:all .25s}
 #letters i.on{background:linear-gradient(#ffe36a,#ff9f1c);color:#5a2c00;border-color:#fff3b0;box-shadow:0 0 14px rgba(255,200,61,.9);transform:scale(1.12)}
 #scooterBar{position:absolute;left:50%;bottom:calc(30px + var(--sab));transform:translateX(-50%);width:min(72vw,320px);z-index:3;pointer-events:none;text-align:center;font-size:13px;color:#d8fbff;text-shadow:0 2px 0 rgba(0,0,0,.6)}

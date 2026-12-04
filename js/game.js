@@ -94,11 +94,12 @@
     while (y > 4) { pts.push([x, y]); y -= 3 + Math.random() * 5; x += (Math.random() - 0.5) * 7; }
     pts.push([x, 1]);
     var grp = new T.Group();
-    [[0.32, 1, 0xf2f7ff], [1.6, 0.28, 0x9cc4ff]].forEach(function (cfg) {
+    if (!WX.boltM) WX.boltM = [0xf2f7ff, 0x9cc4ff].map(function (c) { return new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 1, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide }); });   // shared: no new material (or shader) per strike
+    [[0.32, 1, 0], [1.6, 0.28, 1]].forEach(function (cfg) {
       var v = [], ix = [];
       pts.forEach(function (q, i) { var w = cfg[0] * (1 - i / pts.length * 0.45); v.push(q[0] - w, q[1], z, q[0] + w, q[1], z); if (i) { var b = (i - 1) * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } });
       var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix);
-      var m = new T.Mesh(g, new T.MeshBasicMaterial({ color: cfg[2], transparent: true, opacity: cfg[1], blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide }));
+      var m = new T.Mesh(g, WX.boltM[cfg[2]]);
       m.userData.o = cfg[1]; m.frustumCulled = false; grp.add(m);
     });
     grp.visible = false; scene.add(grp); WX.bolt = grp;
@@ -353,6 +354,9 @@
   function flash(red) { var f = $('flash'); f.classList.toggle('red', !!red); f.classList.add('on'); setTimeout(function () { f.classList.remove('on'); }, 60); }
   var hudCache = {};
   function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
+  var styleCache = {};
+  function setStyle(el, key, prop, v) { if (styleCache[key] !== v) { styleCache[key] = v; el.style[prop] = v; } }   // skip DOM writes when nothing changed
+  function barW(el, key, f) { setStyle(el.querySelector('i'), key, 'width', (Math.round(Math.max(0, Math.min(1, f)) * 200) / 2) + '%'); }
 
   /* ---------- run lifecycle ---------- */
   function clearEntities() {
@@ -2106,22 +2110,22 @@
     setText('mult', 'x' + (Math.round(sm() * 10) / 10));
     var wk = G.whisk > 0 && G.state === 'playing';
     setText('whisk', wk ? 'WHISKER x' + G.whisk + (coinMul() > 1 ? '  COINS x' + coinMul() : '') : '');
-    $('whisk').style.opacity = wk ? String(Math.min(1, G.whiskT / 1.2)) : '0';
+    setStyle($('whisk'), 'whisk', 'opacity', wk ? String(Math.round(Math.min(1, G.whiskT / 1.2) * 50) / 50) : '0');
     setText('coinCount', String(G.runCoins));
     $('letters').classList.toggle('hidden', G.state !== 'playing' && G.state !== 'paused');
     var sb = $('scooterBar'); sb.classList.toggle('hidden', !HV.active);
-    if (HV.active) sb.querySelector('i').style.width = (HV.t / HV.max * 100) + '%';
+    if (HV.active) barW(sb, 'sb', HV.t / HV.max);
     setText('scChip', HV.active ? '' : (HV.charges > 0 ? '\uD83D\uDEF4 \u00D7' + HV.charges : ''));
     var m = $('pw-magnet'), s = $('pw-sneakers'), sh = $('pw-shield'), dbEl = $('pw-dbl');
-    dbEl.classList.toggle('on', P.dbl > 0); if (P.dbl > 0) dbEl.querySelector('i').style.width = (P.dbl / P.dblMax * 100) + '%';
+    dbEl.classList.toggle('on', P.dbl > 0); if (P.dbl > 0) barW(dbEl, 'db', P.dbl / P.dblMax);
     m.classList.toggle('on', P.magnet > 0); s.classList.toggle('on', P.sneakers > 0); sh.classList.toggle('on', P.shield);
-    if (P.magnet > 0) m.querySelector('i').style.width = (P.magnet / P.magnetMax * 100) + '%';
-    if (P.sneakers > 0) s.querySelector('i').style.width = (P.sneakers / P.sneakersMax * 100) + '%';
-    if (P.shield) sh.querySelector('i').style.width = (Math.max(0, P.shieldT) / P.shieldMax * 100) + '%';
+    if (P.magnet > 0) barW(m, 'mg', P.magnet / P.magnetMax);
+    if (P.sneakers > 0) barW(s, 'sn', P.sneakers / P.sneakersMax);
+    if (P.shield) barW(sh, 'sh', P.shieldT / P.shieldMax);
    
-    if (missionDirty) { missionDirty = false; refreshMissionUI(); }
+    if (missionDirty && G.state === 'paused') { missionDirty = false; refreshMissionUI(); }   // lists are only on screen when paused (pause/menu open re-render them anyway)
     if (G.state === 'playing') missionEvent('score', Math.floor(G.score));
-    $('speedfx').style.opacity = Math.max(0, Math.min(1, (G.speed - 20) / 14));
+    setStyle($('speedfx'), 'speedfx', 'opacity', String(Math.round(Math.max(0, Math.min(1, (G.speed - 20) / 14)) * 50) / 50));
   }
 
   /* ---------- main loop ---------- */
@@ -2176,8 +2180,12 @@
       G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08; G.adT = (G.adT || 0) + raw;
       if (G.adT > 1.2) {
         G.adT = 0;
-        if (G.ft > 0.024 && G.pr > 0.8) { G.pr = Math.max(0.8, G.pr - 0.2); renderer.setPixelRatio(G.pr); renderer.setSize(window.innerWidth, window.innerHeight, false); }
-        else if (G.ft < 0.0185 && G.pr < G.prMax) { G.pr = Math.min(G.prMax, G.pr + 0.1); renderer.setPixelRatio(G.pr); renderer.setSize(window.innerWidth, window.innerHeight, false); }
+        // each change reallocates the canvas (a small hitch), so step down quickly but only step back up after a calm spell,
+        // and wait longer after every drop so a phone sitting on the edge does not bounce up and down
+        G.upOk = (G.upOk || 0) - 1.2;
+        if (G.ft > 0.024 && G.pr > 0.8) { G.pr = Math.max(0.8, G.pr - 0.2); G.drops = (G.drops || 0) + 1; G.upOk = Math.min(60, 6 * G.drops); G.calm = 0; renderer.setPixelRatio(G.pr); renderer.setSize(window.innerWidth, window.innerHeight, false); }
+        else if (G.ft < 0.0175 && G.pr < G.prMax) { G.calm = (G.calm || 0) + 1; if (G.calm >= 3 && G.upOk <= 0) { G.calm = 0; G.pr = Math.min(G.prMax, G.pr + 0.1); renderer.setPixelRatio(G.pr); renderer.setSize(window.innerWidth, window.innerHeight, false); } }
+        else G.calm = 0;
       }
       step(dt);
     }
@@ -2185,6 +2193,22 @@
     renderer.render(scene, camera);
   }
 
+  /* compile every shader up front (hidden storm, scooter, night and effect materials too), so nothing stalls the first time it shows up mid-run */
+  function warmShaders() {
+    try {
+      if (!WX.bolt) makeBolt();
+      var hid = [];
+      var tmp = [];
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+        try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
+      });
+      scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
+      renderer.compile(scene, camera);
+      for (var i = 0; i < hid.length; i++) hid[i].visible = false;
+      for (var j = 0; j < tmp.length; j++) scene.remove(tmp[j]);
+    } catch (e) {}
+  }
+  warmShaders();
   goMenu(); applyLang(); if (!save.ageDone) showAgeGate();
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); }, { capture: true, passive: true }); });
   Voice.init();

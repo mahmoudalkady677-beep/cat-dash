@@ -500,7 +500,50 @@
     };
   };
 
+  /* Draw-call saver: the hero is built from ~150 small parts. Once the hero's gear is chosen, the visible parts that hang from the
+     same joint and share a material are copied into one mesh and the originals hidden. Joints still move, so animation is unchanged.
+     The carrier (with the cat) and the power-up effects are left alone. Re-run on every hero change. */
+  function unbakeRunner(r) {
+    if (!r.baked) return;
+    r.baked.forEach(function (b) { b.parent.remove(b.mesh); b.mesh.geometry.dispose(); b.parts.forEach(function (p) { p.visible = true; }); });
+    r.baked = null;
+  }
+  function bakeRunner(r) {
+    var baked = [], v = new T.Vector3();
+    (function walk(g) {
+      if (g === r.carrier || !g.visible) return;
+      var buckets = new Map();
+      g.children.forEach(function (ch) {
+        if (!ch.isMesh || !ch.visible || Array.isArray(ch.material) || !ch.geometry.index || !ch.geometry.attributes.normal) return;
+        var l = buckets.get(ch.material); if (!l) buckets.set(ch.material, l = []); l.push(ch);
+      });
+      buckets.forEach(function (list, material) {
+        if (list.length < 2) return;
+        var pos = [], nor = [], uv = [], idx = [], n = 0;
+        list.forEach(function (ch) {
+          ch.updateMatrix();
+          var geo = ch.geometry, pa = geo.attributes.position, na = geo.attributes.normal, ua = geo.attributes.uv, mx = ch.matrix, nm = new T.Matrix3().getNormalMatrix(mx);
+          for (var i = 0; i < pa.count; i++) {
+            v.fromBufferAttribute(pa, i).applyMatrix4(mx); pos.push(v.x, v.y, v.z);
+            v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+            if (ua) uv.push(ua.getX(i), ua.getY(i)); else uv.push(0, 0);
+          }
+          var ix = geo.index; for (var j = 0; j < ix.count; j++) idx.push(ix.getX(j) + n);
+          n += pa.count;
+        });
+        var geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+        geo.setIndex(n > 65535 ? new T.Uint32BufferAttribute(idx, 1) : new T.Uint16BufferAttribute(idx, 1));
+        var mesh = new T.Mesh(geo, material); mesh.renderOrder = list[0].renderOrder; g.add(mesh);
+        list.forEach(function (ch) { ch.visible = false; });
+        baked.push({ parent: g, mesh: mesh, parts: list });
+      });
+      g.children.slice().forEach(function (ch) { if (!ch.isMesh) walk(ch); });
+    })(r.rig);
+    r.baked = baked;
+  }
   Ent.applyRunner = function (r, d) {
+    unbakeRunner(r);
     var m = r.mats; r.def = d;
     m.top.color.setHex(d.top); m.topDk.color.setHex(d.topDk); m.sleeve.color.setHex(d.sleeve); m.fore.color.setHex(d.fore != null ? d.fore : d.sleeve);
     m.pants.color.setHex(d.pants); m.shin.color.setHex(d.shin != null ? d.shin : d.pants);
@@ -512,6 +555,7 @@
     var g = d.gear || [];
     for (var k in r.acc) { var on = g.indexOf(k) >= 0; r.acc[k].forEach(function (p) { p.visible = on; }); }
     if (r.hat) { r.hat.position.set(0, 0.17, 0); r.hat.rotation.set(-0.06, 0, 0); }
+    bakeRunner(r);
   };
 
   /* cloth (scarf tails, headband tails, capes) streams out behind while running and sways when standing; Atlas's aura pulses */
