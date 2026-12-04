@@ -511,6 +511,30 @@
     if (!list) return;
     list.forEach(function (b) { b.parent.remove(b.mesh); b.mesh.geometry.dispose(); b.parts.forEach(function (p) { p.visible = true; }); });
   }
+  /* materials that differ only in colour can share one draw call: the colour moves into the vertices (material colour x vertex
+     colour gives exactly the same shading). Transparent or game-driven materials (userData.live) are never mixed. */
+  var SKIP_KEY = { uuid: 1, name: 1, id: 1, version: 1, color: 1, userData: 1, _listeners: 1 }, vcTwins = new Map();
+  function matKey(m) {
+    if (m.transparent || m.vertexColors || m.userData.live || m.userData.keep || m.hasOwnProperty('onBeforeCompile')) return m.uuid;
+    var k = m.type;
+    for (var p in m) {
+      if (SKIP_KEY[p] || p.charAt(0) === '_') continue;
+      var x = m[p], t = typeof x;
+      if (t === 'function') continue;
+      if (x === null || t === 'number' || t === 'boolean' || t === 'string' || t === 'undefined') k += '|' + x;
+      else if (x.isTexture) k += '|' + x.uuid;
+      else if (x.isColor) k += '|' + x.getHex();
+      else if (x.isVector2) k += '|' + x.x + ',' + x.y;
+      else if (x.isEuler) k += '|' + x.x + ',' + x.y + ',' + x.z;
+      else if (Object.getPrototypeOf(x) === Object.prototype || Array.isArray(x)) { try { k += '|' + JSON.stringify(x); } catch (e) { return m.uuid; } }
+      else return m.uuid;
+    }
+    return k;
+  }
+  function vcTwin(m, key) {
+    var t = vcTwins.get(key); if (t) return t;
+    t = m.clone(); t.color.setHex(0xffffff); t.vertexColors = true; vcTwins.set(key, t); return t;
+  }
   function bakeTree(root, skipGroup, skipMesh) {
     var baked = [], v = new T.Vector3();
     (function walk(g) {
@@ -518,24 +542,29 @@
       var buckets = new Map();
       g.children.forEach(function (ch) {
         if (!ch.isMesh || !ch.visible || ch.children.length || (skipMesh && skipMesh(ch)) || Array.isArray(ch.material) || !ch.geometry.index || !ch.geometry.attributes.normal) return;
-        var l = buckets.get(ch.material); if (!l) buckets.set(ch.material, l = []); l.push(ch);
+        var key = matKey(ch.material) + '|' + ch.renderOrder;
+        var l = buckets.get(key); if (!l) buckets.set(key, l = []); l.push(ch);
       });
-      buckets.forEach(function (list, material) {
+      buckets.forEach(function (list, key) {
         if (list.length < 2) return;
-        var pos = [], nor = [], uv = [], idx = [], n = 0;
+        var mixed = list.some(function (ch) { return ch.material !== list[0].material; });
+        var pos = [], nor = [], uv = [], col = mixed ? [] : null, idx = [], n = 0, c = new T.Color();
         list.forEach(function (ch) {
           ch.updateMatrix();
           var geo = ch.geometry, pa = geo.attributes.position, na = geo.attributes.normal, ua = geo.attributes.uv, mx = ch.matrix, nm = new T.Matrix3().getNormalMatrix(mx);
+          if (mixed) c.copy(ch.material.color);
           for (var i = 0; i < pa.count; i++) {
             v.fromBufferAttribute(pa, i).applyMatrix4(mx); pos.push(v.x, v.y, v.z);
             v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
             if (ua) uv.push(ua.getX(i), ua.getY(i)); else uv.push(0, 0);
+            if (mixed) col.push(c.r, c.g, c.b);
           }
           var ix = geo.index; for (var j = 0; j < ix.count; j++) idx.push(ix.getX(j) + n);
           n += pa.count;
         });
-        var geo = new T.BufferGeometry();
+        var geo = new T.BufferGeometry(), material = mixed ? vcTwin(list[0].material, key) : list[0].material;
         geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+        if (mixed) geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
         geo.setIndex(n > 65535 ? new T.Uint32BufferAttribute(idx, 1) : new T.Uint16BufferAttribute(idx, 1));
         var mesh = new T.Mesh(geo, material); mesh.renderOrder = list[0].renderOrder; g.add(mesh);
         list.forEach(function (ch) { ch.visible = false; });
@@ -546,7 +575,7 @@
     return baked;
   }
   function unbakeRunner(r) { unbakeTree(r.baked); r.baked = null; }
-  function bakeRunner(r) { r.baked = bakeTree(r.rig, function (g) { return g === r.carrier; }); }
+  function bakeRunner(r) { r.shoeMat.userData.live = true; r.baked = bakeTree(r.rig, function (g) { return g === r.carrier; }); }
   function catDynamic(u) {                 // cat parts the game shows / hides / reshapes during play: never merged
     var set = new Set([].concat(u.happy || [], u.blush || [], u.bodyParts || [], u.patches || [], u.mouth ? [u.mouth] : []));
     if (u.fluff && u.fluff.length > 1) set.add(u.fluff[u.fluff.length - 2]);
