@@ -1063,6 +1063,17 @@
   var GT2 = null;
   function glowTex2() { return GT2 || (GT2 = canvasTex(64, 64, function (g) { var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); })); }
   var VAN_COLORS = [0xf2c94c, 0x4a90d9, 0xe35d6a, 0x58b368, 0xf2f2f2, 0xa66cd1];
+  var _hay = null, _stripesR = {};
+  function hayTex() {
+    return _hay || (_hay = canvasTex(128, 64, function (g, w, h) {
+      g.fillStyle = '#d9b456'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 520; i++) { g.strokeStyle = pick(['#f0d37a', '#c49a3e', '#e8c66a', '#a8803a']); g.lineWidth = 1; var x = Math.random() * w, y = Math.random() * h, a = rnd(-0.5, 0.5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }
+    }));
+  }
+  function stripeTexR(c1, c2) {
+    var k = c1 + c2;
+    return _stripesR[k] || (_stripesR[k] = canvasTex(64, 16, function (g) { for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect(i * 8, 0, 8, 16); } }));
+  }
   function buildObstacle(type, vi, di) {
     var g = new T.Group(), hit, rig = null;
     if (type === 'crate') {
@@ -1309,6 +1320,92 @@
       rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), rb.clone().sub(ra).normalize()); g.add(rope);
       g.children.forEach(function (c) { c.position.x -= 0.45; });                                          // centre camel + man on the lane
       hit = { halfW: 1.35, halfD: 0.65, y0: 0, y1: 2.5, color: 0xc89a5c, tall: true };
+    } else if (type === 'karo') {                                        // عربية كارو: a grey donkey pulling a flat wooden cart heaped with clover, a farmer on the front board. Faces +z
+      var dk = 0x8d8781, dkL = 0xd8d2c8, wd = 0x9a6a3a, wdD = 0x6e4a26;
+      box(1.5, 0.12, 2.0, wd, 0, 0.95, -0.6, g);                                     // cart bed
+      for (var kb = -1; kb <= 1; kb += 2) { box(0.08, 0.3, 2.0, wdD, kb * 0.72, 1.12, -0.6, g); }   // side boards
+      box(1.5, 0.3, 0.08, wdD, 0, 1.12, -1.58, g);
+      for (var sh = -1; sh <= 1; sh += 2) { var shaft = box(0.07, 0.07, 1.9, wdD, sh * 0.36, 1.0, 1.15, g); shaft.rotation.x = 0.12; }   // shafts to the donkey
+      for (var cv = 0; cv < 7; cv++) sph(0.32, [0x4f8a2e, 0x5e9a36, 0x3f7a26][cv % 3], -0.45 + (cv % 3) * 0.45, 1.25, -1.2 + Math.floor(cv / 3) * 0.45, g, 1, 0.6, 1);   // green clover (برسيم)
+      for (var mt = 0; mt < 3; mt++) sph(0.17, [0xe8533b, 0xf0a531, 0x7a3fa0][mt], -0.4 + mt * 0.4, 1.32, -0.1, g);             // tomatoes, oranges, aubergines on top
+      // the farmer: galabiya, white turban (عمة), sitting on the front edge, legs dangling
+      box(0.5, 0.62, 0.36, 0x6f7f8f, 0, 1.4, 0.25, g); sph(0.17, 0xb07a4e, 0, 1.86, 0.27, g);
+      cyl(0.19, 0.2, 0.14, 0xf4f1e8, 0, 2.0, 0.27, g, 12); sph(0.18, 0xf4f1e8, 0, 2.06, 0.27, g, 1, 0.55, 1);
+      box(0.12, 0.5, 0.14, 0x6f7f8f, -0.13, 0.82, 0.48, g); box(0.12, 0.5, 0.14, 0x6f7f8f, 0.13, 0.82, 0.48, g);
+      box(0.13, 0.12, 0.5, 0x6f7f8f, -0.28, 1.5, 0.5, g); box(0.13, 0.12, 0.5, 0x6f7f8f, 0.28, 1.5, 0.5, g);       // arms holding the reins
+      var whip = cyl(0.015, 0.015, 1.1, 0x5a3a1a, 0.34, 2.0, 0.7, g, 5); whip.rotation.x = -0.5;
+      for (var kw = -1; kw <= 1; kw += 2) {                                          // two big spoked wheels (spin in Ent.updateRural)
+        var wg = grp(kw * 0.86, 0.58, -0.55, g); wg.name = 'kw' + (kw < 0 ? 0 : 1);
+        var rim2 = new T.Mesh(new T.TorusGeometry(0.54, 0.05, 6, 18), lam(0x4a3420)); rim2.rotation.y = Math.PI / 2; wg.add(rim2);
+        for (var sp2 = 0; sp2 < 4; sp2++) { var spk = box(0.04, 1.06, 0.05, wd, 0, 0, 0, wg); spk.rotation.x = sp2 * Math.PI / 4; }
+        cyl(0.09, 0.09, 0.12, 0x3a2a1a, 0, 0, 0, wg, 8).rotation.z = Math.PI / 2;
+        mergeVC(mergeByMaterial(wg));
+      }
+      var don = grp(0, 0, 1.95, g); don.name = 'don';                                 // the donkey
+      sph(0.34, dk, 0, 1.0, 0, don, 0.78, 0.82, 1.45); sph(0.3, dkL, 0, 0.88, 0, don, 0.7, 0.55, 1.2);   // body + pale belly
+      box(0.5, 0.06, 0.6, 0xb8342a, 0, 1.3, -0.05, don);                              // red saddle cloth
+      cyl(0.03, 0.05, 0.4, dk, 0, 0.95, -0.55, don, 6).rotation.x = 0.4;              // tail
+      mergeVC(mergeByMaterial(don));
+      var dhead = grp(0, 1.22, 0.45, don); dhead.name = 'dhead'; dhead.rotation.x = 0.5;
+      cap(0.11, 0.28, dk, 0, 0.12, 0, dhead).rotation.x = -0.3;                       // neck
+      sph(0.14, dk, 0, 0.32, 0.12, dhead, 0.9, 0.9, 1.5); sph(0.1, dkL, 0, 0.27, 0.3, dhead, 1, 0.9, 0.9);   // head + pale muzzle
+      for (var de = -1; de <= 1; de += 2) { var ear2 = cap(0.04, 0.24, dk, de * 0.08, 0.55, 0.04, dhead); ear2.rotation.z = -de * 0.25; sph(0.025, 0x111111, de * 0.11, 0.38, 0.17, dhead); }   // long ears + eyes
+      box(0.04, 0.3, 0.04, 0x222222, 0, 0.35, 0.02, dhead);                           // mane
+      mergeVC(mergeByMaterial(dhead));
+      for (var dl = 0; dl < 4; dl++) {
+        var dleg = grp(dl % 2 ? 0.13 : -0.13, 0.78, dl < 2 ? 0.32 : -0.32, don); dleg.name = 'dl' + dl;
+        cap(0.055, 0.5, dk, 0, -0.35, 0, dleg); cyl(0.05, 0.055, 0.07, 0x2a221c, 0, -0.75, 0, dleg, 8);
+        mergeVC(mergeByMaterial(dleg));
+      }
+      hit = { halfW: 0.95, halfD: 1.9, y0: 0, y1: 2.0, color: 0x9a6a3a, tall: true };
+    } else if (type === 'buffalo') {                                     // جاموسة: a black water buffalo standing across the lane (faces +x), an egret riding on its back
+      var bf = 0x2f2c2b, bfD = 0x1e1c1b, bfH = 0x8a8478;
+      var bb2 = grp(0, 0, 0, g);
+      sph(0.55, bf, 0, 1.08, 0, bb2, 1.6, 0.85, 0.8); sph(0.45, bf, 0.55, 1.12, 0, bb2, 1, 1.05, 0.85); sph(0.44, bf, -0.62, 1.1, 0, bb2, 1, 0.95, 0.85);
+      sph(0.36, 0x4a4542, 0.05, 0.86, 0, bb2, 1.4, 0.5, 0.7);                         // dusty belly
+      var btail = cyl(0.03, 0.04, 0.7, bf, -1.05, 0.85, 0, bb2, 6); btail.rotation.z = -0.2;
+      for (var mudp = 0; mudp < 4; mudp++) sph(0.16, 0x6b5a40, -0.5 + mudp * 0.32, 0.72 + (mudp % 2) * 0.1, (mudp % 2 ? 1 : -1) * 0.3, bb2, 1.4, 0.6, 0.3);   // dried mud on the flanks
+      mergeVC(mergeByMaterial(bb2));
+      var bhead = grp(1.05, 1.15, 0, g); bhead.name = 'head';
+      sph(0.24, bf, 0.14, -0.05, 0, bhead, 1.3, 0.95, 0.9); sph(0.15, 0x3a3634, 0.38, -0.16, 0, bhead, 1, 0.8, 1.05);   // head + broad muzzle
+      for (var bh = -1; bh <= 1; bh += 2) {
+        var hcv = new T.CatmullRomCurve3([new T.Vector3(0.08, 0.12, bh * 0.14), new T.Vector3(-0.02, 0.2, bh * 0.38), new T.Vector3(-0.22, 0.18, bh * 0.5), new T.Vector3(-0.32, 0.05, bh * 0.42)]);
+        bhead.add(new T.Mesh(new T.TubeGeometry(hcv, 10, 0.05, 6, false), lam(bfH)));   // crescent horns swept back
+        sph(0.03, 0x111111, 0.26, 0.04, bh * 0.15, bhead); sph(0.07, bf, 0.05, 0.02, bh * 0.25, bhead, 0.5, 1, 1.5);      // eyes + ears
+      }
+      mergeVC(mergeByMaterial(bhead));
+      for (var bl = 0; bl < 4; bl++) {
+        var bleg = grp(bl < 2 ? 0.6 : -0.65, 0.8, bl % 2 ? 0.24 : -0.24, g); bleg.name = 'leg' + bl;
+        cap(0.1, 0.45, bf, 0, -0.32, 0, bleg); cyl(0.09, 0.1, 0.08, bfD, 0, -0.75, 0, bleg, 8);
+        mergeVC(mergeByMaterial(bleg));
+      }
+      var egret = grp(-0.2, 1.55, 0, g); egret.name = 'egret';                       // أبو قردان
+      sph(0.1, 0xffffff, 0, 0.12, 0, egret, 1.5, 0.8, 0.8); cap(0.025, 0.14, 0xffffff, 0.1, 0.25, 0, egret).rotation.z = -0.4;
+      sph(0.045, 0xffffff, 0.16, 0.34, 0, egret); cyl(0.008, 0.016, 0.1, 0xf2c14e, 0.23, 0.33, 0, egret, 5).rotation.z = Math.PI / 2;
+      cyl(0.008, 0.008, 0.12, 0x222222, 0.02, 0.0, 0.03, egret, 4); cyl(0.008, 0.008, 0.12, 0x222222, -0.02, 0.0, -0.03, egret, 4);
+      mergeVC(mergeByMaterial(egret));
+      hit = { halfW: 1.25, halfD: 0.45, y0: 0, y1: 1.7, color: 0x3a3634, tall: true };
+    } else if (type === 'tractor') {                                     // جرار: red farm tractor with a canvas sunshade, huge rear wheels. Faces +z
+      var trc = [0xc0392b, 0x2f6fb0][vi % 2], trm = lam(trc);
+      box(0.9, 0.75, 1.6, trm, 0, 1.05, 0.95, g);                                    // bonnet
+      box(0.92, 0.12, 1.62, 0x2a2a2e, 0, 1.47, 0.95, g);
+      box(0.7, 0.4, 0.08, 0x30343a, 0, 1.0, 1.78, g);                                // grille
+      box(1.2, 0.18, 0.3, 0x3a3a40, 0, 0.55, 1.85, g);                               // front weights
+      box(1.0, 0.5, 1.0, trm, 0, 0.95, -0.55, g);                                    // body over the rear axle
+      for (var fe = -1; fe <= 1; fe += 2) box(0.42, 0.08, 1.3, trm, fe * 0.78, 1.62, -0.55, g);   // mudguards
+      box(0.5, 0.12, 0.45, 0x222226, 0, 1.55, -0.55, g); box(0.5, 0.5, 0.1, 0x222226, 0, 1.8, -0.8, g);   // seat
+      cyl(0.05, 0.05, 1.1, 0x2a2a2e, 0.32, 2.0, 1.4, g, 6); cyl(0.07, 0.05, 0.1, 0x2a2a2e, 0.32, 2.58, 1.4, g, 6);   // exhaust stack
+      for (var px2 = -1; px2 <= 1; px2 += 2) for (var pz2 = -1; pz2 <= 1; pz2 += 2) box(0.05, 1.3, 0.05, 0xcfcfcf, px2 * 0.6, 2.25, -0.55 + pz2 * 0.55, g);
+      box(1.5, 0.06, 1.5, new T.MeshLambertMaterial({ map: stripeTexR('#f2c14e', '#2e7d4f') }), 0, 2.92, -0.55, g);   // striped sunshade
+      box(1.2, 0.2, 0.3, 0x3a3a40, 0, 0.7, -1.4, g);                                 // rear hitch
+      hit = { halfW: 1.05, halfD: 1.7, y0: 0, y1: 2.9, color: trc, tall: true };
+      rig = { sx: 0, sy: 1.6, sz: -0.5, sc: 0.85, lights: [-0.3, 0.3], ly: 1.2, lamp: 0.45, ax: [{ z: -0.55, r: 0.78, xs: [-0.82, 0.82], w: 0.38 }, { z: 1.25, r: 0.42, xs: [-0.62, 0.62], w: 0.22 }] };
+    } else if (type === 'hay') {                                         // بالات قش: two golden straw bales tied with twine, low enough to jump
+      var hayM = new T.MeshLambertMaterial({ map: hayTex() });
+      box(1.9, 0.6, 0.85, hayM, 0, 0.3, 0, g); box(1.1, 0.5, 0.75, hayM, 0.25, 0.85, 0.02, g);
+      for (var tw2 = -1; tw2 <= 1; tw2 += 2) { box(0.04, 0.62, 0.87, 0x8a5a2a, tw2 * 0.5, 0.3, 0, g); box(0.04, 0.52, 0.77, 0x8a5a2a, 0.25 + tw2 * 0.3, 0.85, 0.02, g); }
+      for (var st2 = 0; st2 < 6; st2++) { var stw = box(0.3, 0.02, 0.03, 0xe8c66a, -0.8 + st2 * 0.3, 0.02, 0.5 + (st2 % 2) * 0.1, g); stw.rotation.y = st2; }   // loose straw on the road
+      hit = { halfW: 1.0, halfD: 0.45, y0: 0, y1: 1.05, color: 0xe0b44c };
     } else { // cart
       var wood = lam(0xa8672e), wh = lam(0x2a2a30);
       box(1.7, 0.9, 2.2, wood, 0, 0.95, 0, g);
@@ -1326,7 +1423,7 @@
     }
     var czShift = 0;
     mergeByMaterial(g); mergeVC(g, true);          // the static body's many colours in one draw call
-    if (type === 'van' || type === 'cart' || type === 'tuktuk' || type === 'taxi' || type === 'truck') {   // centre the model on its hit box so the visible nose is exactly where it hurts
+    if (type === 'van' || type === 'cart' || type === 'tuktuk' || type === 'taxi' || type === 'truck' || type === 'karo' || type === 'tractor') {   // centre the model on its hit box so the visible nose is exactly where it hurts
       var bb = new T.Box3().setFromObject(g), cz = (bb.max.z + bb.min.z) / 2;
       g.children.forEach(function (c) { c.position.z -= cz; }); czShift = -cz;
       hit.halfD = (bb.max.z - bb.min.z) / 2;
@@ -1351,11 +1448,15 @@
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
-    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : 0, k = type + vi;
+    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
     var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type };
     if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
       o.ap = {}; ['head', 'leg0', 'leg1', 'leg2', 'leg3', 'neck', 'chead', 'jaw', 'bed', 'bod', 'arms'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.ap[n] = c; });
+      o.ph = Math.random() * 6;
+    }
+    if (type === 'karo' || type === 'buffalo') {                     // handles for Ent.updateRural (kept apart from o.ap, which Ent.updateHerd animates)
+      o.rp = {}; ['kw0', 'kw1', 'don', 'dhead', 'dl0', 'dl1', 'dl2', 'dl3', 'head', 'leg0', 'leg1', 'leg2', 'leg3', 'egret'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.rp[n] = c; });
       o.ph = Math.random() * 6;
     }
     if (p.drv) {                                                    // each clone owns the materials it animates (lamps, flare) and keeps handles to its moving parts
@@ -1646,6 +1747,25 @@
     else { A[0].rotation.set(0, 0, 1.4 + Math.sin(t * 4) * 0.6); A[1].rotation.set(0, 0, -1.4 - Math.sin(t * 4 + 1) * 0.6); }
   };
   /* sheep trot, the camel chews and shakes its head "no", the Bedouin heaves on the rope */
+  /* rural obstacles: the donkey trots and the cart wheels turn with its speed; the buffalo chews, flicks its head, and its egret pecks */
+  Ent.updateRural = function (t, dt, obstacles) {
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i], r = o.rp; if (!r || o.dead) continue; var z = o.mesh.position.z; if (z < -75 || z > 10) continue;
+      var ph = t + o.ph;
+      if (o.type === 'karo') {
+        var v = Math.max(0, o.vz || 0), gait = v > 0.3 ? 1 : 0.1, s = Math.sin(ph * 9) * 0.55 * gait;
+        if (r.dl0) { r.dl0.rotation.x = s; r.dl3.rotation.x = s; r.dl1.rotation.x = -s; r.dl2.rotation.x = -s; }
+        if (r.dhead) r.dhead.rotation.x = 0.5 + Math.sin(ph * 9) * 0.08 * gait + (gait < 1 ? Math.max(0, Math.sin(ph * 1.7)) * 0.3 : 0);
+        if (r.don) r.don.position.y = Math.abs(Math.sin(ph * 9)) * 0.05 * gait;
+        if (r.kw0) { r.kw0.rotation.x += v / 0.58 * dt; r.kw1.rotation.x = r.kw0.rotation.x; }
+        o.mesh.rotation.z = Math.sin(ph * 4.5) * 0.012 * gait;                                                    // the cart rocks on the dirt road
+      } else {
+        if (r.head) { r.head.rotation.y = Math.sin(ph * 0.9) * 0.25; r.head.rotation.z = -0.15 + Math.sin(ph * 6) * 0.04; }   // slow, unimpressed look + chewing
+        if (r.egret) { r.egret.rotation.z = Math.max(0, Math.sin(ph * 2.3)) * 0.6; }
+        if (r.leg0) r.leg0.rotation.z = Math.max(0, Math.sin(ph * 0.7)) * 0.15;                                     // shifts its weight now and then
+      }
+    }
+  };
   Ent.updateHerd = function (t, obstacles) {
     for (var i = 0; i < obstacles.length; i++) {
       var o = obstacles[i], a = o.ap; if (!a) continue; var z = o.mesh.position.z; if (z < -70 || z > 8) continue;
@@ -1863,8 +1983,60 @@
     ['#b7a6d6', '#fff8e8', '#5b3a6b', '#f2c14e'], ['#f1ddb8', '#ffffff', '#2e7d6b', '#c4572f'],
     // cream, brick red, soft blue, ochre, olive
     ['#efe3c6', '#ffffff', '#2e7d6b', '#c4572f'], ['#b5523b', '#f3e2cf', '#2f4f6b', '#f2c14e'], ['#8fb4d4', '#fbf7ee', '#8a4b2f', '#f2c14e'],
-    ['#d4a03c', '#fff4dc', '#2f5d7c', '#b5533c'], ['#8f9a5a', '#f6f0d8', '#5a3a2a', '#e9c35c']
+    ['#d4a03c', '#fff4dc', '#2f5d7c', '#b5533c'], ['#8f9a5a', '#f6f0d8', '#5a3a2a', '#e9c35c'],
+    // village (13-18): mud plaster, whitewash with blue doors, sky-blue lime wash, raw red brick, pale green, ochre
+    ['#c8a57a', '#e8dcc4', '#5a7f9e', '#8a5a3a'], ['#f1ece0', '#ffffff', '#2f6fa8', '#d9a441'], ['#9ec7d9', '#f4f0e6', '#7a4a2a', '#e0b44c'],
+    ['#a85a3e', '#d8c9b4', '#3d4a52', '#e0b44c'], ['#b9cf9a', '#f4f0e0', '#6b4a2a', '#d9694a'], ['#d6a85a', '#f7ecd6', '#2f5d7c', '#b5533c']
   ];
+  /* ---------- village stages: each has its own house colours, building mix, ground tint, shop signs and street names ---------- */
+  var STAGES = [
+    { pals: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], house: 0.27, shops: 0.35, field: 0, flat: 0, tall: true, ground: 0x6a6258, pad: 0xffffff, crop: null,
+      signs: ['بقالة الحاج سيد', 'فرن العيش البلدي', 'حلاق القرية', 'مكوجي الأمانة', 'قهوة المعلم', 'عطارة البركة'],
+      streets: ['شارع البلد', 'حارة الجامع', 'حارة العمدة', 'شارع المدرسة'] },
+    { pals: [13, 14, 16, 17, 18, 9, 11], house: 0.3, shops: 0.6, field: 0, flat: 0.6, tall: false, ground: 0x7a6548, pad: 0xf2e6cf, crop: null, bunt: 0.65,
+      signs: ['خضار وفاكهة', 'جزارة الأمانة', 'سمك الترعة', 'أقمشة الحاجة زينب', 'طيور وأرانب', 'فخار وقلل'],
+      streets: ['شارع السوق', 'حارة الخضرية', 'سكة الموقف', 'حارة الفرن'] },
+    { pals: [13, 14, 15, 17], house: 0.6, shops: 0.37, field: 0.55, flat: 0.85, tall: false, ground: 0x5f6b3a, pad: 0xd9e6c0, crop: 'canal',
+      signs: ['ماكينة الطحين', 'مصلحة الري', 'قهوة الترعة', 'بقالة النيل', 'تصليح موتوسيكلات', 'سنترال القرية'],
+      streets: ['طريق الترعة', 'سكة المعدية', 'حارة الساقية', 'شارع الكوبري'] },
+    { pals: [13, 15, 17, 18], house: 0.6, shops: 0.38, field: 0.7, flat: 0.9, tall: false, ground: 0x5b6a30, pad: 0xd8c8a4, crop: 'crop',
+      signs: ['جمعية زراعية', 'كيماوي وتقاوي', 'علف ونخالة', 'ورشة الحدادة', 'صيدلية بيطرية', 'بذور الخير'],
+      streets: ['سكة الغيط', 'طريق الجمعية', 'حارة النخل', 'سكة الطاحونة'] },
+    { pals: [13, 16, 18, 17], house: 0.6, shops: 0.38, field: 0.65, flat: 0.9, tall: false, ground: 0x8a7148, pad: 0xe8d6a8, crop: 'wheat',
+      signs: ['مطحنة الحاج علي', 'شون الغلال', 'قش وتبن', 'ألبان البلد', 'بيض بلدي', 'جاز وسولار'],
+      streets: ['طريق الجرن', 'حارة الشونة', 'سكة الحصاد', 'شارع المحطة'] }
+  ];
+  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['الجرن', 'Threshing Ground']];
+  /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
+  var arTexList = [];
+  function arTex(w, h, draw) {
+    var t = canvasTex(w, h, draw); arTexList.push({ t: t, draw: draw }); return t;
+  }
+  function redrawArabic() { arTexList.forEach(function (a) { var g = a.t.image.getContext('2d'); g.clearRect(0, 0, a.t.image.width, a.t.image.height); a.draw(g, a.t.image.width, a.t.image.height); a.t.needsUpdate = true; }); }
+  try { if (document.fonts && document.fonts.load) document.fonts.load('800 34px Cairo').then(function () { setTimeout(redrawArabic, 0); }, function () {}); } catch (e) {}
+  function fitText(g, txt, maxW, size, weight) {
+    var s = size; g.font = weight + ' ' + s + 'px Cairo, Tahoma, Arial'; while (g.measureText(txt).width > maxW && s > 12) { s -= 2; g.font = weight + ' ' + s + 'px Cairo, Tahoma, Arial'; }
+  }
+  var SIGN_BG = [['#2e7d4f', '#fff6dc'], ['#1f5f9e', '#ffffff'], ['#f3e6c4', '#7a2e1e'], ['#b5342a', '#fff2d8'], ['#e0b44c', '#3a2414'], ['#ffffff', '#1f5f9e']];
+  function shopSignTex(txt, k) {
+    var c = SIGN_BG[k % SIGN_BG.length];
+    return arTex(640, 64, function (g, w, h) {
+      g.fillStyle = c[0]; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.06).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 2); }   // hand-painted, sun-worn board
+      g.strokeStyle = c[1]; g.lineWidth = 3; g.strokeRect(6, 5, w - 12, h - 10);
+      g.fillStyle = c[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+      fitText(g, txt, w - 60, 40, '800'); g.fillText(txt, w / 2, h / 2 + 2);
+      g.beginPath(); g.arc(22, h / 2, 5, 0, 7); g.arc(w - 22, h / 2, 5, 0, 7); g.fill();          // little painted dots either side
+    });
+  }
+  function plaqueTex(txt) {                       // the blue enamel street plaque every Egyptian corner has: white border, white Arabic name
+    return arTex(256, 104, function (g, w, h) {
+      g.fillStyle = '#1d4f8f'; rr(g, 0, 0, w, h, 10); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 5; rr(g, 8, 8, w - 16, h - 16, 7); g.stroke();
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+      fitText(g, txt, w - 40, 38, '800'); g.fillText(txt, w / 2, h / 2 + 3);
+    });
+  }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
 
   function wallTex(pal) {
@@ -1917,8 +2089,7 @@
   function shopTex(pal, sign) {
     return canvasTex(512, 128, function (g, w, h) {
       g.fillStyle = '#2a2a30'; g.fillRect(0, 0, w, h);
-      g.fillStyle = pal[3]; g.fillRect(0, 0, w, 34); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 30, w, 4);
-      g.fillStyle = '#fff8e0'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.fillText(sign, w / 2, 25);
+      g.fillStyle = pal[3]; g.fillRect(0, 0, w, 34); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 30, w, 4);   // (the Arabic shop name sits on its own board in front of this band)
       for (var i = 0; i < 4; i++) {
         var x = 14 + i * 122, gl = g.createLinearGradient(0, 44, 0, 120); gl.addColorStop(0, '#ffe2a0'); gl.addColorStop(1, '#c98a46');
         g.fillStyle = '#fff'; g.fillRect(x - 4, 40, 108, 84); g.fillStyle = gl; g.fillRect(x, 44, 100, 76);
@@ -1968,7 +2139,7 @@
       var pad = new T.Mesh(new T.PlaneGeometry(2.4, roadLen), padMat); pad.rotation.x = -Math.PI / 2; pad.position.set(s * (ROAD_W / 2 + 1.2), 0.28, -roadLen / 2 + 30); scene.add(pad);
       var curb = new T.Mesh(new T.BoxGeometry(0.2, 0.28, roadLen), curbMat); curb.position.set(s * (ROAD_W / 2 + 0.1), 0.14, -roadLen / 2 + 30); scene.add(curb);
     });
-    var ground = new T.Mesh(new T.PlaneGeometry(200, roadLen + 40), lam(0x6a6258)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, -roadLen / 2 + 30); scene.add(ground);
+    var groundMat = lam(0x6a6258), ground = new T.Mesh(new T.PlaneGeometry(200, roadLen + 40), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, -roadLen / 2 + 30); scene.add(ground);
 
     // buildings & props recycled in segments
     var HEIGHTS = [9, 13, 18], HOUSE_H = [5, 6.5], wallMats = {}, glowMats = [], shopGlow = [];
@@ -1990,6 +2161,73 @@
     var roofMats = [0xb5523b, 0x9c4a2f, 0x7a5a48, 0xc46a3a, 0x6b6b70].map(function (c) { return new T.MeshLambertMaterial({ color: c, flatShading: true }); });
     var doorMat = lam(0x6b4226), slabMat = lam(0xe9e2d2), railMat = lam(0x2b2b30), plantMat = lam(0x4aa85a), potMat = lam(0xc4572f);
     var FACE = ROAD_W / 2 + 2.5;
+    /* ---- village scenery: fields (crops / canal / wheat), palms, rooftop dovecotes and straw, Arabic shop boards and street plaques ---- */
+    var curStage = 0, groundTgt = new T.Color(0x6a6258), padTgt = new T.Color(0xffffff);
+    function fieldTex(kind) {
+      var t = canvasTex(256, 256, function (g, w, h) {
+        if (kind === 'crop') {                                      // rows of young crops (clover, maize) with dark soil between, running along the road
+          g.fillStyle = '#5a4630'; g.fillRect(0, 0, w, h);
+          for (var x = 0; x < w; x += 32) { g.fillStyle = pick(['#4f8f2e', '#5e9e36', '#47862a']); g.fillRect(x + 4, 0, 22, h); for (var k = 0; k < 90; k++) { g.fillStyle = pick(['#6fb846', '#3c7424', '#7cc452']); g.beginPath(); g.arc(x + 6 + Math.random() * 18, Math.random() * h, 2 + Math.random() * 4, 0, 7); g.fill(); } }
+        } else if (kind === 'wheat') {                              // ripe wheat, wind-combed, with paler stubble stripes
+          g.fillStyle = '#d9b456'; g.fillRect(0, 0, w, h);
+          for (var i = 0; i < 1600; i++) { g.strokeStyle = pick(['#f0d37a', '#c49a3e', '#e8c66a', '#b88a36']); g.lineWidth = 1.4; var px = Math.random() * w, py = Math.random() * h; g.beginPath(); g.moveTo(px, py); g.lineTo(px + rnd(-2, 2), py - 7); g.stroke(); }
+          for (var sx = 0; sx < w; sx += 64) { g.fillStyle = 'rgba(255,240,200,.18)'; g.fillRect(sx, 0, 10, h); }
+        } else {                                                    // canal bank: rough grass and mud
+          g.fillStyle = '#5f8a3a'; g.fillRect(0, 0, w, h);
+          for (var j = 0; j < 2200; j++) { g.fillStyle = pick(['#6f9c44', '#4f7a2e', '#7fae4c', '#6b5a3a']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 4); }
+        }
+      });
+      t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(kind === 'crop' ? 9 : 5, 4); return t;
+    }
+    var fieldMats = {}; ['crop', 'wheat', 'canal'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    var waterTex = canvasTex(128, 128, function (g, w, h) {
+      g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 60; i++) { g.strokeStyle = 'rgba(220,245,240,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')'; g.lineWidth = 1.5; var x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 14, y); g.stroke(); }
+    });
+    waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping; waterTex.repeat.set(1.5, 4);
+    var waterMat = new T.MeshLambertMaterial({ map: waterTex, emissive: 0x0c2a2a });
+    var fieldG = new T.PlaneGeometry(26, SEG + 0.04), waterG = new T.PlaneGeometry(5, SEG + 0.04);
+    function makePalm() {                                            // date palm: ringed trunk with a slight lean, drooping fronds, orange date bunches
+      var p = new T.Group(), lean = rnd(-0.08, 0.08);
+      for (var r = 0; r < 7; r++) cyl(0.2 - r * 0.012, 0.23 - r * 0.012, 0.95, r % 2 ? 0x8a6a46 : 0x7a5a3a, lean * r * 0.9, 0.48 + r * 0.92, 0, p, 7);
+      var top = 6.6;
+      for (var f = 0; f < 9; f++) {
+        var a = f / 9 * Math.PI * 2, fr = new T.Group(); fr.position.set(lean * 6.3, top, 0); fr.rotation.y = a; p.add(fr);
+        var leaf = box(2.3, 0.04, 0.38, f % 2 ? 0x3f7a2e : 0x4f8f36, 1.1, -0.35, 0, fr); leaf.rotation.z = -0.42;
+        var tip = box(1.0, 0.03, 0.3, 0x3a6e28, 2.25, -1.05, 0, fr); tip.rotation.z = -0.8;
+      }
+      for (var d = 0; d < 3; d++) sph(0.22, 0xd9762a, lean * 6.3 + Math.cos(d * 2.1) * 0.3, top - 0.45, Math.sin(d * 2.1) * 0.3, p, 1, 1.4, 1);
+      p.updateMatrixWorld(true); var flat = new T.Group(), inv = new T.Matrix4().copy(p.matrixWorld).invert();   // bake the nested fronds flat, so the whole palm is one draw call
+      p.traverse(function (m) { if (!m.isMesh) return; var gg = m.geometry.clone(); gg.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, m.matrixWorld)); flat.add(new T.Mesh(gg, m.material)); });
+      mergeVC(mergeByMaterial(flat)); return flat;
+    }
+    var palmProtos = [makePalm(), makePalm(), makePalm()];
+    function makeBoat(s) {                                           // a little wooden felucca moored in the canal, sail furled
+      var b = new T.Group();
+      box(1.0, 0.35, 3.2, 0x7a4a26, 0, 0.18, 0, b); box(0.8, 0.12, 3.0, 0x2f6fa8, 0, 0.38, 0, b); box(0.75, 0.1, 2.6, 0x5a3a1e, 0, 0.3, 0, b);
+      box(0.5, 0.3, 0.5, 0x7a4a26, 0, 0.3, 1.6, b).rotation.y = Math.PI / 4;
+      cyl(0.05, 0.06, 3.4, 0x6b4a2a, 0, 1.9, 0.4, b, 6);
+      var sail = cyl(0.12, 0.12, 2.6, 0xf2ece0, 0, 2.2, 0.0, b, 8); sail.rotation.x = 0.9;
+      mergeVC(mergeByMaterial(b)); return b;
+    }
+    function makeStack() {                                           // a round straw stack (كومة قش) on the threshing ground
+      var k = new T.Group(), hm = new T.MeshLambertMaterial({ map: hayTex() });
+      cyl(1.1, 1.3, 1.3, hm, 0, 0.65, 0, k, 12); var cn = new T.Mesh(new T.ConeGeometry(1.15, 1.0, 12), hm); cn.position.y = 1.8; k.add(cn);
+      mergeByMaterial(k); return k;
+    }
+    var stackProto = makeStack();
+    var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
+    var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(5.6, 0.56), plaqueG = new T.PlaneGeometry(1.15, 0.47);
+    function stageSign(st, k) {
+      var key = st + ':' + k; if (signMats[key]) return signMats[key];
+      var t = shopSignTex(STAGES[st].signs[k], k + st), m = new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x000000 });
+      m.emissive.setRGB(nightNow * 0.75, nightNow * 0.7, nightNow * 0.6); shopGlow.push(m); return (signMats[key] = m);
+    }
+    function stagePlaque(st, k) {
+      var key = st + ':' + k; if (plaqueMats[key]) return plaqueMats[key];
+      var t = plaqueTex(STAGES[st].streets[k]); return (plaqueMats[key] = new T.MeshLambertMaterial({ map: t }));
+    }
+    var doveMat = lam(0xc8a57a), doveHole = lam(0x3a2a1e), strawMat = new T.MeshLambertMaterial({ map: hayTex() }), rebarMat = lam(0x5a4a40);
     function makeBalconies(s, h, parent) {
       var g = new T.Group(); g.position.x = s * FACE; parent.add(g);
       for (var y = 4.5, fl = 0; y < h - 1.4; y += 2.25, fl++) for (var zi = -1; zi <= 1; zi++) {
@@ -2299,7 +2537,25 @@
       var tank = new T.Group(); roofTop.add(tank); cyl(0.7, 0.7, 1.2, tankMat, 0, 1.2, 0, tank, 12); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, -0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, -0.3, tank, 5); mergeVC(mergeByMaterial(tank));
       var dish = new T.Group(); roofTop.add(dish); dish.position.set(2, 0, 3); cyl(0.03, 0.03, 0.8, legMat, 0, 0.4, 0, dish, 5); var dsh = sph(0.4, dishMat, 0, 0.95, 0, dish, 1, 0.35, 1); dsh.rotation.x = -0.8; mergeVC(mergeByMaterial(dish));
       var hut = new T.Group(); roofTop.add(hut); hut.position.set(-1.5, 0, -4); box(1.8, 1.3, 1.6, hutMat, 0, 0.65, 0, hut); box(2, 0.1, 1.8, 0x8c8472, 0, 1.35, 0, hut); mergeVC(mergeByMaterial(hut));
-      var mosque = new T.Group(); grp.add(mosque); mosque.visible = false;                    // mosque: dome, crescent and a tall minaret (replaces the plain roof when picked)
+      // village roofs: a mud dovecote (برج حمام), a heap of straw, and rebar left sticking up for "the next floor"
+      var dove = new T.Group(); roofTop.add(dove); cyl(0.7, 1.05, 2.4, doveMat, 0, 1.2, 0, dove, 10); cyl(0.05, 0.75, 0.8, doveMat, 0, 2.8, 0, dove, 10);
+      for (var dh = 0; dh < 10; dh++) { var da = dh * 1.3; sph(0.08, doveHole, Math.cos(da) * (0.95 - (dh % 3) * 0.1), 0.6 + (dh % 3) * 0.6, Math.sin(da) * (0.95 - (dh % 3) * 0.1), dove); }
+      for (var dp = 0; dp < 4; dp++) box(1.8, 0.04, 0.04, 0x6b4a2a, 0, 0.9 + dp * 0.45, 0, dove).rotation.y = dp * 0.8;   // perches
+      mergeVC(mergeByMaterial(dove));
+      var straw = new T.Group(); roofTop.add(straw); sph(1.0, strawMat, 0, 0.1, 0, straw, 1.4, 0.55, 1.6); mergeByMaterial(straw);
+      var rebar = new T.Group(); roofTop.add(rebar); for (var rb = 0; rb < 6; rb++) cyl(0.025, 0.025, 1.1, rebarMat, (rb % 2 ? 1 : -1) * 1.6, 0.55, -5 + (rb >> 1) * 5, rebar, 4); mergeByMaterial(rebar);
+      // Arabic shop board and blue street-name plaque (materials picked per stage in randomize)
+      var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 2.37), 2.31, 0); sign.rotation.y = -s * Math.PI / 2; sign.visible = false; grp.add(sign);
+      var plaque = new T.Mesh(plaqueG, shopMats[0]); plaque.position.set(s * (FACE - 0.03), 3.95, 6.4); plaque.rotation.y = -s * Math.PI / 2; plaque.visible = false; grp.add(plaque);
+      // open countryside instead of a building: field / canal / wheat, palms, a boat or straw stacks
+      var field = new T.Group(); field.visible = false; field.position.y = 0.26; grp.add(field);   // level with the sidewalk, so no kerb face is needed
+      var fPlane = new T.Mesh(fieldG, fieldMats.crop); fPlane.rotation.x = -Math.PI / 2; fPlane.position.set(s * (ROAD_W / 2 + 2.4 + 13), 0.0, 0); field.add(fPlane);
+      var water = new T.Mesh(waterG, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(s * (FACE + 4.2), 0.02, 0); field.add(water);
+      var reedA = new T.Mesh(reedG, ballMat); reedA.scale.x = s; field.add(reedA);   // mirrored for the left side
+      var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
+      var stacks = [stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
+      var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
+      var mosque = new T.Group(); grp.add(mosque); mosque.visible = false;                   // mosque: dome, crescent and a tall minaret (replaces the plain roof when picked)
       var mwall = lam(0xf3ecd8), mgold = new T.MeshLambertMaterial({ color: 0xd4a437 }), mgreen = lam(0x2e8b57);
       sph(2.6, mgreen, 0, 0.6, 0, mosque, 1, 0.85, 1);
       cyl(0.08, 0.08, 1.0, mgold, 0, 3.1, 0, mosque, 6); sph(0.28, mgold, 0, 3.7, 0, mosque);
@@ -2326,37 +2582,67 @@
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
-      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, s: s };
+      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, s: s,
+        dove: dove, straw: straw, rebar: rebar, sign: sign, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms };
     }
     var MOSQUE = { cool: 6, side: 1 };
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
     function randomize(sd) {
-      var L = lastB[sd.s], r = Math.random(), type = r < 0.27 ? 'house' : r < 0.62 ? 'shops' : 'apt', pi;
-      var isMosque = false;
-      if (MOSQUE.cool <= 0 && sd.s === MOSQUE.side && Math.random() < 0.5) { isMosque = true; MOSQUE.cool = 14; MOSQUE.side = -MOSQUE.side; } else MOSQUE.cool--;
-      if (type === L.t && Math.random() < 0.75) type = type === 'house' ? 'apt' : type === 'apt' ? 'shops' : 'house';
-      do { pi = (Math.random() * PALETTES.length) | 0; } while (pi === L.p);
-      L.t = type; L.p = pi;
+      var st = STAGES[curStage], rural = curStage > 0, L = lastB[sd.s], r = Math.random(), pi;
+      var type = r < st.house ? 'house' : r < st.house + st.shops ? 'shops' : 'apt';
+      var isField = st.field > 0 && Math.random() < st.field, isMosque = false;
+      if (!isField) {
+        if (MOSQUE.cool <= 0 && sd.s === MOSQUE.side && Math.random() < 0.5) { isMosque = true; MOSQUE.cool = 14; MOSQUE.side = -MOSQUE.side; } else MOSQUE.cool--;
+        if (type === L.t && Math.random() < 0.75) type = type === 'house' ? (st.tall ? 'apt' : 'shops') : type === 'apt' ? 'shops' : 'house';
+      }
+      var pals = st.pals;
+      do { pi = pals[(Math.random() * pals.length) | 0]; } while (pi === L.p && pals.length > 1);
+      L.t = isField ? 'field' : type; L.p = pi;
+      sd.field.visible = isField;
+      var bld = !isField;
+      sd.b.visible = sd.roof.visible = bld;
+      sd.sign.visible = sd.plaque.visible = false;
+      if (isField) {
+        sd.gable.visible = sd.door.visible = sd.bal[13].visible = sd.bal[18].visible = false;
+        sd.mosque.visible = sd.roofTop.visible = sd.bunt.visible = sd.awn.visible = sd.shop.visible = false;
+        var kind = st.crop || 'crop', canal = kind === 'canal';
+        sd.fPlane.material = fieldMats[kind];
+        sd.water.visible = sd.reedA.visible = canal; sd.boat.visible = canal && Math.random() < 0.35;
+        if (sd.boat.visible) { sd.boat.position.z = rnd(-4, 4); sd.boat.rotation.y = rnd(-0.08, 0.08); }
+        sd.stacks.forEach(function (k, i) { k.visible = kind === 'wheat' && (i === 0 || Math.random() < 0.6); k.position.set(sd.s * (FACE + rnd(3, 11)), 0, i ? rnd(1, 6) : rnd(-6, -1)); k.scale.setScalar(rnd(0.8, 1.15)); });
+        sd.palms.forEach(function (p, i) {
+          p.visible = i === 0 ? Math.random() < 0.75 : Math.random() < 0.4;
+          p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
+        });
+        sd.tree.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;
+        placeLife(sd); return;
+      }
       if (isMosque) type = 'shops';
-      var house = type === 'house', h = house ? pick(HOUSE_H) : type === 'shops' ? 9 : pick([13, 18]);
+      var house = type === 'house', h = house ? pick(HOUSE_H) : type === 'shops' ? (rural ? pick([5, 6.5, 9]) : 9) : (st.tall ? pick([13, 18]) : 13);
       if (isMosque) h = 9;
-      var w = house ? rnd(7, 9) : rnd(7, 11), cx = sd.s * (ROAD_W / 2 + 2.5 + w / 2);
+      var flat = house && rural && Math.random() < st.flat, w = house ? rnd(7, 9) : rnd(7, 11), cx = sd.s * (ROAD_W / 2 + 2.5 + w / 2);
       sd.b.material = wallMats[h][pi];
       sd.b.scale.set(w, h, SEG - 0.4); sd.b.position.set(cx, h / 2, 0);
-      sd.roof.material = trimMats[pi]; sd.roof.scale.set(w + (house ? 0.9 : 0.5), house ? 0.22 : 0.55, SEG - 0.1); sd.roof.position.set(cx, h + (house ? 0.11 : 0.27), 0);
-      sd.gable.visible = house; sd.door.visible = house;
-      if (house) { sd.gable.material = pick(roofMats); sd.gable.scale.set(w + 0.9, rnd(1.7, 2.6), SEG - 0.3); sd.gable.position.set(cx, h + 0.2, 0); sd.door.position.z = rnd(-4, 4); }
+      var low = house || h < 9;
+      sd.roof.material = trimMats[pi]; sd.roof.scale.set(w + (low ? 0.9 : 0.5), low ? 0.22 : 0.55, SEG - 0.1); sd.roof.position.set(cx, h + (low ? 0.11 : 0.27), 0);
+      sd.gable.visible = house && !flat; sd.door.visible = house;
+      if (house && !flat) { sd.gable.material = pick(roofMats); sd.gable.scale.set(w + 0.9, rnd(1.7, 2.6), SEG - 0.3); sd.gable.position.set(cx, h + 0.2, 0); }
+      if (house) sd.door.position.z = rnd(-4, 4);
       sd.bal[13].visible = type === 'apt' && h === 13; sd.bal[18].visible = type === 'apt' && h === 18;
       sd.mosque.visible = isMosque; if (isMosque) sd.mosque.position.set(cx, h + 0.55, 0);
-      sd.roofTop.visible = !house && !isMosque;
-      sd.roofTop.position.set(cx, h + 0.55, 0);
-      sd.tank.visible = Math.random() < 0.5; sd.dish.visible = Math.random() < 0.5; sd.hut.visible = Math.random() < 0.35;
-      sd.tank.position.set(rnd(-w / 4, w / 4), 0, rnd(-4, 4)); sd.dish.position.set(rnd(-w / 4, w / 4), 0, rnd(-6, 6)); sd.hut.position.set(rnd(-w / 4, w / 4), 0, rnd(-6, 6));
+      sd.roofTop.visible = (!house || flat) && !isMosque;
+      sd.roofTop.position.set(cx, h + (low ? 0.22 : 0.55), 0);
+      sd.tank.visible = Math.random() < (rural ? 0.35 : 0.5); sd.dish.visible = Math.random() < 0.5; sd.hut.visible = !low && Math.random() < 0.35;
+      sd.dove.visible = rural && Math.random() < 0.35; sd.straw.visible = rural && Math.random() < 0.4; sd.rebar.visible = rural && Math.random() < 0.45;
+      var spots = [[-w / 4, -5], [w / 5, 0], [-w / 5, 4.5], [w / 4, -3], [0, 6]].sort(function () { return Math.random() - 0.5; });   // never two props in the same spot
+      [sd.tank, sd.dish, sd.hut, sd.dove, sd.straw].forEach(function (o, i) { o.position.set(spots[i][0] + rnd(-0.3, 0.3), 0, spots[i][1] + rnd(-0.5, 0.5)); });
       sd.tree.visible = Math.random() < 0.45; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
-      sd.bunt.visible = sd.s === -1 && !house && Math.random() < 0.3;
+      sd.bunt.visible = sd.s === -1 && !house && Math.random() < (st.bunt || 0.3);
       sd.awn.visible = sd.shop.visible = type === 'shops' ? Math.random() < 0.95 : type === 'apt' ? Math.random() < 0.5 : false;
-      if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = false; }
+      if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = sd.dove.visible = sd.straw.visible = sd.rebar.visible = false; }
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
+      if (sd.shop.visible && h >= 5) { sd.sign.visible = true; sd.sign.material = stageSign(curStage, (Math.random() * st.signs.length) | 0); sd.sign.position.z = rnd(-3.2, 3.2); }
+      if (!isMosque && Math.random() < 0.45) { sd.plaque.visible = true; sd.plaque.material = stagePlaque(curStage, (Math.random() * st.streets.length) | 0); sd.plaque.position.z = (Math.random() < 0.5 ? -1 : 1) * 6.5; sd.plaque.position.y = Math.min(3.95, h - 0.7); }
       placeLife(sd);
     }
     var X_WALK = ROAD_W / 2 + 1.0, X_WALK2 = ROAD_W / 2 + 1.42;                 // sidewalk walking lines (curb at 3.7, shop fronts at 6.05)
@@ -2478,7 +2764,14 @@
       segs: segs, critters: CR,
       roadMat: road.material,
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
+      /* village stage 0..4: segments recycled from now on are dressed for it; ground and sidewalk tints drift over a few seconds (instant = true snaps them) */
+      setStage: function (i, instant) {
+        curStage = Math.max(0, Math.min(STAGES.length - 1, i | 0)); groundTgt.setHex(STAGES[curStage].ground); padTgt.setHex(STAGES[curStage].pad);
+        if (instant) { groundMat.color.copy(groundTgt); padMat.color.copy(padTgt); for (var k = 0; k < segs.length; k++) randomize(segs[k]); }
+      },
+      stage: function () { return curStage; },
       setNight: function (n) {
+        nightNow = n;
         glowMats.forEach(function (m) { m.emissive.setRGB(n, n * 0.9, n * 0.75); });
         shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.75, n * 0.7, n * 0.6); });
         if (Ent.headGlowMat) Ent.headGlowMat.opacity = Math.min(1, n * 1.7) * 0.9;
@@ -2487,6 +2780,8 @@
       update: function (dt, speed) {
         roadTex.offset.y = (roadTex.offset.y + speed * dt / tile) % 1;
         padTex.offset.y = (padTex.offset.y + speed * dt / 3) % 1;
+        var ck = Math.min(1, dt * 0.6); groundMat.color.lerp(groundTgt, ck); padMat.color.lerp(padTgt, ck);
+        waterTex.offset.y = (waterTex.offset.y + dt * 0.05) % 1;
         var span = NSEG * SEG;
         for (var i = 0; i < segs.length; i++) {
           var s = segs[i]; s.grp.position.z += speed * dt;

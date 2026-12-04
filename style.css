@@ -532,3 +532,11 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
   #screen-start .tagline{font-size:clamp(12px,4vh,17px);margin-top:4px;max-width:44vw}
   .tap-prompt{font-size:clamp(16px,5vh,22px)}
 }
+
+/* village stage banner: a painted wooden board that drops in under the HUD */
+#stageBan{position:absolute;left:50%;top:calc(19% + var(--sat));transform:translate(-50%,-30px);opacity:0;pointer-events:none;z-index:6;text-align:center;
+  padding:8px 26px 10px;border-radius:14px;background:linear-gradient(#2e7d4f,#1f5f3a);border:3px solid #f2c14e;box-shadow:0 6px 0 #133d26,0 10px 22px rgba(0,0,0,.35);white-space:nowrap}
+#stageBan small{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:800;font-size:clamp(13px,3.6vw,17px);color:#f2e6c4;letter-spacing:.5px}
+#stageBan b{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:900;font-size:clamp(24px,7vw,36px);color:#ffe27a;text-shadow:0 2px 0 #133d26;line-height:1.15}
+#stageBan.show{animation:stageBan 3.2s ease-out forwards}
+@keyframes stageBan{0%{opacity:0;transform:translate(-50%,-30px) rotate(-3deg)}12%{opacity:1;transform:translate(-50%,4px) rotate(1deg)}20%{transform:translate(-50%,0) rotate(0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}

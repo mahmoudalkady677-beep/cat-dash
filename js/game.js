@@ -58,6 +58,7 @@
      0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
   var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
+  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   function updateAtmosphere(dt) {
     var tgt = (G.state === 'playing' || G.state === 'dying' || G.state === 'over' || G.state === 'paused') ? Math.max(0, G.clockT || 0) / PHASE_SEC : 0;
@@ -66,7 +67,12 @@
     var A = ATM[ATM_CYC[base % 4]], B = ATM[ATM_CYC[(base + 1) % 4]];
     atmV += (tgt - atmV) * Math.min(1, dt * (tgt < atmV ? 1.2 : 2.5));          // follows the score smoothly (and winds back to daylight in the menu)
     var u2 = useK, c = new T.Color();
-    mixC(c, A.hor, B.hor, u2); scene.fog.color.copy(c); renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
+    mixC(c, A.hor, B.hor, u2);
+    var nn = A.night + (B.night - A.night) * u2, sti = world.stage(), tint = STAGE_TINT[sti];   // each village stage hazes the horizon its own colour (by day)
+    if (tint != null) stTint.lerp(tc1.setHex(tint), Math.min(1, dt * 0.5));
+    stK += ((tint != null ? 0.45 : 0) - stK) * Math.min(1, dt * 0.5);
+    if (stK > 0.003) c.lerp(stTint, stK * (1 - nn));
+    scene.fog.color.copy(c); renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
     mixC(sky.material.uniforms.top.value, A.top, B.top, u2); mixC(sky.material.uniforms.mid.value, A.mid, B.mid, u2); mixC(sky.material.uniforms.sun.value, A.sun, B.sun, u2);
     mixC(hemi.color, A.hemiS, B.hemiS, u2); mixC(hemi.groundColor, A.hemiG, B.hemiG, u2); hemi.intensity = A.hemiI + (B.hemiI - A.hemiI) * u2;
     mixC(sun.color, A.sunC, B.sunC, u2); sun.intensity = A.sunI + (B.sunI - A.sunI) * u2;
@@ -379,10 +385,26 @@
     runner.rimPaws.forEach(function (rp) { rp.visible = !held; });
     if (!held) { c.position.set(0, runner.catBaseY, 0); c.rotation.set(0, 0, 0); }
   }
+  /* ---------- village stages: every 800 m the street turns into the next place (looping after the 5th). The scenery switches ~130 m early,
+     so the new houses / fields are already in view when the banner drops. ---------- */
+  var STAGE_LEN = 800, AR_DIG = '٠١٢٣٤٥٦٧٨٩';
+  function arNum(n) { return save.lang === 'en' ? String(n) : String(n).replace(/[0-9]/g, function (d) { return AR_DIG[+d]; }); }
+  function stageTick() {
+    var n = Ent.STAGE_NAMES.length, ws = Math.floor((G.dist + 130) / STAGE_LEN) % n;
+    if (ws !== world.stage()) world.setStage(ws);
+    var si = Math.floor(G.dist / STAGE_LEN), cur = si % n;
+    if (cur !== G.stage) {
+      G.stage = cur; G.stageMax = Math.max(G.stageMax, cur);
+      var nm = Ent.STAGE_NAMES[cur], el = $('stageBan');
+      if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+      if (si > 0) Sfx.power();
+    }
+  }
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
+    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -737,6 +759,7 @@
   function goMenu() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; menuMusic(); G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
+    if (world.stage() !== 0) world.setStage(0, true); if ($('stageBan')) $('stageBan').classList.remove('show');
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
@@ -951,11 +974,12 @@
   }
   function exhaust(dt) {                                                             // little cartoon puffs from moving tuk-tuks and trucks
     for (var i = 0; i < obstacles.length; i++) {
-      var o = obstacles[i]; if (o.dead || !(o.vz > 0.5) || (o.type !== 'tuktuk' && o.type !== 'truck')) continue;
+      var o = obstacles[i]; if (o.dead || !(o.vz > 0.5) || (o.type !== 'tuktuk' && o.type !== 'truck' && o.type !== 'tractor')) continue;
       var z = o.mesh.position.z; if (z < -62 || z > 6) continue;
       o.exT = (o.exT == null ? Math.random() * 0.2 : o.exT) - dt; if (o.exT > 0) continue;
       o.exT = 0.13 + Math.random() * 0.08;
-      dust.burst(o.x + (o.type === 'truck' ? 0.7 : 0.25), o.type === 'truck' ? 0.7 : 0.45, z - o.hit.halfD - 0.15, 0x8c8c94, 1, 0.9, 0.9);
+      if (o.type === 'tractor') dust.burst(o.x + 0.32, 2.7, z + 0.2, 0x5a5a60, 1, 0.9, 0.9);                   // black puffs out of the tall stack
+      else dust.burst(o.x + (o.type === 'truck' ? 0.7 : 0.25), o.type === 'truck' ? 0.7 : 0.45, z - o.hit.halfD - 0.15, 0x8c8c94, 1, 0.9, 0.9);
     }
   }
   /* ---- once-per-run street events ---- */
@@ -1017,8 +1041,9 @@
 
   // distance (m) the runner covers in t seconds at the current speed, so row spacing scales with the speed ramp
   function sec(t) { return Math.max(16, G.speed) * t; }
-  function mixType() { var r = Math.random(); return r < 0.25 ? 'crate' : r < 0.45 ? 'barrier' : r < 0.6 ? 'van' : r < 0.72 ? 'taxi' : r < 0.84 ? 'tuktuk' : r < 0.92 ? 'truck' : 'cart'; }
-  function trafficType() { var r = Math.random(); return r < 0.3 ? 'taxi' : r < 0.6 ? 'tuktuk' : r < 0.78 ? 'van' : r < 0.9 ? 'truck' : 'cart'; }
+  function village(t) { return G.stage >= 2 && t === 'taxi' ? 'tuktuk' : t; }        // out by the canal and the fields there are no taxis, only tuk-tuks
+  function mixType() { var r = Math.random(); return village(r < 0.25 ? 'crate' : r < 0.45 ? 'barrier' : r < 0.6 ? 'van' : r < 0.72 ? 'taxi' : r < 0.84 ? 'tuktuk' : r < 0.92 ? 'truck' : 'cart'); }
+  function trafficType() { var r = Math.random(); return village(r < 0.3 ? 'taxi' : r < 0.6 ? 'tuktuk' : r < 0.78 ? 'van' : r < 0.9 ? 'truck' : 'cart'); }
   /* a moving vehicle closes in faster than the street scrolls, so it is spawned further back: it then reaches the runner exactly when a parked obstacle at z would,
      and can never catch up with the row in front of it (that used to leave no room to recover after a jump) */
   function launch(o, v) {
@@ -1032,8 +1057,21 @@
   }
   function drive(type, lane, z, v) { return launch(addObs(type, lane, z), v); }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
+  function buffalo(lane, z) {                                      // a water buffalo standing across the lane, facing either way
+    var o = addObs('buffalo', lane, z); if (!o.skipped) o.mesh.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; return o;
+  }
 
   var PATTERNS = [
+    // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
+    { w: 6, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); coinLine(l[1], z, 8); return 4; } },
+    { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addObs(lowType(), l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
+    { w: 6, st: 2, min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
+    { w: 4, st: 2, min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
+    { w: 6, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 3); coinLine(l[1], z, 8); return 4; } },
+    { w: 4, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 2); addObs('hay', l[1], z); coinLine(l[2], z, 8); return 4; } },
+    { w: 6, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('hay', l[0], z); coinArc(l[0], z + 4, 6, 1.4); coinLine(l[1], z + 3, 6); return 3; } },
+    { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('hay', l[0], z); addObs('hay', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
+    { w: 3, st: 4, min: 0, f: function (z) { addObs('hay', -1, z); addObs('hay', 0, z); addObs('hay', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
     // ---- warm-up set: always available ----
     { w: function () { return Math.max(0.3, 2.4 - G.dist / 250); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
     { w: 4, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
@@ -1088,8 +1126,8 @@
       coinArc(lane, z - 0.5 * d, 4, 1.1); return 3; } }
   ];
   function spawnPattern() {
-    var avail = PATTERNS.filter(function (p) { return G.dist >= p.min; }), tot = 0, i;
-    var wt = function (p) { return typeof p.w === 'function' ? p.w() : p.w; };
+    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
+    var avail = PATTERNS.filter(function (p) { return G.dist >= p.min && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
@@ -1122,7 +1160,7 @@
     var n = Math.max(-1, Math.min(1, P.lane + d));
     if (n !== P.lane) { var oldLane = P.lane; P.lx0 = P.x; P.lt = 0; P.lane = n; Sfx.whoosh(); tutAction('lr'); }
   }
-  var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1 };
+  var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1, tractor: 1 };
   function floatText(txt) {
     var el = document.createElement('div'); el.className = 'fl-txt'; el.textContent = txt; $('app').appendChild(el);
     el.addEventListener('animationend', function () { if (el.parentNode) el.parentNode.removeChild(el); }); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
@@ -1794,7 +1832,8 @@
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
     Voice.duck(t + 1.4);
   }
-  var LETHAL = { van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1 };
+  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'] };
+  var LETHAL = { van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
     G.hits++;
@@ -1833,6 +1872,7 @@
     if (TUT.on) { tutUpdate(dt); G.speed *= TUT.fz; G.dogTimer = 0; }
     if (G.state === 'playing') G.clockT = (G.clockT || 0) + dt;
     var step = G.speed * dt; G.dist += step;
+    if (G.state === 'playing' && !TUT.on) stageTick();
     G.mult = Math.min(5, 1 + Math.floor(G.dist / 500));
     G.score += step * sm() * 0.6;
 
@@ -1864,7 +1904,8 @@
     if (G.state === 'playing') { trafficLanes(dt); exhaust(dt); }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.mesh.position.y = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; }
       if (o.vx) { o.x += o.vx * dt; o.mesh.position.x = o.x; if (Math.abs(o.x) > 7 && o.x * o.vx > 0) o.vx = 0; } }
-    updateXings(dt, step, G.t); Ent.updateHerd(G.t, obstacles);
+    updateXings(dt, step, G.t); Ent.updateHerd(G.t, obstacles); Ent.updateRural(G.t, dt, obstacles);
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.event && !o.announced && o.mesh.position.z > -64) { o.announced = true; Sfx.siren(o.event); toast(Ent.EVENT_NAMES[o.event], true); } }
     var ph = P.slideT > 0 ? 0.7 : 1.7, y0 = P.y, y1 = P.y + ph;
@@ -2251,7 +2292,7 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
@@ -2277,7 +2318,7 @@
     spawnEvent: function () { G.nextEvent = 0; return spawnEvent(SPAWN_Z); }, keepDistance: keepDistance, laneClear: laneClear,
     stepN: function (n, dt) { for (var i = 0; i < n; i++) step(dt || 1 / 60); renderer.render(scene, camera); },
     render: function () { renderer.render(scene, camera); },
-    spawn: function (type, lane, z) { return addObs(type, lane, z); },
+    spawn: function (type, lane, z) { return addObs(type, lane, z); }, drive: function (type, lane, z, v) { return drive(type, lane, z, v); }, buffalo: function (l, z) { return buffalo(l, z); }, stageTick: stageTick, patterns: PATTERNS,
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
     WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
