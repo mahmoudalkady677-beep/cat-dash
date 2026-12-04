@@ -40,6 +40,7 @@
   var rim = new T.DirectionalLight(0xbfe0ff, 1.6); rim.position.set(3, 6, -12); scene.add(rim);   // cool back light: rim highlight on the characters
 
   Ent.init();
+  scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
 

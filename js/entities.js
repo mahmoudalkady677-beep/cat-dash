@@ -1512,8 +1512,21 @@
       g.fillStyle = '#2c7be5'; g.beginPath(); g.moveTo(88, 32); g.lineTo(108, 18); g.lineTo(108, 46); g.fill(); g.fillRect(48, 30, 8, 3);
     });
   }
+  /* all road coins draw in ONE instanced call: each coin is an empty Group (the game moves/spins it as before) and
+     syncCoins copies the world matrix of every coin that is on screen into the instanced mesh right before a render */
+  var coinInst = null, coinList = [], COIN_CAP = 256;
+  Ent.coinInstanced = function () {
+    coinInst = new T.InstancedMesh(coinGeo, coinMat, COIN_CAP); coinInst.count = 0; coinInst.frustumCulled = false;
+    coinInst.instanceMatrix.setUsage(T.DynamicDrawUsage); return coinInst;
+  };
+  Ent.syncCoins = function (scene) {
+    if (!coinInst) return; var n = 0;
+    for (var i = 0; i < coinList.length; i++) { var o = coinList[i]; while (o && o.visible && o !== scene) o = o.parent; if (o === scene) coinInst.setMatrixAt(n++, coinList[i].matrixWorld); }
+    if (n || coinInst.count) coinInst.instanceMatrix.needsUpdate = true; coinInst.count = n;
+  };
   Ent.createCoin = function () {
-    var g = new T.Group(), m = new T.Mesh(coinGeo, coinMat); g.add(m);
+    var g = new T.Group();
+    if (coinInst && coinList.length < COIN_CAP) coinList.push(g); else g.add(new T.Mesh(coinGeo, coinMat));
     return g;
   };
   Ent.createTuna = function () {
@@ -1860,11 +1873,49 @@
     p.far.updateMatrixWorld(true); p.far.bind(new T.Skeleton(bones), p.far.matrixWorld);
     for (var i = 0; i < parts.length; i++) parts[i].visible = false;      // the separate meshes stay only as the source of the bake
   }
+  /* all 8 townspeople of a sidewalk share ONE skinned mesh (one draw call instead of 8). Each person keeps their own joint
+     groups as bones; a hidden person's bones are collapsed to a point just before the draw, so they vanish as before. */
+  var ZERO16 = new Float32Array(16);
+  function bakeCrowd(people, grp) {
+    grp.updateMatrixWorld(true);
+    var inv = new T.Matrix4().copy(grp.matrixWorld).invert(), M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3();
+    var total = 0, itotal = 0; people.forEach(function (p) { total += p.far.geometry.attributes.position.count; itotal += p.far.geometry.index.count; });
+    var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), sk = new Uint16Array(total * 4), sw = new Float32Array(total * 4), idx = new Uint32Array(itotal);
+    var bones = [], n = 0, ni = 0;
+    var col = new T.Float32BufferAttribute(new Float32Array(total * 3), 3);
+    people.forEach(function (p, j) {
+      var g = p.far.geometry, pa = g.attributes.position, na = g.attributes.normal, ska = g.attributes.skinIndex, ix = g.index;
+      M.multiplyMatrices(inv, p.far.matrixWorld); N.getNormalMatrix(M);
+      for (var i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(M); pos[(n + i) * 3] = v.x; pos[(n + i) * 3 + 1] = v.y; pos[(n + i) * 3 + 2] = v.z;
+        v.fromBufferAttribute(na, i).applyMatrix3(N).normalize(); nor[(n + i) * 3] = v.x; nor[(n + i) * 3 + 1] = v.y; nor[(n + i) * 3 + 2] = v.z;
+        sk[(n + i) * 4] = ska.getX(i) + j * 6; sw[(n + i) * 4] = 1;
+      }
+      for (var k = 0; k < ix.count; k++) idx[ni + k] = ix.getX(k) + n;
+      p.far.skeleton.bones.forEach(function (b) { bones.push(b); });
+      p.crowdCol = col; p.crowdOff = n;
+      n += pa.count; ni += ix.count;
+      p.root.remove(p.far); g.dispose(); p.far = null;
+    });
+    var geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', col);
+    geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(sk, 4)); geo.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); geo.setIndex(new T.BufferAttribute(idx, 1));
+    var crowd = new T.SkinnedMesh(geo, farMat); grp.add(crowd);
+    crowd.boundingSphere = new T.Sphere(new T.Vector3(people[0].s * (ROAD_W / 2 + 2.5), 1, 0), 10);   // the sidewalk strip of this segment, every pose
+    crowd.updateMatrixWorld(true); crowd.bind(new T.Skeleton(bones), crowd.matrixWorld);
+    people.forEach(colourFar);
+    crowd.onBeforeRender = function () {
+      var bm = crowd.skeleton.boneMatrices, hid = false;
+      for (var j = 0; j < people.length; j++) if (!people[j].root.visible) { for (var b = 0; b < 6; b++) bm.set(ZERO16, (j * 6 + b) * 16); hid = true; }
+      if (hid && crowd.skeleton.boneTexture) crowd.skeleton.boneTexture.needsUpdate = true;
+    };
+    return crowd;
+  }
   function colourFar(p) {
-    var col = p.far.geometry.attributes.color, slots = [p.mats.skin, p.mats.shirt, p.mats.pants, p.mats.hair], last = -1;
+    var col = p.crowdCol || p.far.geometry.attributes.color, off = p.crowdOff || 0, slots = [p.mats.skin, p.mats.shirt, p.mats.pants, p.mats.hair], last = -1;
     for (var i = 0; i < p.farSrc.length; i++) {
       var s = p.farSrc[i]; if (s !== last) { if (s < 4) tmpC.copy(slots[s].color); else tmpC.setHex(s); last = s; }
-      col.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
+      col.setXYZ(off + i, tmpC.r, tmpC.g, tmpC.b);
     }
     col.needsUpdate = true;
   }
@@ -1979,7 +2030,8 @@
       var people = [];
       var KINDS = [Math.random() < 0.6 ? 'galabiya' : 'man', 'man', Math.random() < 0.6 ? 'hijab' : 'woman', personKind(), personKind(), 'man', Math.random() < 0.5 ? 'hijab' : 'woman', personKind()];
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
-      return { kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, s: s };
+      var crowd = bakeCrowd(people, grp);
+      return { crowd: crowd, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, s: s };
     }
     var MOSQUE = { cool: 6, side: 1 };
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -2097,13 +2149,15 @@
       updateLife: function (dt, t, react) {
         for (var i = 0; i < segs.length; i++) {
           var sd = segs[i], gz = sd.grp.position.z;
-          if (gz < -110 || gz > 30) continue;
+          if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
+          var anyP = false;
           for (var j = 0; j < sd.people.length; j++) {
             var p = sd.people[j]; if (!p.active) continue;
             if (p.walk) { p.root.position.z += p.walk * dt; if (Math.abs(p.root.position.z) > 7.3) { p.walk = 0; p.mode = 'idle'; } }
             var wz = gz + p.root.position.z;                                   // world z (runner is at 0, camera behind at +z)
             p.root.visible = wz > -58 && wz < 14;                              // far ones are lost in the haze anyway: skip drawing them
             if (!p.root.visible) continue;
+            anyP = true;
             if (wz <= -19) continue;                                           // far away: the joints stop animating (still one draw call)
             var near = false;                                                  // townspeople mind their own business: they never turn toward or wave at the runner
             // head turns towards the road (and the runner) relative to the body
@@ -2113,6 +2167,7 @@
             p.wave += ((near && p.waver ? 1 : 0) - p.wave) * Math.min(1, dt * (near ? 9 : 2.5));
             animPerson(p, dt, t);
           }
+          sd.crowd.visible = anyP;
         }
       }
     };
