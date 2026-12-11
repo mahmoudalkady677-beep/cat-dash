@@ -9,7 +9,7 @@
 
   /* ---------- save data ---------- */
   var SAVE_KEY = 'catdash.v1';
-  var save = { high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', runner: 'kid', ownedRunners: ['kid'], muted: false, music: true, up: { magnet: 0, shield: 0, sneakers: 0, meow: 0, hover: 0, dbl: 0 }, upV: 2, pm: 1, missions: null, missionSets: 0 };
+  var save = { noAds: false, high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', runner: 'kid', ownedRunners: ['kid'], muted: false, music: true, up: { magnet: 0, shield: 0, sneakers: 0, meow: 0, hover: 0, dbl: 0 }, upV: 2, pm: 1, missions: null, missionSets: 0 };
   var rawSave = null;
   try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { rawSave = JSON.parse(raw); if (rawSave && typeof rawSave === 'object' && !Array.isArray(rawSave)) save = Object.assign(save, rawSave); else rawSave = null; } } catch (e) { rawSave = null; }
   // migrate older saves: new default cat, upgrade levels, permanent score multiplier
@@ -28,6 +28,7 @@
   save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0);   // a damaged save never shows NaN or negative coins
   if (!Array.isArray(save.missions)) save.missions = null;
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+  if (window.MeowMoney) MeowMoney.save = { get: function () { return save; }, persist: persist };
 
   /* ---------- renderer / scene ---------- */
   var canvas = $('view');
@@ -861,8 +862,31 @@
   }
   function showResults() {
     if (G.state !== 'over') return;
-    showScreen('over'); showTrialOffer();
+    showScreen('over'); showTrialOffer(); refreshMoneyUI();
+    if (window.MeowMoney) MeowMoney.afterRun();
   }
+  /* ---------- ads + coin packs (OFF until MeowMoney.cfg flags are turned on) ---------- */
+  function refreshMoneyUI() {
+    var M = window.MeowMoney; if (!M) return;
+    ov('btnAdBonus', M.adsAllowed()); ov('btnPacks', M.iapAllowed());
+    $('btnAdBonus').textContent = 'WATCH AD: +' + M.cfg.REWARD_COINS + ' COINS';
+  }
+  btn('btnAdBonus', function () {
+    var M = window.MeowMoney; Sfx.click(); if (!M) return;
+    ov('btnAdBonus', false);                                   // one bonus per run
+    M.showRewarded(function (ok) { if (!ok) return toast('NO AD AVAILABLE', true); save.coins += M.cfg.REWARD_COINS; persist(); Sfx.buy(); toast('+' + M.cfg.REWARD_COINS + ' COINS!', true); });
+  });
+  btn('btnPacks', function () {
+    var M = window.MeowMoney; Sfx.click(); if (!M || !M.iapAllowed()) return;
+    $('packList').innerHTML = M.cfg.PRODUCTS.filter(function (p) { return !(p.noAds && save.noAds); }).map(function (p) {
+      return '<button class="ui-btn big pack-btn" data-pack="' + p.id + '">' + p.label + (p.coins ? ' · ' + p.coins + ' coins' : '') + '</button>'; }).join('');
+    ov('screen-packs', true);
+  });
+  $('packList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pack]'); if (!b) return;
+    MeowMoney.buy(b.getAttribute('data-pack'), function () { Sfx.buy(); toast('THANK YOU!', true); ov('screen-packs', false); refreshMoneyUI(); }, function () { Sfx.deny(); toast('PURCHASE CANCELLED', true); });
+  });
+  btn('packsClose', function () { Sfx.click(); ov('screen-packs', false); });
 
   function pause() { if (G.state !== 'playing') return; G.state = 'paused'; refreshMissionUI(); showScreen('pause'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again

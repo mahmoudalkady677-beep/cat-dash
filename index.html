@@ -144,6 +144,8 @@
           <div class="trial-txt"><b id="trialName">LIKED HIM?</b><small id="trialPerk"></small></div>
           <div class="trial-btns"><button id="trialCash" class="cbtn cash"></button><button id="trialCoins" class="cbtn buy"></button></div>
         </div>
+        <button id="btnAdBonus" class="ui-btn big hidden">WATCH AD: +100 COINS</button>
+        <button id="btnPacks" class="ui-btn ghost hidden">GET COINS</button>
         <button id="btnAgain" class="ui-btn big go">PLAY AGAIN</button>
         <div class="res-icons">
           <button id="btnHome" class="ui-btn round" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></button>
@@ -192,6 +194,14 @@
         <button id="payCancel" class="ui-btn ghost">Cancel</button>
       </div>
     </section>
+
+  <section id="screen-packs" class="screen hidden">
+    <div class="panel paybox">
+      <div class="pay-tag">TUNA COINS</div>
+      <div id="packList"></div>
+      <button id="packsClose" class="ui-btn ghost">Close</button>
+    </div>
+  </section>
 
   <!-- first-run tutorial (hand + arrows) -->
   <div id="tut" class="hidden" aria-live="polite">
@@ -244,6 +254,7 @@
 <script src="js/i18n.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/entities.js"></script>
+<script src="js/monetization.js"></script>
 <script src="js/game.js"></script>
 <script src="js/boot.js"></script>
 </body>
