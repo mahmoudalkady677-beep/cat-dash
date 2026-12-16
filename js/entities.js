@@ -2050,6 +2050,21 @@
       g.beginPath(); g.arc(22, h / 2, 5, 0, 7); g.arc(w - 22, h / 2, 5, 0, 7); g.fill();          // little painted dots either side
     });
   }
+  /* roadside billboards: an empty "advertise here" board (the point of the space) and two playful house ads */
+  function billTex(kind) {
+    var cols = [['#f4c430', '#2b1608', '#b3122e'], ['#1d8f6a', '#fff6dc', '#ffd54a'], ['#2a4fa8', '#ffffff', '#ffc83d']][kind % 3];
+    return arTex(512, 232, function (g, w, h) {
+      g.fillStyle = cols[0]; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 160; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.05).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 9, 2 + Math.random() * 3); }
+      g.strokeStyle = cols[1]; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+      if (kind < 3) { g.setLineDash([16, 10]); g.lineWidth = 3; g.strokeRect(26, 26, w - 52, h - 52); g.setLineDash([]); }
+      g.fillStyle = cols[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+      var L1 = kind < 3 ? 'مساحة إعلانية' : kind === 3 ? 'ميو ران' : 'قطتك جعانة؟', L2 = kind < 3 ? 'حط إعلانك هنا' : kind === 3 ? 'العب دلوقتي والتقط التونة' : 'اجري وهات التونة';
+      fitText(g, L1, w - 80, 46, '700'); g.fillText(L1, w / 2, 62);
+      g.fillStyle = cols[2]; fitText(g, L2, w - 70, 78, '800'); g.fillText(L2, w / 2, 140);
+      if (kind < 3) { g.fillStyle = cols[1]; fitText(g, 'تواصل معانا', w - 200, 34, '700'); g.fillText('تواصل معانا', w / 2, 200); }
+    });
+  }
   function plaqueTex(txt) {                       // the blue enamel street plaque every Egyptian corner has: white border, white Arabic name
     return arTex(256, 104, function (g, w, h) {
       g.fillStyle = '#1d4f8f'; rr(g, 0, 0, w, h, 10); g.fill();
@@ -2431,6 +2446,7 @@
     var flyGlow = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: 0xfff2c8, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); flyGlow.scale.setScalar(5); flyGlow.position.set(0, -1.2, 9); flyer.add(flyGlow);
     var FLY = { t: 6, on: false, k: 0 };
     var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
+    var billMats = [0, 1, 2, 3, 4].map(function (k) { return new T.MeshLambertMaterial({ map: billTex(k) }); }), billG = new T.PlaneGeometry(7.6, 3.44), billPost = lam(0x555a62);
     var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(6.2, 0.92), plaqueG = new T.PlaneGeometry(1.5, 0.62);
     function stageSign(st, k) {
       var key = st + ':' + k; if (signMats[key]) return signMats[key];
@@ -2760,6 +2776,9 @@
       var rebar = new T.Group(); roofTop.add(rebar); for (var rb = 0; rb < 6; rb++) cyl(0.025, 0.025, 1.1, rebarMat, (rb % 2 ? 1 : -1) * 1.6, 0.55, -5 + (rb >> 1) * 5, rebar, 4); mergeByMaterial(rebar);
       // Arabic shop board and blue street-name plaque (materials picked per stage in randomize)
       var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 0.5), 2.6, 0); sign.rotation.y = -s * Math.PI / 2 + s * 0.6; sign.visible = false; grp.add(sign);   // angled towards the camera behind the runner, one end flush with the wall
+      var bill = new T.Group(); bill.visible = false; grp.add(bill);
+      var billFace = new T.Mesh(billG, billMats[0]); billFace.position.y = 3.1; bill.add(billFace);
+      cyl(0.09, 0.09, 3.2, 0x555a62, -2.4, 1.6, -0.05, bill, 6); cyl(0.09, 0.09, 3.2, 0x555a62, 2.4, 1.6, -0.05, bill, 6); box(7.8, 0.12, 0.2, 0x3a3f46, 0, 4.88, -0.05, bill);
       var plaque = new T.Mesh(plaqueG, shopMats[0]); plaque.position.set(s * (FACE - 0.03), 3.95, 6.4); plaque.rotation.y = -s * Math.PI / 2; plaque.visible = false; grp.add(plaque);
       // open countryside instead of a building: field / canal / wheat, palms, a boat or straw stacks
       var field = new T.Group(); field.visible = false; field.position.y = 0.26; grp.add(field);   // level with the sidewalk, so no kerb face is needed
@@ -2826,7 +2845,7 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, lant: lant, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -2845,7 +2864,7 @@
       sd.field.visible = isField;
       var bld = !isField;
       sd.b.visible = sd.roof.visible = bld;
-      sd.sign.visible = sd.plaque.visible = false;
+      sd.sign.visible = sd.plaque.visible = sd.bill.visible = false;
       if (isField) {
         sd.gable.visible = sd.door.visible = sd.bal[13].visible = sd.bal[18].visible = false;
         sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.lant.visible = sd.awn.visible = sd.shop.visible = false;
@@ -2877,6 +2896,11 @@
       sd.b.scale.set(w, h, SEG - 0.4); sd.b.position.set(cx, h / 2, 0);
       var low = house || h < 9;
       sd.roof.material = trimMats[pi]; sd.roof.scale.set(w + (low ? 0.9 : 0.5), low ? 0.22 : 0.55, SEG - 0.1); sd.roof.position.set(cx, h + (low ? 0.11 : 0.27), 0);
+      if (!isMosque && !isPolice && h >= 9 && Math.random() < 0.22) {   // a billboard on the roof, angled to face the runner
+        var bk = Math.random() < 0.6 ? (Math.random() * 3) | 0 : 3 + ((Math.random() * 2) | 0);
+        sd.billFace.material = billMats[bk]; sd.bill.visible = true;
+        sd.bill.position.set(sd.s * (ROAD_W / 2 + 2.5 + 2.6), h + 0.3, rnd(-3, 3)); sd.bill.rotation.y = -sd.s * Math.PI / 2 + sd.s * 0.55; sd.bill.scale.setScalar(0.9);
+      }
       sd.gable.visible = house && !flat; sd.door.visible = house;
       if (house && !flat) { sd.gable.material = pick(roofMats); sd.gable.scale.set(w + 0.9, rnd(1.7, 2.6), SEG - 0.3); sd.gable.position.set(cx, h + 0.2, 0); }
       if (house) sd.door.position.z = rnd(-4, 4);
