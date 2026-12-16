@@ -20,6 +20,6 @@ Real AdMob ads, real Play Billing, and the plugins themselves.
 3. Android project (Capacitor): add an AdMob plugin and a Play Billing plugin, add the AdMob app ID to `AndroidManifest.xml`, and make the billing plugin set `window.CatDashPay(item, onOk, onFail)`.
 4. Play Console > In-app products: create `coins_small`, `coins_medium`, `coins_large`, `remove_ads`, with prices. Needs a payments profile and a merchant account.
 5. Play Console answers to change: Ads = Yes, data safety (advertising ID, purchase history), target age (ads need 13+ or a families-approved setup), Advertising ID declaration = Yes.
-6. Update `privacy.html` (it now says "no ads"): mention AdMob, the advertising ID and purchases.
+6. `privacy.html` on this branch is ALREADY rewritten (AdMob, advertising ID, purchases, no ads under 13). Do not merge it to main before the ads are live; set the "Last updated" date on release day.
 7. Flip the two flags, raise versionCode (2), build a new AAB, upload, send for review.
 8. Note: the CLAUDE-style rule that purchases must not be real-money in the store build stays off until step 3-4 are done (`ENABLE_DIRECT_CASH_PURCHASE` in `game.js` is a separate older flag and remains false).
