@@ -2313,13 +2313,35 @@
     box(1.3, 0.12, 1.3, 0x1f4e9a, 0, 2.16, 0, booth); box(0.05, 0.6, 0.7, GLASS, -s * 0.56, 1.45, 0, booth);
     figure(g, fx - s * 0.95, -1.65, -s * Math.PI / 2, { top: NV, legs: NV, pose: 'fold', y: 0.28, hat: 'cap', hatCol: NV, band: 0xd62839 });
     // parked police pickup by the kerb, nose towards the runner
-    var pc = grp(-s * (POL_W / 2 + 2.45 - 1.1), 0.28, 3.6, g); pc.scale.setScalar(0.92);
+    var carsAt = [[3.6, 0.92, 0], [-6.2, 0.9, Math.PI]];
+    carsAt.forEach(function (cz) {
+    var pc = grp(-s * (POL_W / 2 + 2.45 - 1.1), 0.28, cz[0], g); pc.scale.setScalar(cz[1]); pc.rotation.y = cz[2];
     sedan(pc, 0x1f4e9a, 0xf4f6f8); box(1.84, 0.3, 1.9, 0xf4f6f8, 0, 0.7, -0.25, pc);
     var lb = arTex(256, 64, function (q, w, h) { q.fillStyle = '#f4f6f8'; q.fillRect(0, 0, w, h); q.fillStyle = '#1f4e9a'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.direction = 'rtl'; fitText(q, 'شرطة', w - 30, 44, '900'); q.fillText('شرطة', w / 2, h / 2 + 2); });
     var lm = new T.MeshLambertMaterial({ map: lb });
     box(0.02, 0.26, 1.2, lm, 0.93, 0.72, -0.25, pc); box(0.02, 0.26, 1.2, lm, -0.93, 0.72, -0.25, pc).rotation.y = Math.PI;
     box(1.2, 0.1, 0.28, 0x2b2b30, 0, 1.55, -0.3, pc); box(0.5, 0.14, 0.24, 0xd62839, -0.32, 1.66, -0.3, pc); box(0.5, 0.14, 0.24, 0x2a6bff, 0.32, 1.66, -0.3, pc);
+    });
+    // more officers: two in white summer uniform chatting by the door, a black-uniform officer near the second car
+    var WHU = 0xf4f4f4;
+    figure(g, fx - s * 1.5, 0.1, Math.PI / 2 * -s + 0.5, { top: WHU, legs: NV, pose: 'stand', y: 0.28, hat: 'cap', hatCol: WHU, band: 0xd62839 });
+    figure(g, fx - s * 1.5, 1.05, -Math.PI / 2 * -s - 0.5, { top: WHU, legs: NV, pose: 'fold', y: 0.28, hat: 'cap', hatCol: WHU, band: 0xd62839 });
+    figure(g, fx - s * 1.35, -5.0, -s * Math.PI / 2, { top: 0x22252b, legs: 0x22252b, pose: 'stand', y: 0.28, hat: 'cap', hatCol: 0x22252b, band: 0xd62839 });
+    // red-white bollards and a concrete barrier by the kerb, blue/red beacons on the roof corners
+    for (var bo = 0; bo < 5; bo++) cyl(0.1, 0.1, 0.7, bo % 2 ? 0xf4f4f4 : 0xd62839, -s * (POL_W / 2 + 2.3), 0.63, -7.2 + bo * 0.9 + 0.2, g, 8);
+    box(0.5, 0.5, 1.5, 0xb9b9b2, -s * (POL_W / 2 + 2.15), 0.53, -3.9, g); box(0.5, 0.12, 1.5, 0xd62839, -s * (POL_W / 2 + 2.15), 0.82, -3.9, g);
+    box(0.6, 0.3, 0.6, 0x2a6bff, fx, POL_H + 0.15, -6.5, g); box(0.6, 0.3, 0.6, 0xd62839, fx, POL_H + 0.15, 6.5, g);
     bake(g); mergeVC(g);
+    // golden police emblem (star in a shield) and the 122 emergency plaque on the facade
+    var em = new T.Mesh(new T.PlaneGeometry(1.5, 1.7), new T.MeshLambertMaterial({ map: arTex(150, 170, function (c, w, h) {
+      c.fillStyle = '#d4a437'; c.beginPath(); c.moveTo(w / 2, 4); c.lineTo(w - 6, 24); c.lineTo(w - 12, h * 0.62); c.quadraticCurveTo(w / 2, h - 2, w / 2, h - 2); c.quadraticCurveTo(w / 2, h - 2, 12, h * 0.62); c.lineTo(6, 24); c.closePath(); c.fill();
+      c.fillStyle = '#1d3f8f'; c.beginPath(); c.moveTo(w / 2, 16); c.lineTo(w - 20, 32); c.lineTo(w - 25, h * 0.58); c.lineTo(w / 2, h - 18); c.lineTo(25, h * 0.58); c.lineTo(20, 32); c.closePath(); c.fill();
+      c.fillStyle = '#f3d27a'; c.beginPath(); for (var i = 0; i < 10; i++) { var rr2 = i % 2 ? 14 : 34, aa = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(w / 2 + Math.cos(aa) * rr2, h * 0.42 + Math.sin(aa) * rr2); } c.closePath(); c.fill(); }) }));
+    em.position.set(fx - s * 0.1, 5.3, 0); em.rotation.y = -s * Math.PI / 2; g.add(em);
+    var pl = new T.Mesh(new T.PlaneGeometry(1.9, 0.9), new T.MeshLambertMaterial({ map: arTex(190, 90, function (c, w, h) {
+      c.fillStyle = '#1d3f8f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.font = '800 24px Cairo, Tahoma, Arial'; c.fillText('نجدة', w / 2, 24); c.font = '900 44px Arial'; c.fillText('122', w / 2, 62); }) }));
+    pl.position.set(fx - s * 0.1, 2.9, -6.0); pl.rotation.y = -s * Math.PI / 2; g.add(pl);
     return g;
   }
 
@@ -2777,13 +2799,17 @@
   function personKind() { var r = Math.random(); return r < 0.3 ? 'man' : r < 0.5 ? 'galabiya' : r < 0.72 ? 'hijab' : 'woman'; }
   function animPerson(p, dt, t) {
     var L = p.legs, A = p.arms;
-    if (p.mode === 'walk') {
+    if (p.mode === 'run') {                                                                           // kids chasing each other: fast legs, swinging arms, bouncy steps
+      p.ph += dt * 12; var rs = Math.sin(p.ph);
+      L[0].rotation.x = rs * 0.85; L[1].rotation.x = -rs * 0.85; A[0].rotation.x = -rs * 0.9; A[1].rotation.x = rs * 0.9;
+      p.body.position.y = Math.abs(Math.cos(p.ph)) * 0.09; p.body.rotation.x = 0.12;
+    } else if (p.mode === 'walk') {
       p.ph += dt * 6.2; var s = Math.sin(p.ph);
       L[0].rotation.x = s * 0.42; L[1].rotation.x = -s * 0.42;
       A[0].rotation.x = -s * 0.35; A[1].rotation.x = p.food.visible ? -1.0 : s * 0.35;
       p.body.position.y = Math.abs(Math.cos(p.ph)) * 0.035;
     } else {
-      L[0].rotation.x = L[1].rotation.x = 0; p.body.position.y = 0;
+      L[0].rotation.x = L[1].rotation.x = 0; p.body.position.y = 0; p.body.rotation.x = 0;
       var br = Math.sin(t * 1.6 + p.ph);
       A[0].rotation.x = 0.05 + br * 0.03;
       if (p.mode === 'eat') A[1].rotation.x = -1.2 - Math.max(0, Math.sin(t * 1.3 + p.ph)) * 1.0;      // bites of the sandwich
@@ -2792,6 +2818,12 @@
       else if (p.mode === 'kick') {                                                                   // kids' football: a swing of the right leg as the ball arrives
         var kk = p.kick || 0; L[1].rotation.x = 0.2 - kk * 1.25; L[0].rotation.x = kk * 0.2;
         A[0].rotation.x = -0.25 - kk * 0.5; A[1].rotation.x = 0.35 + kk * 0.4; p.body.position.y = Math.abs(Math.sin(t * 7 + p.ph)) * 0.03;
+      }
+      else if (p.mode === 'hop') {                                                                    // skipping rope: a jump on every turn of the rope
+        var hy2 = p.hopy || 0; p.body.position.y = hy2 * 0.34; L[0].rotation.x = L[1].rotation.x = -hy2 * 0.5; A[0].rotation.x = A[1].rotation.x = -0.25 - hy2 * 0.9;
+      }
+      else if (p.mode === 'turn') {                                                                   // turning the rope: both arms out front, little circles
+        A[0].rotation.x = -0.95 + Math.sin(t * 8.8 + p.ph) * 0.3; A[1].rotation.x = -0.95 + Math.cos(t * 8.8 + p.ph) * 0.3; p.body.position.y = Math.abs(Math.sin(t * 4.4 + p.ph)) * 0.02;
       }
       else A[1].rotation.x = 0.05 - br * 0.03;
       p.body.rotation.z = br * 0.015;
@@ -3039,13 +3071,14 @@
     var X_WALK = ROAD_W / 2 + 1.0, X_WALK2 = ROAD_W / 2 + 1.42;                 // sidewalk walking lines (curb at 3.7, shop fronts at 6.05)
     function clearLife(sd) {                                     // the police station keeps its own sidewalk (guard, booth, parked pickup)
       sd.people.forEach(function (p) { p.root.visible = false; p.active = false; });
-      sd.kiosk.visible = sd.cart.visible = sd.ball.visible = false; sd.foot = null; sd.flock = null; sd.kit = null;
+      sd.kiosk.visible = sd.cart.visible = sd.ball.visible = false; sd.foot = null; sd.flock = null; sd.kit = null; killPlay(sd);
     }
+    function killPlay(sd) { sd.play = null; if (sd.ropeBits) sd.ropeBits.forEach(function (b) { b.visible = false; }); }
     function placeLife(sd) {
       var s = sd.s, P = sd.people, r = Math.random(), used = 0;
       P.forEach(function (p) { p.root.visible = false; p.active = false; });
-      sd.kiosk.visible = sd.cart.visible = false; sd.ball.visible = false; sd.foot = null; sd.flock = null; sd.kit = null;
-      function take() { if (used >= P.length) return null; var q = P[used++]; dressPerson(q); q.root.visible = q.active = true; q.walk = 0; q.mode = 'idle'; return q; }
+      sd.kiosk.visible = sd.cart.visible = false; sd.ball.visible = false; sd.foot = null; sd.flock = null; sd.kit = null; killPlay(sd);
+      function take() { if (used >= P.length) return null; var q = P[used++]; dressPerson(q); q.root.visible = q.active = true; q.walk = 0; q.mode = 'idle'; q.circ = null; q.hopy = 0; q.body.rotation.x = 0; return q; }
       function put(q, x, z, yaw, y) { q.root.position.set(x, y == null ? 0.28 : y, z); q.root.rotation.y = yaw; q.base = yaw; }
       var marketSide = sd.stalls.visible, scene = marketSide ? null : r < 0.24 ? 'kiosk' : r < 0.45 ? 'cart' : null, busyNeg = marketSide, busyPos = false;
       if (marketSide) {
@@ -3085,6 +3118,20 @@
         var fx = s * (ROAD_W / 2 + 1.75), ka = take(), kb = take();
         [ka, kb].forEach(function (k, i) { k.root.scale.setScalar(rnd(0.55, 0.64)); put(k, fx, fz + (i ? 1.45 : -1.45), i ? Math.PI : 0); k.mode = 'kick'; k.kick = 0; k.ph = Math.random() * 6; });
         sd.foot = { a: ka, b: kb, x: fx, z0: fz - 1.2, z1: fz + 1.2, ph: Math.random() * 2, spd: rnd(0.62, 0.78) }; sd.ball.visible = true;
+      }
+      // kids' games on the open half of the sidewalk: skipping rope (نط الحبل) or a game of tag (ماسكة)
+      if (P.length - used >= 3 && (!busyNeg || !busyPos) && !sd.foot && Math.random() < 0.5) {
+        var gzp = !busyPos ? rnd(3.0, 4.6) : rnd(-4.6, -3.0); if (!busyPos) { busyPos = true; sd.tree.visible = false; } else { busyNeg = true; sd.bin.visible = false; }
+        var gx = s * (ROAD_W / 2 + 1.6), tk1 = take(), tk2 = take(), tk3 = take(), kids = [tk1, tk2, tk3];
+        kids.forEach(function (k) { k.root.scale.setScalar(rnd(0.55, 0.64)); k.food.visible = false; k.p0 = 0; });
+        if (Math.random() < 0.5) {
+          put(tk1, gx, gzp - 1.2, 0); put(tk2, gx, gzp + 1.2, Math.PI); put(tk3, gx, gzp, 0); tk1.mode = tk2.mode = 'turn'; tk3.mode = 'hop'; tk3.hopy = 0;
+          if (!sd.ropeBits) { sd.ropeBits = []; for (var rb = 0; rb < 9; rb++) { var rm = new T.Mesh(boxG(0.045, 0.045, 0.3), lam(0xf2d36b)); rm.visible = false; sd.grp.add(rm); sd.ropeBits.push(rm); } }
+          sd.play = { type: 'rope', x: gx, z: gzp, a0: Math.random() * 6, j: tk3 }; sd.ropeBits.forEach(function (b) { b.visible = true; });
+        } else {
+          var wdir = Math.random() < 0.5 ? 1 : -1;
+          kids.forEach(function (k, i) { k.mode = 'run'; k.circ = { x: gx, z: gzp, r: 0.85, a: i * 2.1 + Math.random() * 0.4, w: wdir * (2.7 + i * 0.12) }; });
+        }
       }
       // pigeons pecking by the curb (they burst into the air when the runner gets close)
       if (Math.random() < 0.14) {                                   // now and then, a small flock (was 38% of sidewalks, up to 9 birds)
@@ -3147,6 +3194,12 @@
           c.hy += (want - c.hy) * Math.min(1, dt * 4);
           CR.kitty(c.x, 0.28, cz, c.yaw, c.hy, Math.sin(t * 1.1 + c.ph) * 0.12, c.tint);
         }
+      }
+      var pl = sd.play;
+      if (pl && pl.type === 'rope') {                                                                  // the rope swings round between the two turners; the jumper hops as it passes under
+        var ra = t * 4.4 + pl.a0, bits = sd.ropeBits;
+        pl.j.hopy = Math.abs(Math.sin(ra / 2));
+        for (var rb2 = 0; rb2 < 9; rb2++) { var ru = rb2 / 8, rd = Math.sin(Math.PI * ru) * 0.5; bits[rb2].position.set(pl.x + Math.sin(ra) * rd * sd.s * 0.0 + Math.sin(ra) * rd * 0.0, 0.28 + 0.52 + Math.cos(ra) * rd, pl.z - 1.2 + ru * 2.4); bits[rb2].rotation.x = Math.cos(ra) * 0.0; bits[rb2].position.x = pl.x + Math.sin(ra) * rd; }
       }
       var fb = sd.foot;
       if (fb) sd.ball.visible = fb.a.root.visible || fb.b.root.visible;
@@ -3221,7 +3274,7 @@
           var gz = sd.grp.position.z; if (gz + SEG / 2 < zw - half - 1.5 || gz - SEG / 2 > zw + half + 1.5) continue;
           sd.kiosk.visible = sd.cart.visible = sd.tree.visible = sd.bin.visible = sd.lamp.visible = false;
           sd.people.forEach(function (p) { p.active = false; p.root.visible = false; });
-          sd.foot = null; sd.flock = null; sd.kit = null; sd.ball.visible = false;
+          sd.foot = null; sd.flock = null; sd.kit = null; sd.ball.visible = false; killPlay(sd);
         }
       },
       /* animate the townspeople; react = true while the runner is sprinting (heads turn, some wave as he flashes past) */
@@ -3234,6 +3287,7 @@
           var anyP = false;
           for (var j = 0; j < sd.people.length; j++) {
             var p = sd.people[j]; if (!p.active) continue;
+            if (p.circ) { var cc = p.circ; cc.a += dt * cc.w; var sg = cc.w > 0 ? 1 : -1; p.root.position.set(cc.x + Math.cos(cc.a) * cc.r, 0.28, cc.z + Math.sin(cc.a) * cc.r); p.root.rotation.y = Math.atan2(-Math.sin(cc.a) * sg, Math.cos(cc.a) * sg); }
             if (p.walk) { p.root.position.z += p.walk * dt; if (Math.abs(p.root.position.z) > 7.3) { p.walk = 0; p.mode = 'idle'; } }
             var wz = gz + p.root.position.z;                                   // world z (runner is at 0, camera behind at +z)
             p.root.visible = wz > -58 && wz < 14;                              // far ones are lost in the haze anyway: skip drawing them
