@@ -42,6 +42,7 @@
   var rim = new T.DirectionalLight(0xbfe0ff, 1.6); rim.position.set(3, 6, -12); scene.add(rim);   // cool back light: rim highlight on the characters
 
   Ent.init();
+  Ent.onTrain = function () { if (G.state === 'playing') { Sfx.horn('truck'); setTimeout(function () { if (G.state === 'playing') Sfx.horn('truck'); }, 380); } };   // the passing train sounds its horn
   Ent.onFlock = function (n) { if ((G.state === 'playing' || G.state === 'intro') && G.t - (G.lastFlutter == null ? -99 : G.lastFlutter) > 8) { G.lastFlutter = G.t; Sfx.flutter(n); } };   // pigeons bursting into the air as the runner nears
   scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
@@ -62,7 +63,7 @@
      0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
   var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
-  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec], stTint = new T.Color(HORIZON), stK = 0;
+  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec, 0xe0d6c2], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   /* Night is earned and comes in waves, by coins collected in the run: from NIGHT_ON coins the sky slowly dims (day -> golden -> sunset -> night, ~30 s),
      and when the coin count reaches CYCLE it brightens back to day (~7 s). It repeats every CYCLE coins (night 500-850, day 850-1350, night 1350-1700 ...).
@@ -1113,6 +1114,12 @@
     { w: 6, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); coinArc(l[0], z + 4, 6, 1.4); coinLine(l[1], z + 3, 6); return 3; } },
     { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); addObs('balls', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
     { w: 3, st: 4, min: 0, f: function (z) { addObs('balls', -1, z); addObs('balls', 0, z); addObs('balls', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
+    // ---- railway road: freight wagons to jump over, a locomotive to dodge, a level crossing ----
+    { w: 6, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('wagon', l[0], z); coinArc(l[0], z + 4, 6, 1.6); coinLine(l[1], z, 7); return 4; } },
+    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('wagon', l[0], z); addObs('wagon', l[1], z - 9); coinArc(l[1], z - 5, 6, 1.6); coinLine(l[2], z, 8); return 6; } },
+    { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('loco', l[0], z); addObs('wagon', l[1], z - 1); coinArc(l[1], z + 3, 6, 1.6); return 5; } },
+    { w: 3, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('wagon', -1, z); addObs('wagon', 0, z - 6); addObs('wagon', 1, z - 12); coinArc(0, z - 3, 8, 1.7); return 8; } },
+    { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('crossing', 0, z); addObs('wagon', l[0], z - 12); coinLine(l[1], z, 8); coinArc(l[0], z - 8, 6, 1.6); return 5; } },
     // ---- airport road: luggage trolleys left in the road, airport taxis ----
     { w: 6, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); coinArc(l[0], z + 4, 6, 1.4); drive('taxi', l[1], z - 10, 4 + Math.random() * 2); return 3; } },
     { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },
@@ -1888,7 +1895,7 @@
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
     Voice.duck(t + 1.4);
   }
-  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
+  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], wagon: ['عربية قطر! نط فوقها 🚂', 'TRAIN WAGON! JUMP! 🚂'], loco: ['قاطرة! تفاداها 🚂', 'LOCOMOTIVE! DODGE! 🚂'], crossing: ['مزلقان! 🚧', 'LEVEL CROSSING! 🚧'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
   var LETHAL = { van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
@@ -2360,7 +2367,7 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'wagon', 'loco', 'crossing', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
