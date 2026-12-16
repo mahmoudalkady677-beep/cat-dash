@@ -540,3 +540,6 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 #stageBan b{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:900;font-size:clamp(24px,7vw,36px);color:#ffe27a;text-shadow:0 2px 0 #133d26;line-height:1.15}
 #stageBan.show{animation:stageBan 3.2s ease-out forwards}
 @keyframes stageBan{0%{opacity:0;transform:translate(-50%,-30px) rotate(-3deg)}12%{opacity:1;transform:translate(-50%,4px) rotate(1deg)}20%{transform:translate(-50%,0) rotate(0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
+
+/* richer colours in the 3D view: a little more saturation and contrast so the world pops (Subway-style) */
+#view{filter:saturate(1.28) contrast(1.07) brightness(1.02)}

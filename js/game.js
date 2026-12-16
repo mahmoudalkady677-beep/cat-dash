@@ -53,7 +53,7 @@
 
   /* ---------- time of day: sunny day -> sunset -> neon night, one step every 1,000 score points ---------- */
   var ATM = [
-    { hor: 0xf6dcb8, top: 0x1f63c9, mid: 0x6fb8ee, sun: 0xffe6b0, hemiS: 0xfff0dc, hemiG: 0x9a8a76, hemiI: 2.1, sunC: 0xffe8c0, sunI: 2.8, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
+    { hor: 0xfbe0b0, top: 0x0f55d6, mid: 0x4aa8f4, sun: 0xffe6b0, hemiS: 0xfff4e4, hemiG: 0x8a7a66, hemiI: 1.9, sunC: 0xffe6b8, sunI: 3.1, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
     { hor: 0xf2a07a, top: 0x3b3f94, mid: 0xe58a74, sun: 0xffb070, hemiS: 0xffd2b0, hemiG: 0x806060, hemiI: 1.9, sunC: 0xff9a58, sunI: 2.3, rimC: 0xff8fb0, rimI: 1.5, night: 0.3 },
     { hor: 0x2d2560, top: 0x050722, mid: 0x1b1b52, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 },
     { hor: 0xf7c88a, top: 0x2a6bc2, mid: 0xefb878, sun: 0xffd27a, hemiS: 0xfff0d8, hemiG: 0xa08a6a, hemiI: 2.0, sunC: 0xffd890, sunI: 2.8, rimC: 0xffd0a0, rimI: 1.4, night: 0 }
