@@ -2004,7 +2004,7 @@
   ];
   /* ---------- village stages: each has its own house colours, building mix, ground tint, shop signs and street names ---------- */
   var STAGES = [
-    { pals: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], house: 0.27, shops: 0.35, field: 0, flat: 0, tall: true, ground: 0x6a6258, pad: 0xffffff, crop: null,
+    { pals: [13, 14, 15, 16, 17, 18, 9, 11, 3, 6], house: 0.5, shops: 0.38, field: 0, flat: 0.3, tall: false, village: true, ground: 0x6a6258, pad: 0xffffff, crop: null,
       signs: ['بقالة الحاج سيد', 'فرن العيش البلدي', 'كشري التحرير', 'قهوة المعلم', 'فول وطعمية', 'صيدلية الإسعاف', 'حلواني العبد', 'مكتبة النور'],
       streets: ['شارع البلد', 'حارة الجامع', 'حارة العمدة', 'شارع المدرسة'] },
     { pals: [13, 14, 16, 17, 18, 9, 11], house: 0.3, shops: 0.6, field: 0, flat: 0.6, tall: false, ground: 0x7a6548, pad: 0xf2e6cf, crop: null, bunt: 0.65,
@@ -2016,13 +2016,13 @@
     { pals: [13, 15, 17, 18], house: 0.6, shops: 0.38, field: 0.7, flat: 0.9, tall: false, ground: 0x5b6a30, pad: 0xd8c8a4, crop: 'crop',
       signs: ['جمعية زراعية', 'كيماوي وتقاوي', 'علف ونخالة', 'ورشة الحدادة', 'صيدلية بيطرية', 'بذور الخير'],
       streets: ['سكة الغيط', 'طريق الجمعية', 'حارة النخل', 'سكة الطاحونة'] },
-    { pals: [13, 16, 18, 17], house: 0.6, shops: 0.38, field: 0.65, flat: 0.9, tall: false, ground: 0x8a7148, pad: 0xe8d6a8, crop: 'wheat',
+    { pals: [13, 16, 18, 17], house: 0.6, shops: 0.38, field: 0.8, flat: 0.9, tall: false, ground: 0x8a7148, pad: 0xe8d6a8, crop: 'wheat',
       signs: ['مطحنة الحاج علي', 'شون الغلال', 'قش وتبن', 'ألبان البلد', 'بيض بلدي', 'جاز وسولار'],
       streets: ['طريق الجرن', 'حارة الشونة', 'سكة الحصاد', 'شارع المحطة'] },
-    { pals: [0, 2, 5, 6, 9, 11, 14], house: 0.2, shops: 0.5, field: 0.7, flat: 0.6, tall: false, ground: 0x707262, pad: 0xe4e2da, crop: 'airport',
+    { pals: [0, 2, 5, 6, 9, 11, 14], house: 0.2, shops: 0.5, field: 0.85, flat: 0.6, tall: false, ground: 0x707262, pad: 0xe4e2da, crop: 'airport',
       signs: ['استراحة المسافرين', 'تاكسي المطار', 'صرافة', 'كافيتريا الطيارة', 'شحن وتخليص جمركي', 'فندق المطار'],
       streets: ['طريق المطار', 'شارع صالة السفر', 'طريق الشحن', 'بوابة ٣'] },
-    { pals: [13, 16, 18, 17, 14], house: 0.55, shops: 0.35, field: 0.75, flat: 0.9, tall: false, ground: 0xc9a868, pad: 0xe9d9b0, crop: 'desert',
+    { pals: [13, 16, 18, 17, 14], house: 0.55, shops: 0.35, field: 0.9, flat: 0.9, tall: false, ground: 0xc9a868, pad: 0xe9d9b0, crop: 'desert',
       signs: ['جمال للإيجار', 'كازينو الأهرامات', 'بازار الهرم', 'بردي وبابيروس', 'تحف فرعونية', 'استراحة الجيزة'],
       streets: ['طريق الأهرامات', 'شارع الهرم', 'طريق الفيوم', 'سكة أبو الهول'] },
     { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0.1, shops: 0.85, field: 0, flat: 0.3, tall: false, ground: 0x6f5a45, pad: 0xe6d3a8, crop: null, bunt: 0.9,
@@ -2791,7 +2791,7 @@
       var water = new T.Mesh(waterG, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(s * (FACE + 4.2), 0.02, 0); field.add(water);
       var reedA = new T.Mesh(reedG, ballMat); reedA.scale.x = s; field.add(reedA);   // mirrored for the left side
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
-      var stacks = [stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
+      var stacks = [stackProto.clone(), stackProto.clone(), stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
       var air = new T.Group(); air.visible = false; field.add(air);
       var rw = new T.Mesh(AIR.rwG, AIR.rwMat); rw.rotation.x = -Math.PI / 2; rw.position.set(s * AIR_X, 0.02, 0); air.add(rw);
@@ -2801,7 +2801,7 @@
       var airTower = AIR.tower.clone(), airTerm = AIR.term[s].clone(), airPlane = AIR.plane.clone(); air.add(airTower); air.add(airTerm); air.add(airPlane);
       airTower.position.set(s * (FACE + 5), 0, 0); airTerm.position.set(s * (FACE + 5.3), 0, 0); airPlane.position.set(s * AIR_X, 2.4, 0); airPlane.scale.setScalar(0.75);
       var pyr = new T.Group(); pyr.visible = false; field.add(pyr);                         // Giza: limestone-block pyramids with a pale capstone, and the Sphinx (lion body, paws, nemes headdress)
-      [[27, 52, 0, 0xe3c487], [19, 24, 3, 0xdcbb7c], [9, 17, -3, 0xd8b673]].forEach(function (q) {
+      [[27, 44, 0, 0xe3c487], [19, 21, 3, 0xdcbb7c], [9, 17, -3, 0xd8b673]].forEach(function (q) {
         var pm = new T.Mesh(cylG(0, q[0], q[0] * 1.12, 4), PYR_MAT); pm.position.set(s * (FACE + q[1]), q[0] * 0.56, q[2]); pm.rotation.y = Math.PI / 4; pyr.add(pm);
         var cap = new T.Mesh(cylG(0, q[0] * 0.16, q[0] * 0.18, 4), lam(0xf1e2b8)); cap.position.set(s * (FACE + q[1]), q[0] * 1.12 - q[0] * 0.09, q[2]); cap.rotation.y = Math.PI / 4; pyr.add(cap);
       });
@@ -2843,8 +2843,8 @@
       var stalls = new T.Group(); stalls.visible = false; grp.add(stalls);                          // Thursday market: two striped-canopy produce stalls on the sidewalk
       var SX = s * (ROAD_W / 2 + 1.85), STRIPE = [0xd62839, 0xffffff, 0x2a9d8f, 0xf2b632, 0x3a7bd5, 0xff7b29], WOOD = lam(0x8a6038), CRATE = lam(0xb98a52);
       var PROD = [[0xd8321f, 0.11], [0xf28a1a, 0.12], [0x4aa03a, 0.1], [0xe8c43a, 0.1], [0x6e2a6a, 0.11], [0xc0392b, 0.12]];
-      for (var sk = 0; sk < 2; sk++) {
-        var sz = sk ? -5.0 : -2.2, sc = STRIPE[(sk * 2 + (s > 0 ? 1 : 0)) % STRIPE.length], sc2 = STRIPE[(sk * 2 + (s > 0 ? 1 : 0) + 3) % STRIPE.length];
+      for (var sk = 0; sk < 3; sk++) {
+        var sz = [-6.0, -3.5, -1.0][sk], sc = STRIPE[(sk * 2 + (s > 0 ? 1 : 0)) % STRIPE.length], sc2 = STRIPE[(sk * 2 + (s > 0 ? 1 : 0) + 3) % STRIPE.length];
         for (var px2 = -1; px2 <= 1; px2 += 2) for (var pz2 = -1; pz2 <= 1; pz2 += 2) cyl(0.03, 0.03, 2.2, 0x555555, SX + px2 * 0.55, 1.38, sz + pz2 * 0.95, stalls, 5);
         for (var cs = 0; cs < 6; cs++) { var cw = box(1.34, 0.05, 0.3, cs % 2 ? sc2 : sc, SX - s * 0.02 + 0, 2.49 - cs * 0.0, sz - 0.9 + cs * 0.36, stalls); cw.rotation.x = 0; cw.position.y = 2.5; cw.rotation.z = -s * 0.16; }
         box(1.25, 0.72, 1.9, WOOD, SX, 0.64, sz, stalls);
@@ -2872,7 +2872,7 @@
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
     function randomize(sd) {
-      var st = STAGES[curStage], rural = curStage > 0, L = lastB[sd.s], r = Math.random(), pi;
+      var st = STAGES[curStage], rural = curStage > 0 || !!st.village, L = lastB[sd.s], r = Math.random(), pi;
       var type = r < st.house ? 'house' : r < st.house + st.shops ? 'shops' : 'apt';
       var isField = st.field > 0 && Math.random() < st.field, isMosque = false, isPolice = false;
       if (!isField) {
@@ -2891,9 +2891,9 @@
         sd.gable.visible = sd.door.visible = sd.bal[13].visible = sd.bal[18].visible = false;
         sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.lant.visible = sd.stalls.visible = sd.awn.visible = sd.shop.visible = false;
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
-        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.35; sd.sphx.visible = kind === 'desert' && sd.pyr.visible && Math.random() < 0.25;
+        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.75; sd.sphx.visible = kind === 'desert' && sd.pyr.visible && Math.random() < 0.25;
         if (airport) {
-          var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.25 ? 'tower' : pr < 0.55 ? 'term' : pr < 0.85 ? 'plane' : '';
+          var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.3 ? 'tower' : pr < 0.6 ? 'term' : 'plane';
           if (pick2 === ap && pick2) pick2 = pick2 === 'plane' ? 'term' : 'plane';
           AIR.last[sd.s] = pick2;
           sd.airTower.visible = pick2 === 'tower'; sd.airTerm.visible = pick2 === 'term'; sd.airPlane.visible = pick2 === 'plane';
@@ -2901,7 +2901,7 @@
         }
         sd.water.visible = sd.reedA.visible = canal; sd.boat.visible = canal && Math.random() < 0.35;
         if (sd.boat.visible) { sd.boat.position.z = rnd(-4, 4); sd.boat.rotation.y = rnd(-0.08, 0.08); }
-        sd.stacks.forEach(function (k, i) { k.visible = kind === 'wheat' && (i === 0 || Math.random() < 0.6); k.position.set(sd.s * (FACE + rnd(3, 11)), 0, i ? rnd(1, 6) : rnd(-6, -1)); k.scale.setScalar(rnd(0.8, 1.15)); });
+        sd.stacks.forEach(function (k, i) { k.visible = kind === 'wheat' && (i < 3 || Math.random() < 0.6); k.position.set(sd.s * (FACE + rnd(2.5, 11)), 0, -6.5 + i * 4.2 + rnd(-0.8, 0.8)); k.scale.setScalar(rnd(1.0, 1.6)); k.rotation.y = Math.random() * 6.28; });
         sd.palms.forEach(function (p, i) {
           p.visible = airport ? i === 0 && Math.random() < 0.3 : i === 0 ? Math.random() < 0.75 : Math.random() < 0.4;
           p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : airport ? FACE + 2.2 : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
@@ -2938,7 +2938,7 @@
       sd.tree.visible = Math.random() < 0.45; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
       sd.bunt.visible = sd.s === -1 && !house && Math.random() < (st.bunt || 0.3);
       sd.lant.visible = sd.s === -1 && curStage === 7 && Math.random() < 0.7;
-      sd.stalls.visible = !isMosque && !isPolice && ((curStage === 1 && Math.random() < 0.8) || (curStage === 7 && Math.random() < 0.3));
+      sd.stalls.visible = !isMosque && !isPolice && ((curStage === 1 && Math.random() < 0.95) || (curStage === 7 && Math.random() < 0.3));
       sd.awn.visible = sd.shop.visible = type === 'shops' ? Math.random() < 0.95 : type === 'apt' ? Math.random() < 0.5 : false;
       if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = sd.dove.visible = sd.straw.visible = sd.rebar.visible = false; }
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
@@ -2959,7 +2959,12 @@
       function take() { if (used >= P.length) return null; var q = P[used++]; dressPerson(q); q.root.visible = q.active = true; q.walk = 0; q.mode = 'idle'; return q; }
       function put(q, x, z, yaw, y) { q.root.position.set(x, y == null ? 0.28 : y, z); q.root.rotation.y = yaw; q.base = yaw; }
       var marketSide = sd.stalls.visible, scene = marketSide ? null : r < 0.24 ? 'kiosk' : r < 0.45 ? 'cart' : null, busyNeg = marketSide, busyPos = false;
-      if (marketSide) { sd.tree.visible = false; sd.bin.visible = false; }
+      if (marketSide) {
+        sd.tree.visible = false; sd.bin.visible = false;
+        [-6.0, -3.5, -1.0].forEach(function (mz) {                                          // shoppers browsing at each stall
+          if (Math.random() < 0.78) { var mq = take(); if (!mq) return; put(mq, s * (ROAD_W / 2 + 1.05 + rnd(-0.05, 0.1)), mz + rnd(-0.35, 0.35), s * Math.PI / 2 + rnd(-0.3, 0.3)); mq.mode = Math.random() < 0.5 ? 'talk' : 'idle'; mq.food.visible = false; }
+        });
+      }
       if (scene) {
         busyNeg = true; sd.tree.visible = false; sd.bin.visible = false;
         var hub = scene === 'kiosk' ? sd.kiosk : sd.cart; hub.visible = true;
