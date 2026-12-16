@@ -1411,6 +1411,13 @@
       for (var tw2 = -1; tw2 <= 1; tw2 += 2) { box(0.04, 0.62, 0.87, 0x8a5a2a, tw2 * 0.5, 0.3, 0, g); box(0.04, 0.52, 0.77, 0x8a5a2a, 0.25 + tw2 * 0.3, 0.85, 0.02, g); }
       for (var st2 = 0; st2 < 6; st2++) { var stw = box(0.3, 0.02, 0.03, 0xe8c66a, -0.8 + st2 * 0.3, 0.02, 0.5 + (st2 % 2) * 0.1, g); stw.rotation.y = st2; }   // loose straw on the road
       hit = { halfW: 1.0, halfD: 0.45, y0: 0, y1: 1.05, color: 0xe0b44c };
+    } else if (type === 'balls') {                                       // عربية كور: a cart piled with footballs and training cones, low enough to jump
+      var bm = lam(0x3a7bd5), bk = lam(0x2a2a30);
+      box(1.8, 0.08, 0.9, bm, 0, 0.32, 0, g); box(0.05, 0.75, 0.9, bm, -0.9, 0.68, 0, g); box(0.05, 0.5, 0.9, bm, 0.9, 0.55, 0, g);
+      for (var kw = -1; kw <= 1; kw += 2) for (var kz = -1; kz <= 1; kz += 2) { var kwh = cyl(0.13, 0.13, 0.08, bk, kw * 0.7, 0.13, kz * 0.36, g, 10); kwh.rotation.z = Math.PI / 2; }
+      for (var bi = 0; bi < 9; bi++) { sph(0.2, bi % 3 === 1 ? 0xe9e9e9 : 0xffffff, -0.55 + (bi % 3) * 0.55, 0.62 + (bi > 5 ? 0.3 : 0), -0.22 + (bi % 2) * 0.38, g); sph(0.08, 0x222222, -0.55 + (bi % 3) * 0.55 + 0.1, 0.68 + (bi > 5 ? 0.3 : 0), -0.22 + (bi % 2) * 0.38 + 0.15, g); }
+      cyl(0.0, 0.12, 0.3, 0xff7a1a, 0.55, 1.1, 0.2, g, 8);
+      hit = { halfW: 1.0, halfD: 0.45, y0: 0, y1: 1.1, color: 0x3a7bd5 };
     } else if (type === 'bags') {                                        // عربية شنط: an airport luggage trolley piled with suitcases, low enough to jump
       var tm = lam(0x9aa3ae), tk = lam(0x2a2a30);
       box(1.8, 0.08, 0.9, tm, 0, 0.32, 0, g); box(0.05, 0.75, 0.9, tm, -0.9, 0.68, 0, g);
@@ -1552,7 +1559,7 @@
     else { var hr = new T.Mesh(new T.SphereGeometry(0.14, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(o.hair || 0x2a1a12)); hr.position.set(0, 1.64, -0.01); up.add(hr); }
     // arms: [left, right] pitch (negative = raised forward) and roll
     var A = { stand: [[0.08, 0.06], [0.08, -0.06]], point: [[0.08, 0.06], [-1.45, -0.1]], phone: [[0.08, 0.06], [-2.5, 0.35]], film: [[-1.3, 0.25], [-1.3, -0.25]],
-      hose: [[-1.15, 0.3], [-1.2, -0.05]], stop: [[0.08, 0.06], [-2.9, -0.2]], fold: [[-0.9, 0.9], [-0.9, -0.9]], help: [[-0.9, 0.1], [-0.9, -0.1]] }[o.pose] || [[0.08, 0.06], [0.08, -0.06]];
+      hose: [[-1.15, 0.3], [-1.2, -0.05]], stop: [[0.08, 0.06], [-2.9, -0.2]], fold: [[-0.9, 0.9], [-0.9, -0.9]], help: [[-0.9, 0.1], [-0.9, -0.1]], cheer: [[-2.9, 0.35], [-2.9, -0.35]], run: [[-0.8, 0.12], [0.8, -0.12]], one: [[0.08, 0.06], [-2.9, -0.2]] }[o.pose] || [[0.08, 0.06], [0.08, -0.06]];
     for (var a = 0; a < 2; a++) {
       var sd = a ? 1 : -1, pv = grp(sd * 0.22, 1.36, 0, up); pv.rotation.x = A[a][0]; pv.rotation.z = A[a][1];
       cap(0.055, 0.46, o.armCol || o.top, 0, -0.26, 0, pv); sph(0.05, skin, 0, -0.54, 0, pv);
@@ -2016,9 +2023,9 @@
     { pals: [13, 15, 17, 18], house: 0.6, shops: 0.38, field: 0.7, flat: 0.9, tall: false, ground: 0x5b6a30, pad: 0xd8c8a4, crop: 'crop',
       signs: ['جمعية زراعية', 'كيماوي وتقاوي', 'علف ونخالة', 'ورشة الحدادة', 'صيدلية بيطرية', 'بذور الخير'],
       streets: ['سكة الغيط', 'طريق الجمعية', 'حارة النخل', 'سكة الطاحونة'] },
-    { pals: [13, 16, 18, 17], house: 0.6, shops: 0.38, field: 0.8, flat: 0.9, tall: false, ground: 0x8a7148, pad: 0xe8d6a8, crop: 'wheat',
-      signs: ['مطحنة الحاج علي', 'شون الغلال', 'قش وتبن', 'ألبان البلد', 'بيض بلدي', 'جاز وسولار'],
-      streets: ['طريق الجرن', 'حارة الشونة', 'سكة الحصاد', 'شارع المحطة'] },
+    { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0.35, shops: 0.5, field: 0.8, flat: 0.8, tall: false, ground: 0x6f7a50, pad: 0xe4e2da, crop: 'stadium',
+      signs: ['كافيه المشجعين', 'ملابس رياضية', 'كشك التذاكر', 'عصير قصب', 'سندوتشات الكابتن', 'متجر الجمهور'],
+      streets: ['شارع الاستاد', 'طريق الملاعب', 'سكة المشجعين', 'بوابة ٥'] },
     { pals: [0, 2, 5, 6, 9, 11, 14], house: 0.2, shops: 0.5, field: 0.85, flat: 0.6, tall: false, ground: 0x707262, pad: 0xe4e2da, crop: 'airport',
       signs: ['استراحة المسافرين', 'تاكسي المطار', 'صرافة', 'كافيتريا الطيارة', 'شحن وتخليص جمركي', 'فندق المطار'],
       streets: ['طريق المطار', 'شارع صالة السفر', 'طريق الشحن', 'بوابة ٣'] },
@@ -2032,7 +2039,7 @@
       signs: ['فلوكة النيل', 'كافيه الكورنيش', 'ذرة مشوي', 'شاي على النيل', 'مطعم السمك', 'فندق النيل'],
       streets: ['كورنيش النيل', 'كوبري قصر النيل', 'شارع التحرير', 'ميدان طلعت حرب'] }
   ];
-  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['الجرن', 'Threshing Ground'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche']];
+  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche']];
   /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
   var arTexList = [];
   function arTex(w, h, draw) {
@@ -2313,6 +2320,61 @@
     bake(g); mergeVC(g);
     return g;
   }
+
+  /* Cairo Stadium stage: a stadium wall with a gate and sign, a small football pitch with players and a crowd of fans outside (local x = world x, mirrored by s) */
+  var PITCH_MAT = null;
+  function buildStadium(s) {
+    var FC = ROAD_W / 2 + 2.5, OUT = s * Math.PI / 2, TOWARD = -s * Math.PI / 2, RED = 0xd62839, WH = 0xf4f4f4, JEANS = 0x2b3a55;
+    function fan(p, x, z, ry, pose) {
+      var cc = Math.random() < 0.5 ? RED : WH, hat = Math.random();
+      return figure(p, x, z, ry, { top: cc, legs: Math.random() < 0.5 ? JEANS : 0x1c1c20, pose: pose || (Math.random() < 0.6 ? 'cheer' : 'stand'), hat: hat < 0.3 ? 'cap' : hat < 0.5 ? 'scarf' : null, hatCol: Math.random() < 0.5 ? RED : WH, y: 0 });
+    }
+    function flag(p, x, z, col, h) { cyl(0.03, 0.03, h, 0xc9ced6, x, h / 2, z, p, 5); box(0.04, 0.55, 0.95, col, x, h - 0.3, z + 0.5, p); }
+    /* --- stand: the stadium's outer wall --- */
+    var stand = new T.Group(), cream = lam(0xe8dfc8);
+    box(5, 13, SEG + 0.04, cream, s * (FC + 4.5), 6.5, 0, stand);
+    box(3.4, 0.5, SEG + 0.04, 0x8f2a2a, s * (FC + 2.2), 13.1, 0, stand);
+    for (var bs = 0; bs < 8; bs++) box(0.12, 1.0, 2.02, bs % 2 ? WH : RED, s * (FC + 1.94), 10.4, -7 + bs * 2, stand);
+    for (var wr = 0; wr < 2; wr++) for (var wc = -2; wc <= 2; wc++) { box(0.1, 1.7, 1.2, 0x3a3430, s * (FC + 1.95), 3.4 + wr * 3.2, wc * 3, stand); sph(0.6, 0x3a3430, s * (FC + 1.95), 4.25 + wr * 3.2, wc * 3, stand, 0.1, 1, 1); }
+    box(0.14, 3.8, 4.4, 0x2a2420, s * (FC + 1.93), 1.9, 0, stand); box(0.2, 0.3, 4.9, 0xd4a437, s * (FC + 1.9), 3.9, 0, stand);   // main gate with a gold lintel
+    for (var fp = 0; fp < 4; fp++) flag(stand, s * (FC + 1.6), -6 + fp * 4, fp % 2 ? WH : RED, 3.6);
+    for (var sf = 0; sf < 7; sf++) fan(stand, s * (FC + 0.6 + Math.random() * 1.0), -7 + sf * 2.3 + Math.random() * 0.8, TOWARD + (Math.random() - 0.5) * 0.9, null);
+    bake(stand); mergeVC(stand);
+    var sgn = new T.Mesh(new T.PlaneGeometry(9, 1.5), new T.MeshLambertMaterial({ map: arTex(640, 106, function (g, w, h) {
+      g.fillStyle = '#1d6b3f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c258'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#fff6dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'استاد القاهرة الدولي', w - 70, 64, '900'); g.fillText('استاد القاهرة الدولي', w / 2, h / 2 + 3); }) }));
+    sgn.position.set(s * (FC + 1.88), 11.9, 0); sgn.rotation.y = -s * Math.PI / 2; stand.add(sgn);
+    /* --- side pitch: turf with lines, goals, fence, two teams, a ball and spectators --- */
+    var pitch = new T.Group();
+    if (!PITCH_MAT) PITCH_MAT = new T.MeshLambertMaterial({ map: canvasTex(256, 256, function (g, w, h) {
+      g.fillStyle = '#4f9a3a'; g.fillRect(0, 0, w, h); for (var i = 0; i < w; i += 32) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, i, w, 16); }
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16); g.beginPath(); g.moveTo(8, h / 2); g.lineTo(w - 8, h / 2); g.stroke();
+      g.beginPath(); g.arc(w / 2, h / 2, 30, 0, 7); g.stroke(); g.strokeRect(w / 2 - 52, 8, 104, 40); g.strokeRect(w / 2 - 52, h - 48, 104, 40); }) });
+    var pm = new T.Mesh(new T.PlaneGeometry(15, 15), PITCH_MAT); pm.rotation.x = -Math.PI / 2; pm.position.set(s * (FC + 9.8), 0.03, 0); pitch.add(pm);
+    var PX = FC + 9.8;
+    for (var gz = -1; gz <= 1; gz += 2) { box(0.1, 2.0, 0.1, WH, s * (PX - 1.8), 1.0, gz * 7.3, pitch); box(0.1, 2.0, 0.1, WH, s * (PX + 1.8), 1.0, gz * 7.3, pitch); box(3.7, 0.1, 0.1, WH, s * PX, 2.0, gz * 7.3, pitch); box(3.6, 1.9, 0.04, 0xe8e8e8, s * PX, 1.0, gz * 7.7, pitch); }
+    for (var fq = 0; fq < 5; fq++) cyl(0.05, 0.05, 1.9, 0x8a9099, s * (FC + 1.4), 0.95, -7 + fq * 3.5, pitch, 5);
+    box(0.05, 0.06, SEG, 0x8a9099, s * (FC + 1.4), 1.9, 0, pitch); box(0.03, 0.03, SEG, 0x8a9099, s * (FC + 1.4), 1.2, 0, pitch); box(0.03, 0.03, SEG, 0x8a9099, s * (FC + 1.4), 0.5, 0, pitch);
+    var TA = [[-3, -3.5], [2, -4.5], [-1, -1.2], [3.5, -0.4], [-4, 1.6], [0.5, 3.2]], TB = [[3, -2.8], [-2.5, -0.6], [1.5, 0.9], [-3.8, 3.4], [4, 4.2], [-0.5, 5.8]];
+    TA.forEach(function (q, i) { figure(pitch, s * (PX + q[0]), q[1], Math.random() * 6.28, { top: RED, legs: WH, pose: i % 3 === 0 ? 'one' : 'run', hat: null, y: 0.02 }); });
+    TB.forEach(function (q, i) { figure(pitch, s * (PX + q[0]), q[1], Math.random() * 6.28, { top: WH, legs: 0x2a4a9a, pose: i % 3 === 1 ? 'one' : 'run', hat: null, y: 0.02 }); });
+    figure(pitch, s * PX, -6.6, 0, { top: 0xf2c14e, legs: 0x1c1c20, pose: 'cheer', y: 0.02 });             // goalkeeper
+    sph(0.17, 0xffffff, s * (PX + 0.4), 0.2, -0.4, pitch); sph(0.07, 0x222222, s * (PX + 0.45), 0.3, -0.3, pitch);
+    for (var sp = 0; sp < 6; sp++) fan(pitch, s * (FC + 0.5 + Math.random() * 0.7), -6.5 + sp * 2.5 + Math.random() * 0.6, OUT + (Math.random() - 0.5) * 0.6, sp % 2 ? 'cheer' : 'stand');
+    bake(pitch); mergeVC(pitch);
+    /* --- fans outside: a big crowd with flags, balloons and a banner --- */
+    var fans = new T.Group();
+    for (var fn2 = 0; fn2 < 30; fn2++) { var ang = Math.random() * 6.28; fan(fans, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.5 ? TOWARD + (Math.random() - 0.5) * 1.2 : ang, null); }
+    for (var fl = 0; fl < 5; fl++) flag(fans, s * (FC + 1.5 + Math.random() * 6), -6.5 + fl * 3.2, fl % 2 ? WH : RED, 2.4 + Math.random() * 0.8);
+    for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [RED, WH, 0xf2c14e, 0x2fa86b, 0x3a7bd5][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
+    cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, -3.2, fans, 6); cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, 3.2, fans, 6);
+    bake(fans); mergeVC(fans);
+    var bn = new T.Mesh(new T.PlaneGeometry(6.2, 1.1), new T.MeshLambertMaterial({ map: arTex(512, 90, function (g, w, h) {
+      g.fillStyle = '#d62839'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'يلا يا مصر', w - 60, 62, '900'); g.fillText('يلا يا مصر', w / 2, h / 2 + 3); }), side: T.DoubleSide }));
+    bn.position.set(s * (FC + 1.0), 3.0, 0); bn.rotation.y = -s * Math.PI / 2; fans.add(bn);
+    return { stand: stand, pitch: pitch, fans: fans };
+  }
   Ent.createWorld = function (scene, renderer) {
     var CR = buildCritters(scene), ballGeo = vcMerge([[sphG(0.11, 12, 9), 0xfafafa, new T.Matrix4()], [sphG(0.05, 6, 4), 0x222222, TRS(0, 0.075, 0.045)], [sphG(0.05, 6, 4), 0x222222, TRS(0.07, -0.03, -0.05)], [sphG(0.05, 6, 4), 0x222222, TRS(-0.07, -0.02, -0.05)]]), ballMat = new T.MeshLambertMaterial({ vertexColors: true });
     var maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
@@ -2392,6 +2454,10 @@
           g.fillStyle = '#d6b574'; g.fillRect(0, 0, w, h);
           for (var d = 0; d < 1600; d++) { g.fillStyle = pick(['#e2c488', '#caa660', '#dcbc7c', '#c29c58']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 1 + Math.random() * 2); }
           for (var rp = 0; rp < h; rp += 24) { g.fillStyle = 'rgba(255,240,200,.10)'; g.fillRect(0, rp, w, 6); }
+        } else if (kind === 'stadium') {                            // well-kept grass around the stadium, broad mower stripes
+          g.fillStyle = '#5f9a3c'; g.fillRect(0, 0, w, h);
+          for (var sg = 0; sg < 1800; sg++) { g.fillStyle = pick(['#6aa745', '#58903a', '#74b04c', '#4f8a34']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); }
+          for (var sm = 0; sm < w; sm += 64) { g.fillStyle = 'rgba(255,255,230,.12)'; g.fillRect(sm, 0, 32, h); }
         } else if (kind === 'airport') {                            // mown airfield grass, paler mower stripes
           g.fillStyle = '#7e9a4c'; g.fillRect(0, 0, w, h);
           for (var a = 0; a < 1800; a++) { g.fillStyle = pick(['#88a554', '#738f44', '#93ad60', '#a19a62']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); }
@@ -2403,7 +2469,7 @@
       });
       t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(kind === 'crop' ? 9 : 5, 4); return t;
     }
-    var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport', 'desert'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport', 'desert', 'stadium'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
     var waterTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
       for (var i = 0; i < 60; i++) { g.strokeStyle = 'rgba(220,245,240,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')'; g.lineWidth = 1.5; var x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 14, y); g.stroke(); }
@@ -2441,6 +2507,7 @@
     }
     var stackProto = makeStack();
     var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) };
+    var STAD_P = { '-1': buildStadium(-1), '1': buildStadium(1) };
     var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
     var AIR = { plane: makePlane(false), tower: makeTower(), term: { '-1': makeTerminal(-1), '1': makeTerminal(1) }, last: { '-1': '', '1': '' },
       rwMat: new T.MeshLambertMaterial({ map: runwayTex() }), fenceMat: new T.MeshLambertMaterial({ map: fenceTex(), transparent: true, alphaTest: 0.4, side: T.DoubleSide }),
@@ -2806,6 +2873,8 @@
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
       var stacks = [stackProto.clone(), stackProto.clone(), stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
+      var stStand = STAD_P[s].stand.clone(), stPitch = STAD_P[s].pitch.clone(), stFans = STAD_P[s].fans.clone();
+      [stStand, stPitch, stFans].forEach(function (o) { o.visible = false; field.add(o); });
       var air = new T.Group(); air.visible = false; field.add(air);
       var rw = new T.Mesh(AIR.rwG, AIR.rwMat); rw.rotation.x = -Math.PI / 2; rw.position.set(s * AIR_X, 0.02, 0); air.add(rw);
       var fence = new T.Mesh(AIR.fenceG, AIR.fenceMat); fence.rotation.y = Math.PI / 2; fence.position.set(s * (FACE + 0.6), 1.2, 0); air.add(fence);
@@ -2880,7 +2949,7 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stPitch: stPitch, stFans: stFans, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -2904,6 +2973,8 @@
         sd.gable.visible = sd.door.visible = sd.bal[13].visible = sd.bal[18].visible = false;
         sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.lant.visible = sd.stalls.visible = sd.awn.visible = sd.shop.visible = false;
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
+        var stad = kind === 'stadium', sr = Math.random();
+        sd.stStand.visible = stad && sr < 0.4; sd.stPitch.visible = stad && sr >= 0.4 && sr < 0.78; sd.stFans.visible = stad && sr >= 0.78;
         sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.75; sd.sphx.visible = kind === 'desert' && sd.pyr.visible && Math.random() < 0.25;
         if (airport) {
           var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.3 ? 'tower' : pr < 0.6 ? 'term' : 'plane';
@@ -2916,7 +2987,7 @@
         if (sd.boat.visible) { sd.boat.position.z = rnd(-4, 4); sd.boat.rotation.y = rnd(-0.08, 0.08); }
         sd.stacks.forEach(function (k, i) { k.visible = kind === 'wheat' && (i < 3 || Math.random() < 0.6); k.position.set(sd.s * (FACE + rnd(2.5, 11)), 0, -6.5 + i * 4.2 + rnd(-0.8, 0.8)); k.scale.setScalar(rnd(1.0, 1.6)); k.rotation.y = Math.random() * 6.28; });
         sd.palms.forEach(function (p, i) {
-          p.visible = airport ? i === 0 && Math.random() < 0.3 : i === 0 ? Math.random() < 0.75 : Math.random() < 0.4;
+          p.visible = stad ? false : airport ? i === 0 && Math.random() < 0.3 : i === 0 ? Math.random() < 0.75 : Math.random() < 0.4;
           p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : airport ? FACE + 2.2 : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
         });
         sd.tree.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;

@@ -1110,9 +1110,9 @@
     { w: 4, st: 2, min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
     { w: 6, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 3); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 2); addObs('hay', l[1], z); coinLine(l[2], z, 8); return 4; } },
-    { w: 6, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('hay', l[0], z); coinArc(l[0], z + 4, 6, 1.4); coinLine(l[1], z + 3, 6); return 3; } },
-    { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('hay', l[0], z); addObs('hay', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
-    { w: 3, st: 4, min: 0, f: function (z) { addObs('hay', -1, z); addObs('hay', 0, z); addObs('hay', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
+    { w: 6, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); coinArc(l[0], z + 4, 6, 1.4); coinLine(l[1], z + 3, 6); return 3; } },
+    { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); addObs('balls', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
+    { w: 3, st: 4, min: 0, f: function (z) { addObs('balls', -1, z); addObs('balls', 0, z); addObs('balls', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
     // ---- airport road: luggage trolleys left in the road, airport taxis ----
     { w: 6, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); coinArc(l[0], z + 4, 6, 1.4); drive('taxi', l[1], z - 10, 4 + Math.random() * 2); return 3; } },
     { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },
@@ -1888,7 +1888,7 @@
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
     Voice.duck(t + 1.4);
   }
-  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
+  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
   var LETHAL = { van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
@@ -2360,7 +2360,7 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
