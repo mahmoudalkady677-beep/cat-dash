@@ -2447,7 +2447,7 @@
     var FLY = { t: 6, on: false, k: 0 };
     var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
     var billMats = [0, 1, 2, 3, 4].map(function (k) { return new T.MeshLambertMaterial({ map: billTex(k) }); }), billG = new T.PlaneGeometry(7.6, 3.44), billPost = lam(0x555a62);
-    var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(6.2, 0.92), plaqueG = new T.PlaneGeometry(1.5, 0.62);
+    var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(4.6, 0.7), plaqueG = new T.PlaneGeometry(1.5, 0.62);
     function stageSign(st, k) {
       var key = st + ':' + k; if (signMats[key]) return signMats[key];
       var t = shopSignTex(STAGES[st].signs[k], k + st), m = new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x000000 });
@@ -2775,7 +2775,7 @@
       var straw = new T.Group(); roofTop.add(straw); sph(1.0, strawMat, 0, 0.1, 0, straw, 1.4, 0.55, 1.6); mergeByMaterial(straw);
       var rebar = new T.Group(); roofTop.add(rebar); for (var rb = 0; rb < 6; rb++) cyl(0.025, 0.025, 1.1, rebarMat, (rb % 2 ? 1 : -1) * 1.6, 0.55, -5 + (rb >> 1) * 5, rebar, 4); mergeByMaterial(rebar);
       // Arabic shop board and blue street-name plaque (materials picked per stage in randomize)
-      var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 0.5), 2.6, 0); sign.rotation.y = -s * Math.PI / 2 + s * 0.6; sign.visible = false; grp.add(sign);   // angled towards the camera behind the runner, one end flush with the wall
+      var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 1.75), 2.6, 0); sign.rotation.y = -s * Math.PI / 2 + s * 0.3; sign.visible = false; grp.add(sign);   // angled towards the camera behind the runner, one end flush with the wall
       var bill = new T.Group(); bill.visible = false; grp.add(bill);
       var billFace = new T.Mesh(billG, billMats[0]); billFace.position.y = 3.1; bill.add(billFace);
       cyl(0.09, 0.09, 3.2, 0x555a62, -2.4, 1.6, -0.05, bill, 6); cyl(0.09, 0.09, 3.2, 0x555a62, 2.4, 1.6, -0.05, bill, 6); box(7.8, 0.12, 0.2, 0x3a3f46, 0, 4.88, -0.05, bill);
@@ -2896,10 +2896,10 @@
       sd.b.scale.set(w, h, SEG - 0.4); sd.b.position.set(cx, h / 2, 0);
       var low = house || h < 9;
       sd.roof.material = trimMats[pi]; sd.roof.scale.set(w + (low ? 0.9 : 0.5), low ? 0.22 : 0.55, SEG - 0.1); sd.roof.position.set(cx, h + (low ? 0.11 : 0.27), 0);
-      if (!isMosque && !isPolice && h >= 9 && Math.random() < 0.22) {   // a billboard on the roof, angled to face the runner
+      if (!isMosque && !isPolice && h >= 9 && Math.random() < 0.07) {   // a billboard on the roof, angled to face the runner
         var bk = Math.random() < 0.6 ? (Math.random() * 3) | 0 : 3 + ((Math.random() * 2) | 0);
         sd.billFace.material = billMats[bk]; sd.bill.visible = true;
-        sd.bill.position.set(sd.s * (ROAD_W / 2 + 2.5 + 2.6), h + 0.3, rnd(-3, 3)); sd.bill.rotation.y = -sd.s * Math.PI / 2 + sd.s * 0.55; sd.bill.scale.setScalar(0.9);
+        sd.bill.position.set(sd.s * (ROAD_W / 2 + 2.5 + 4.2), h + 0.3, rnd(-3, 3)); sd.bill.rotation.y = -sd.s * Math.PI / 2 + sd.s * 0.3; sd.bill.scale.setScalar(0.75);
       }
       sd.gable.visible = house && !flat; sd.door.visible = house;
       if (house && !flat) { sd.gable.material = pick(roofMats); sd.gable.scale.set(w + 0.9, rnd(1.7, 2.6), SEG - 0.3); sd.gable.position.set(cx, h + 0.2, 0); }
@@ -2919,7 +2919,7 @@
       sd.awn.visible = sd.shop.visible = type === 'shops' ? Math.random() < 0.95 : type === 'apt' ? Math.random() < 0.5 : false;
       if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = sd.dove.visible = sd.straw.visible = sd.rebar.visible = false; }
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
-      if (sd.shop.visible && h >= 5) { sd.sign.visible = true; sd.sign.material = stageSign(curStage, (Math.random() * st.signs.length) | 0); sd.sign.position.z = rnd(-3.2, 3.2); }
+      if (sd.shop.visible && h >= 5 && Math.random() < 0.55) { sd.sign.visible = true; sd.sign.material = stageSign(curStage, (Math.random() * st.signs.length) | 0); sd.sign.position.z = rnd(-3.2, 3.2); }
       if (isPolice) { sd.awn.visible = sd.shop.visible = sd.sign.visible = sd.bunt.visible = sd.tree.visible = sd.bin.visible = false; placeLife(sd); clearLife(sd); return; }
       if (!isMosque && Math.random() < 0.45) { sd.plaque.visible = true; sd.plaque.material = stagePlaque(curStage, (Math.random() * st.streets.length) | 0); sd.plaque.position.z = (Math.random() < 0.5 ? -1 : 1) * 6.5; sd.plaque.position.y = Math.min(3.95, h - 0.7); }
       placeLife(sd);
