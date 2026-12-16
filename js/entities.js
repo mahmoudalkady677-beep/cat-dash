@@ -3113,14 +3113,14 @@
         }
       }
       // two kids kicking a football back and forth on the open half of the sidewalk
-      if (P.length - used >= 2 && (!busyNeg || !busyPos) && Math.random() < 0.3) {
+      if (P.length - used >= 2 && (!busyNeg || !busyPos) && Math.random() < 0.1) {
         var fz = !busyPos ? rnd(2.8, 4.2) : rnd(-4.2, -2.8); if (!busyPos) { busyPos = true; sd.tree.visible = false; } else { busyNeg = true; sd.bin.visible = false; }
         var fx = s * (ROAD_W / 2 + 1.75), ka = take(), kb = take();
         [ka, kb].forEach(function (k, i) { k.root.scale.setScalar(rnd(0.55, 0.64)); put(k, fx, fz + (i ? 1.45 : -1.45), i ? Math.PI : 0); k.mode = 'kick'; k.kick = 0; k.ph = Math.random() * 6; });
         sd.foot = { a: ka, b: kb, x: fx, z0: fz - 1.2, z1: fz + 1.2, ph: Math.random() * 2, spd: rnd(0.62, 0.78) }; sd.ball.visible = true;
       }
       // kids' games on the open half of the sidewalk: skipping rope (نط الحبل) or a game of tag (ماسكة)
-      if (P.length - used >= 3 && (!busyNeg || !busyPos) && !sd.foot && Math.random() < 0.5) {
+      if (P.length - used >= 3 && (!busyNeg || !busyPos) && !sd.foot && Math.random() < 0.12) {
         var gzp = !busyPos ? rnd(3.0, 4.6) : rnd(-4.6, -3.0); if (!busyPos) { busyPos = true; sd.tree.visible = false; } else { busyNeg = true; sd.bin.visible = false; }
         var gx = s * (ROAD_W / 2 + 1.6), tk1 = take(), tk2 = take(), tk3 = take(), kids = [tk1, tk2, tk3];
         kids.forEach(function (k) { k.root.scale.setScalar(rnd(0.55, 0.64)); k.food.visible = false; k.p0 = 0; });
