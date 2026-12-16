@@ -714,10 +714,15 @@
       r.rig.position.y = tr(r.rig.position.y, 0.84); r.rig.rotation.x = tr(r.rig.rotation.x, -0.1 - ln);
       H[0].rotation.x = tr(H[0].rotation.x, 0.5); H[1].rotation.x = tr(H[1].rotation.x, -0.28);
       K[0].rotation.x = tr(K[0].rotation.x, -0.75); K[1].rotation.x = tr(K[1].rotation.x, -0.5);
-      S[0].rotation.x = tr(S[0].rotation.x, 0.25 + sw); S[1].rotation.x = tr(S[1].rotation.x, -0.15 - sw);
-      S[0].rotation.z = tr(S[0].rotation.z, -0.85); S[1].rotation.z = tr(S[1].rotation.z, 0.85);
+      S[0].rotation.x = tr(S[0].rotation.x, 0.95 + sw); S[1].rotation.x = tr(S[1].rotation.x, 0.95 - sw);          // both hands reach forward to the handlebar
+      S[0].rotation.z = tr(S[0].rotation.z, -0.5); S[1].rotation.z = tr(S[1].rotation.z, 0.5);
       E[0].rotation.x = tr(E[0].rotation.x, 0.35); E[1].rotation.x = tr(E[1].rotation.x, 0.35);
-      r.torso.rotation.y = tr(r.torso.rotation.y, 0.35); r.head.rotation.y = tr(r.head.rotation.y, -0.2);
+      r.torso.rotation.y = tr(r.torso.rotation.y, 0.05); r.head.rotation.y = tr(r.head.rotation.y, -0.05);
+      var cr = (r.crouch || 0) * sk;                                    // ducking on the scooter: knees bent, body folded forward, arms tucked on the bars
+      if (cr > 0.01) {
+        r.rig.position.y -= 0.3 * cr; r.rig.rotation.x -= 0.55 * cr; H[0].rotation.x += 0.7 * cr; H[1].rotation.x += 0.5 * cr;
+        K[0].rotation.x -= 0.8 * cr; K[1].rotation.x -= 0.8 * cr; S[0].rotation.x += 0.7 * cr; S[1].rotation.x += 0.7 * cr; r.head.rotation.x += 0.35 * cr;
+      }
     }
     // keep the soles roughly parallel to the ground
     for (var i = 0; i < 2; i++) F[i].rotation.x = -(H[i].rotation.x + K[i].rotation.x + r.rig.rotation.x) * 0.75;

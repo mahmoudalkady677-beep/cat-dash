@@ -1723,6 +1723,10 @@
         var gl = new T.Mesh(new T.BoxGeometry(0.1, 0.09, len), neonG); gl.position.copy(r.position); gl.rotation.y = c[3]; g.add(gl);
       });
     });
+    var post = new T.Mesh(new T.CylinderGeometry(0.035, 0.045, 1.0, 10), metal); post.position.set(0, 0.68, -0.62); post.rotation.x = 0.18; g.add(post);     // steering column with a handlebar, so it reads as a scooter
+    var bar = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 1.05, 10), metal); bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.17, -0.69); g.add(bar);
+    [-1, 1].forEach(function (sd) { var gr = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.16, 10), gun); gr.rotation.z = Math.PI / 2; gr.position.set(sd * 0.55, 1.17, -0.69); g.add(gr); });
+    var lamp = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), new T.MeshBasicMaterial({ color: 0xfff6c8 })); lamp.scale.set(1.2, 0.9, 0.7); lamp.position.set(0, 1.04, -0.78); g.add(lamp);
     var cowl = new T.Mesh(new T.SphereGeometry(0.22, 14, 10), metal); cowl.scale.set(1.5, 0.6, 1.2); cowl.position.set(0, 0.33, -0.78); g.add(cowl);   // nose cowl
     var led = new T.Mesh(new T.SphereGeometry(0.065, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff })); led.position.set(0, 0.34, -1.0); g.add(led);
     var beam = new T.Mesh(new T.ConeGeometry(1.05, 6.5, 20, 1, true), new T.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
@@ -1775,8 +1779,10 @@
     var bt = Math.max(-0.35, Math.min(0.35, err * -0.17));
     HV.bank += (bt - HV.bank) * Math.min(1, dt * 11);
     var pt = P.grounded ? 0 : Math.max(-0.3, Math.min(0.3, -P.vy * 0.025 + 0.12));        // nose up on jumps (rider leans back)
+    if (P.slideT > 0 && P.grounded) pt -= 0.12;                                           // ducking: the nose dips with the rider
     HV.pitch += (pt - HV.pitch) * Math.min(1, dt * 8);
     var bob = Math.sin(tt * 6.5) * 0.035 * HV.k;
+    if (G.state === 'playing' && Math.random() < dt * 28) particles.burst(P.x + (Math.random() - 0.5) * 0.5, 0.16 + (G.ground || 0) + P.y, 0.9, 0x6ff3ff, 1, 2.2, 0.7);   // glowing exhaust trail
     HV.grp.position.set(P.x, (G.ground || 0) + P.y + 0.04 + bob, -0.3);
     HV.grp.rotation.set(HV.pitch + Math.sin(tt * 4.3) * 0.015, runner.root.rotation.y * 0.6, HV.bank);
     HV.grp.scale.setScalar(Math.max(0.01, HV.k));
@@ -2113,6 +2119,7 @@
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
     runner.surf = HV.k; runner.lean = HV.pitch || 0;
+    runner.crouch = (runner.crouch || 0) + (((P.slideT > 0 && P.grounded && HV.k > 0.5) ? 1 : 0) - (runner.crouch || 0)) * Math.min(1, dt * 14);
         Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
     G.mf = (G.mf || 0) + (((G.state === 'menu' && !G.shop) ? 1 : 0) - (G.mf || 0)) * Math.min(1, dt * 9);      // on the start screen she turns round to face the front camera
     if (runner.cat.userData.inCarrier) { runner.cat.rotation.y = Math.PI * G.mf; runner.cat.position.x = 0.3 * G.mf; for (var rp = 0; rp < 2; rp++) runner.rimPaws[rp].position.z *= 1 - 2 * G.mf; }
