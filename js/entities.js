@@ -2450,6 +2450,19 @@
     var flyer = makePlane(true); flyer.visible = false; scene.add(flyer); flyer.scale.setScalar(1.15);
     var flyGlow = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: 0xfff2c8, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); flyGlow.scale.setScalar(5); flyGlow.position.set(0, -1.2, 9); flyer.add(flyGlow);
     var FLY = { t: 6, on: false, k: 0 };
+    /* airport stage: planes take off and climb away over the right-hand runway, others glide in to land (also from the left now and then) */
+    var AFL = [0, 1].map(function () {
+      var m = makePlane(true); m.visible = false; scene.add(m);
+      m.traverse(function (o) { if (o.isMesh) { o.material = o.material.clone(); o.material.fog = false; } });          // planes stay visible far away (the road fog is only ~95 m)
+      var gl = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: 0xfff2c8, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); gl.scale.setScalar(5); gl.position.set(0, -1.2, 9); m.add(gl);
+      return { m: m, gl: gl, on: false, k: 0, typ: 'land', x: 20 };
+    });
+    var AIRQ = { t: 1.0, n: 0 };
+    function airLaunch(typ, x) {
+      var a = null; for (var i = 0; i < AFL.length; i++) if (!AFL[i].on) { a = AFL[i]; break; }
+      if (!a) return;
+      a.on = true; a.k = 0; a.typ = typ; a.x = x; a.m.visible = true; a.m.rotation.set(0, typ === 'off' ? Math.PI : 0, 0);
+    }
     var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
     var billMats = [0, 1, 2, 3, 4].map(function (k) { return new T.MeshLambertMaterial({ map: billTex(k) }); }), billG = new T.PlaneGeometry(7.6, 3.44), billPost = lam(0x555a62);
     var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(4.6, 0.7), plaqueG = new T.PlaneGeometry(1.5, 0.62);
@@ -3082,7 +3095,7 @@
         if (instant) { groundMat.color.copy(groundTgt); padMat.color.copy(padTgt); for (var k = 0; k < segs.length; k++) randomize(segs[k]); }
       },
       stage: function () { return curStage; },
-      flyer: flyer, flyNow: function () { FLY.t = 0; },
+      flyer: flyer, flyNow: function () { FLY.t = 0; }, airNow: function (typ, x) { airLaunch(typ, x); }, airInfo: function () { return AFL.map(function (a) { return [a.on, a.typ, +a.m.position.x.toFixed(1), +a.m.position.y.toFixed(1), +a.m.position.z.toFixed(1), a.m.visible]; }); },
       /* bend the road to the ground height h(z) (null = flat again) */
       setGround: function (h) {
         if (!h && !roadBent) return;
@@ -3107,6 +3120,18 @@
           flyGlow.material.opacity = 0.35 + nightNow * 0.65;
           if (u >= 1) { FLY.on = false; flyer.visible = false; }
         } else if (curStage === STAGES.length - 1) { FLY.t -= dt; if (FLY.t <= 0) { FLY.t = rnd(10, 16); FLY.on = true; FLY.k = 0; FLY.x = (Math.random() < 0.5 ? -1 : 1) * rnd(9, 13); flyer.visible = true; } }
+        if (STAGES[curStage].crop === 'airport') {              // schedule: take-off (right), landing (right), landing (left), repeat
+          AIRQ.t -= dt;
+          if (AIRQ.t <= 0) { AIRQ.t = rnd(2.8, 4.6); var aq = AIRQ.n++ % 3; if (aq === 0) airLaunch('off', 21); else if (aq === 1) airLaunch('land', 22); else airLaunch('land', -22); }
+        }
+        for (var ai = 0; ai < AFL.length; ai++) {
+          var a = AFL[ai]; if (!a.on) continue;
+          a.k += dt / (a.typ === 'off' ? 9 : 8); var au = a.k;
+          if (a.typ === 'off') { a.m.position.set(a.x, 1.8 + 58 * au * au, -22 - 320 * au); a.m.rotation.x = 0.1 + 0.25 * Math.min(1, au * 3); }   // rolls, lifts its nose and climbs away
+          else { a.m.position.set(a.x, 3 + 44 * Math.pow(Math.max(0, 1 - au), 1.5), -340 + 360 * au); a.m.rotation.x = 0.09; }                       // long shallow glide down to the runway
+          a.gl.material.opacity = 0.35 + nightNow * 0.65;
+          if (au >= 1) { a.on = false; a.m.visible = false; }
+        }
         var span = NSEG * SEG;
         for (var i = 0; i < segs.length; i++) {
           var s = segs[i]; s.grp.position.z += speed * dt;

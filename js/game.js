@@ -64,25 +64,33 @@
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
   var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
-  /* Night is earned: it starts only once the run has collected NIGHT_COINS coins. Before that the sky cycles day -> golden -> sunset and
-     holds at sunset (never blends into night). After the unlock it is full night for one phase, then the normal cycle carries on.
-     Two small toasts tell the player how many coins are left (at 300 and at 500). */
-  var NIGHT_COINS = 600;
+  /* Night is earned and comes in waves, by coins collected in the run: from NIGHT_ON coins the sky slowly dims (day -> golden -> sunset -> night, ~30 s),
+     and when the coin count reaches CYCLE it brightens back to day (~7 s). It repeats every CYCLE coins (night 500-850, day 850-1350, night 1350-1700 ...).
+     Small toasts say how many coins are left before the next night (at 200 and 100 left). */
+  var NIGHT_ON = 500, CYCLE = 850;
+  function isNightCoins(c) { return c >= NIGHT_ON && (c % CYCLE) >= NIGHT_ON; }
   function nightCheck() {
-    if (G.nightAt != null || TUT.on) return;
-    var c = G.runCoins || 0;
-    if (c >= NIGHT_COINS) { G.nightAt = G.clockT; toast(L('الليل نزل! 🌙', 'Night falls! 🌙'), true); return; }
-    if (G.nightHint < 2 && c >= 500) { G.nightHint = 2; toast(L('باقي ' + (NIGHT_COINS - c) + ' عملة ويجي الليل 🌙', (NIGHT_COINS - c) + ' coins left until night 🌙'), true); }
-    else if (G.nightHint < 1 && c >= 300) { G.nightHint = 1; toast(L('باقي ' + (NIGHT_COINS - c) + ' عملة ويجي الليل 🌙', (NIGHT_COINS - c) + ' coins left until night 🌙'), true); }
+    if (TUT.on) return;
+    var c = G.runCoins || 0, nt = isNightCoins(c);
+    if (nt !== !!G.nightOn) { G.nightOn = nt; G.nightHint = 0; if (!nt) G.dayT0 = G.clockT || 0; toast(nt ? L('الليل نزل! 🌙', 'Night falls! 🌙') : L('طلع النهار! ☀️', 'Daybreak! ☀️'), true); return; }
+    if (nt) return;
+    var left = Math.floor(c / CYCLE) * CYCLE + NIGHT_ON - c;                                   // coins until the next night
+    var msg = L('باقي ' + left + ' عملة ويجي الليل 🌙', left + ' coins left until night 🌙');
+    if (G.nightHint < 2 && left <= 100) { G.nightHint = 2; toast(msg, true); }
+    else if (G.nightHint < 1 && left <= 200) { G.nightHint = 1; toast(msg, true); }
+  }
+  function stepAtm(live, dt) {                                       // atmV: 0 day, 1 golden, 2 sunset, 3 night, 4 = day again (wraps to 0)
+    if (!live) { if (atmV > 2.5) { atmV += dt * 0.5; if (atmV >= 4) atmV -= 4; } else atmV += (0 - atmV) * Math.min(1, dt * 1.2); return; }   // menu: winds back to daylight
+    if (G.nightOn) { if (atmV < 3) atmV = Math.min(3, atmV + dt * 0.1); else if (atmV > 3) atmV = Math.max(3, atmV - dt * 0.15); }   // dusk: ~30 s from full day
+    else if (atmV > 2.5) { atmV += dt * 0.15; if (atmV >= 4) atmV -= 4; }                                                              // dawn: ~7 s night -> day
+    else { var cl = Math.min(Math.max(0, (G.clockT || 0) - (G.dayT0 || 0)) / PHASE_SEC, 2.0); atmV += (cl - atmV) * Math.min(1, dt * (cl < atmV ? 1.2 : 2.5)); }   // before night: slow day -> golden drift
   }
   function updateAtmosphere(dt) {
     var live = (G.state === 'playing' || G.state === 'dying' || G.state === 'over' || G.state === 'paused');
-    var tgt = !live ? 0 : (G.nightAt != null ? 3 + Math.max(0, (G.clockT || 0) - G.nightAt) / PHASE_SEC : Math.min(Math.max(0, G.clockT || 0) / PHASE_SEC, 2.87));
-    var base = Math.floor(atmV), u = atmV - base, k = u * u * (3 - 2 * u);
-    var useK = Math.max(0, Math.min(1, (u - 0.88) / 0.12)); useK = useK * useK * (3 - 2 * useK);
+    stepAtm(live, dt);
+    var base = Math.floor(atmV), u = atmV - base, u2 = u * u * (3 - 2 * u);     // smooth blend across the whole step between two sky looks
     var A = ATM[ATM_CYC[base % 4]], B = ATM[ATM_CYC[(base + 1) % 4]];
-    atmV += (tgt - atmV) * Math.min(1, dt * (tgt < atmV ? 1.2 : 2.5));          // follows the score smoothly (and winds back to daylight in the menu)
-    var u2 = useK, c = new T.Color();
+    var c = new T.Color();
     mixC(c, A.hor, B.hor, u2);
     var nn = A.night + (B.night - A.night) * u2, sti = world.stage(), tint = STAGE_TINT[sti];   // each village stage hazes the horizon its own colour (by day)
     if (tint != null) stTint.lerp(tc1.setHex(tint), Math.min(1, dt * 0.5));
@@ -422,7 +430,7 @@
   }
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
-    G.coinChain = 0; G.clockT = 0; G.nightAt = null; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
+    G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
     G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
