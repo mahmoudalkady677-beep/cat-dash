@@ -1547,22 +1547,24 @@
     var f = grp(x, o.y || 0, z, p); f.rotation.y = ry || 0;
     var skin = o.skin || pick(EV_SKIN), kneel = o.pose === 'kneel', up = grp(0, kneel ? -0.4 : 0, 0, f);
     if (kneel) { for (var k = -1; k <= 1; k += 2) { var sh = cap(0.075, 0.5, o.legs, k * 0.1, 0.12, -0.2, f); sh.rotation.x = Math.PI / 2; cap(0.08, 0.3, o.legs, k * 0.1, 0.34, 0.05, f).rotation.x = 0.4; } }
-    else for (var s = -1; s <= 1; s += 2) cap(0.075, 0.6, o.legs, s * 0.09, 0.45, 0, f);
-    var t = cap(0.18, 0.36, o.top, 0, 1.12, 0, up); t.scale.set(1.05, 1, 0.72);
+    else for (var s = -1; s <= 1; s += 2) { cap(0.085, 0.58, o.legs, s * 0.1, 0.45, 0, f); box(0.14, 0.07, 0.24, 0x2a2a2e, s * 0.1, 0.035, 0.04, f); }
+    var t = cap(0.2, 0.36, o.top, 0, 1.12, 0, up); t.scale.set(1.08, 1, 0.78);
     if (o.vest) { var v = cap(0.185, 0.2, o.vest, 0, 1.18, 0, up); v.scale.set(1.07, 1, 0.76); }
-    cyl(0.055, 0.06, 0.12, skin, 0, 1.46, 0, up, 8);
-    sph(0.13, skin, 0, 1.6, 0, up, 1, 1.12, 1);
-    sph(0.02, 0x1b1b1b, -0.048, 1.63, 0.118, up); sph(0.02, 0x1b1b1b, 0.048, 1.63, 0.118, up);
-    if (o.hat === 'helmet') { sph(0.165, o.hatCol, 0, 1.68, 0, up, 1, 0.8, 1.1); cyl(0.24, 0.24, 0.03, o.hatCol, 0, 1.62, -0.03, up, 14); }
-    else if (o.hat === 'cap') { cyl(0.15, 0.15, 0.12, o.hatCol, 0, 1.73, 0, up, 12); box(0.24, 0.025, 0.14, o.hatCol, 0, 1.68, 0.14, up); if (o.band) cyl(0.152, 0.152, 0.035, o.band, 0, 1.7, 0, up, 12); }
-    else if (o.hat === 'scarf') { sph(0.15, o.hatCol, 0, 1.63, -0.04, up, 1.02, 1.2, 1); }
-    else { var hr = new T.Mesh(new T.SphereGeometry(0.14, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(o.hair || 0x2a1a12)); hr.position.set(0, 1.64, -0.01); up.add(hr); }
+    cyl(0.07, 0.08, 0.14, skin, 0, 1.46, 0, up, 8);
+    sph(0.17, skin, 0, 1.63, 0, up, 1, 1.08, 1);
+    sph(0.027, 0xffffff, -0.062, 1.66, 0.135, up, 1, 1.15, 0.5); sph(0.027, 0xffffff, 0.062, 1.66, 0.135, up, 1, 1.15, 0.5);
+    sph(0.016, 0x1b1b1b, -0.062, 1.66, 0.155, up, 1, 1.2, 0.5); sph(0.016, 0x1b1b1b, 0.062, 1.66, 0.155, up, 1, 1.2, 0.5);
+    box(0.06, 0.012, 0.02, 0xa0504a, 0, 1.55, 0.162, up);
+    if (o.hat === 'helmet') { sph(0.2, o.hatCol, 0, 1.72, 0, up, 1, 0.8, 1.1); cyl(0.27, 0.27, 0.03, o.hatCol, 0, 1.64, -0.03, up, 14); }
+    else if (o.hat === 'cap') { cyl(0.18, 0.18, 0.13, o.hatCol, 0, 1.78, 0, up, 12); box(0.28, 0.025, 0.16, o.hatCol, 0, 1.72, 0.16, up); if (o.band) cyl(0.182, 0.182, 0.035, o.band, 0, 1.74, 0, up, 12); }
+    else if (o.hat === 'scarf') { sph(0.19, o.hatCol, 0, 1.66, -0.04, up, 1.02, 1.2, 1); }
+    else { var hr = new T.Mesh(new T.SphereGeometry(0.18, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(o.hair || 0x2a1a12)); hr.position.set(0, 1.68, -0.01); up.add(hr); }
     // arms: [left, right] pitch (negative = raised forward) and roll
     var A = { stand: [[0.08, 0.06], [0.08, -0.06]], point: [[0.08, 0.06], [-1.45, -0.1]], phone: [[0.08, 0.06], [-2.5, 0.35]], film: [[-1.3, 0.25], [-1.3, -0.25]],
       hose: [[-1.15, 0.3], [-1.2, -0.05]], stop: [[0.08, 0.06], [-2.9, -0.2]], fold: [[-0.9, 0.9], [-0.9, -0.9]], help: [[-0.9, 0.1], [-0.9, -0.1]], cheer: [[-2.9, 0.35], [-2.9, -0.35]], run: [[-0.8, 0.12], [0.8, -0.12]], one: [[0.08, 0.06], [-2.9, -0.2]] }[o.pose] || [[0.08, 0.06], [0.08, -0.06]];
     for (var a = 0; a < 2; a++) {
-      var sd = a ? 1 : -1, pv = grp(sd * 0.22, 1.36, 0, up); pv.rotation.x = A[a][0]; pv.rotation.z = A[a][1];
-      cap(0.055, 0.46, o.armCol || o.top, 0, -0.26, 0, pv); sph(0.05, skin, 0, -0.54, 0, pv);
+      var sd = a ? 1 : -1, pv = grp(sd * 0.25, 1.36, 0, up); pv.rotation.x = A[a][0]; pv.rotation.z = A[a][1];
+      cap(0.065, 0.44, o.armCol || o.top, 0, -0.26, 0, pv); sph(0.07, skin, 0, -0.56, 0, pv);
       if (a && o.pose === 'phone') box(0.04, 0.14, 0.08, 0x1b1b1b, 0.02, -0.56, 0.06, pv);
       if (a && o.pose === 'film') box(0.16, 0.1, 0.02, 0x1b1b1b, -0.1, -0.58, 0.02, pv);
       if (a && o.pose === 'stop') box(0.05, 0.03, 0.22, 0xffffff, 0, -0.6, 0, pv);
@@ -2659,24 +2661,27 @@
     p.mats = { skin: skinM, shirt: shirtM, pants: pantsM, hair: hairM };
     var long = kind === 'galabiya' || kind === 'hijab';
     for (var s = -1; s <= 1; s += 2) {
-      var hip = grp(s * 0.09, 0.82, 0, body); p.legs.push(hip);
-      pcap(0.07, 0.62, long ? lam(0x2b2b30) : pantsM, 0, -0.38, 0, hip);
-      var sh = grp(s * 0.22, 1.36, 0, body); p.arms.push(sh);
-      pcap(0.055, 0.5, shirtM, 0, -0.28, 0, sh);
+      var hip = grp(s * 0.11, 0.82, 0, body); p.legs.push(hip);
+      pcap(0.088, 0.55, long ? lam(0x2b2b30) : pantsM, 0, -0.38, 0, hip);
+      var shoe = box(0.15, 0.08, 0.25, long ? 0x3a2a1e : 0x2a2a2e, 0, -0.74, 0.04, hip); shoe.material = lam(long ? 0x3a2a1e : 0x2a2a2e);     // shoes
+      var sh = grp(s * 0.26, 1.36, 0, body); p.arms.push(sh);
+      pcap(0.068, 0.46, shirtM, 0, -0.27, 0, sh); psph(0.07, skinM, 0, -0.6, 0.01, sh);                                                        // arm and hand
     }
-    var torso = pcap(0.17, 0.36, shirtM, 0, 1.12, 0, body); torso.scale.set(1.05, 1, 0.72);
-    if (long) pcyl(0.19, 0.3, 1.0, shirtM, 0, 0.5, 0, body, 10);                     // galabiya / long abaya
-    else if (kind === 'woman') pcyl(0.18, 0.3, 0.55, shirtM, 0, 0.62, 0, body, 10);    // skirt
+    var torso = pcap(0.21, 0.34, shirtM, 0, 1.12, 0, body); torso.scale.set(1.1, 1, 0.8);
+    if (kind === 'man' || kind === 'woman') psph(0.2, pantsM, 0, 0.92, 0, body, 1.05, 0.5, 0.8);                                          // hips (belt line)
+    if (long) pcyl(0.23, 0.34, 1.0, shirtM, 0, 0.5, 0, body, 10);                     // galabiya / long abaya
+    else if (kind === 'woman') pcyl(0.22, 0.34, 0.55, shirtM, 0, 0.62, 0, body, 10);    // skirt
     mergeByMaterial(body);
-    p.head = grp(0, 1.58, 0, body);
-    pcyl(0.055, 0.06, 0.12, skinM, 0, -0.1, 0, p.head, 8);
-    psph(0.13, skinM, 0, 0.04, 0, p.head, 1, 1.12, 1);
-    for (var se = -1; se <= 1; se += 2) psph(0.021, lam(0x1b1b1b), se * 0.048, 0.065, 0.118, p.head, 1, 1.2, 0.6);   // eyes (merged into one mesh)
-    psph(0.022, skinM, 0, 0.0, 0.13, p.head, 1, 1, 1.2);                                                                   // nose
-    if (kind === 'hijab') { psph(0.15, hairM, 0, 0.035, -0.05, p.head, 1.02, 1.2, 1); pcyl(0.12, 0.2, 0.22, hairM, 0, -0.16, -0.02, p.head, 10); }
+    p.head = grp(0, 1.6, 0, body);
+    pcyl(0.07, 0.08, 0.14, skinM, 0, -0.1, 0, p.head, 8);
+    psph(0.185, skinM, 0, 0.08, 0, p.head, 1, 1.08, 1);                                                                     // big friendly head, like the runner
+    for (var se = -1; se <= 1; se += 2) { psph(0.03, lam(0xffffff), se * 0.07, 0.1, 0.15, p.head, 1, 1.15, 0.5); psph(0.017, lam(0x1b1b1b), se * 0.07, 0.1, 0.172, p.head, 1, 1.2, 0.5); psph(0.045, lam(0xe8918a), se * 0.11, 0.03, 0.135, p.head, 1, 0.7, 0.5); }   // eyes and rosy cheeks
+    psph(0.03, skinM, 0, 0.055, 0.185, p.head, 1, 1, 1.1);                                                                  // nose
+    box(0.07, 0.014, 0.02, 0xa0504a, 0, -0.005, 0.18, p.head).material = lam(0xa0504a);                                      // mouth
+    if (kind === 'hijab') { psph(0.215, hairM, 0, 0.09, -0.05, p.head, 1.02, 1.12, 1); pcyl(0.16, 0.26, 0.3, hairM, 0, -0.14, -0.03, p.head, 10); }
     else {
-      var hair = new T.Mesh(new T.SphereGeometry(0.14, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); hair.position.set(0, 0.06, -0.01); p.head.add(hair);
-      if (kind === 'woman') psph(0.13, hairM, 0, -0.05, -0.07, p.head, 1, 1.4, 0.8);
+      var hair = new T.Mesh(new T.SphereGeometry(0.2, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); hair.position.set(0, 0.1, -0.015); p.head.add(hair);
+      if (kind === 'woman') psph(0.17, hairM, 0, -0.03, -0.1, p.head, 1, 1.5, 0.8);
       if (kind === 'galabiya' && Math.random() < 0.5) { hairM.userData.cap = true; }               // some wear a white taqiya cap
     }
     mergeByMaterial(p.head);
