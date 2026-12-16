@@ -1429,6 +1429,19 @@
       else { box(0.08, 0.4, 3.4, WC, -0.95, 0.96, 0, g); box(0.08, 0.4, 3.4, WC, 0.95, 0.96, 0, g); for (var sk = 0; sk < 6; sk++) sph(0.27, 0xe8dcc0, -0.5 + (sk % 2) * 1.0, 0.92, -1.15 + Math.floor(sk / 2) * 1.15, g, 1, 0.75, 1.2); }
       for (var bf = -1; bf <= 1; bf += 2) for (var bq = -1; bq <= 1; bq += 2) { var buf = cyl(0.09, 0.09, 0.3, 0x555a62, bq * 0.5, 0.72, bf * 1.86, g, 8); buf.rotation.x = Math.PI / 2; }
       hit = { halfW: 1.0, halfD: 1.75, y0: 0, y1: 1.1, color: WC };
+    } else if (type === 'train') {                                      // قطر بضاعة: two coupled freight cars (about 6.6 m), low enough to jump even at speed
+      var TCL = [0x8a3a2a, 0x3f5d7a, 0x5a6b3a];
+      for (var tci = -1; tci <= 1; tci += 2) {
+        var tz = tci * 1.65, tk = (vi + (tci > 0 ? 1 : 0)) % 3, tcol = TCL[tk];
+        box(1.5, 0.16, 3.0, 0x2a2a2e, 0, 0.66, tz, g); box(1.9, 0.08, 3.0, tcol, 0, 0.74, tz, g);
+        for (var tw1 = -1; tw1 <= 1; tw1 += 2) for (var tw2 = -1; tw2 <= 1; tw2 += 2) { var twh = cyl(0.3, 0.3, 0.1, 0x2a2a2e, tw2 * 0.7, 0.4, tz + tw1 * 0.9, g, 12); twh.rotation.z = Math.PI / 2; }
+        if (tk === 0) { box(0.08, 0.4, 3.0, tcol, -0.95, 0.96, tz, g); box(0.08, 0.4, 3.0, tcol, 0.95, 0.96, tz, g); box(1.9, 0.4, 0.08, tcol, 0, 0.96, tz - 1.46, g); box(1.9, 0.4, 0.08, tcol, 0, 0.96, tz + 1.46, g); sph(0.7, 0x1c1c20, 0, 1.0, tz, g, 1.25, 0.22, 2.0); }
+        else if (tk === 1) { for (var tcc = 0; tcc < 3; tcc++) box(0.85, 0.4, 0.8, [0xb98a52, 0xa8772f, 0xc9985e][tcc], (tcc === 1 ? 0.15 : -0.05), 0.98, tz - 0.95 + tcc * 0.95, g); box(0.06, 0.2, 3.0, tcol, -0.95, 0.88, tz, g); box(0.06, 0.2, 3.0, tcol, 0.95, 0.88, tz, g); }
+        else { box(0.08, 0.4, 3.0, tcol, -0.95, 0.96, tz, g); box(0.08, 0.4, 3.0, tcol, 0.95, 0.96, tz, g); for (var tsk = 0; tsk < 6; tsk++) sph(0.27, 0xe8dcc0, -0.5 + (tsk % 2) * 1.0, 0.92, tz - 1.0 + Math.floor(tsk / 2) * 1.0, g, 1, 0.75, 1.2); }
+        for (var tbf = -1; tbf <= 1; tbf += 2) for (var tbq = -1; tbq <= 1; tbq += 2) { var tbu = cyl(0.09, 0.09, 0.3, 0x555a62, tbq * 0.5, 0.72, tz + tbf * 1.58, g, 8); tbu.rotation.x = Math.PI / 2; }
+      }
+      box(0.14, 0.14, 0.5, 0x222226, 0, 0.7, 0, g);                       // coupling
+      hit = { halfW: 1.0, halfD: 3.3, y0: 0, y1: 1.1, color: 0x8a3a2a };
     } else if (type === 'loco') {                                         // locomotive: tall, must be dodged
       var LB = lam(0x2a5a9a), LY = lam(0xf2c14e);
       for (var lsl = -2.8; lsl <= 2.8; lsl += 0.6) box(1.9, 0.06, 0.22, 0x4a3a2c, 0, 0.03, lsl, g);
@@ -1500,7 +1513,7 @@
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
-    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : 0, k = type + vi;
+    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : (type === 'wagon' || type === 'train') ? (Math.random() * 3) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
     var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type };
     if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
@@ -2565,6 +2578,20 @@
       });
       t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(kind === 'crop' ? 9 : 5, 4); return t;
     }
+    var RR_MAT = new T.MeshLambertMaterial({ map: canvasTex(256, 512, function (g, w, h) {
+      g.fillStyle = '#7f7a6e'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 6000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.14).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5); }
+      var ppm = w / ROAD_W, pz = h / SEG;
+      [-1, 0, 1].forEach(function (l) {
+        var cx = w / 2 + l * LANE * ppm;
+        g.fillStyle = 'rgba(40,36,30,.35)'; g.fillRect(cx - 1.2 * ppm, 0, 2.4 * ppm, h);
+        for (var q = 0; q < 25; q++) { var y0 = q * h / 25 + 4; g.fillStyle = q % 3 ? '#4a3a2c' : '#3d2f23'; g.fillRect(cx - 1.0 * ppm, y0, 2.0 * ppm, 0.26 * pz); }
+        [-0.72, 0.72].forEach(function (o) { g.fillStyle = '#6d727a'; g.fillRect(cx + o * ppm - 3.5, 0, 7, h); g.fillStyle = '#c3c8d0'; g.fillRect(cx + o * ppm - 1.5, 0, 3, h); });
+      });
+    }) });
+    RR_MAT.polygonOffset = true; RR_MAT.polygonOffsetFactor = -2; RR_MAT.polygonOffsetUnits = -2;
+    var RR_GEO = {};
+    [-1, 1].forEach(function (sg) { var gg = new T.PlaneGeometry(ROAD_W / 2, SEG), uv = gg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setX(u, (sg > 0 ? 0.5 : 0) + uv.getX(u) * 0.5); RR_GEO[sg] = gg; });
     var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport', 'desert', 'stadium', 'rail'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
     var waterTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
@@ -2993,6 +3020,10 @@
       box(0.1, 0.14, SEG + 0.04, 0x9aa0a8, RXS - 0.72, 0.27, 0, rail); box(0.1, 0.14, SEG + 0.04, 0x9aa0a8, RXS + 0.72, 0.27, 0, rail);
       cyl(0.1, 0.12, 7.2, 0x666b73, RXS + s * 2.5, 3.6, -4, rail, 6); box(3.2, 0.12, 0.14, 0x666b73, RXS + s * 0.9, 6.9, -4, rail); box(0.04, 0.04, SEG + 0.04, 0x1e1e22, RXS, 6.4, 0, rail);
       cyl(0.05, 0.05, 3.2, 0x555a62, RXS - s * 2.2, 1.6, 5.5, rail, 6); sph(0.14, 0xd62839, RXS - s * 2.2, 3.15, 5.5, rail); sph(0.1, 0x2fa86b, RXS - s * 2.2, 2.85, 5.5, rail);
+      var rrGrp = new T.Group(); rrGrp.visible = false; grp.add(rrGrp); var rrails = new T.Group(); rrGrp.add(rrails);
+      var railRoad = new T.Mesh(RR_GEO[s], RR_MAT); railRoad.position.set(s * ROAD_W / 4, 0.015, 0); railRoad.rotation.x = -Math.PI / 2; rrGrp.add(railRoad);   // the road itself becomes a railway: ballast, sleepers, three double tracks
+      for (var rl2 = -1; rl2 <= 1; rl2++) for (var rr2 = -1; rr2 <= 1; rr2 += 2) { var rx2 = rl2 * LANE + rr2 * 0.72; if (rx2 * s > 0) box(0.1, 0.1, SEG + 0.04, 0xaab0b8, rx2, 0.06, 0, rrails); }   // raised steel rails
+      mergeVC(mergeByMaterial(rrails));
       mergeVC(mergeByMaterial(rail));
       var plat = PLAT_P[s].clone(); plat.visible = false; field.add(plat);
       var air = new T.Group(); air.visible = false; field.add(air);
@@ -3069,7 +3100,7 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stPitch: stPitch, stFans: stFans, rail: rail, plat: plat, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -3095,7 +3126,7 @@
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
         var stad = kind === 'stadium', sr = Math.random();
         sd.stStand.visible = stad && sr < 0.4; sd.stPitch.visible = stad && sr >= 0.4 && sr < 0.78; sd.stFans.visible = stad && sr >= 0.78;
-        var rl = kind === 'rail'; sd.rail.visible = rl; sd.plat.visible = rl && Math.random() < 0.3;
+        var rl = kind === 'rail'; sd.rail.visible = rl; sd.railRoad.visible = rl; sd.plat.visible = rl && Math.random() < 0.3;
         sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.75; sd.sphx.visible = kind === 'desert' && sd.pyr.visible && Math.random() < 0.25;
         if (airport) {
           var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.3 ? 'tower' : pr < 0.6 ? 'term' : 'plane';
@@ -3338,7 +3369,6 @@
           AIRQ.t -= dt;
           if (AIRQ.t <= 0) { AIRQ.t = rnd(2.8, 4.6); var aq = AIRQ.n++ % 3; if (aq === 0) airLaunch('off', 21); else if (aq === 1) airLaunch('land', 22); else airLaunch('land', -22); }
         }
-        if (STAGES[curStage].crop === 'rail' && !TR.on) { TR.t -= dt; if (TR.t <= 0) { TR.on = true; TR.horn = false; TR.dir = TR.force || (Math.random() < 0.7 ? 1 : -1); TR.force = 0; TR.x = (Math.random() < 0.5 ? -1 : 1) * (FACE + 7.8); TR.z = TR.dir > 0 ? -250 : 40; TRN.g.rotation.y = TR.dir > 0 ? 0 : Math.PI; TRN.g.position.set(TR.x, 0.34, TR.z); TRN.g.visible = true; } }
         if (TR.on) {
           TR.z += (speed + 26 * TR.dir) * dt; TRN.g.position.z = TR.z; TRN.glow.material.opacity = 0.3 + nightNow * 0.7;
           if (!TR.horn && (TR.dir > 0 ? TR.z > -150 : true)) { TR.horn = true; if (Ent.onTrain) Ent.onTrain(); }
