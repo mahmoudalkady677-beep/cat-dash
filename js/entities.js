@@ -2431,7 +2431,7 @@
     var flyGlow = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: 0xfff2c8, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); flyGlow.scale.setScalar(5); flyGlow.position.set(0, -1.2, 9); flyer.add(flyGlow);
     var FLY = { t: 6, on: false, k: 0 };
     var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
-    var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(6.0, 0.86), plaqueG = new T.PlaneGeometry(1.5, 0.62);
+    var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(6.2, 0.92), plaqueG = new T.PlaneGeometry(1.5, 0.62);
     function stageSign(st, k) {
       var key = st + ':' + k; if (signMats[key]) return signMats[key];
       var t = shopSignTex(STAGES[st].signs[k], k + st), m = new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x000000 });
@@ -2759,7 +2759,7 @@
       var straw = new T.Group(); roofTop.add(straw); sph(1.0, strawMat, 0, 0.1, 0, straw, 1.4, 0.55, 1.6); mergeByMaterial(straw);
       var rebar = new T.Group(); roofTop.add(rebar); for (var rb = 0; rb < 6; rb++) cyl(0.025, 0.025, 1.1, rebarMat, (rb % 2 ? 1 : -1) * 1.6, 0.55, -5 + (rb >> 1) * 5, rebar, 4); mergeByMaterial(rebar);
       // Arabic shop board and blue street-name plaque (materials picked per stage in randomize)
-      var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 2.37), 2.45, 0); sign.rotation.y = -s * Math.PI / 2; sign.visible = false; grp.add(sign);
+      var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 0.5), 2.6, 0); sign.rotation.y = -s * Math.PI / 2 + s * 0.6; sign.visible = false; grp.add(sign);   // angled towards the camera behind the runner, one end flush with the wall
       var plaque = new T.Mesh(plaqueG, shopMats[0]); plaque.position.set(s * (FACE - 0.03), 3.95, 6.4); plaque.rotation.y = -s * Math.PI / 2; plaque.visible = false; grp.add(plaque);
       // open countryside instead of a building: field / canal / wheat, palms, a boat or straw stacks
       var field = new T.Group(); field.visible = false; field.position.y = 0.26; grp.add(field);   // level with the sidewalk, so no kerb face is needed
