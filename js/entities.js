@@ -2421,6 +2421,7 @@
     }
     var stackProto = makeStack();
     var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) };
+    var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
     var AIR = { plane: makePlane(false), tower: makeTower(), term: { '-1': makeTerminal(-1), '1': makeTerminal(1) }, last: { '-1': '', '1': '' },
       rwMat: new T.MeshLambertMaterial({ map: runwayTex() }), fenceMat: new T.MeshLambertMaterial({ map: fenceTex(), transparent: true, alphaTest: 0.4, side: T.DoubleSide }),
       rwG: new T.PlaneGeometry(14, SEG + 0.04), fenceG: new T.PlaneGeometry(SEG + 0.04, 2.4) };
@@ -2775,11 +2776,18 @@
       box(0.04, 0.04, SEG, 0x8a9099, s * (FACE + 0.6), 2.45, 0, fposts); mergeByMaterial(fposts); air.add(fposts);
       var airTower = AIR.tower.clone(), airTerm = AIR.term[s].clone(), airPlane = AIR.plane.clone(); air.add(airTower); air.add(airTerm); air.add(airPlane);
       airTower.position.set(s * (FACE + 5), 0, 0); airTerm.position.set(s * (FACE + 5.3), 0, 0); airPlane.position.set(s * AIR_X, 2.4, 0); airPlane.scale.setScalar(0.75);
-      var pyr = new T.Group(); pyr.visible = false; field.add(pyr);                         // Giza: three stepped-looking pyramids and a sphinx, always far enough back to never touch the road
-      var pm = cyl(0, 26, 30, 0xdcb877, s * (FACE + 50), 15, 0, pyr, 4); pm.rotation.y = Math.PI / 4;
-      var pm2 = cyl(0, 14, 17, 0xd2ac66, s * (FACE + 24), 8.5, 3, pyr, 4); pm2.rotation.y = Math.PI / 4;
-      var sph1 = new T.Group(); box(3, 1.6, 7, 0xd4b06c, 0, 0.8, 0, sph1); box(1.8, 1.8, 1.8, 0xd9b673, 0, 2.4, 3.4, sph1); sph(0.7, 0xd9b673, 0, 3.4, 3.4, sph1); sph1.position.set(s * (FACE + 9), 0, -6); sph1.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; pyr.add(sph1);
-      mergeByMaterial(pyr);
+      var pyr = new T.Group(); pyr.visible = false; field.add(pyr);                         // Giza: limestone-block pyramids with a pale capstone, and the Sphinx (lion body, paws, nemes headdress)
+      [[27, 52, 0, 0xe3c487], [19, 24, 3, 0xdcbb7c], [9, 17, -3, 0xd8b673]].forEach(function (q) {
+        var pm = new T.Mesh(cylG(0, q[0], q[0] * 1.12, 4), PYR_MAT); pm.position.set(s * (FACE + q[1]), q[0] * 0.56, q[2]); pm.rotation.y = Math.PI / 4; pyr.add(pm);
+        var cap = new T.Mesh(cylG(0, q[0] * 0.16, q[0] * 0.18, 4), lam(0xf1e2b8)); cap.position.set(s * (FACE + q[1]), q[0] * 1.12 - q[0] * 0.09, q[2]); cap.rotation.y = Math.PI / 4; pyr.add(cap);
+      });
+      var sphx = new T.Group(), SB = lam(0xd6b573), SD = lam(0xc19a58), SN = lam(0x2f5aa8);
+      box(2.6, 1.8, 6.4, SB, 0, 1.1, -0.8, sphx); box(2.8, 1.4, 2.4, SD, 0, 1.0, -3.4, sphx);          // body and haunches
+      box(0.9, 0.7, 3.6, SB, -0.8, 0.45, 3.3, sphx); box(0.9, 0.7, 3.6, SB, 0.8, 0.45, 3.3, sphx);       // paws stretched forward
+      box(1.5, 1.5, 1.5, SB, 0, 2.7, 1.9, sphx); sph(0.8, SB, 0, 3.0, 2.0, sphx);                         // neck and face
+      box(0.35, 2.1, 1.3, SN, -1.05, 2.7, 1.6, sphx); box(0.35, 2.1, 1.3, SN, 1.05, 2.7, 1.6, sphx); box(1.6, 0.35, 1.5, SN, 0, 3.8, 1.7, sphx);   // blue-striped nemes
+      sphx.position.set(s * (FACE + 6.5), 0, -4); sphx.scale.setScalar(1.7); sphx.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; sphx.visible = false; field.add(sphx);
+      mergeByMaterial(pyr); mergeByMaterial(sphx);
       var mosque = new T.Group(); grp.add(mosque); mosque.visible = false;                   // mosque: dome, crescent and a tall minaret (replaces the plain roof when picked)
       var mwall = lam(0xf3ecd8), mgold = new T.MeshLambertMaterial({ color: 0xd4a437 }), mgreen = lam(0x2e8b57);
       sph(2.6, mgreen, 0, 0.6, 0, mosque, 1, 0.85, 1);
@@ -2799,6 +2807,15 @@
         for (var i = 0; i < 16; i++) { var f = box(0.38, 0.5, 0.03, bunting[i % 6], -ROAD_W / 2 - 2.2 + i * ((ROAD_W + 4.4) / 15), -0.27, 0, bunt); f.rotation.z = Math.PI / 4 * (i % 2 ? 1 : -1) * 0.2; }
         mergeVC(mergeByMaterial(bunt));
       }
+      var lant = new T.Group(); lant.position.y = 9.2; lant.visible = false; grp.add(lant);       // Khan el-Khalili: strings of brass lanterns across the lane
+      if (s === -1) {
+        var LC = [0xe8442a, 0x2fa86b, 0xf2b632, 0x3a7fd5, 0xd9487f], LB = lam(0xb8862e);
+        for (var lr = 0; lr < 2; lr++) { box(ROAD_W + 5, 0.03, 0.03, 0x444444, 0, -lr * 0.5, lr * 5 - 2.5, lant);
+          for (var li = 0; li < 9; li++) { var lx0 = -ROAD_W / 2 - 1.6 + li * ((ROAD_W + 3.2) / 8), ly = -0.45 - lr * 0.5 - (li % 2) * 0.3;
+            cyl(0.02, 0.02, 0.4, 0x444444, lx0, ly + 0.3, lr * 5 - 2.5, lant, 4);
+            cyl(0.06, 0.12, 0.11, LB, lx0, ly + 0.1, lr * 5 - 2.5, lant, 6); cyl(0.13, 0.13, 0.3, new T.MeshBasicMaterial({ color: LC[(li + lr) % 5] }), lx0, ly - 0.12, lr * 5 - 2.5, lant, 8); cyl(0.12, 0.04, 0.09, LB, lx0, ly - 0.31, lr * 5 - 2.5, lant, 6); } }
+        mergeByMaterial(lant);
+      }
       mergeVC(mergeByMaterial(lamp)); mergeVC(mergeByMaterial(tree)); mergeVC(mergeByMaterial(bin));
       // street life slots (shown/hidden and re-dressed every time the segment is recycled)
       var kiosk = createKiosk(s); kiosk.position.set(s * (ROAD_W / 2 + 2.0), 0.28, -3.2); grp.add(kiosk);
@@ -2808,8 +2825,8 @@
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
-      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, pyr: pyr, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, lant: lant, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
+        dove: dove, straw: straw, rebar: rebar, sign: sign, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -2831,9 +2848,9 @@
       sd.sign.visible = sd.plaque.visible = false;
       if (isField) {
         sd.gable.visible = sd.door.visible = sd.bal[13].visible = sd.bal[18].visible = false;
-        sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.awn.visible = sd.shop.visible = false;
+        sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.lant.visible = sd.awn.visible = sd.shop.visible = false;
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
-        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.3;
+        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.35; sd.sphx.visible = kind === 'desert' && sd.pyr.visible && Math.random() < 0.25;
         if (airport) {
           var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.25 ? 'tower' : pr < 0.55 ? 'term' : pr < 0.85 ? 'plane' : '';
           if (pick2 === ap && pick2) pick2 = pick2 === 'plane' ? 'term' : 'plane';
@@ -2874,6 +2891,7 @@
       [sd.tank, sd.dish, sd.hut, sd.dove, sd.straw].forEach(function (o, i) { o.position.set(spots[i][0] + rnd(-0.3, 0.3), 0, spots[i][1] + rnd(-0.5, 0.5)); });
       sd.tree.visible = Math.random() < 0.45; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
       sd.bunt.visible = sd.s === -1 && !house && Math.random() < (st.bunt || 0.3);
+      sd.lant.visible = sd.s === -1 && curStage === 7 && Math.random() < 0.7;
       sd.awn.visible = sd.shop.visible = type === 'shops' ? Math.random() < 0.95 : type === 'apt' ? Math.random() < 0.5 : false;
       if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = sd.dove.visible = sd.straw.visible = sd.rebar.visible = false; }
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
