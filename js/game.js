@@ -1115,7 +1115,7 @@
     { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); addObs('balls', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
     { w: 3, st: 4, min: 0, f: function (z) { addObs('balls', -1, z); addObs('balls', 0, z); addObs('balls', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
     // ---- railway road: freight wagons to jump over, a locomotive to dodge, a level crossing ----
-    { w: 6, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); coinArc(l[0], z + 1, 8, 1.7); coinLine(l[1], z, 7); return 4; } },
+    { w: 6, st: 9, min: 0, f: function (z) { var l = shuffled(), tr = addObs('train', l[0], z); if (!tr.skipped && Math.random() < 0.4) { launch(tr, 6); if (Ent.onTrain) Ent.onTrain(); coinLine(l[1], z, 7); coinLine(l[2], z, 7); } else { coinArc(l[0], z + 1, 8, 1.7); coinLine(l[1], z, 7); } return 4; } },
     { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); addObs('train', l[1], z - 14); coinArc(l[1], z - 13, 8, 1.7); coinLine(l[2], z, 8); return 6; } },
     { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('loco', l[0], z); addObs('train', l[1], z - 1); coinArc(l[1], z, 8, 1.7); return 5; } },
     { w: 4, st: 9, min: 0, f: function (z) { addObs('train', -1, z); addObs('train', 0, z - 14); addObs('train', 1, z - 28); coinArc(-1, z, 8, 1.7); coinArc(0, z - 14, 8, 1.7); coinArc(1, z - 28, 8, 1.7); return 8; } },

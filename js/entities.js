@@ -1429,19 +1429,26 @@
       else { box(0.08, 0.4, 3.4, WC, -0.95, 0.96, 0, g); box(0.08, 0.4, 3.4, WC, 0.95, 0.96, 0, g); for (var sk = 0; sk < 6; sk++) sph(0.27, 0xe8dcc0, -0.5 + (sk % 2) * 1.0, 0.92, -1.15 + Math.floor(sk / 2) * 1.15, g, 1, 0.75, 1.2); }
       for (var bf = -1; bf <= 1; bf += 2) for (var bq = -1; bq <= 1; bq += 2) { var buf = cyl(0.09, 0.09, 0.3, 0x555a62, bq * 0.5, 0.72, bf * 1.86, g, 8); buf.rotation.x = Math.PI / 2; }
       hit = { halfW: 1.0, halfD: 1.75, y0: 0, y1: 1.1, color: WC };
-    } else if (type === 'train') {                                      // قطر بضاعة: two coupled freight cars (about 6.6 m), low enough to jump even at speed
-      var TCL = [0x8a3a2a, 0x3f5d7a, 0x5a6b3a];
+    } else if (type === 'train') {                                      // قطر بضاعة: two coupled freight cars (about 6.6 m) with bogies, frames, ladders and lamps, low enough to jump even at speed
+      var TCL = [0x8a3a2a, 0x3f5d7a, 0x5a6b3a, 0x6b6f77], STL = 0x1f1f24, RDL = new T.MeshBasicMaterial({ color: 0xff3326 });
       for (var tci = -1; tci <= 1; tci += 2) {
-        var tz = tci * 1.65, tk = (vi + (tci > 0 ? 1 : 0)) % 3, tcol = TCL[tk];
-        box(1.5, 0.16, 3.0, 0x2a2a2e, 0, 0.66, tz, g); box(1.9, 0.08, 3.0, tcol, 0, 0.74, tz, g);
-        for (var tw1 = -1; tw1 <= 1; tw1 += 2) for (var tw2 = -1; tw2 <= 1; tw2 += 2) { var twh = cyl(0.3, 0.3, 0.1, 0x2a2a2e, tw2 * 0.7, 0.4, tz + tw1 * 0.9, g, 12); twh.rotation.z = Math.PI / 2; }
-        if (tk === 0) { box(0.08, 0.4, 3.0, tcol, -0.95, 0.96, tz, g); box(0.08, 0.4, 3.0, tcol, 0.95, 0.96, tz, g); box(1.9, 0.4, 0.08, tcol, 0, 0.96, tz - 1.46, g); box(1.9, 0.4, 0.08, tcol, 0, 0.96, tz + 1.46, g); sph(0.7, 0x1c1c20, 0, 1.0, tz, g, 1.25, 0.22, 2.0); }
-        else if (tk === 1) { for (var tcc = 0; tcc < 3; tcc++) box(0.85, 0.4, 0.8, [0xb98a52, 0xa8772f, 0xc9985e][tcc], (tcc === 1 ? 0.15 : -0.05), 0.98, tz - 0.95 + tcc * 0.95, g); box(0.06, 0.2, 3.0, tcol, -0.95, 0.88, tz, g); box(0.06, 0.2, 3.0, tcol, 0.95, 0.88, tz, g); }
-        else { box(0.08, 0.4, 3.0, tcol, -0.95, 0.96, tz, g); box(0.08, 0.4, 3.0, tcol, 0.95, 0.96, tz, g); for (var tsk = 0; tsk < 6; tsk++) sph(0.27, 0xe8dcc0, -0.5 + (tsk % 2) * 1.0, 0.92, tz - 1.0 + Math.floor(tsk / 2) * 1.0, g, 1, 0.75, 1.2); }
-        for (var tbf = -1; tbf <= 1; tbf += 2) for (var tbq = -1; tbq <= 1; tbq += 2) { var tbu = cyl(0.09, 0.09, 0.3, 0x555a62, tbq * 0.5, 0.72, tz + tbf * 1.58, g, 8); tbu.rotation.x = Math.PI / 2; }
+        var tz = tci * 1.65, tk = (vi + (tci > 0 ? 1 : 0)) % 4, tcol = TCL[tk];
+        box(1.5, 0.14, 3.1, STL, 0, 0.64, tz, g); box(0.14, 0.2, 3.1, 0x3a3a42, -0.8, 0.6, tz, g); box(0.14, 0.2, 3.1, 0x3a3a42, 0.8, 0.6, tz, g);   // frame and side sills
+        box(1.9, 0.08, 3.0, tcol, 0, 0.74, tz, g);
+        for (var tbg = -1; tbg <= 1; tbg += 2) { box(1.7, 0.12, 0.5, STL, 0, 0.52, tz + tbg * 1.0, g);                                                         // bogie frame
+          for (var tax = -1; tax <= 1; tax += 2) for (var twx = -1; twx <= 1; twx += 2) { var twh = cyl(0.27, 0.27, 0.09, STL, twx * 0.72, 0.31, tz + tbg * 1.0 + tax * 0.26, g, 12); twh.rotation.z = Math.PI / 2; box(0.14, 0.05, 0.05, 0xb8bcc4, twx * 0.72, 0.31, tz + tbg * 1.0 + tax * 0.26, g); } }
+        if (tk === 0) { box(0.08, 0.42, 3.0, tcol, -0.95, 0.97, tz, g); box(0.08, 0.42, 3.0, tcol, 0.95, 0.97, tz, g); box(1.9, 0.42, 0.08, tcol, 0, 0.97, tz - 1.46, g); box(1.9, 0.42, 0.08, tcol, 0, 0.97, tz + 1.46, g); sph(0.7, 0x1c1c20, 0, 1.0, tz, g, 1.25, 0.24, 2.0);
+          for (var tbr = -1; tbr <= 1; tbr++) box(0.04, 0.44, 0.1, 0xd8c28a, 0.97, 0.97, tz + tbr * 1.0, g); }                                                  // coal gondola with straps
+        else if (tk === 1) { for (var tcc = 0; tcc < 3; tcc++) box(0.85, 0.4, 0.8, [0xb98a52, 0xa8772f, 0xc9985e][tcc], (tcc === 1 ? 0.15 : -0.05), 0.98, tz - 0.95 + tcc * 0.95, g); box(0.06, 0.2, 3.0, tcol, -0.95, 0.88, tz, g); box(0.06, 0.2, 3.0, tcol, 0.95, 0.88, tz, g); box(1.6, 0.03, 0.06, 0x8a6a3a, 0, 1.19, tz, g); }   // crates
+        else if (tk === 2) { box(0.08, 0.42, 3.0, tcol, -0.95, 0.97, tz, g); box(0.08, 0.42, 3.0, tcol, 0.95, 0.97, tz, g); for (var tsk = 0; tsk < 6; tsk++) sph(0.27, 0xe8dcc0, -0.5 + (tsk % 2) * 1.0, 0.92, tz - 1.0 + Math.floor(tsk / 2) * 1.0, g, 1, 0.75, 1.2); }   // sacks
+        else { for (var tsd = -1; tsd <= 1; tsd += 2) box(0.9, 0.3, 0.12, STL, 0, 0.92, tz + tsd * 0.95, g);                                                      // tank car: cradle, tank, bands, dome
+          var tnk = cyl(0.42, 0.42, 2.7, tcol, 0, 1.18, tz, g, 16); tnk.rotation.x = Math.PI / 2; for (var tbn = -1; tbn <= 1; tbn++) { var tbd = cyl(0.435, 0.435, 0.07, 0x2a2a2e, 0, 1.18, tz + tbn * 0.85, g, 16); tbd.rotation.x = Math.PI / 2; } cyl(0.15, 0.15, 0.12, 0x2a2a2e, 0, 1.62, tz, g, 10); box(0.5, 0.18, 0.04, 0xf2c14e, 0, 1.18, tz, g, 0); }
+        for (var tbf = -1; tbf <= 1; tbf += 2) for (var tbq = -1; tbq <= 1; tbq += 2) { var tbu = cyl(0.09, 0.09, 0.3, 0x555a62, tbq * 0.5, 0.72, tz + tbf * 1.58, g, 8); tbu.rotation.x = Math.PI / 2; }   // buffers
+        box(0.05, 0.5, 0.05, 0x888d95, 0.98, 0.72, tz + 1.35, g); for (var tlr = 0; tlr < 3; tlr++) box(0.05, 0.04, 0.28, 0x888d95, 0.98, 0.52 + tlr * 0.12, tz + 1.35, g);   // ladder at one corner
+        if (tci > 0) for (var tll = -1; tll <= 1; tll += 2) sph(0.08, RDL, tll * 0.72, 0.86, tz + 1.62, g);                                                    // red tail lamps on the end facing the runner
       }
-      box(0.14, 0.14, 0.5, 0x222226, 0, 0.7, 0, g);                       // coupling
-      hit = { halfW: 1.0, halfD: 3.3, y0: 0, y1: 1.1, color: 0x8a3a2a };
+      box(0.14, 0.14, 0.5, 0x222226, 0, 0.7, 0, g); box(0.05, 0.05, 0.4, 0x777c84, 0.12, 0.62, 0, g);       // coupling and its chain
+      hit = { halfW: 1.0, halfD: 3.3, y0: 0, y1: 1.15, color: 0x8a3a2a };
     } else if (type === 'loco') {                                         // locomotive: tall, must be dodged
       var LB = lam(0x2a5a9a), LY = lam(0xf2c14e);
       for (var lsl = -2.8; lsl <= 2.8; lsl += 0.6) box(1.9, 0.06, 0.22, 0x4a3a2c, 0, 0.03, lsl, g);
@@ -1451,6 +1458,10 @@
       box(2.02, 0.2, 4.6, LY, 0, 1.05, 0, g); box(1.5, 0.6, 0.06, 0x1d2a3a, 0, 2.2, -0.7, g); box(0.06, 0.5, 1.2, 0x1d2a3a, -1.02, 2.2, -1.55, g); box(0.06, 0.5, 1.2, 0x1d2a3a, 1.02, 2.2, -1.55, g);
       box(1.2, 0.12, 0.06, 0xfff2c8, 0, 1.55, 2.84, g); sph(0.16, new T.MeshBasicMaterial({ color: 0xfff2c8 }), -0.6, 1.1, 2.82, g); sph(0.16, new T.MeshBasicMaterial({ color: 0xfff2c8 }), 0.6, 1.1, 2.82, g);
       box(1.9, 0.16, 0.5, 0xd62839, 0, 0.58, 2.7, g);
+      for (var lfn = 0; lfn < 2; lfn++) { cyl(0.32, 0.32, 0.1, 0x2a2a2e, 0, 2.7, -1.2 - lfn * 0.5, g, 12); cyl(0.2, 0.2, 0.12, 0x555a62, 0, 2.72, -1.2 - lfn * 0.5, g, 10); }   // roof fans
+      for (var lg = -1; lg <= 1; lg += 2) { for (var lgr = 0; lgr < 5; lgr++) box(0.04, 0.5, 0.05, 0x1d2a3a, lg * 1.02, 1.5, 0.2 + lgr * 0.25, g); box(0.05, 0.04, 3.0, 0xcfd3da, lg * 1.03, 1.95, 0.7, g); }   // side grilles and a handrail
+      cyl(0.08, 0.08, 0.5, 0x888d95, 0.5, 2.8, -0.5, g, 8); cyl(0.14, 0.1, 0.12, 0xd8b14a, 0.5, 3.1, -0.5, g, 8);   // horn
+      box(0.06, 0.6, 0.06, 0x9aa0a8, -0.9, 0.75, 2.85, g); box(0.06, 0.6, 0.06, 0x9aa0a8, 0.9, 0.75, 2.85, g); for (var lrg = 0; lrg < 3; lrg++) box(1.8, 0.04, 0.05, 0x9aa0a8, 0, 0.5 + lrg * 0.18, 2.88, g);   // front ladder
       hit = { halfW: 1.05, halfD: 2.5, y0: 0, y1: 2.9, color: 0x2a5a9a, tall: true };
     } else if (type === 'crossing') {                                      // مزلقان: rails across the road with gates and a flashing X sign (harmless: only dressing)
       for (var cx = -4.4; cx <= 4.41; cx += 0.55) box(0.24, 0.06, 2.2, 0x4a3a2c, cx, 0.03, 0, g);
@@ -1513,7 +1524,7 @@
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
-    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : (type === 'wagon' || type === 'train') ? (Math.random() * 3) | 0 : 0, k = type + vi;
+    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 4) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
     var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type };
     if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
