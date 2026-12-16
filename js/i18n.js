@@ -28,6 +28,9 @@
     'MISSIONS COMPLETE!': 'المهام خلصت!', 'MISSION DONE!': 'المهمة خلصت!', 'GO GO GO!': 'يلا يلا يلا!', 'DOGS SCARED!': 'الكلاب خافت!', 'MEOW!': 'مياو!', 'MEEEOW!': 'مياااو!', 'MROWW!': 'مرررياو!',
     'AD NOT AVAILABLE': 'الإعلان مش متاح دلوقتي', 'SHIELD!': 'درع!', 'SHIELD GONE': 'الدرع خلص', 'MAGNET!': 'مغناطيس!', 'SUPER SNEAKERS!': 'حذاء سريع!', 'WHISKER!': 'بالشعرة!',
     'PAYMENT CANCELLED': 'الدفع اتلغى', 'UNLOCKED!': 'اتفتح!', 'CHALLENGE COPIED!': 'اتنسخ التحدي!',
+    /* ads + coin packs */
+    'GET COINS': 'اشتري عملات', 'Close': 'إغلاق', 'THANK YOU!': 'شكرًا ليك!', 'PURCHASE CANCELLED': 'الشراء اتلغى',
+    'Small Tuna Pack': 'باقة تونة صغيرة', 'Medium Tuna Pack': 'باقة تونة متوسطة', 'Big Tuna Pack': 'باقة تونة كبيرة', 'Remove Ads': 'إزالة الإعلانات',
     'ACCIDENT AHEAD!': 'حادثة قدّامك!', 'AMBULANCE AHEAD!': 'إسعاف قدّامك!', 'FIRE AHEAD!': 'حريق قدّامك!', 'POLICE CHECKPOINT!': 'كمين شرطة!',
     'NEW RECORD!': 'رقم قياسي جديد!', 'HOVER-SCOOTER!': 'سكوتر الطيران!', 'SCOOTER DESTROYED!': 'السكوتر اتحطم!', 'M-E-O-W BONUS!': 'مكافأة M-E-O-W!',
     /* cats + heroes */
@@ -48,6 +51,9 @@
     [/^Collect (\d+) power-ups$/, function (m) { return 'اجمع ' + m[1] + ' دعمات'; }],
     [/^Score (\d+) in one run$/, function (m) { return 'حقق ' + m[1] + ' نقطة في جولة واحدة'; }],
     [/^SCORE x(\d+)$/, function (m) { return 'النقاط ×' + m[1]; }],
+    [/^WATCH AD: \+(\d+) COINS$/, function (m) { return 'شاهد إعلان: +' + m[1] + ' عملة'; }],
+    [/^\+(\d+) COINS!$/, function (m) { return '+' + m[1] + ' عملة!'; }],
+    [/^(.+) · (\d+) coins$/, function (m) { return tr(m[1]) + ' · ' + m[2] + ' عملة'; }],
     [/^WHISKER x(\d+)( {2}COINS x(\d+))?$/, function (m) { return 'بالشعرة \u00D7' + m[1] + (m[3] ? '  عملات \u00D7' + m[3] : ''); }],
     [/^WHISKER x(\d+)!$/, function (m) { return 'بالشعرة ×' + m[1] + '!'; }],
     [/^FREE TRIAL: (.+)$/, function (m) { return 'تجربة مجانية: ' + nm(m[1]); }],

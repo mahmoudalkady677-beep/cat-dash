@@ -874,7 +874,7 @@
   btn('btnAdBonus', function () {
     var M = window.MeowMoney; Sfx.click(); if (!M) return;
     ov('btnAdBonus', false);                                   // one bonus per run
-    M.showRewarded(function (ok) { if (!ok) return toast('NO AD AVAILABLE', true); save.coins += M.cfg.REWARD_COINS; persist(); Sfx.buy(); toast('+' + M.cfg.REWARD_COINS + ' COINS!', true); });
+    M.showRewarded(function (ok) { if (!ok) return toast('AD NOT AVAILABLE', true); save.coins += M.cfg.REWARD_COINS; persist(); Sfx.buy(); toast('+' + M.cfg.REWARD_COINS + ' COINS!', true); });
   });
   btn('btnPacks', function () {
     var M = window.MeowMoney; Sfx.click(); if (!M || !M.iapAllowed()) return;
