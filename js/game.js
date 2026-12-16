@@ -1829,15 +1829,15 @@
     { s: 'down', need: 'down', type: 'sign', trig: 5, ar: 'اسحب للأسفل للانزلاق', en: 'Swipe down to slide' },
     { s: 'tap', need: 'tap', type: null, trig: 0, ar: 'اضغط مرتين لتفعيل السكوتر', en: 'Double-tap to activate the scooter' }
   ];
-  function tutStart() { TUT.on = true; TUT.step = 0; TUT.phase = 'spawn'; TUT.delay = 0.9; TUT.fz = 1; TUT.obs = null; TUT.frozen = false; $('tut').classList.add('hidden'); }
+  function tutStart() { TUT.on = true; TUT.step = 0; TUT.phase = 'spawn'; TUT.delay = 0.35; TUT.fz = 1; TUT.obs = null; TUT.frozen = false; $('tut').classList.add('hidden'); }
   function tutStop(done) {
     TUT.on = false; TUT.phase = 'off'; TUT.fz = 1; TUT.frozen = false; $('tut').classList.add('hidden');
     if (done) { save.tutDone = true; persist(); try { localStorage.setItem('tutorialCompleted', 'true'); } catch (e) {} }
   }
   function tutSpawn() {
     var d = TUT_STEPS[TUT.step]; TUT.need = d.need; TUT.trig = d.trig; TUT.obs = null; TUT.frozen = false; TUT.fz = 1; TUT.wait = 0;
-    if (d.type) { TUT.obs = addObs(d.type, P.lane, SPAWN_Z); if (TUT.obs.skipped) TUT.obs = null; }
-    if (TUT.step === 3) { HV.charges = Math.max(1, HV.charges); TUT.delay = 1.2; }
+    if (d.type) { TUT.obs = addObs(d.type, P.lane, -(d.trig + 18)); if (TUT.obs.skipped) TUT.obs = null; }
+    if (TUT.step === 3) { HV.charges = Math.max(1, HV.charges); TUT.delay = 0.45; }
     TUT.phase = 'approach';                                                    // hero keeps running at full speed; nothing is shown yet
   }
   function tutFreeze() {                                                       // reached the obstacle: stop + show the card, same frame
@@ -1852,7 +1852,7 @@
   function tutAction(kind) {
     if (!TUT.on || TUT.phase !== 'wait' || !TUT.frozen || kind !== TUT.need) return;
     $('tut').classList.add('hidden');                                          // 0 ms: card gone the instant the gesture lands; the hero's move was already applied
-    TUT.frozen = false; TUT.phase = 'pass'; TUT.delay = 1.1; Sfx.power(); toast(L('برافو!', 'Great!'), true);
+    TUT.frozen = false; TUT.phase = 'pass'; TUT.delay = 0.45; Sfx.power(); toast(L('برافو!', 'Great!'), true);
     if (TUT.step === 3) tutStop(true);
   }
   function tutUpdate(dt) {
@@ -1867,7 +1867,7 @@
     } else if (TUT.phase === 'pass') {
       TUT.fz += (1 - TUT.fz) * Math.min(1, dt * 8);                            // smooth restart
       TUT.delay -= dt;
-      var ob = TUT.obs; if (!ob || ob.dead || ob.mesh.position.z > 8 || TUT.delay < -4) { if (TUT.delay <= 0) { TUT.step++; TUT.phase = 'spawn'; TUT.delay = 0.4; } }
+      if (TUT.delay <= 0) { TUT.step++; TUT.phase = 'spawn'; TUT.delay = 0.1; }               /* next lesson right behind this one */
     }
   }
 
