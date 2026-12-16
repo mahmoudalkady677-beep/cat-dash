@@ -2000,10 +2000,10 @@
   /* ---------- village stages: each has its own house colours, building mix, ground tint, shop signs and street names ---------- */
   var STAGES = [
     { pals: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], house: 0.27, shops: 0.35, field: 0, flat: 0, tall: true, ground: 0x6a6258, pad: 0xffffff, crop: null,
-      signs: ['بقالة الحاج سيد', 'فرن العيش البلدي', 'حلاق القرية', 'مكوجي الأمانة', 'قهوة المعلم', 'عطارة البركة'],
+      signs: ['بقالة الحاج سيد', 'فرن العيش البلدي', 'كشري التحرير', 'قهوة المعلم', 'فول وطعمية', 'صيدلية الإسعاف', 'حلواني العبد', 'مكتبة النور'],
       streets: ['شارع البلد', 'حارة الجامع', 'حارة العمدة', 'شارع المدرسة'] },
     { pals: [13, 14, 16, 17, 18, 9, 11], house: 0.3, shops: 0.6, field: 0, flat: 0.6, tall: false, ground: 0x7a6548, pad: 0xf2e6cf, crop: null, bunt: 0.65,
-      signs: ['خضار وفاكهة', 'جزارة الأمانة', 'سمك الترعة', 'أقمشة الحاجة زينب', 'طيور وأرانب', 'فخار وقلل'],
+      signs: ['خضار وفاكهة', 'جزارة الأمانة', 'سمك طازج', 'أقمشة الحاجة زينب', 'قهوة السوق', 'عصير قصب'],
       streets: ['شارع السوق', 'حارة الخضرية', 'سكة الموقف', 'حارة الفرن'] },
     { pals: [13, 14, 15, 17], house: 0.6, shops: 0.37, field: 0.55, flat: 0.85, tall: false, ground: 0x5f6b3a, pad: 0xd9e6c0, crop: 'canal',
       signs: ['ماكينة الطحين', 'مصلحة الري', 'قهوة الترعة', 'بقالة النيل', 'تصليح موتوسيكلات', 'سنترال القرية'],
@@ -2041,12 +2041,12 @@
   var SIGN_BG = [['#2e7d4f', '#fff6dc'], ['#1f5f9e', '#ffffff'], ['#f3e6c4', '#7a2e1e'], ['#b5342a', '#fff2d8'], ['#e0b44c', '#3a2414'], ['#ffffff', '#1f5f9e']];
   function shopSignTex(txt, k) {
     var c = SIGN_BG[k % SIGN_BG.length];
-    return arTex(640, 64, function (g, w, h) {
+    return arTex(640, 92, function (g, w, h) {
       g.fillStyle = c[0]; g.fillRect(0, 0, w, h);
       for (var i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.06).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 2); }   // hand-painted, sun-worn board
       g.strokeStyle = c[1]; g.lineWidth = 3; g.strokeRect(6, 5, w - 12, h - 10);
       g.fillStyle = c[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-      fitText(g, txt, w - 60, 40, '800'); g.fillText(txt, w / 2, h / 2 + 2);
+      fitText(g, txt, w - 70, 62, '800'); g.fillText(txt, w / 2, h / 2 + 3);
       g.beginPath(); g.arc(22, h / 2, 5, 0, 7); g.arc(w - 22, h / 2, 5, 0, 7); g.fill();          // little painted dots either side
     });
   }
@@ -2055,7 +2055,7 @@
       g.fillStyle = '#1d4f8f'; rr(g, 0, 0, w, h, 10); g.fill();
       g.strokeStyle = '#ffffff'; g.lineWidth = 5; rr(g, 8, 8, w - 16, h - 16, 7); g.stroke();
       g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-      fitText(g, txt, w - 40, 38, '800'); g.fillText(txt, w / 2, h / 2 + 3);
+      fitText(g, txt, w - 36, 48, '800'); g.fillText(txt, w / 2, h / 2 + 3);
     });
   }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
@@ -2431,7 +2431,7 @@
     var flyGlow = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: 0xfff2c8, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); flyGlow.scale.setScalar(5); flyGlow.position.set(0, -1.2, 9); flyer.add(flyGlow);
     var FLY = { t: 6, on: false, k: 0 };
     var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
-    var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(5.6, 0.56), plaqueG = new T.PlaneGeometry(1.15, 0.47);
+    var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(6.0, 0.86), plaqueG = new T.PlaneGeometry(1.5, 0.62);
     function stageSign(st, k) {
       var key = st + ':' + k; if (signMats[key]) return signMats[key];
       var t = shopSignTex(STAGES[st].signs[k], k + st), m = new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x000000 });
@@ -2759,7 +2759,7 @@
       var straw = new T.Group(); roofTop.add(straw); sph(1.0, strawMat, 0, 0.1, 0, straw, 1.4, 0.55, 1.6); mergeByMaterial(straw);
       var rebar = new T.Group(); roofTop.add(rebar); for (var rb = 0; rb < 6; rb++) cyl(0.025, 0.025, 1.1, rebarMat, (rb % 2 ? 1 : -1) * 1.6, 0.55, -5 + (rb >> 1) * 5, rebar, 4); mergeByMaterial(rebar);
       // Arabic shop board and blue street-name plaque (materials picked per stage in randomize)
-      var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 2.37), 2.31, 0); sign.rotation.y = -s * Math.PI / 2; sign.visible = false; grp.add(sign);
+      var sign = new T.Mesh(signG, shopMats[0]); sign.position.set(s * (ROAD_W / 2 + 2.37), 2.45, 0); sign.rotation.y = -s * Math.PI / 2; sign.visible = false; grp.add(sign);
       var plaque = new T.Mesh(plaqueG, shopMats[0]); plaque.position.set(s * (FACE - 0.03), 3.95, 6.4); plaque.rotation.y = -s * Math.PI / 2; plaque.visible = false; grp.add(plaque);
       // open countryside instead of a building: field / canal / wheat, palms, a boat or straw stacks
       var field = new T.Group(); field.visible = false; field.position.y = 0.26; grp.add(field);   // level with the sidewalk, so no kerb face is needed
