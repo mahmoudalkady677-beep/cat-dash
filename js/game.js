@@ -62,7 +62,7 @@
      0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
   var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
-  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2], stTint = new T.Color(HORIZON), stK = 0;
+  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   /* Night is earned: it starts only once the run has collected NIGHT_COINS coins. Before that the sky cycles day -> golden -> sunset and
      holds at sunset (never blends into night). After the unlock it is full night for one phase, then the normal cycle carries on.

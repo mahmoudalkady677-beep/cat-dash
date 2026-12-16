@@ -2016,9 +2016,18 @@
       streets: ['طريق الجرن', 'حارة الشونة', 'سكة الحصاد', 'شارع المحطة'] },
     { pals: [0, 2, 5, 6, 9, 11, 14], house: 0.2, shops: 0.5, field: 0.7, flat: 0.6, tall: false, ground: 0x707262, pad: 0xe4e2da, crop: 'airport',
       signs: ['استراحة المسافرين', 'تاكسي المطار', 'صرافة', 'كافيتريا الطيارة', 'شحن وتخليص جمركي', 'فندق المطار'],
-      streets: ['طريق المطار', 'شارع صالة السفر', 'طريق الشحن', 'بوابة ٣'] }
+      streets: ['طريق المطار', 'شارع صالة السفر', 'طريق الشحن', 'بوابة ٣'] },
+    { pals: [13, 16, 18, 17, 14], house: 0.55, shops: 0.35, field: 0.75, flat: 0.9, tall: false, ground: 0xc9a868, pad: 0xe9d9b0, crop: 'desert',
+      signs: ['جمال للإيجار', 'كازينو الأهرامات', 'بازار الهرم', 'بردي وبابيروس', 'تحف فرعونية', 'استراحة الجيزة'],
+      streets: ['طريق الأهرامات', 'شارع الهرم', 'طريق الفيوم', 'سكة أبو الهول'] },
+    { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0.1, shops: 0.85, field: 0, flat: 0.3, tall: false, ground: 0x6f5a45, pad: 0xe6d3a8, crop: null, bunt: 0.9,
+      signs: ['نحاس وتحف', 'فوانيس رمضان', 'توابل وعطارة', 'عطور الحسين', 'خيامية وقماش', 'ذهب وفضة', 'قهوة الفيشاوي'],
+      streets: ['شارع المعز', 'حارة خان الخليلي', 'سكة الصاغة', 'شارع الأزهر'] },
+    { pals: [0, 1, 2, 5, 9, 11], house: 0.15, shops: 0.4, field: 0.45, flat: 0.5, tall: true, ground: 0x7a8466, pad: 0xe4e2da, crop: 'canal',
+      signs: ['فلوكة النيل', 'كافيه الكورنيش', 'ذرة مشوي', 'شاي على النيل', 'مطعم السمك', 'فندق النيل'],
+      streets: ['كورنيش النيل', 'كوبري قصر النيل', 'شارع التحرير', 'ميدان طلعت حرب'] }
   ];
-  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['الجرن', 'Threshing Ground'], ['طريق المطار', 'Airport Road']];
+  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['الجرن', 'Threshing Ground'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche']];
   /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
   var arTexList = [];
   function arTex(w, h, draw) {
@@ -2359,6 +2368,10 @@
           g.fillStyle = '#d9b456'; g.fillRect(0, 0, w, h);
           for (var i = 0; i < 1600; i++) { g.strokeStyle = pick(['#f0d37a', '#c49a3e', '#e8c66a', '#b88a36']); g.lineWidth = 1.4; var px = Math.random() * w, py = Math.random() * h; g.beginPath(); g.moveTo(px, py); g.lineTo(px + rnd(-2, 2), py - 7); g.stroke(); }
           for (var sx = 0; sx < w; sx += 64) { g.fillStyle = 'rgba(255,240,200,.18)'; g.fillRect(sx, 0, 10, h); }
+        } else if (kind === 'desert') {                             // Giza sand: warm dunes with wind ripples
+          g.fillStyle = '#d6b574'; g.fillRect(0, 0, w, h);
+          for (var d = 0; d < 1600; d++) { g.fillStyle = pick(['#e2c488', '#caa660', '#dcbc7c', '#c29c58']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 1 + Math.random() * 2); }
+          for (var rp = 0; rp < h; rp += 24) { g.fillStyle = 'rgba(255,240,200,.10)'; g.fillRect(0, rp, w, 6); }
         } else if (kind === 'airport') {                            // mown airfield grass, paler mower stripes
           g.fillStyle = '#7e9a4c'; g.fillRect(0, 0, w, h);
           for (var a = 0; a < 1800; a++) { g.fillStyle = pick(['#88a554', '#738f44', '#93ad60', '#a19a62']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); }
@@ -2370,7 +2383,7 @@
       });
       t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(kind === 'crop' ? 9 : 5, 4); return t;
     }
-    var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport', 'desert'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
     var waterTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
       for (var i = 0; i < 60; i++) { g.strokeStyle = 'rgba(220,245,240,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')'; g.lineWidth = 1.5; var x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 14, y); g.stroke(); }
@@ -2762,6 +2775,11 @@
       box(0.04, 0.04, SEG, 0x8a9099, s * (FACE + 0.6), 2.45, 0, fposts); mergeByMaterial(fposts); air.add(fposts);
       var airTower = AIR.tower.clone(), airTerm = AIR.term[s].clone(), airPlane = AIR.plane.clone(); air.add(airTower); air.add(airTerm); air.add(airPlane);
       airTower.position.set(s * (FACE + 5), 0, 0); airTerm.position.set(s * (FACE + 5.3), 0, 0); airPlane.position.set(s * AIR_X, 2.4, 0); airPlane.scale.setScalar(0.75);
+      var pyr = new T.Group(); pyr.visible = false; field.add(pyr);                         // Giza: three stepped-looking pyramids and a sphinx, always far enough back to never touch the road
+      var pm = cyl(0, 26, 30, 0xdcb877, s * (FACE + 50), 15, 0, pyr, 4); pm.rotation.y = Math.PI / 4;
+      var pm2 = cyl(0, 14, 17, 0xd2ac66, s * (FACE + 24), 8.5, 3, pyr, 4); pm2.rotation.y = Math.PI / 4;
+      var sph1 = new T.Group(); box(3, 1.6, 7, 0xd4b06c, 0, 0.8, 0, sph1); box(1.8, 1.8, 1.8, 0xd9b673, 0, 2.4, 3.4, sph1); sph(0.7, 0xd9b673, 0, 3.4, 3.4, sph1); sph1.position.set(s * (FACE + 9), 0, -6); sph1.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; pyr.add(sph1);
+      mergeByMaterial(pyr);
       var mosque = new T.Group(); grp.add(mosque); mosque.visible = false;                   // mosque: dome, crescent and a tall minaret (replaces the plain roof when picked)
       var mwall = lam(0xf3ecd8), mgold = new T.MeshLambertMaterial({ color: 0xd4a437 }), mgreen = lam(0x2e8b57);
       sph(2.6, mgreen, 0, 0.6, 0, mosque, 1, 0.85, 1);
@@ -2791,7 +2809,7 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, pyr: pyr, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -2815,7 +2833,7 @@
         sd.gable.visible = sd.door.visible = sd.bal[13].visible = sd.bal[18].visible = false;
         sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.awn.visible = sd.shop.visible = false;
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
-        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport;
+        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.3;
         if (airport) {
           var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.25 ? 'tower' : pr < 0.55 ? 'term' : pr < 0.85 ? 'plane' : '';
           if (pick2 === ap && pick2) pick2 = pick2 === 'plane' ? 'term' : 'plane';
