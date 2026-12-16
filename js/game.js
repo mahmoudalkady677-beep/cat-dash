@@ -1355,7 +1355,7 @@
   function catArt(s) {                        // detailed SVG cat head: ears, shading, whiskers, nose and each cat's accessories
     var id = 'c' + s.id + (++artN), b = hex(s.body), hiC = shade(s.body, 1.35), loC = shade(s.body, 0.62), l = hex(s.light || s.body), e = hex(s.eye);
     var dark = s.body < 0x404040, wh = dark ? 'rgba(255,255,255,.75)' : 'rgba(60,40,30,.7)';
-    var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'h" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="' + hiC + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + loC + '"/></radialGradient>' +
+    var v = '<svg viewBox="-5 -5 110 110" class="art-svg"><defs><filter id="' + id + 'o" x="-8%" y="-8%" width="116%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#2b1608"/><feComposite in2="d" operator="in" result="ol"/><feMerge><feMergeNode in="ol"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="' + id + 'h" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="' + hiC + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + loC + '"/></radialGradient>' +
       '<radialGradient id="' + id + 'e" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="' + shade(s.eye, 1.4) + '"/><stop offset="1" stop-color="' + shade(s.eye, 0.7) + '"/></radialGradient></defs>';
     if (s.ninja) v += '<circle cx="50" cy="54" r="46" fill="#ff2a2a" opacity=".18"/><circle cx="50" cy="54" r="38" fill="#ff2a2a" opacity=".22"/>';
     v += '<path d="M14 52 L17 10 Q19 6 23 9 L46 30 Z" fill="url(#' + id + 'h)" stroke="' + loC + '" stroke-width="1.5"/><path d="M86 52 L83 10 Q81 6 77 9 L54 30 Z" fill="url(#' + id + 'h)" stroke="' + loC + '" stroke-width="1.5"/>' +
@@ -1378,7 +1378,7 @@
     var id = 'r' + d.id + (++artN), sk = hex(d.skin), top = hex(d.top), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
     var neon = hex(d.neon || 0x35f2ff), girl = has('lashes');
     var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="' + shade(d.skin, 1.12) + '"/><stop offset="1" stop-color="' + shade(d.skin, 0.82) + '"/></radialGradient>' +
-      '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(d.top, 1.15) + '"/><stop offset="1" stop-color="' + shade(d.top, 0.7) + '"/></linearGradient></defs>';
+      '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(d.top, 1.15) + '"/><stop offset="1" stop-color="' + shade(d.top, 0.7) + '"/></linearGradient></defs><g filter="url(#' + id + 'o)">';
     if (has('goldAura')) v += '<circle cx="50" cy="50" r="46" fill="#ffd54a" opacity=".2"/><circle cx="50" cy="50" r="38" fill="#ffd54a" opacity=".16"/>';
     if (has('cape')) v += '<path d="M6 100 Q8 70 26 66 L74 66 Q92 70 94 100 Z" fill="' + hex(d.cape) + '"/>';
     // back hair
@@ -1412,7 +1412,12 @@
     }
     v += '<ellipse cx="30" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/><ellipse cx="70" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/>' +
       '<path d="M40 60 Q50 70 60 60 Z" fill="' + hex(d.mouth || 0x7a2a22) + '"/><path d="M42 60.5 Q50 63.5 58 60.5" stroke="#fff" stroke-width="2.4" fill="none"/>';
-    return v + '</svg>';
+    // polish: soft cel-shadow on the face, glossy hair streak, shoulder rim-light, bright eye sparkles
+    v += '<path d="M64 20 Q82 34 76 56 Q72 68 58 70 Q72 50 64 20 Z" fill="#000" opacity=".09"/>' +
+      '<path d="M34 24 Q44 17 56 18" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".25"/>' +
+      '<path d="M16 98 Q18 78 34 73" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".35"/>' +
+      '<circle cx="41.5" cy="47" r="2" fill="#fff"/><circle cx="61.5" cy="47" r="2" fill="#fff"/><circle cx="38" cy="52" r="1" fill="#fff" opacity=".8"/><circle cx="58" cy="52" r="1" fill="#fff" opacity=".8"/>';
+    return v + '</g></svg>';
   }
   /* the cat from the hero's backpack: a cartoon portrait for the results screens (happy closed eyes, rosy cheeks, paws wrapped round the hero's face) */
   function catHugArt(sk) {
