@@ -172,11 +172,14 @@
 
   <!-- MISSIONS -->
   <section id="screen-board" class="screen hidden center">
-    <div class="panel">
+    <div class="panel board-panel">
       <h3>LEADERBOARD</h3>
+      <div class="b-tabs"><button id="bTabWorld" class="b-tab on">WORLD</button><button id="bTabMine" class="b-tab">MY RUNS</button></div>
       <input id="boardNick" class="board-nick" type="text" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="mbox"><div id="boardList"></div></div>
-      <p class="hint">Your best runs on this device.</p>
+      <div id="boardPodium" class="podium"></div>
+      <div class="b-scroll"><div id="boardList"></div></div>
+      <div id="boardMe" class="b-me"></div>
+      <p id="boardHint" class="hint"></p>
       <button id="btnBoardBack" class="ui-btn big">BACK</button>
     </div>
   </section>
@@ -251,6 +254,7 @@
 </div>
 
 <script src="lib/three.min.js"></script>
+<script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/entities.js"></script>
