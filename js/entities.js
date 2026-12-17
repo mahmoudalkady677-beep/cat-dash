@@ -3008,7 +3008,9 @@
     var segs = [];
     /* ================= stages 10-13: Qaitbay Citadel, Umm Kulthum Square, Luxor, Alexandria Corniche ================= */
     function nb(g, geo, c, x, y, z, rx, ry, rz) { var m = new T.Mesh(geo, mat(c)); m.position.set(x || 0, y || 0, z || 0); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m; }
+    var nxBoards = {};
     function nxBoard(txt, sub, w, h, bg, fg, gold) {
+      var key = txt + '|' + sub + '|' + w + '|' + h; if (nxBoards[key]) return nxBoards[key];
       var t = arTex(512, Math.round(512 * h / w), function (g, cw, ch) {
         g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
         g.strokeStyle = gold; g.lineWidth = 8; g.strokeRect(10, 10, cw - 20, ch - 20); g.lineWidth = 3; g.strokeRect(24, 24, cw - 48, ch - 48);
@@ -3016,7 +3018,7 @@
         if (sub) { fitText(g, txt, cw - 90, 86, '800'); g.fillText(txt, cw / 2, ch * 0.36); g.fillStyle = gold; fitText(g, sub, cw - 130, 42, '700'); g.fillText(sub, cw / 2, ch * 0.76); }
         else { fitText(g, txt, cw - 90, 110, '800'); g.fillText(txt, cw / 2, ch / 2 + 4); }
       });
-      return new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x303030 });
+      return (nxBoards[key] = new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x303030 }));
     }
     var NXC = { stone: 0xd8c79a, stone2: 0xc9b583, stone3: 0xb9a97f, dark: 0x4a3f2c, sand: 0xe0be82, bronze: 0x7a5a30, gold: 0xe0b44c };
     /* a standing person, one merged mesh (promenade strollers, fishermen) */
@@ -3137,13 +3139,12 @@
       for (var i = 0; i < 7; i++) nb(g, boxG(1.3, 0.9, 1.3), 0xb3b0a6, s * (FACE + 2.8 + (i % 3) * 0.7), -0.3 + (i % 2) * 0.25, -SEG / 2 + 1.2 + i * 2.3, i * 0.9, i * 1.7, i * 0.5);
       mergeVC(g); return g;
     }
-    function nxSwimmer(cap) {
+    function nxSwimmer(cap) {                                                       // head, cap, shoulders and outstretched arms: one merged mesh (one draw call)
       var g = new T.Group(), sk = pick([0xd9a27a, 0xc68a5e, 0xe8b88e]);
-      var a = new T.Group(), b = new T.Group(); g.userData.arms = [a, b];
-      nb(g, sphG(0.17), sk, 0, 0.2, 0); var cp = nb(g, sphG(0.18), cap, 0, 0.25, -0.01); cp.scale.set(1, 0.75, 1);
+      nb(g, sphG(0.17), sk, 0, 0.2, 0); nb(g, sphG(0.18), cap, 0, 0.25, -0.01).scale.set(1, 0.75, 1);
       nb(g, boxG(0.42, 0.14, 0.26), sk, 0, 0.0, 0.05);
-      nb(a, cylG(0.05, 0.045, 0.55, 6), sk, 0, 0, 0.27, Math.PI / 2, 0, 0); a.position.set(-0.26, 0.05, 0); nb(b, cylG(0.05, 0.045, 0.55, 6), sk, 0, 0, 0.27, Math.PI / 2, 0, 0); b.position.set(0.26, 0.05, 0);
-      g.add(a); g.add(b); return g;
+      nb(g, cylG(0.05, 0.045, 0.6, 6), sk, -0.25, 0.04, 0.3, Math.PI / 2 + 0.3, 0, 0); nb(g, cylG(0.05, 0.045, 0.6, 6), sk, 0.25, 0.04, 0.3, Math.PI / 2 - 0.3, 0, 0);
+      mergeVC(g); return g;
     }
     var nxFloat = new T.Mesh(new T.TorusGeometry(0.34, 0.11, 8, 16), mat(0xff5d3f)); nxFloat.rotation.x = Math.PI / 2;
     var NXP = {};
@@ -3636,7 +3637,7 @@
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
           lifeCritters(sd, gz, dt, t);
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
-            for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.userData.arms[0].rotation.x = Math.sin(t * 4 + sw.ph) * 1.2; sw.g.userData.arms[1].rotation.x = Math.sin(t * 4 + sw.ph + 3.1) * 1.2; }
+            for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.rotation.z = Math.sin(t * 3 + sw.ph) * 0.35; sw.g.rotation.x = Math.sin(t * 2.2 + sw.ph) * 0.12; }
           }
           var anyP = false;
           for (var j = 0; j < sd.people.length; j++) {

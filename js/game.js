@@ -1179,16 +1179,17 @@
       coinArc(lane, z - 0.5 * d, 4, 1.1); return 3; } }
   ];
   function spawnPattern() {
-    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9 && world.stage() !== 9) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
+    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9) return world.stage() === 9 ? w : 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
     var avail = PATTERNS.filter(function (p) { return G.dist >= p.min && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
-    var r = Math.random() * tot, sel = avail[0];
+    var r = Math.random() * tot, sel = avail[0] || PATTERNS.filter(function (p) { return p.st == null; })[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
     var o0 = obstacles.length, p0 = pickups.length;
     if (!(G.dist >= G.nextEvent && world.stage() !== 9 && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
-    for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, (ob.eqZ != null ? ob.eqZ : ob.mesh.position.z) - ob.hit.halfD); if (ob.hit.tall) tall = true; }
+    var rail = false;
+    for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, (ob.eqZ != null ? ob.eqZ : ob.mesh.position.z) - ob.hit.halfD); if (ob.hit.tall) tall = true; if (ob.type === 'train' || ob.type === 'loco') rail = true; }
     if (G.featEnd != null) { obsEnd = Math.min(obsEnd, G.featEnd); G.featEnd = null; tall = true; }
     var depth = SPAWN_Z - obsEnd;
     // occasional tuna can + power-ups ride behind the row
@@ -1204,7 +1205,7 @@
     }
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.42, 0.85 - G.dist / 2800) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + Math.random() * 0.3;   // breathing room shrinks as the run goes on
+    var react = Math.max(0.52, 0.85 - G.dist / 3400) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.3;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -1937,7 +1938,7 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  var MIN_SPEED = 17, MAX_SPEED = 34;          // top speed cap: hard but still readable (it used to climb past 40 m/s)
+  var MIN_SPEED = 17, MAX_SPEED = 32;          // top speed cap: hard but still readable (it used to climb past 40 m/s)
   function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 2000)); }   // ~24 m/s at 1 km, ~31 at 3 km, then eases into the cap
 
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1.25 : 1;
