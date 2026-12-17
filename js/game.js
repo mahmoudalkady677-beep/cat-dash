@@ -9,7 +9,7 @@
 
   /* ---------- save data ---------- */
   var SAVE_KEY = 'catdash.v1';
-  var save = { high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', runner: 'kid', ownedRunners: ['kid'], muted: false, music: true, up: { magnet: 0, shield: 0, sneakers: 0, meow: 0, hover: 0, dbl: 0 }, upV: 2, pm: 1, missions: null, missionSets: 0 };
+  var save = { high: 0, coins: 0, owned: ['tabby'], skin: 'tabby', runner: 'kid', ownedRunners: ['kid'], muted: false, music: true, up: { magnet: 0, shield: 0, sneakers: 0, meow: 0, hover: 0, dbl: 0 }, upV: 2, pm: 1, missions: null, missionSets: 0, board: [], nick: '' };
   var rawSave = null;
   try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { rawSave = JSON.parse(raw); if (rawSave && typeof rawSave === 'object' && !Array.isArray(rawSave)) save = Object.assign(save, rawSave); else rawSave = null; } } catch (e) { rawSave = null; }
   // migrate older saves: new default cat, upgrade levels, permanent score multiplier
@@ -27,6 +27,7 @@
   save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
   save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0);   // a damaged save never shows NaN or negative coins
   if (!Array.isArray(save.missions)) save.missions = null;
+  if (!Array.isArray(save.board)) save.board = []; save.board = save.board.filter(function (e) { return e && +e.s > 0; }).slice(0, 10); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 14) : '';
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -63,7 +64,7 @@
      0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
   var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
-  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec, 0xe0d6c2], stTint = new T.Color(HORIZON), stK = 0;
+  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec, 0xe0d6c2, 0xcfe6ee, 0xf0d8b0, 0xf2d9a2, 0xc7e0ee], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   /* Night is earned and comes in waves, by coins collected in the run: from NIGHT_ON coins the sky slowly dims (day -> golden -> sunset -> night, ~30 s),
      and when the coin count reaches CYCLE it brightens back to day (~7 s). It repeats every CYCLE coins (night 500-850, day 850-1350, night 1350-1700 ...).
@@ -375,7 +376,7 @@
   }
 
   /* ---------- UI plumbing ---------- */
-  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), record: $('screen-record') };
+  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), board: $('screen-board'), record: $('screen-record') };
   function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); if (name !== null && name !== 'pause') { $('letters').classList.add('hidden'); $('scooterBar').classList.add('hidden'); } }
   var toastEl = $('toast'), toastTimer = 0;
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -856,6 +857,7 @@
     G.state = 'over'; $('skipHint').classList.add('hidden');
     save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
     var sc = Math.floor(G.score), isBest = sc > save.high && sc > 0; if (sc > save.high) save.high = sc;
+    boardAdd(sc);
     persist();
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
@@ -1177,13 +1179,13 @@
       coinArc(lane, z - 0.5 * d, 4, 1.1); return 3; } }
   ];
   function spawnPattern() {
-    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (G.stage === 9 && p.st !== 9) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
+    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9 && world.stage() !== 9) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
     var avail = PATTERNS.filter(function (p) { return G.dist >= p.min && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
     var o0 = obstacles.length, p0 = pickups.length;
-    if (!(G.dist >= G.nextEvent && G.stage !== 9 && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
+    if (!(G.dist >= G.nextEvent && world.stage() !== 9 && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
     for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, (ob.eqZ != null ? ob.eqZ : ob.mesh.position.z) - ob.hit.halfD); if (ob.hit.tall) tall = true; }
@@ -1616,6 +1618,23 @@
   btn('btnShop', function () { Sfx.click(); openShop(); });
   btn('btnShopBack', function () { Sfx.click(); closeShop(); });
   ['runners', 'cats', 'ups'].forEach(function (t) { btn('tab-' + t, function () { Sfx.click(); shopTab = t; pendingBuy = null; renderShop(); $('shopBody').scrollLeft = 0; }); });
+  /* leaderboard: the 10 best runs on this device, under a nickname the player picks (an online board needs a server, so it is not switched on yet) */
+  function boardAdd(sc) {
+    if (!(sc > 0)) return; G.lastBoard = { n: save.nick || '', s: sc, d: Math.floor(G.dist || 0), st: Math.max(0, G.stageMax || 0), t: Date.now() };
+    save.board.push(G.lastBoard); save.board.sort(function (a, b) { return b.s - a.s; }); save.board = save.board.slice(0, 10);
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function renderBoard() {
+    var el = $('boardList'), n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || '';
+    if (!save.board.length) { el.innerHTML = '<div class="board-empty">' + L('لسه مفيش جولات. اجري وسجّل رقمك!', 'No runs yet. Go run and set a score!') + '</div>'; return; }
+    el.innerHTML = save.board.map(function (e, i) {
+      var sn = Ent.STAGE_NAMES[Math.min(e.st | 0, Ent.STAGE_NAMES.length - 1)];
+      return '<div class="brow' + (e === G.lastBoard ? ' me' : '') + '"><span class="rk">' + arNum(i + 1) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + L(sn[0], sn[1]) + ' · ' + arNum(e.d | 0) + L(' م', ' m') + '</small></span><span class="pt">' + arNum(e.s) + '</span></div>';
+    }).join('');
+  }
+  btn('btnBoard', function () { Sfx.click(); renderBoard(); showScreen('board'); });
+  btn('btnBoardBack', function () { Sfx.click(); persist(); showScreen('start'); });
+  if ($('boardNick')) $('boardNick').addEventListener('input', function () { save.nick = this.value.replace(/[<>&"]/g, '').slice(0, 14); persist(); });
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
   btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
   function refreshSoundBtns() {

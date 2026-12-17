@@ -101,6 +101,7 @@
         <button id="btnShop" class="ui-btn menu-btn">SHOP<span class="newb">NEW</span></button>
         <button id="btnMissions" class="ui-btn menu-btn">MISSIONS<span class="pm" id="mScoreMult">x1</span></button>
       </div>
+      <div class="menu-row"><button id="btnBoard" class="ui-btn menu-btn">LEADERBOARD</button></div>
       <p id="tapPrompt" class="tap-prompt">TAP TO PLAY</p>
       <p class="credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
     </div>
@@ -170,6 +171,15 @@
   </section>
 
   <!-- MISSIONS -->
+  <section id="screen-board" class="screen hidden center">
+    <div class="panel">
+      <h3>LEADERBOARD</h3>
+      <input id="boardNick" class="board-nick" type="text" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="mbox"><div id="boardList"></div></div>
+      <p class="hint">Your best runs on this device.</p>
+      <button id="btnBoardBack" class="ui-btn big">BACK</button>
+    </div>
+  </section>
   <section id="screen-missions" class="screen hidden center">
     <div class="panel">
       <h3>MISSIONS</h3>

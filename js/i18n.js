@@ -17,6 +17,8 @@
     'CHARACTERS': 'الشخصيات', 'CATS': 'القطط', 'UPGRADES': 'الترقيات', 'COMMON': 'عادي', 'RARE': 'نادر', 'EPIC': 'ملحمي', 'LEGENDARY': 'أسطوري',
     'EQUIPPED': 'مُجهَّز', 'SELECT': 'اختيار', 'CONFIRM?': 'تأكيد؟', 'MAXED': 'أقصى مستوى', 'POWER-UPS': 'الدعمات', 'Longer power-ups, level by level.': 'دعمات أطول مع كل مستوى.',
     'MAGNET': 'المغناطيس', 'HOVER-SCOOTER': 'سكوتر الطيران', '2X SCORE': 'سكور ×٢', '2X SCORE!': 'سكور ×٢!', 'SHIELD': 'الدرع', 'SUPER SNEAKERS': 'الحذاء السريع', 'MEOW': 'مياو',
+    /* leaderboard */
+    'LEADERBOARD': 'المتصدرين', 'Your best runs on this device.': 'أفضل جولاتك على الجهاز ده.',
     /* missions */
     'SCORE MULTIPLIER': 'مضاعف النقاط', 'NEXT': 'التالي', 'Finish all 3 to raise your score multiplier forever.': 'خلّص التلاتة وارفع مضاعف نقاطك للأبد.',
     /* pay */

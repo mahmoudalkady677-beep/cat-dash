@@ -2100,9 +2100,21 @@
       streets: ['كورنيش النيل', 'كوبري قصر النيل', 'شارع التحرير', 'ميدان طلعت حرب'] },
     { pals: [13, 16, 18, 17, 14], house: 0.4, shops: 0.5, field: 0.75, flat: 0.8, tall: false, ground: 0x7d7566, pad: 0xe6dcc8, crop: 'rail',
       signs: ['بوفيه المحطة', 'كشك التذاكر', 'مكتب الحجز', 'كافيه القطر', 'صرافة المحطة', 'ورشة السكة'],
-      streets: ['شارع المحطة', 'سكة الحديد', 'طريق القطر', 'مزلقان البلد'] }
+      streets: ['شارع المحطة', 'سكة الحديد', 'طريق القطر', 'مزلقان البلد'] },
+    { pals: [0, 1, 2, 5, 9], house: 0.1, shops: 0.5, field: 1, flat: 0.3, tall: false, ground: 0x2d8fae, pad: 0xe6dcc8, crop: 'sea',
+      signs: ['مطعم أسماك الأنفوشي', 'صنارة وشباك', 'كافيه القلعة', 'قوارب الصيد', 'بوفيه الكورنيش', 'آيس كريم البحر'],
+      streets: ['شارع قلعة قايتباي', 'كورنيش الأنفوشي', 'سكة الصيادين', 'حارة الميناء'] },
+    { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0.1, shops: 0.5, field: 0.38, flat: 0.4, tall: true, ground: 0x8d8a82, pad: 0xe9e0c8, crop: 'plaza',
+      signs: ['أسطوانات كوكب الشرق', 'كافيه الطرب', 'ورد وهدايا', 'مكتبة الفن', 'حلواني الميدان', 'عود وآلات موسيقية'],
+      streets: ['ميدان أم كلثوم', 'شارع الفن', 'شارع الأوبرا', 'حارة الطرب'] },
+    { pals: [13, 16, 18, 17, 14], house: 0.5, shops: 0.4, field: 0.92, flat: 0.9, tall: false, ground: 0xdcb878, pad: 0xe9d9b0, crop: 'sand',
+      signs: ['بازار الأقصر', 'بردي وتحف فرعونية', 'حنطور الكرنك', 'كافيه الكباش', 'ألباستر الأقصر', 'استراحة المعابد'],
+      streets: ['شارع الكرنك', 'طريق الكباش', 'كورنيش الأقصر', 'شارع المعابد'] },
+    { pals: [0, 1, 2, 5, 9, 11, 14], house: 0.05, shops: 0.35, field: 1, fieldSide: 1, flat: 0.2, tall: true, ground: 0x2d8fae, pad: 0xe9e2cf, crop: 'corniche',
+      signs: ['مطعم أسماك', 'كافيه الكورنيش', 'آيس كريم جلاتي', 'ذرة مشوي', 'حلويات الإسكندرية', 'فندق البحر'],
+      streets: ['كورنيش الإسكندرية', 'شارع الجيش', 'ميدان سعد زغلول', 'سكة الصيادين'] }
   ];
-  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road']];
+  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche']];
   /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
   var arTexList = [];
   function arTex(w, h, draw) {
@@ -2574,6 +2586,18 @@
           g.fillStyle = '#d6b574'; g.fillRect(0, 0, w, h);
           for (var d = 0; d < 1600; d++) { g.fillStyle = pick(['#e2c488', '#caa660', '#dcbc7c', '#c29c58']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 1 + Math.random() * 2); }
           for (var rp = 0; rp < h; rp += 24) { g.fillStyle = 'rgba(255,240,200,.10)'; g.fillRect(0, rp, w, 6); }
+        } else if (kind === 'sea' || kind === 'corniche') {         // Mediterranean: turquoise with white-capped ripples
+          g.fillStyle = '#2d8fae'; g.fillRect(0, 0, w, h);
+          for (var sw2 = 0; sw2 < 90; sw2++) { g.strokeStyle = 'rgba(230,250,255,' + (0.14 + Math.random() * 0.3).toFixed(2) + ')'; g.lineWidth = 1.6 + Math.random() * 1.6; var wx = Math.random() * w, wy = Math.random() * h; g.beginPath(); g.moveTo(wx, wy); g.quadraticCurveTo(wx + 9, wy - 5, wx + 20, wy); g.stroke(); }
+          for (var sb = 0; sb < h; sb += 64) { g.fillStyle = 'rgba(20,90,130,.10)'; g.fillRect(0, sb, w, 18); }
+        } else if (kind === 'plaza') {                              // stone paving: pale slabs with joints, a darker border band
+          g.fillStyle = '#d9cfb4'; g.fillRect(0, 0, w, h);
+          for (var py = 0; py < h; py += 32) for (var px = 0; px < w; px += 32) { g.fillStyle = pick(['#e2d9be', '#d3c8a8', '#dcd2b6', '#cfc4a4']); g.fillRect(px + 1, py + 1, 30, 30); }
+          g.fillStyle = 'rgba(120,100,60,.25)'; for (var pl = 0; pl < w; pl += 32) { g.fillRect(pl, 0, 1.5, h); g.fillRect(0, pl, w, 1.5); }
+        } else if (kind === 'sand') {                               // Luxor: warm orange sand with wind ripples
+          g.fillStyle = '#dcb878'; g.fillRect(0, 0, w, h);
+          for (var sd2 = 0; sd2 < 1800; sd2++) { g.fillStyle = pick(['#e8c88c', '#cfa862', '#e2c084', '#c89e58']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 1 + Math.random() * 2); }
+          for (var sr = 0; sr < h; sr += 20) { g.fillStyle = 'rgba(255,235,190,.12)'; g.fillRect(0, sr, w, 5); }
         } else if (kind === 'rail') {                               // railway verge: dusty earth, pebbles, a few tufts of weed
           g.fillStyle = '#8a7f69'; g.fillRect(0, 0, w, h);
           for (var rv = 0; rv < 1800; rv++) { g.fillStyle = pick(['#9a8f78', '#776d5a', '#a39a85', '#7f8a56']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); }
@@ -2606,7 +2630,7 @@
     RR_MAT.polygonOffset = true; RR_MAT.polygonOffsetFactor = -2; RR_MAT.polygonOffsetUnits = -2;
     var RR_GEO = {};
     [-1, 1].forEach(function (sg) { var gg = new T.PlaneGeometry(ROAD_W / 2, SEG), uv = gg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setX(u, (sg > 0 ? 0.5 : 0) + uv.getX(u) * 0.5); RR_GEO[sg] = gg; });
-    var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport', 'desert', 'stadium', 'rail'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
     var waterTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
       for (var i = 0; i < 60; i++) { g.strokeStyle = 'rgba(220,245,240,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')'; g.lineWidth = 1.5; var x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 14, y); g.stroke(); }
@@ -2982,6 +3006,195 @@
     return c;
   }
     var segs = [];
+    /* ================= stages 10-13: Qaitbay Citadel, Umm Kulthum Square, Luxor, Alexandria Corniche ================= */
+    function nb(g, geo, c, x, y, z, rx, ry, rz) { var m = new T.Mesh(geo, mat(c)); m.position.set(x || 0, y || 0, z || 0); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m; }
+    function nxBoard(txt, sub, w, h, bg, fg, gold) {
+      var t = arTex(512, Math.round(512 * h / w), function (g, cw, ch) {
+        g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
+        g.strokeStyle = gold; g.lineWidth = 8; g.strokeRect(10, 10, cw - 20, ch - 20); g.lineWidth = 3; g.strokeRect(24, 24, cw - 48, ch - 48);
+        g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+        if (sub) { fitText(g, txt, cw - 90, 86, '800'); g.fillText(txt, cw / 2, ch * 0.36); g.fillStyle = gold; fitText(g, sub, cw - 130, 42, '700'); g.fillText(sub, cw / 2, ch * 0.76); }
+        else { fitText(g, txt, cw - 90, 110, '800'); g.fillText(txt, cw / 2, ch / 2 + 4); }
+      });
+      return new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x303030 });
+    }
+    var NXC = { stone: 0xd8c79a, stone2: 0xc9b583, stone3: 0xb9a97f, dark: 0x4a3f2c, sand: 0xe0be82, bronze: 0x7a5a30, gold: 0xe0b44c };
+    /* a standing person, one merged mesh (promenade strollers, fishermen) */
+    function nxPerson(shirt, pants, skin, hair, rod) {
+      var p = new T.Group();
+      nb(p, cylG(0.1, 0.09, 0.8, 7), pants, -0.1, 0.4, 0); nb(p, cylG(0.1, 0.09, 0.8, 7), pants, 0.1, 0.4, 0);
+      nb(p, cylG(0.2, 0.23, 0.72, 9), shirt, 0, 1.15, 0); nb(p, sphG(0.17), skin, 0, 1.66, 0); nb(p, sphG(0.18), hair, 0, 1.72, -0.03, 0, 0, 0).scale.set(1, 0.7, 1);
+      nb(p, cylG(0.055, 0.05, 0.62, 6), shirt, -0.27, 1.12, 0, 0, 0, 0.12); nb(p, cylG(0.055, 0.05, 0.62, 6), shirt, 0.27, 1.12, 0, 0, 0, -0.12);
+      if (rod) { nb(p, cylG(0.018, 0.012, 3.0, 5), 0x6b4a2a, 0.15, 1.9, 1.1, 1.0, 0, 0); }
+      mergeVC(p); return p;
+    }
+    /* ---- Qaitbay Citadel (Alexandria): square curtain wall, four round towers, tall keep with a small mosque on top, flag ---- */
+    function nxFort(s) {
+      var g = new T.Group(), W = NXC.stone, half = 11, i, j;
+      nb(g, boxG(26, 1.6, 28), NXC.stone3, 0, -0.4, 0);
+      nb(g, boxG(22, 5, 1.5), W, 0, 2.9, -half); nb(g, boxG(22, 5, 1.5), W, 0, 2.9, half); nb(g, boxG(1.5, 5, 22), W, -half, 2.9, 0); nb(g, boxG(1.5, 5, 22), W, half, 2.9, 0);
+      for (i = -10; i <= 10; i += 2.2) { nb(g, boxG(1.0, 0.9, 1.0), W, i, 5.85, -half); nb(g, boxG(1.0, 0.9, 1.0), W, i, 5.85, half); nb(g, boxG(1.0, 0.9, 1.0), W, -half, 5.85, i); nb(g, boxG(1.0, 0.9, 1.0), W, half, 5.85, i); }
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {                        // round corner towers with crenellated tops
+        var x = c[0] * half, z = c[1] * half;
+        nb(g, cylG(2.7, 3.1, 9, 16), NXC.stone2, x, 4.9, z); nb(g, cylG(3.15, 2.8, 0.8, 16), W, x, 9.7, z); nb(g, cylG(2.5, 2.5, 0.3, 16), NXC.stone3, x, 10.2, z);
+        for (j = 0; j < 8; j++) { var a = j * Math.PI / 4; nb(g, boxG(0.8, 0.8, 0.8), W, x + Math.cos(a) * 2.9, 10.5, z + Math.sin(a) * 2.9); }
+        for (j = 0; j < 3; j++) nb(g, boxG(0.5, 1.3, 0.2), NXC.dark, x - c[0] * 0.2, 5 + j * 1.8, z - c[1] * 2.75);
+      });
+      nb(g, boxG(9, 11, 9), W, 0, 5.9, 0); nb(g, boxG(9.8, 0.7, 9.8), NXC.stone2, 0, 11.7, 0);   // the keep
+      nb(g, boxG(6, 3.2, 6), NXC.stone2, 0, 13.6, 0); nb(g, boxG(6.6, 0.5, 6.6), W, 0, 15.4, 0);
+      for (i = -2.7; i <= 2.8; i += 1.8) { nb(g, boxG(0.9, 0.8, 0.9), W, i, 15.9, -3.1); nb(g, boxG(0.9, 0.8, 0.9), W, i, 15.9, 3.1); nb(g, boxG(0.9, 0.8, 0.9), W, -3.1, 15.9, i); nb(g, boxG(0.9, 0.8, 0.9), W, 3.1, 15.9, i); }
+      nb(g, cylG(1.5, 1.6, 1.4, 12), NXC.stone2, 0, 16.4, 0); nb(g, sphG(1.5), 0xe9dcb4, 0, 17.1, 0).scale.set(1, 0.8, 1);   // the little mosque dome
+      nb(g, cylG(0.08, 0.08, 4.2, 6), 0x444444, 0, 19.2, 0);
+      nb(g, boxG(0.12, 0.4, 1.9), 0xce1126, -0.0, 20.7, 1.0); nb(g, boxG(0.13, 0.4, 1.9), 0xffffff, 0, 20.3, 1.0); nb(g, boxG(0.14, 0.4, 1.9), 0x111111, 0, 19.9, 1.0);   // the flag
+      for (i = -1; i <= 1; i++) for (j = 0; j < 2; j++) { nb(g, boxG(0.2, 1.7, 1.0), NXC.dark, -s * 4.55, 7.6 + j * 2.6, i * 2.7); nb(g, boxG(0.2, 1.6, 0.9), NXC.dark, 4.55 * -s, 13.4, i * 1.9); }
+      nb(g, boxG(0.3, 3.4, 2.8), NXC.dark, -s * 11.3, 2.7, 0);                         // the gate
+      for (i = 0; i < 26; i++) { var a2 = i * 2.399, rr2 = 14 + (i % 3) * 0.8; nb(g, boxG(1.7, 1.2, 1.7), 0xb3b0a6, Math.cos(a2) * rr2 * 0.95, -0.25 + (i % 2) * 0.3, Math.sin(a2) * rr2 * 1.02, i * 0.7, i * 1.3, i * 0.4); }   // breakwater blocks all round
+      mergeVC(g); return g;
+    }
+    function nxQaitbaySign(s) {
+      var m = new T.Mesh(new T.PlaneGeometry(9, 3.0), nxBoard('قلعة قايتباي', 'الإسكندرية', 9, 3.0, '#1d5a3e', '#fff6dc', '#e0b44c'));
+      m.position.set(-s * 6.8, 9.3, 0); m.rotation.y = -s * Math.PI / 2 + s * 0.45; return m;
+    }
+    /* ---- Umm Kulthum statue: bronze figure, dark glasses, handkerchief in hand, on a stepped pedestal ---- */
+    function nxStatue(s) {
+      var g = new T.Group(), i, B = NXC.bronze, F = 0xa08048, HR = 0x35260f;
+      nb(g, cylG(3.9, 4.1, 0.35, 20), 0xcdbf9a, 0, 0.17, 0); nb(g, cylG(3.1, 3.3, 0.35, 20), 0xdacdaa, 0, 0.5, 0);
+      nb(g, boxG(2.3, 2.5, 2.3), 0xe8dfc4, 0, 1.95, 0); nb(g, boxG(2.5, 0.22, 2.5), NXC.gold, 0, 3.3, 0); nb(g, boxG(2.5, 0.22, 2.5), NXC.gold, 0, 0.78, 0);
+      var st = new T.Group(); st.position.y = 3.4; st.scale.setScalar(1.35); g.add(st);
+      nb(st, cylG(0.46, 0.8, 1.9, 14), B, 0, 0.95, 0); nb(st, cylG(0.82, 0.84, 0.12, 14), NXC.gold, 0, 0.06, 0);
+      nb(st, cylG(0.34, 0.46, 0.8, 12), B, 0, 2.3, 0); nb(st, cylG(0.4, 0.4, 0.1, 12), NXC.gold, 0, 1.92, 0);
+      nb(st, sphG(0.36), B, 0, 2.72, 0).scale.set(1.25, 0.5, 0.75);
+      nb(st, cylG(0.1, 0.12, 0.22, 8), F, 0, 2.95, 0); nb(st, sphG(0.3), F, 0, 3.2, 0.02).scale.set(0.9, 1.1, 0.95);
+      nb(st, sphG(0.33), HR, 0, 3.34, -0.05).scale.set(1.02, 0.72, 1.05); nb(st, sphG(0.17), HR, 0, 3.52, -0.16);
+      nb(st, boxG(0.5, 0.13, 0.1), 0x0e0e0e, 0, 3.2, 0.29);                           // the famous dark glasses
+      nb(st, cylG(0.085, 0.075, 0.95, 8), B, -0.5, 2.3, 0, 0, 0, 0.1); nb(st, sphG(0.09), F, -0.55, 1.8, 0);
+      nb(st, cylG(0.085, 0.075, 0.7, 8), B, 0.56, 2.5, 0.05, 0, 0, -0.55); nb(st, cylG(0.07, 0.065, 0.65, 8), F, 0.86, 2.62, 0.4, -1.1, 0, -0.15); nb(st, sphG(0.09), F, 0.9, 2.78, 0.72);
+      nb(st, boxG(0.55, 0.03, 0.42), 0xf7f2e4, 1.0, 2.5, 0.8, 0, 0.3, 0.5); nb(st, boxG(0.3, 0.03, 0.2), 0xf7f2e4, 0.95, 2.3, 0.78, 0, 0.5, 0.9);   // the handkerchief
+      mergeVC(g);
+      var pl = new T.Mesh(new T.PlaneGeometry(2.0, 1.1), nxBoard('أم كلثوم', 'كوكب الشرق', 2.0, 1.1, '#1d4f3a', '#fff6dc', '#e0b44c'));
+      pl.position.set(0, 1.95, 1.17); g.add(pl);
+      var pb = new T.Mesh(new T.PlaneGeometry(2.0, 1.1), pl.material); pb.position.set(0, 1.95, -1.17); pb.rotation.y = Math.PI; g.add(pb);
+      var out = new T.Group(); out.add(g); g.rotation.y = -s * Math.PI / 2 + s * 0.3; return out;
+    }
+    function nxGarden() {                                                           // plaza garden: round fountain with a spray, flower beds
+      var g = new T.Group(), i;
+      nb(g, cylG(3.0, 3.2, 0.7, 18), 0xdacdaa, 0, 0.35, 0); nb(g, cylG(2.6, 2.6, 0.2, 18), 0x4aa8c8, 0, 0.62, 0); nb(g, cylG(0.5, 0.7, 1.4, 10), 0xcdbf9a, 0, 1.2, 0); nb(g, cylG(1.2, 0.4, 0.3, 14), 0xdacdaa, 0, 2.0, 0);
+      for (i = 0; i < 6; i++) { var a = i / 6 * 6.283; nb(g, cylG(0.06, 0.02, 1.6, 5), 0xcfeaf5, Math.cos(a) * 0.7, 2.5, Math.sin(a) * 0.7, Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4); }
+      for (i = 0; i < 10; i++) { var b = i / 10 * 6.283; nb(g, sphG(0.45), 0x3f9d4a, Math.cos(b) * 4.6, 0.3, Math.sin(b) * 4.6).scale.set(1, 0.7, 1); nb(g, sphG(0.14), [0xff5d8f, 0xffc83d, 0xffffff][i % 3], Math.cos(b) * 4.6, 0.62, Math.sin(b) * 4.6); }
+      mergeVC(g); return g;
+    }
+    /* ---- Luxor ---- */
+    var STONE_L = 0xd4b884, STONE_D = 0xbf9f66;
+    function nxRam() {                                                              // criosphinx: lion body, ram head with curled horns, little pharaoh between the paws; faces -x
+      var g = new T.Group();
+      nb(g, boxG(3.2, 0.3, 1.5), STONE_D, 0, 0.15, 0); nb(g, boxG(2.1, 0.95, 0.95), STONE_L, 0.3, 0.78, 0); nb(g, boxG(0.9, 0.7, 0.8), STONE_D, 1.0, 0.7, 0);
+      nb(g, boxG(0.9, 0.35, 0.3), STONE_L, -0.95, 0.5, -0.28); nb(g, boxG(0.9, 0.35, 0.3), STONE_L, -0.95, 0.5, 0.28);
+      nb(g, boxG(0.5, 0.5, 0.45), STONE_L, -0.85, 1.1, 0).rotation.z = 0; nb(g, sphG(0.34), STONE_L, -1.0, 1.35, 0).scale.set(1.25, 1, 0.9);
+      nb(g, sphG(0.14), STONE_D, -1.3, 1.25, 0); nb(g, cylG(0.1, 0.12, 0.32, 6), STONE_D, -1.1, 1.68, 0.17, 0, 0, 1.2); nb(g, cylG(0.1, 0.12, 0.32, 6), STONE_D, -1.1, 1.68, -0.17, 0, 0, 1.2);
+      nb(g, boxG(0.22, 0.5, 0.2), STONE_D, -1.18, 0.62, 0);
+      mergeVC(g); return g;
+    }
+    function nxObelisk() {
+      var g = new T.Group();
+      nb(g, boxG(2.6, 0.7, 2.6), STONE_D, 0, 0.35, 0); nb(g, boxG(1.9, 0.5, 1.9), STONE_L, 0, 0.95, 0);
+      nb(g, cylG(0.45, 0.8, 11.5, 4), 0xcf9d9a, 0, 7.0, 0, 0, Math.PI / 4, 0); nb(g, cylG(0, 0.45, 1.0, 4), NXC.gold, 0, 13.25, 0, 0, Math.PI / 4, 0);
+      for (var i = 0; i < 7; i++) nb(g, boxG(0.16, 0.5, 0.05), 0x8a4f4a, 0, 3 + i * 1.3, 0.62 - i * 0.03);
+      mergeVC(g); return g;
+    }
+    function nxColossus() {                                                         // seated pharaoh, 'Colossi of Memnon' style; faces -x
+      var g = new T.Group();
+      nb(g, boxG(5.2, 2.6, 3.4), STONE_D, 0, 1.3, 0); nb(g, boxG(3.6, 0.4, 3.0), STONE_L, 0.4, 2.8, 0);
+      nb(g, boxG(1.8, 3.0, 2.4), STONE_L, 0.3, 4.4, 0); nb(g, boxG(1.6, 1.2, 0.9), STONE_L, -1.2, 3.6, -1.2); nb(g, boxG(1.6, 1.2, 0.9), STONE_L, -1.2, 3.6, 1.2);
+      nb(g, boxG(0.8, 1.8, 0.9), STONE_L, -1.9, 1.9, -0.9); nb(g, boxG(0.8, 1.8, 0.9), STONE_L, -1.9, 1.9, 0.9);
+      nb(g, sphG(0.75), STONE_L, 0.1, 6.5, 0).scale.set(1, 1.1, 0.9); nb(g, boxG(1.9, 0.5, 2.0), 0x2f5aa8, 0.1, 7.15, 0); nb(g, boxG(0.5, 1.8, 0.4), 0x2f5aa8, 0.15, 6.2, -0.95); nb(g, boxG(0.5, 1.8, 0.4), 0x2f5aa8, 0.15, 6.2, 0.95);
+      mergeVC(g); return g;
+    }
+    function nxPylon(s) {                                                           // Karnak temple gateway: two sloping towers, flag masts, carved panels
+      var g = new T.Group(), i;
+      nb(g, boxG(5.5, 1.2, 14), STONE_D, 0, 0.6, 0);
+      [-4.4, 4.4].forEach(function (z) { nb(g, boxG(4.6, 6, 5.4), STONE_L, 0, 4.2, z); nb(g, boxG(4.1, 6, 4.9), STONE_L, 0, 10.2, z); nb(g, boxG(4.5, 0.5, 5.2), STONE_D, 0, 13.3, z);
+        nb(g, boxG(0.2, 3.2, 1.8), 0x8a6a3a, -s * 2.3, 7.5, z); nb(g, cylG(0.1, 0.1, 9, 6), 0x555555, -s * 2.6, 9.5, z + 1.9); nb(g, boxG(0.1, 1.6, 0.9), 0xce1126, -s * 2.6, 13.4, z + 2.4); });
+      nb(g, boxG(4.6, 2.2, 3.5), STONE_L, 0, 11.5, 0); nb(g, boxG(0.3, 7, 3.2), 0x3a2f20, -s * 2.0, 3.8, 0);
+      for (i = 0; i < 5; i++) nb(g, boxG(0.12, 0.7, 4.0), 0x8a6a3a, -s * 2.35, 3 + i * 1.7, -4.4);
+      mergeVC(g); return g;
+    }
+    function nxColumns() {                                                          // Karnak hall: papyrus-bud columns under an architrave
+      var g = new T.Group(), i;
+      for (i = -2; i <= 2; i++) { var z = i * 3.2; nb(g, cylG(0.95, 1.1, 0.6, 12), STONE_D, 0, 0.3, z); nb(g, cylG(0.75, 0.95, 6.2, 12), STONE_L, 0, 3.7, z); nb(g, cylG(1.25, 0.8, 1.3, 12), STONE_L, 0, 7.4, z); nb(g, cylG(0.7, 0.9, 0.5, 8), STONE_D, 0, 4.2, z); }
+      nb(g, boxG(2.4, 0.9, 17), STONE_D, 0, 8.4, 0);
+      mergeVC(g); return g;
+    }
+    function nxDunes() { var g = new T.Group(); for (var i = 0; i < 3; i++) nb(g, sphG(5 + i * 1.4), [0xe3c488, 0xd8b576, 0xe9cf98][i], 13 + i * 5, -1.1, -5 + i * 5).scale.set(1.5, 0.28, 1.2); mergeVC(g); return g; }
+    /* ---- Alexandria Corniche / sea edge ---- */
+    function nxSeaWall(s, rail) {
+      var g = new T.Group(), i;
+      nb(g, boxG(2.4, 0.9, SEG + 0.04), 0xcdbf9a, s * (FACE + 1.0), -0.45, 0); nb(g, boxG(0.5, 0.12, SEG + 0.04), 0xe8dfc4, s * (FACE + 2.0), 0.04, 0);
+      if (rail) { for (i = 0; i < 4; i++) nb(g, cylG(0.05, 0.05, 1.0, 6), 0x2e3238, s * (FACE + 2.0), 0.5, -SEG / 2 + 2 + i * 4); nb(g, boxG(0.07, 0.07, SEG + 0.04), 0x2e3238, s * (FACE + 2.0), 1.02, 0); nb(g, boxG(0.05, 0.05, SEG + 0.04), 0x2e3238, s * (FACE + 2.0), 0.55, 0); }
+      mergeVC(g); return g;
+    }
+    function nxRocks(s) {
+      var g = new T.Group();
+      for (var i = 0; i < 7; i++) nb(g, boxG(1.3, 0.9, 1.3), 0xb3b0a6, s * (FACE + 2.8 + (i % 3) * 0.7), -0.3 + (i % 2) * 0.25, -SEG / 2 + 1.2 + i * 2.3, i * 0.9, i * 1.7, i * 0.5);
+      mergeVC(g); return g;
+    }
+    function nxSwimmer(cap) {
+      var g = new T.Group(), sk = pick([0xd9a27a, 0xc68a5e, 0xe8b88e]);
+      var a = new T.Group(), b = new T.Group(); g.userData.arms = [a, b];
+      nb(g, sphG(0.17), sk, 0, 0.2, 0); var cp = nb(g, sphG(0.18), cap, 0, 0.25, -0.01); cp.scale.set(1, 0.75, 1);
+      nb(g, boxG(0.42, 0.14, 0.26), sk, 0, 0.0, 0.05);
+      nb(a, cylG(0.05, 0.045, 0.55, 6), sk, 0, 0, 0.27, Math.PI / 2, 0, 0); a.position.set(-0.26, 0.05, 0); nb(b, cylG(0.05, 0.045, 0.55, 6), sk, 0, 0, 0.27, Math.PI / 2, 0, 0); b.position.set(0.26, 0.05, 0);
+      g.add(a); g.add(b); return g;
+    }
+    var nxFloat = new T.Mesh(new T.TorusGeometry(0.34, 0.11, 8, 16), mat(0xff5d3f)); nxFloat.rotation.x = Math.PI / 2;
+    var NXP = {};
+    function makeNx(s, field) {
+      var R = new T.Group(); field.add(R);
+      var nx = { root: R, s: s, swim: [], flo: [], fortSign: null };
+      nx.wall = nxSeaWall(s, true); R.add(nx.wall);
+      nx.rocks = nxRocks(s); R.add(nx.rocks);
+      if (s > 0) { nx.fort = nxFort(s); nx.fort.position.set(FACE + 15, 0, 0); R.add(nx.fort); nx.fortSign = nxQaitbaySign(s); nx.fort.add(nx.fortSign); nx.fort.visible = false;
+        [-5.2, 5.2].forEach(function (z) { var pst = new T.Mesh(boxG(0.4, 2.8, 0.4), mat(0x555555)); pst.position.set(-s * 6.4, 6.7, z * 0.7); nx.fort.add(pst); }); }
+      nx.statue = nxStatue(s); nx.statue.position.set(s * (FACE + 7.5), 0, 0); R.add(nx.statue);
+      nx.garden = nxGarden(); nx.garden.position.set(s * (FACE + 8), 0, 0); R.add(nx.garden);
+      nx.lux = {};
+      nx.lux.rams = new T.Group(); [-5.5, 0, 5.5].forEach(function (z) { var r = nxRam(); r.position.set(s * (FACE + 3.2), 0, z); if (s < 0) r.rotation.y = Math.PI; nx.lux.rams.add(r); }); R.add(nx.lux.rams);
+      nx.lux.obelisk = nxObelisk(); nx.lux.obelisk.position.set(s * (FACE + 7), 0, 0); R.add(nx.lux.obelisk);
+      nx.lux.colossus = new T.Group(); [-4.8, 4.8].forEach(function (z) { var c = nxColossus(); c.position.set(s * (FACE + 7.5), 0, z); if (s < 0) c.rotation.y = Math.PI; nx.lux.colossus.add(c); }); nx.lux.colossus.scale.setScalar(0.85); R.add(nx.lux.colossus);
+      nx.lux.pylon = nxPylon(s); nx.lux.pylon.position.set(s * (FACE + 10), 0, 0); R.add(nx.lux.pylon);
+      var pb = new T.Mesh(new T.PlaneGeometry(6.5, 1.6), nxBoard('معبد الكرنك', '', 6.5, 1.6, '#3a2a18', '#f2d27a', '#c9a24a')); pb.position.set(-s * 2.5, 15.2, 0); pb.rotation.y = -s * Math.PI / 2 + s * 0.4; nx.lux.pylon.add(pb);
+      nx.lux.columns = nxColumns(); nx.lux.columns.position.set(s * (FACE + 6), 0, 0); R.add(nx.lux.columns);
+      nx.dunes = nxDunes(); nx.dunes.scale.x = s; R.add(nx.dunes); nx.dunes.position.x = s * FACE;
+      nx.people = []; var cols = [[0xd9534f, 0x2f4a7a], [0x4a8f6a, 0x3a3a3a], [0xf2c14e, 0x2b2b30], [0x3a7bd5, 0x6b5a3a], [0xf0eee6, 0x3a4a6a], [0xc24a7a, 0x2b2b30], [0xe0e0d0, 0x4a3a2a]];
+      for (var i = 0; i < 7; i++) { var pp = nxPerson(cols[i][0], cols[i][1], pick([0xd9a27a, 0xc68a5e, 0xe8b88e]), pick([0x2a1c10, 0x3a2a1a, 0x111111]), i >= 5); pp.visible = false; R.add(pp); nx.people.push(pp); }
+      for (var k = 0; k < 4; k++) { var sw = nxSwimmer(pick([0xff5d3f, 0xffd23f, 0x3a7bd5, 0xffffff])); sw.visible = false; R.add(sw); nx.swim.push({ g: sw, ph: Math.random() * 6.28 }); }
+      nx.boat = makeBoat(s); nx.boat.visible = false; R.add(nx.boat);
+      nx.ring = nxFloat.clone(); nx.ring.visible = false; R.add(nx.ring);
+      return nx;
+    }
+    var SEAY = -0.55, NXF = { cool: 0 };
+    function nxApply(sd, kind) {
+      var nx = sd.nx, s = sd.s, k, i, sea = kind === 'sea', cor = kind === 'corniche', plz = kind === 'plaza', snd = kind === 'sand';
+      sd.fPlane.position.y = (sea || cor) ? SEAY : 0;
+      nx.wall.visible = sea || cor; nx.rocks.visible = sea;
+      if (nx.fort) { if (sea) { if (NXF.cool <= 0) { nx.fort.visible = true; NXF.cool = 3; } else { nx.fort.visible = false; NXF.cool--; } } else nx.fort.visible = false; }
+      var sdw = plz && Math.random() < 0.85; nx.statue.visible = sdw; nx.garden.visible = plz && !sdw;
+      for (k in nx.lux) nx.lux[k].visible = false;
+      nx.dunes.visible = snd;
+      if (snd) { var v = pick(['rams', 'rams', 'rams', 'obelisk', 'colossus', 'pylon', 'columns', 'columns']); nx.lux[v].visible = true; }
+      nx.people.forEach(function (p) { p.visible = false; });
+      nx.swim.forEach(function (w) { w.g.visible = false; }); nx.boat.visible = false; nx.ring.visible = false;
+      if (cor) {
+        for (i = 0; i < nx.people.length; i++) { var p = nx.people[i]; if (Math.random() < 0.8) { p.visible = true; var fish = i >= 5; p.position.set(s * (FACE + (fish ? 1.7 : rnd(0.5, 1.6))), 0, -6.4 + i * 1.9 + rnd(-0.5, 0.5)); p.rotation.y = s * Math.PI / 2; } }
+        var ns = 3 + ((Math.random() * 2) | 0);
+        for (i = 0; i < nx.swim.length; i++) { var w = nx.swim[i]; w.g.visible = i < ns; w.g.scale.setScalar(1.7); w.g.position.set(s * (FACE + 3.8 + rnd(0, 5)), SEAY + 0.1, -6.5 + i * 3.6 + rnd(-0.8, 0.8)); w.g.rotation.y = s > 0 ? rnd(-0.5, 0.5) : Math.PI + rnd(-0.5, 0.5); w.ph = Math.random() * 6.28; }
+        nx.ring.visible = Math.random() < 0.5; nx.ring.position.set(s * (FACE + rnd(4, 8)), SEAY + 0.05, rnd(-6, 6));
+        nx.boat.visible = Math.random() < 0.5; nx.boat.position.set(s * (FACE + rnd(14, 20)), SEAY, rnd(-5, 5)); nx.boat.rotation.y = rnd(-0.3, 0.3);
+      } else if (sea) {
+        nx.boat.visible = Math.random() < 0.45; nx.boat.position.set(s * (FACE + rnd(5, 8)), SEAY, rnd(-5, 5)); nx.boat.rotation.y = rnd(-0.2, 0.2);
+        var f0 = nx.people[5]; f0.visible = Math.random() < 0.6; f0.position.set(s * (FACE + 1.5), 0, rnd(-5, 5)); f0.rotation.y = s * Math.PI / 2;
+      }
+      if (sea || cor || (plz && sdw)) sd.palms.forEach(function (p) { p.visible = false; });
+    }
     var bunting = [0xff5d8f, 0xffc83d, 0x4aa8ff, 0x7be0a0, 0xff8a3d, 0xffffff];
     function makeSide(s, z) {
       var grp = new T.Group(); grp.position.z = z; scene.add(grp);
@@ -3040,6 +3253,7 @@
       mergeVC(mergeByMaterial(rrails));
       mergeVC(mergeByMaterial(rail));
       var plat = PLAT_P[s].clone(); plat.visible = false; field.add(plat);
+      var nx = makeNx(s, field);
       var air = new T.Group(); air.visible = false; field.add(air);
       var rw = new T.Mesh(AIR.rwG, AIR.rwMat); rw.rotation.x = -Math.PI / 2; rw.position.set(s * AIR_X, 0.02, 0); air.add(rw);
       var fence = new T.Mesh(AIR.fenceG, AIR.fenceMat); fence.rotation.y = Math.PI / 2; fence.position.set(s * (FACE + 0.6), 1.2, 0); air.add(fence);
@@ -3114,14 +3328,14 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
     function randomize(sd) {
       var st = STAGES[curStage], rural = curStage > 0 || !!st.village, L = lastB[sd.s], r = Math.random(), pi;
       var type = r < st.house ? 'house' : r < st.house + st.shops ? 'shops' : 'apt';
-      var isField = st.field > 0 && Math.random() < st.field, isMosque = false, isPolice = false;
+      var isField = st.fieldSide ? sd.s === st.fieldSide : st.field > 0 && Math.random() < st.field, isMosque = false, isPolice = false;
       if (!isField) {
         if (MOSQUE.cool <= 0 && sd.s === MOSQUE.side && Math.random() < 0.5) { isMosque = true; MOSQUE.cool = 14; MOSQUE.side = -MOSQUE.side; } else MOSQUE.cool--;
         if (!isMosque) { if (POLICE.cool <= 0 && sd.s === POLICE.side && Math.random() < 0.5) { isPolice = true; POLICE.cool = 22; POLICE.side = -POLICE.side; } else POLICE.cool--; }
@@ -3156,6 +3370,7 @@
           p.visible = (stad || rl) ? false : airport ? i === 0 && Math.random() < 0.3 : i === 0 ? Math.random() < 0.75 : Math.random() < 0.4;
           p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : airport ? FACE + 2.2 : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
         });
+        nxApply(sd, (kind === 'sea' || kind === 'corniche' || kind === 'plaza' || kind === 'sand') ? kind : null);
         sd.tree.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;
         placeLife(sd); return;
       }
@@ -3374,6 +3589,7 @@
         padTex.offset.y = (padTex.offset.y + speed * dt / 3) % 1;
         var ck = Math.min(1, dt * 0.6); groundMat.color.lerp(groundTgt, ck); padMat.color.lerp(padTgt, ck);
         waterTex.offset.y = (waterTex.offset.y + dt * 0.05) % 1;
+        if (curStage === 10 || curStage === 13) { fieldMats.sea.map.offset.y = (fieldMats.sea.map.offset.y + dt * 0.03) % 1; fieldMats.corniche.map.offset.y = fieldMats.sea.map.offset.y; }
         if (FLY.on) {                                          // approach: from far ahead, high, descending over the right-hand side and passing overhead
           FLY.k += dt / 7.5; var u = FLY.k; flyer.position.set(FLY.x, 46 - 34 * u, -340 + 400 * u); flyer.rotation.x = 0.06; flyer.rotation.z = Math.sin(u * 3) * 0.03;
           flyGlow.material.opacity = 0.35 + nightNow * 0.65;
@@ -3419,6 +3635,9 @@
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
           lifeCritters(sd, gz, dt, t);
+          if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
+            for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.userData.arms[0].rotation.x = Math.sin(t * 4 + sw.ph) * 1.2; sw.g.userData.arms[1].rotation.x = Math.sin(t * 4 + sw.ph + 3.1) * 1.2; }
+          }
           var anyP = false;
           for (var j = 0; j < sd.people.length; j++) {
             var p = sd.people[j]; if (!p.active) continue;
