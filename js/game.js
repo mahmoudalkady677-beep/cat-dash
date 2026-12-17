@@ -1178,13 +1178,13 @@
       coinArc(lane, z - 0.5 * d, 4, 1.1); return 3; } }
   ];
   function spawnPattern() {
-    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
+    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (G.stage === 9 && p.st !== 9) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
     var avail = PATTERNS.filter(function (p) { return G.dist >= p.min && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
     var o0 = obstacles.length, p0 = pickups.length;
-    if (!(G.dist >= G.nextEvent && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);
+    if (!(G.dist >= G.nextEvent && G.stage !== 9 && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
     for (i = o0; i < obstacles.length; i++) { var ob = obstacles[i]; obsEnd = Math.min(obsEnd, (ob.eqZ != null ? ob.eqZ : ob.mesh.position.z) - ob.hit.halfD); if (ob.hit.tall) tall = true; }
