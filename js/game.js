@@ -1239,6 +1239,7 @@
     else if (a === 'N') { if (ageGateOpen() || !$('screen-settings').classList.contains('hidden')) return; if (G.state === 'menu') startRun(); else if (G.state === 'over') startRun(); }
   }
   window.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;       // typing a name must not steer the cat
     var a = keyMap[e.key]; if (!a) return;
     Sfx.init(); Sfx.resume();
     if (a !== 'N' || G.state === 'menu' || G.state === 'over') e.preventDefault();
@@ -1729,15 +1730,18 @@
   function showAgeGate() {
     var h = ''; ['kid', 'aria', 'leo'].forEach(function (id) { h += runnerArt(runnerById(id)); });
     $('ageHeroes').innerHTML = h;
-    $('ageTitle').textContent = L('من فضلك أدخل عمرك', 'Please enter your age'); $('ageOk').textContent = L('تأكيد', 'Confirm');
+    $('ageTitle').textContent = L('اكتب اسمك وسنّك', 'Please enter your name and age'); $('ageOk').textContent = L('تأكيد', 'Confirm');
+    $('nameIn').placeholder = L('اسمك', 'Your name'); $('nameIn').value = save.nick || '';
+    if (save.age > 0) { $('ageRange').value = save.age; $('ageVal').textContent = ageText(save.age); }
     ov('screen-age', true);
   }
   function ageText(n) { return (n < 10 ? '0' : '') + n; }
   $('ageRange').addEventListener('input', function () { $('ageVal').textContent = ageText(+$('ageRange').value); });
   btn('ageOk', function () {
-    var n = +$('ageRange').value;
+    var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 14);
+    if (!nm) { Sfx.deny(); $('nameIn').focus(); $('nameIn').style.animation = 'none'; void $('nameIn').offsetWidth; $('nameIn').style.animation = 'pulse .4s 2'; return; }
     if (n < 1) { Sfx.deny(); $('ageVal').style.animation = 'none'; void $('ageVal').offsetWidth; $('ageVal').style.animation = 'pulse .4s 2'; return; }
-    save.age = n; save.ageDone = true; persist(); Sfx.power(); ov('screen-age', false);
+    save.age = n; save.ageDone = true; save.nick = nm; persist(); Sfx.power(); ov('screen-age', false);
   });
   window.__age = { show: showAgeGate };
 
@@ -2407,7 +2411,7 @@
     } catch (e) {}
   }
   warmShaders();
-  goMenu(); applyLang(); if (!save.ageDone) showAgeGate();
+  goMenu(); applyLang(); if (!save.ageDone || !save.nick) showAgeGate();
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
