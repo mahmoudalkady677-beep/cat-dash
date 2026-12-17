@@ -1115,12 +1115,11 @@
     { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); addObs('balls', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
     { w: 3, st: 4, min: 0, f: function (z) { addObs('balls', -1, z); addObs('balls', 0, z); addObs('balls', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
     // ---- railway road: freight wagons to jump over, a locomotive to dodge, a level crossing ----
-    { w: 6, st: 9, min: 0, f: function (z) { var l = shuffled(), tr = addObs('train', l[0], z); if (!tr.skipped && Math.random() < 0.4) { launch(tr, 6); if (Ent.onTrain) Ent.onTrain(); coinLine(l[1], z, 7); coinLine(l[2], z, 7); } else { coinArc(l[0], z + 1, 8, 1.7); coinLine(l[1], z, 7); } return 4; } },
-    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); addObs('train', l[1], z - 14); coinArc(l[1], z - 13, 8, 1.7); coinLine(l[2], z, 8); return 6; } },
-    { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('loco', l[0], z); addObs('train', l[1], z - 1); coinArc(l[1], z, 8, 1.7); return 5; } },
-    { w: 4, st: 9, min: 0, f: function (z) { addObs('train', -1, z); addObs('train', 0, z - 14); addObs('train', 1, z - 28); coinArc(-1, z, 8, 1.7); coinArc(0, z - 14, 8, 1.7); coinArc(1, z - 28, 8, 1.7); return 8; } },
-    { w: 3, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); addObs('train', l[1], z); coinArc(l[0], z, 8, 1.7); coinLine(l[2], z, 8); return 5; } },
-    { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('crossing', 0, z); addObs('train', l[0], z - 12); coinLine(l[1], z, 8); coinArc(l[0], z - 12, 8, 1.7); return 5; } },
+    { w: 6, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); coinLine(l[1], z, 9); coinLine(l[2], z, 9); return 4; } },
+    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); addObs('train', l[1], z); coinLine(l[2], z, 10); return 5; } },
+    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); addObs('train', l[1], z - 32); coinLine(l[2], z, 8); coinLine(l[2], z - 30, 8); return 6; } },
+    { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('loco', l[0], z); addObs('train', l[1], z - 4); coinLine(l[2], z, 9); return 5; } },
+    { w: 3, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('crossing', 0, z); addObs('train', l[0], z - 14); coinLine(l[1], z, 8); coinLine(l[2], z - 10, 8); return 5; } },
     // ---- airport road: luggage trolleys left in the road, airport taxis ----
     { w: 6, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); coinArc(l[0], z + 4, 6, 1.4); drive('taxi', l[1], z - 10, 4 + Math.random() * 2); return 3; } },
     { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },

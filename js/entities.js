@@ -1079,6 +1079,35 @@
     var k = c1 + c2;
     return _stripesR[k] || (_stripesR[k] = canvasTex(64, 16, function (g) { for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect(i * 8, 0, 8, 16); } }));
   }
+  /* Railway Road: the big green-and-cream Egyptian passenger train (model 1 of the design sheet). The front of the train (headlights) faces the runner (+z). */
+  var TR_GREEN = 0x1d6b4a, TR_CREAM = 0xefe6cf, TR_GOLD = 0xf2c14e, TR_RED = 0xd33a2c, TR_GLASS = 0x9fd3ee, TR_DARK = 0x1f1f24, TR_LEN_CAR = 8.4, TR_LEN_LOCO = 6.0;
+  function trainWheels(g, zc, nAx, r) {
+    for (var i = 0; i < nAx; i++) for (var sx = -1; sx <= 1; sx += 2) { var w = cyl(r, r, 0.12, TR_DARK, sx * 0.78, r, zc + (i - (nAx - 1) / 2) * 0.95, g, 14); w.rotation.z = Math.PI / 2; box(0.14, 0.12, 0.12, 0xb9bec6, sx * 0.78, r, zc + (i - (nAx - 1) / 2) * 0.95, g); }
+    box(2.0, 0.16, (nAx - 1) * 0.95 + 0.7, 0x3a3a42, 0, r + 0.12, zc, g);
+  }
+  function trainCar(g, zc, len, rear) {                                                           // passenger carriage: cream body, green band, red roof line, rows of windows, doors, bogies
+    box(2.5, 0.34, len, TR_DARK, 0, 0.62, zc, g); box(2.7, 2.3, len, TR_CREAM, 0, 1.97, zc, g);
+    box(2.72, 0.6, len, TR_GREEN, 0, 1.25, zc, g); box(2.74, 0.1, len, TR_GOLD, 0, 1.6, zc, g); box(2.72, 0.16, len, TR_RED, 0, 3.0, zc, g);
+    box(2.46, 0.18, len - 0.2, 0xcfd3da, 0, 3.17, zc, g); box(1.6, 0.1, len - 1.2, 0xaab0b8, 0, 3.3, zc, g);
+    for (var vz = -2; vz <= 2; vz++) box(0.5, 0.12, 0.5, 0x888d95, 0, 3.35, zc + vz * (len / 5), g);                                  // roof vents
+    for (var wi = 0; wi < 6; wi++) { var wz = zc - len / 2 + 1.0 + wi * ((len - 2.0) / 5); for (var sx = -1; sx <= 1; sx += 2) { box(0.05, 0.95, 1.1, 0x2a3340, sx * 1.35, 2.2, wz, g); box(0.05, 0.8, 0.95, TR_GLASS, sx * 1.37, 2.2, wz, g); } }
+    for (var dz = -1; dz <= 1; dz += 2) for (var sx2 = -1; sx2 <= 1; sx2 += 2) box(0.06, 1.7, 0.9, 0xb59a5e, sx2 * 1.36, 1.55, zc + dz * (len / 2 - 0.9), g);   // doors
+    box(2.0, 2.3, 0.14, 0x2a2a2e, 0, 1.97, zc + len / 2, g); box(2.0, 2.3, 0.14, 0x2a2a2e, 0, 1.97, zc - len / 2, g);                      // end gangways
+    trainWheels(g, zc + len * 0.3, 2, 0.4); trainWheels(g, zc - len * 0.3, 2, 0.4);
+    if (rear) { var RDL = new T.MeshBasicMaterial({ color: 0xff3326 }); sph(0.1, RDL, -0.85, 1.2, zc + len / 2 + 0.1, g); sph(0.1, RDL, 0.85, 1.2, zc + len / 2 + 0.1, g); }
+  }
+  function trainLoco(g, zc) {                                                                      // diesel locomotive: green body, gold stripe, cream skirt, raised cab, grilles, big headlights
+    var L = TR_LEN_LOCO, z0 = zc, HL = new T.MeshBasicMaterial({ color: 0xfff2c8 });
+    box(2.5, 0.34, L, TR_DARK, 0, 0.62, z0, g); box(2.7, 2.35, L, TR_GREEN, 0, 1.97, z0, g); box(2.74, 0.24, L, TR_GOLD, 0, 2.15, z0, g); box(2.74, 0.55, L, TR_CREAM, 0, 1.2, z0, g);
+    box(2.7, 0.95, 2.4, TR_GREEN, 0, 3.6, z0 + 1.8, g); box(2.74, 0.12, 2.4, TR_RED, 0, 3.12, z0 + 1.8, g); box(2.76, 0.14, 2.5, 0x154d37, 0, 4.1, z0 + 1.8, g);                       // cab
+    box(2.2, 0.6, 0.06, TR_GLASS, 0, 3.65, z0 + 3.03, g); box(2.3, 0.7, 0.04, 0x2a3340, 0, 3.65, z0 + 3.0, g);
+    for (var sx = -1; sx <= 1; sx += 2) { box(0.05, 0.62, 1.4, 0x2a3340, sx * 1.37, 3.65, z0 + 1.8, g); box(0.05, 0.5, 1.2, TR_GLASS, sx * 1.39, 3.65, z0 + 1.8, g);
+      for (var gi = 0; gi < 6; gi++) box(0.05, 0.9, 0.12, 0x154d37, sx * 1.37, 2.25, z0 - 2.3 + gi * 0.38, g); }                                                                     // radiator grilles
+    box(2.4, 0.25, 3.0, 0x154d37, 0, 3.28, z0 - 1.0, g); for (var fn = 0; fn < 2; fn++) { cyl(0.42, 0.42, 0.14, 0x2a2a2e, 0, 3.45, z0 - 0.1 - fn * 1.3, g, 14); cyl(0.26, 0.26, 0.16, 0x555a62, 0, 3.47, z0 - 0.1 - fn * 1.3, g, 12); }   // roof fans
+    sph(0.26, HL, -0.8, 2.2, z0 + L / 2 + 0.02, g); sph(0.26, HL, 0.8, 2.2, z0 + L / 2 + 0.02, g); sph(0.2, HL, 0, 4.1, z0 + 3.05, g);                                                 // headlights
+    box(2.7, 0.28, 0.5, 0xd62839, 0, 0.78, z0 + L / 2 + 0.2, g); box(0.1, 0.7, 0.08, 0x9aa0a8, -1.0, 1.1, z0 + L / 2 + 0.25, g); box(0.1, 0.7, 0.08, 0x9aa0a8, 1.0, 1.1, z0 + L / 2 + 0.25, g);   // bumper and rails
+    trainWheels(g, z0 + 1.7, 2, 0.42); trainWheels(g, z0 - 1.7, 2, 0.42);
+  }
   function buildObstacle(type, vi, di) {
     var g = new T.Group(), hit, rig = null;
     if (type === 'crate') {
@@ -1429,40 +1458,14 @@
       else { box(0.08, 0.4, 3.4, WC, -0.95, 0.96, 0, g); box(0.08, 0.4, 3.4, WC, 0.95, 0.96, 0, g); for (var sk = 0; sk < 6; sk++) sph(0.27, 0xe8dcc0, -0.5 + (sk % 2) * 1.0, 0.92, -1.15 + Math.floor(sk / 2) * 1.15, g, 1, 0.75, 1.2); }
       for (var bf = -1; bf <= 1; bf += 2) for (var bq = -1; bq <= 1; bq += 2) { var buf = cyl(0.09, 0.09, 0.3, 0x555a62, bq * 0.5, 0.72, bf * 1.86, g, 8); buf.rotation.x = Math.PI / 2; }
       hit = { halfW: 1.0, halfD: 1.75, y0: 0, y1: 1.1, color: WC };
-    } else if (type === 'train') {                                      // قطر بضاعة: two coupled freight cars (about 6.6 m) with bogies, frames, ladders and lamps, low enough to jump even at speed
-      var TCL = [0x8a3a2a, 0x3f5d7a, 0x5a6b3a, 0x6b6f77], STL = 0x1f1f24, RDL = new T.MeshBasicMaterial({ color: 0xff3326 });
-      for (var tci = -1; tci <= 1; tci += 2) {
-        var tz = tci * 1.65, tk = (vi + (tci > 0 ? 1 : 0)) % 4, tcol = TCL[tk];
-        box(1.5, 0.14, 3.1, STL, 0, 0.64, tz, g); box(0.14, 0.2, 3.1, 0x3a3a42, -0.8, 0.6, tz, g); box(0.14, 0.2, 3.1, 0x3a3a42, 0.8, 0.6, tz, g);   // frame and side sills
-        box(1.9, 0.08, 3.0, tcol, 0, 0.74, tz, g);
-        for (var tbg = -1; tbg <= 1; tbg += 2) { box(1.7, 0.12, 0.5, STL, 0, 0.52, tz + tbg * 1.0, g);                                                         // bogie frame
-          for (var tax = -1; tax <= 1; tax += 2) for (var twx = -1; twx <= 1; twx += 2) { var twh = cyl(0.27, 0.27, 0.09, STL, twx * 0.72, 0.31, tz + tbg * 1.0 + tax * 0.26, g, 12); twh.rotation.z = Math.PI / 2; box(0.14, 0.05, 0.05, 0xb8bcc4, twx * 0.72, 0.31, tz + tbg * 1.0 + tax * 0.26, g); } }
-        if (tk === 0) { box(0.08, 0.42, 3.0, tcol, -0.95, 0.97, tz, g); box(0.08, 0.42, 3.0, tcol, 0.95, 0.97, tz, g); box(1.9, 0.42, 0.08, tcol, 0, 0.97, tz - 1.46, g); box(1.9, 0.42, 0.08, tcol, 0, 0.97, tz + 1.46, g); sph(0.7, 0x1c1c20, 0, 1.0, tz, g, 1.25, 0.24, 2.0);
-          for (var tbr = -1; tbr <= 1; tbr++) box(0.04, 0.44, 0.1, 0xd8c28a, 0.97, 0.97, tz + tbr * 1.0, g); }                                                  // coal gondola with straps
-        else if (tk === 1) { for (var tcc = 0; tcc < 3; tcc++) box(0.85, 0.4, 0.8, [0xb98a52, 0xa8772f, 0xc9985e][tcc], (tcc === 1 ? 0.15 : -0.05), 0.98, tz - 0.95 + tcc * 0.95, g); box(0.06, 0.2, 3.0, tcol, -0.95, 0.88, tz, g); box(0.06, 0.2, 3.0, tcol, 0.95, 0.88, tz, g); box(1.6, 0.03, 0.06, 0x8a6a3a, 0, 1.19, tz, g); }   // crates
-        else if (tk === 2) { box(0.08, 0.42, 3.0, tcol, -0.95, 0.97, tz, g); box(0.08, 0.42, 3.0, tcol, 0.95, 0.97, tz, g); for (var tsk = 0; tsk < 6; tsk++) sph(0.27, 0xe8dcc0, -0.5 + (tsk % 2) * 1.0, 0.92, tz - 1.0 + Math.floor(tsk / 2) * 1.0, g, 1, 0.75, 1.2); }   // sacks
-        else { for (var tsd = -1; tsd <= 1; tsd += 2) box(0.9, 0.3, 0.12, STL, 0, 0.92, tz + tsd * 0.95, g);                                                      // tank car: cradle, tank, bands, dome
-          var tnk = cyl(0.42, 0.42, 2.7, tcol, 0, 1.18, tz, g, 16); tnk.rotation.x = Math.PI / 2; for (var tbn = -1; tbn <= 1; tbn++) { var tbd = cyl(0.435, 0.435, 0.07, 0x2a2a2e, 0, 1.18, tz + tbn * 0.85, g, 16); tbd.rotation.x = Math.PI / 2; } cyl(0.15, 0.15, 0.12, 0x2a2a2e, 0, 1.62, tz, g, 10); box(0.5, 0.18, 0.04, 0xf2c14e, 0, 1.18, tz, g, 0); }
-        for (var tbf = -1; tbf <= 1; tbf += 2) for (var tbq = -1; tbq <= 1; tbq += 2) { var tbu = cyl(0.09, 0.09, 0.3, 0x555a62, tbq * 0.5, 0.72, tz + tbf * 1.58, g, 8); tbu.rotation.x = Math.PI / 2; }   // buffers
-        box(0.05, 0.5, 0.05, 0x888d95, 0.98, 0.72, tz + 1.35, g); for (var tlr = 0; tlr < 3; tlr++) box(0.05, 0.04, 0.28, 0x888d95, 0.98, 0.52 + tlr * 0.12, tz + 1.35, g);   // ladder at one corner
-        if (tci > 0) for (var tll = -1; tll <= 1; tll += 2) sph(0.08, RDL, tll * 0.72, 0.86, tz + 1.62, g);                                                    // red tail lamps on the end facing the runner
-      }
-      box(0.14, 0.14, 0.5, 0x222226, 0, 0.7, 0, g); box(0.05, 0.05, 0.4, 0x777c84, 0.12, 0.62, 0, g);       // coupling and its chain
-      hit = { halfW: 1.0, halfD: 3.3, y0: 0, y1: 1.15, color: 0x8a3a2a };
-    } else if (type === 'loco') {                                         // locomotive: tall, must be dodged
-      var LB = lam(0x2a5a9a), LY = lam(0xf2c14e);
-      for (var lsl = -2.8; lsl <= 2.8; lsl += 0.6) box(1.9, 0.06, 0.22, 0x4a3a2c, 0, 0.03, lsl, g);
-      box(0.09, 0.1, 6.0, 0x9aa0a8, -0.7, 0.11, 0, g); box(0.09, 0.1, 6.0, 0x9aa0a8, 0.7, 0.11, 0, g);
-      for (var lz = -1; lz <= 1; lz += 2) for (var lw = -1; lw <= 1; lw += 2) { var ltw = cyl(0.36, 0.36, 0.12, 0x2a2a2e, lw * 0.7, 0.44, lz * 1.5, g, 12); ltw.rotation.z = Math.PI / 2; }
-      box(1.9, 0.3, 4.7, 0x2a2a2e, 0, 0.78, 0, g); box(2.0, 1.1, 3.0, LB, 0, 1.5, 0.7, g); box(2.0, 0.7, 1.4, LB, 0, 1.3, 2.1, g); box(2.0, 1.5, 1.7, LB, 0, 1.9, -1.55, g);
-      box(2.02, 0.2, 4.6, LY, 0, 1.05, 0, g); box(1.5, 0.6, 0.06, 0x1d2a3a, 0, 2.2, -0.7, g); box(0.06, 0.5, 1.2, 0x1d2a3a, -1.02, 2.2, -1.55, g); box(0.06, 0.5, 1.2, 0x1d2a3a, 1.02, 2.2, -1.55, g);
-      box(1.2, 0.12, 0.06, 0xfff2c8, 0, 1.55, 2.84, g); sph(0.16, new T.MeshBasicMaterial({ color: 0xfff2c8 }), -0.6, 1.1, 2.82, g); sph(0.16, new T.MeshBasicMaterial({ color: 0xfff2c8 }), 0.6, 1.1, 2.82, g);
-      box(1.9, 0.16, 0.5, 0xd62839, 0, 0.58, 2.7, g);
-      for (var lfn = 0; lfn < 2; lfn++) { cyl(0.32, 0.32, 0.1, 0x2a2a2e, 0, 2.7, -1.2 - lfn * 0.5, g, 12); cyl(0.2, 0.2, 0.12, 0x555a62, 0, 2.72, -1.2 - lfn * 0.5, g, 10); }   // roof fans
-      for (var lg = -1; lg <= 1; lg += 2) { for (var lgr = 0; lgr < 5; lgr++) box(0.04, 0.5, 0.05, 0x1d2a3a, lg * 1.02, 1.5, 0.2 + lgr * 0.25, g); box(0.05, 0.04, 3.0, 0xcfd3da, lg * 1.03, 1.95, 0.7, g); }   // side grilles and a handrail
-      cyl(0.08, 0.08, 0.5, 0x888d95, 0.5, 2.8, -0.5, g, 8); cyl(0.14, 0.1, 0.12, 0xd8b14a, 0.5, 3.1, -0.5, g, 8);   // horn
-      box(0.06, 0.6, 0.06, 0x9aa0a8, -0.9, 0.75, 2.85, g); box(0.06, 0.6, 0.06, 0x9aa0a8, 0.9, 0.75, 2.85, g); for (var lrg = 0; lrg < 3; lrg++) box(1.8, 0.04, 0.05, 0x9aa0a8, 0, 0.5 + lrg * 0.18, 2.88, g);   // front ladder
-      hit = { halfW: 1.05, halfD: 2.5, y0: 0, y1: 2.9, color: 0x2a5a9a, tall: true };
+    } else if (type === 'train') {                                      // قطر ركاب كبير: locomotive + 1-2 carriages, or two carriages; tall, change lane to avoid it
+      var nCar = vi === 0 ? 2 : 1, hasLoco = vi !== 2, tl = (hasLoco ? TR_LEN_LOCO : 0) + (vi === 2 ? 2 : nCar) * TR_LEN_CAR + ((hasLoco ? 1 : 0) + (vi === 2 ? 2 : nCar) - 1) * 0.35, tz0 = tl / 2;
+      if (hasLoco) { trainLoco(g, tz0 - TR_LEN_LOCO / 2); tz0 -= TR_LEN_LOCO + 0.35; }
+      for (var tcn = 0; tcn < (vi === 2 ? 2 : nCar); tcn++) { trainCar(g, tz0 - TR_LEN_CAR / 2, TR_LEN_CAR, vi === 2 && tcn === 0); tz0 -= TR_LEN_CAR + 0.35; }
+      hit = { halfW: 1.4, halfD: tl / 2, y0: 0, y1: 3.4, color: TR_GREEN, tall: true };
+    } else if (type === 'loco') {                                         // a single green locomotive on its own: tall, change lane
+      trainLoco(g, 0);
+      hit = { halfW: 1.4, halfD: TR_LEN_LOCO / 2, y0: 0, y1: 3.4, color: TR_GREEN, tall: true };
     } else if (type === 'crossing') {                                      // مزلقان: rails across the road with gates and a flashing X sign (harmless: only dressing)
       for (var cx = -4.4; cx <= 4.41; cx += 0.55) box(0.24, 0.06, 2.2, 0x4a3a2c, cx, 0.03, 0, g);
       box(9.2, 0.07, 0.1, 0x9aa0a8, 0, 0.1, -0.72, g); box(9.2, 0.07, 0.1, 0x9aa0a8, 0, 0.1, 0.72, g);
@@ -1524,7 +1527,7 @@
   }
   var protoCache = {};
   Ent.createObstacle = function (type) {
-    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 4) | 0 : 0, k = type + vi;
+    var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 3) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
     var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type };
     if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
