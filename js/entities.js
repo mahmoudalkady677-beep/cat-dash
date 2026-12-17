@@ -811,7 +811,6 @@
     box(0.23, 0.07, 0.3, dark, 0, -0.04, -0.15, jaw);
     box(0.14, 0.03, 0.22, 0xff7a96, 0, 0.0, -0.13, jaw);                               // tongue
     for (var lf = -1; lf <= 1; lf += 2) { var lfang = new T.Mesh(new T.ConeGeometry(0.028, 0.1, 4), fangMat); lfang.position.set(lf * 0.085, 0.05, -0.27); jaw.add(lfang); }
-    var eyes = [];
     var redEye = new T.MeshBasicMaterial({ color: 0xff2418 }), browMat = lam(0x1a1010);
     for (var s = -1; s <= 1; s += 2) {
       sph(0.062, redEye, s * 0.12, 0.07, -0.21, head);                                 // glowing red eyes
@@ -912,7 +911,7 @@
   };
 
   /* ---------- obstacles ---------- */
-  var T_CRATE, T_STRIPE, T_AWN, T_SIGN, T_SLIDE, T_HAZ, T_SLIDEROAD, T_VAN, T_FOOD, GLOW_TEX, BEAM_TEX;
+  var T_CRATE, T_STRIPE, T_AWN, T_SLIDE, T_HAZ, T_SLIDEROAD, T_VAN, T_FOOD, GLOW_TEX, BEAM_TEX;
   function initTextures() {
     GLOW_TEX = canvasTex(128, 128, function (g) {
       var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -966,10 +965,6 @@
     T_SLIDEROAD = canvasTex(128, 96, function (g, w, h) {
       g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,200,61,0.95)'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
       for (var k = 0; k < 2; k++) { var y = 22 + k * 40; g.beginPath(); g.moveTo(20, y); g.lineTo(64, y + 26); g.lineTo(108, y); g.stroke(); }
-    });
-    T_SIGN = canvasTex(256, 112, function (g, w, h) {
-      g.fillStyle = '#12805c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
-      g.fillStyle = '#fff'; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.fillText('NO CATS', w / 2, 52); g.font = 'bold 30px Arial'; g.fillText('ALLEY →', w / 2, 90);
     });
   }
 
@@ -1155,7 +1150,7 @@
       slideDecal(g, 2.0);
       hit = { halfW: 1.05, halfD: 0.3, y0: 1.38, y1: 3.4, color: 0xffc83d, slide: true };
     } else if (type === 'van') {
-      var c = VAN_COLORS[vi], bm = lam(c), tire = lam(0x1a1a1f), gl = glassMat();
+      var c = VAN_COLORS[vi], bm = lam(c), gl = glassMat();
       box(2.0, 2.0, 2.7, bm, 0, 1.45, -0.85, g);                                 // cargo box
       box(1.9, 0.9, 1.9, bm, 0, 0.9, 1.35, g);                                   // hood + door sills
       box(1.8, 0.95, 0.06, gl, 0, 1.8, 2.27, g);                                 // transparent windscreen
@@ -1177,7 +1172,7 @@
       rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.1, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }, { z: 1.7, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }] };
       g.position.z = 0;
     } else if (type === 'tuktuk') {
-      var tc = [0x2e8b57, 0xf2c94c, 0x2f6fd0][vi % 3], tm = lam(tc), tw = lam(0x1a1a1f), tg = glassMat();
+      var tc = [0x2e8b57, 0xf2c94c, 0x2f6fd0][vi % 3], tm = lam(tc), tg = glassMat();
       box(1.3, 0.6, 2.0, tm, 0, 0.75, 0, g);
       box(1.3, 0.9, 0.06, tg, 0, 1.5, 0.78, g);                                          // transparent windscreen
       box(1.4, 0.1, 1.9, lam(0x1f2a24), 0, 2.05, -0.15, g);
@@ -1190,7 +1185,7 @@
       hit = { halfW: 0.8, halfD: 1.1, y0: 0, y1: 2.1, color: tc, tall: true };
       rig = { sx: 0, sy: 0.85, sz: 0.3, sc: 0.78, lights: [0], ly: 0.8, lamp: 0.55, ax: [{ z: 1.3, r: 0.33, xs: [0], w: 0.2 }, { z: -0.6, r: 0.33, xs: [-0.7, 0.7], w: 0.2 }] };
     } else if (type === 'taxi') {
-      var xm = lam(0x111111), yl = lam(0xf5c518), xg = glassMat(), xt = lam(0x1a1a1f);
+      var xm = lam(0x111111), yl = lam(0xf5c518), xg = glassMat();
       box(1.9, 0.8, 4.2, yl, 0, 0.8, 0, g);
       box(1.9, 0.12, 4.22, 0x111111, 0, 0.62, 0, g);
       box(1.74, 0.08, 2.2, yl, 0, 2.12, -0.2, g);                                        // roof
@@ -1205,7 +1200,7 @@
       hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0xf5c518, tall: true };
       rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85, lamp: 0.8, ax: [{ z: -1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }, { z: 1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }] };
     } else if (type === 'truck') {
-      var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rt = lam(0x1a1a1f), rg = glassMat();
+      var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rg = glassMat();
       box(2.1, 2.6, 5.4, lam(0xd9d2c0), 0, 2.0, -1.0, g);                                // cargo box
       box(2.15, 0.14, 5.5, 0x7a7266, 0, 3.35, -1.0, g);
       box(2.0, 0.95, 1.5, rm, 0, 1.075, 2.55, g);                                        // cab lower body
@@ -1447,17 +1442,6 @@
       for (var bi = 0; bi < 9; bi++) { sph(0.2, bi % 3 === 1 ? 0xe9e9e9 : 0xffffff, -0.55 + (bi % 3) * 0.55, 0.62 + (bi > 5 ? 0.3 : 0), -0.22 + (bi % 2) * 0.38, g); sph(0.08, 0x222222, -0.55 + (bi % 3) * 0.55 + 0.1, 0.68 + (bi > 5 ? 0.3 : 0), -0.22 + (bi % 2) * 0.38 + 0.15, g); }
       cyl(0.0, 0.12, 0.3, 0xff7a1a, 0.55, 1.1, 0.2, g, 8);
       hit = { halfW: 1.0, halfD: 0.45, y0: 0, y1: 1.1, color: 0x3a7bd5 };
-    } else if (type === 'wagon') {                                      // عربة بضاعة: a low open freight wagon standing on a bit of track, low enough to jump
-      var wk = vi, WC = [0x8a3a2a, 0x3f5d7a, 0x5a6b3a][wk];
-      for (var wsl = -2.4; wsl <= 2.4; wsl += 0.6) box(1.9, 0.06, 0.22, 0x4a3a2c, 0, 0.03, wsl, g);
-      box(0.09, 0.1, 5.2, 0x9aa0a8, -0.7, 0.11, 0, g); box(0.09, 0.1, 5.2, 0x9aa0a8, 0.7, 0.11, 0, g);
-      for (var wz = -1; wz <= 1; wz += 2) for (var ww = -1; ww <= 1; ww += 2) { var wtw = cyl(0.3, 0.3, 0.1, 0x2a2a2e, ww * 0.7, 0.4, wz * 1.05, g, 12); wtw.rotation.z = Math.PI / 2; }
-      box(1.5, 0.16, 3.5, 0x2a2a2e, 0, 0.66, 0, g); box(1.9, 0.08, 3.4, WC, 0, 0.74, 0, g);
-      if (wk === 0) { box(0.08, 0.4, 3.4, WC, -0.95, 0.96, 0, g); box(0.08, 0.4, 3.4, WC, 0.95, 0.96, 0, g); box(1.9, 0.4, 0.08, WC, 0, 0.96, -1.66, g); box(1.9, 0.4, 0.08, WC, 0, 0.96, 1.66, g); sph(0.7, 0x1c1c20, 0, 1.0, 0, g, 1.25, 0.22, 2.2); }
-      else if (wk === 1) { for (var wc = 0; wc < 3; wc++) box(0.85, 0.4, 0.85, [0xb98a52, 0xa8772f, 0xc9985e][wc], (wc === 1 ? 0.15 : -0.05), 0.98, -1.05 + wc * 1.05, g); box(0.06, 0.2, 3.4, WC, -0.95, 0.88, 0, g); box(0.06, 0.2, 3.4, WC, 0.95, 0.88, 0, g); }
-      else { box(0.08, 0.4, 3.4, WC, -0.95, 0.96, 0, g); box(0.08, 0.4, 3.4, WC, 0.95, 0.96, 0, g); for (var sk = 0; sk < 6; sk++) sph(0.27, 0xe8dcc0, -0.5 + (sk % 2) * 1.0, 0.92, -1.15 + Math.floor(sk / 2) * 1.15, g, 1, 0.75, 1.2); }
-      for (var bf = -1; bf <= 1; bf += 2) for (var bq = -1; bq <= 1; bq += 2) { var buf = cyl(0.09, 0.09, 0.3, 0x555a62, bq * 0.5, 0.72, bf * 1.86, g, 8); buf.rotation.x = Math.PI / 2; }
-      hit = { halfW: 1.0, halfD: 1.75, y0: 0, y1: 1.1, color: WC };
     } else if (type === 'train') {                                      // قطر ركاب كبير: locomotive + 1-2 carriages, or two carriages; tall, change lane to avoid it
       var nCar = vi === 0 ? 2 : 1, hasLoco = vi !== 2, tl = (hasLoco ? TR_LEN_LOCO : 0) + (vi === 2 ? 2 : nCar) * TR_LEN_CAR + ((hasLoco ? 1 : 0) + (vi === 2 ? 2 : nCar) - 1) * 0.35, tz0 = tl / 2;
       if (hasLoco) { trainLoco(g, tz0 - TR_LEN_LOCO / 2); tz0 -= TR_LEN_LOCO + 0.35; }
@@ -1490,7 +1474,7 @@
       box(1.7, 0.9, 2.2, wood, 0, 0.95, 0, g);
       box(1.74, 0.12, 2.24, 0xf1d9a7, 0, 1.46, 0, g);
       for (var px = -1; px <= 1; px += 2) for (var pz = -1; pz <= 1; pz += 2) box(0.08, 0.9, 0.08, 0xcccccc, px * 0.8, 1.9, pz * 1.0, g);
-      var aw = box(1.9, 0.08, 2.5, new T.MeshLambertMaterial({ map: T_AWN }), 0, 2.38, 0, g);
+      box(1.9, 0.08, 2.5, new T.MeshLambertMaterial({ map: T_AWN }), 0, 2.38, 0, g);
       for (var f = 0; f < 6; f++) sph(0.13, pick([0xe63946, 0xffc83d, 0x58b368, 0xff8a3d]), -0.6 + (f % 3) * 0.6, 1.62, -0.5 + Math.floor(f / 3) * 0.7, g);
       var w1 = cyl(0.4, 0.4, 0.14, wh, -0.92, 0.4, 0.2, g, 14); w1.rotation.z = Math.PI / 2;
       var w2 = cyl(0.4, 0.4, 0.14, wh, 0.92, 0.4, 0.2, g, 14); w2.rotation.z = Math.PI / 2;
@@ -1787,7 +1771,7 @@
     mergeByMaterial(zeb);
     var px = s * (RW / 2 + 0.35), pole = new T.Group(); g.add(pole);
     cyl(0.09, 0.11, 5.2, 0x2f3a3f, px, 2.6, -2.0, pole, 8);
-    var armL = 3.3, arm = box(armL, 0.12, 0.12, 0x2f3a3f, px - s * armL / 2, 5.05, -2.0, pole);
+    var armL = 3.3; box(armL, 0.12, 0.12, 0x2f3a3f, px - s * armL / 2, 5.05, -2.0, pole);
     box(0.5, 1.35, 0.42, 0x1d2326, px - s * (armL - 0.25), 4.45, -2.0, pole);                                       // signal head over the road
     box(0.62, 1.5, 0.05, 0xf1c40f, px - s * (armL - 0.25), 4.45, -2.23, pole);                                       // yellow backboard
     box(0.3, 0.85, 0.28, 0x1d2326, px - s * 0.2, 2.6, -1.85, pole);                                                  // small signal on the pole
@@ -1816,7 +1800,7 @@
   }
   Ent.createCrossing = function (s) {
     var p = xingProto[s] || (xingProto[s] = buildCrossing(s)), m = p.mesh.clone(), lamps = p.lamps.map(function (l) { return l.clone(); }), arms = [];
-    var li = 0; m.traverse(function (c) { if (c.material && c.material.isMeshBasicMaterial && c.material.userData.on) c.material = lamps[p.lamps.indexOf(c.material)]; });
+    m.traverse(function (c) { if (c.material && c.material.isMeshBasicMaterial && c.material.userData.on) c.material = lamps[p.lamps.indexOf(c.material)]; });
     var cop = m.children[p.mesh.children.indexOf(p.cop)]; arms = p.arms.map(function (a) { return cop.children[p.cop.children.indexOf(a)]; });
     return { mesh: m, lamps: lamps, arms: arms, light: 2, t: 0 };
   };
@@ -1905,7 +1889,7 @@
   };
 
   /* ---------- pickups ---------- */
-  var coinGeo, coinMat, tunaGeos, labelTex;
+  var coinGeo, coinMat, labelTex;
   function initPickups() {
     coinGeo = new T.CylinderGeometry(0.34, 0.34, 0.09, 20); coinGeo.rotateX(Math.PI / 2);
     coinMat = new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x7a5200 });
@@ -1937,7 +1921,7 @@
     var m = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.4, 16), [side, metal, metal]); m.rotation.x = Math.PI / 2; g.add(m);
     return g;
   };
-  var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8, double: 0xffc83d }, powerMats = {}, beamGeo;
+  var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8, double: 0xffc83d }, powerMats = {};
   Ent.POWER_COL = POWER_COL;
   /* each power-up type is built once; every spawn is a clone that shares its geometry, materials and textures (no GPU leak per pickup) */
   var powerProto = {};
@@ -2490,23 +2474,6 @@
     nm.position.set(s * (PX - 1.0), 3.05, 0); nm.rotation.y = -s * Math.PI / 2; g.add(nm);
     return g;
   }
-  function makeTrain(glowTex) {
-    var g = new T.Group(), BL = lam(0x2a5a9a), YL = lam(0xf2c14e), CR = lam(0xe9e3d2), RD = lam(0xb5342a), DK = lam(0x1d2a3a), GR = lam(0x555a62);
-    box(2.6, 1.5, 6.0, BL, 0, 1.95, -3.0, g); box(2.6, 1.4, 2.4, BL, 0, 2.7, -1.5, g); box(2.62, 0.3, 6.0, YL, 0, 1.4, -3.0, g);
-    box(2.2, 0.6, 0.08, DK, 0, 2.8, -0.28, g); box(0.08, 0.6, 1.6, DK, -1.32, 2.8, -1.8, g); box(0.08, 0.6, 1.6, DK, 1.32, 2.8, -1.8, g);
-    sph(0.22, new T.MeshBasicMaterial({ color: 0xfff2c8 }), -0.8, 1.9, 0.02, g); sph(0.22, new T.MeshBasicMaterial({ color: 0xfff2c8 }), 0.8, 1.9, 0.02, g);
-    for (var lw = 0; lw < 2; lw++) for (var lx = -1; lx <= 1; lx += 2) { var w1 = cyl(0.55, 0.55, 0.14, GR, lx * 1.0, 0.75, -1.2 - lw * 3.6, g, 12); w1.rotation.z = Math.PI / 2; }
-    var off = -6.4;
-    for (var cI = 0; cI < 7; cI++) {
-      var cz = off - 4.5 - cI * 9.6;
-      box(2.7, 2.7, 9.0, CR, 0, 2.1, cz, g); box(2.72, 0.32, 9.0, RD, 0, 1.3, cz, g); box(2.74, 0.14, 9.0, RD, 0, 3.2, cz, g); box(2.4, 0.15, 8.6, GR, 0, 3.5, cz, g);
-      for (var wI = -3; wI <= 3; wI++) { box(0.06, 0.8, 0.95, DK, -1.37, 2.3, cz + wI * 1.2, g); box(0.06, 0.8, 0.95, DK, 1.37, 2.3, cz + wI * 1.2, g); }
-      for (var bz = -1; bz <= 1; bz += 2) for (var bx = -1; bx <= 1; bx += 2) { var wb = cyl(0.5, 0.5, 0.14, GR, bx * 1.0, 0.7, cz + bz * 3.0, g, 12); wb.rotation.z = Math.PI / 2; }
-    }
-    mergeVC(mergeByMaterial(g));
-    var gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xfff2c8, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); gl.scale.setScalar(7); gl.position.set(0, 1.9, 1.5); g.add(gl);
-    return { g: g, glow: gl };
-  }
   Ent.createWorld = function (scene, renderer) {
     var CR = buildCritters(scene), ballGeo = vcMerge([[sphG(0.11, 12, 9), 0xfafafa, new T.Matrix4()], [sphG(0.05, 6, 4), 0x222222, TRS(0, 0.075, 0.045)], [sphG(0.05, 6, 4), 0x222222, TRS(0.07, -0.03, -0.05)], [sphG(0.05, 6, 4), 0x222222, TRS(-0.07, -0.02, -0.05)]]), ballMat = new T.MeshLambertMaterial({ vertexColors: true });
     var maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
@@ -2670,7 +2637,6 @@
     var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) };
     var STAD_P = { '-1': buildStadium(-1), '1': buildStadium(1) };
     var PLAT_P = { '-1': buildPlatform(-1), '1': buildPlatform(1) };
-    var TRN = makeTrain(GLOW_TEX); TRN.g.visible = false; scene.add(TRN.g); var TR = { on: false, t: 3.5, dir: 1, z: 0, x: 0, horn: false };
     var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
     var AIR = { plane: makePlane(false), tower: makeTower(), term: { '-1': makeTerminal(-1), '1': makeTerminal(1) }, last: { '-1': '', '1': '' },
       rwMat: new T.MeshLambertMaterial({ map: runwayTex() }), fenceMat: new T.MeshLambertMaterial({ map: fenceTex(), transparent: true, alphaTest: 0.4, side: T.DoubleSide }),
@@ -2694,7 +2660,7 @@
       a.on = true; a.k = 0; a.typ = typ; a.x = x; a.m.visible = true; a.m.rotation.set(0, typ === 'off' ? Math.PI : 0, 0);
     }
     var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
-    var billMats = [0, 1, 2, 3, 4].map(function (k) { return new T.MeshLambertMaterial({ map: billTex(k) }); }), billG = new T.PlaneGeometry(7.6, 3.44), billPost = lam(0x555a62);
+    var billMats = [0, 1, 2, 3, 4].map(function (k) { return new T.MeshLambertMaterial({ map: billTex(k) }); }), billG = new T.PlaneGeometry(7.6, 3.44);
     var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(4.6, 0.7), plaqueG = new T.PlaneGeometry(1.5, 0.62);
     function stageSign(st, k) {
       var key = st + ':' + k; if (signMats[key]) return signMats[key];
@@ -3059,7 +3025,7 @@
     }
     /* ---- Umm Kulthum statue: bronze figure, dark glasses, handkerchief in hand, on a stepped pedestal ---- */
     function nxStatue(s) {
-      var g = new T.Group(), i, B = NXC.bronze, F = 0xa08048, HR = 0x35260f;
+      var g = new T.Group(), B = NXC.bronze, F = 0xa08048, HR = 0x35260f;
       nb(g, cylG(3.9, 4.1, 0.35, 20), 0xcdbf9a, 0, 0.17, 0); nb(g, cylG(3.1, 3.3, 0.35, 20), 0xdacdaa, 0, 0.5, 0);
       nb(g, boxG(2.3, 2.5, 2.3), 0xe8dfc4, 0, 1.95, 0); nb(g, boxG(2.5, 0.22, 2.5), NXC.gold, 0, 3.3, 0); nb(g, boxG(2.5, 0.22, 2.5), NXC.gold, 0, 0.78, 0);
       var st = new T.Group(); st.position.y = 3.4; st.scale.setScalar(1.35); g.add(st);
@@ -3147,7 +3113,6 @@
       mergeVC(g); return g;
     }
     var nxFloat = new T.Mesh(new T.TorusGeometry(0.34, 0.11, 8, 16), mat(0xff5d3f)); nxFloat.rotation.x = Math.PI / 2;
-    var NXP = {};
     function makeNx(s, field) {
       var R = new T.Group(); field.add(R);
       var nx = { root: R, s: s, swim: [], flo: [], fortSign: null };
@@ -3558,7 +3523,6 @@
       }
     }
 
-    var off = 0, padOff = 0;
     return {
       segs: segs, critters: CR, forcePolice: function () { POLICE.cool = 0; },
       roadMat: road.material,
@@ -3569,7 +3533,6 @@
         if (instant) { groundMat.color.copy(groundTgt); padMat.color.copy(padTgt); for (var k = 0; k < segs.length; k++) randomize(segs[k]); }
       },
       stage: function () { return curStage; },
-      trainNow: function (dir) { TR.t = 0; TR.force = dir || 0; },
       flyer: flyer, flyNow: function () { FLY.t = 0; }, airNow: function (typ, x) { airLaunch(typ, x); }, airInfo: function () { return AFL.map(function (a) { return [a.on, a.typ, +a.m.position.x.toFixed(1), +a.m.position.y.toFixed(1), +a.m.position.z.toFixed(1), a.m.visible]; }); },
       /* bend the road to the ground height h(z) (null = flat again) */
       setGround: function (h) {
@@ -3599,11 +3562,6 @@
         if (STAGES[curStage].crop === 'airport') {              // schedule: take-off (right), landing (right), landing (left), repeat
           AIRQ.t -= dt;
           if (AIRQ.t <= 0) { AIRQ.t = rnd(2.8, 4.6); var aq = AIRQ.n++ % 3; if (aq === 0) airLaunch('off', 21); else if (aq === 1) airLaunch('land', 22); else airLaunch('land', -22); }
-        }
-        if (TR.on) {
-          TR.z += (speed + 26 * TR.dir) * dt; TRN.g.position.z = TR.z; TRN.glow.material.opacity = 0.3 + nightNow * 0.7;
-          if (!TR.horn && (TR.dir > 0 ? TR.z > -150 : true)) { TR.horn = true; if (Ent.onTrain) Ent.onTrain(); }
-          if (TR.dir > 0 ? TR.z > 130 : TR.z < -260) { TR.on = false; TRN.g.visible = false; TR.t = rnd(6, 11); }
         }
         for (var ai = 0; ai < AFL.length; ai++) {
           var a = AFL[ai]; if (!a.on) continue;
