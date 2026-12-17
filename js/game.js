@@ -27,7 +27,7 @@
   save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
   save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0);   // a damaged save never shows NaN or negative coins
   if (!Array.isArray(save.missions)) save.missions = null;
-  if (!Array.isArray(save.board)) save.board = []; save.board = save.board.filter(function (e) { return e && +e.s > 0; }).slice(0, 10); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 14) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
+  if (!Array.isArray(save.board)) save.board = []; save.board = save.board.filter(function (e) { return e && +e.s > 0; }).slice(0, 10); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -1612,7 +1612,7 @@
   function loadWorld() {
     if (!ONLINE) return; wb.state = 'loading'; paintBoard();
     bFetch('/rest/v1/top_scores?select=nick,score,dist,stage&order=score.desc&limit=50').then(function (rows) {
-      wb.rows = (Array.isArray(rows) ? rows : []).map(function (r) { return { n: String(r.nick || '').slice(0, 14), s: +r.score || 0, d: +r.dist || 0, st: +r.stage || 0 }; }); wb.state = 'ok';
+      wb.rows = (Array.isArray(rows) ? rows : []).map(function (r) { return { n: String(r.nick || '').slice(0, 30), s: +r.score || 0, d: +r.dist || 0, st: +r.stage || 0 }; }); wb.state = 'ok';
     }, function () { wb.state = 'err'; }).then(function () { if (!screens.board.classList.contains('hidden')) paintBoard(); });
   }
   function boardAdd(sc) {
@@ -1648,7 +1648,7 @@
   btn('bTabWorld', function () { Sfx.click(); boardTab = 'world'; wb.state = 'idle'; renderBoard(); });
   btn('bTabMine', function () { Sfx.click(); boardTab = 'mine'; paintBoard(); });
   btn('btnBoardBack', function () { Sfx.click(); persist(); showScreen('start'); });
-  if ($('boardNick')) $('boardNick').addEventListener('input', function () { save.nick = this.value.replace(/[<>&"]/g, '').slice(0, 14); persist(); paintBoard(); });
+  if ($('boardNick')) $('boardNick').addEventListener('input', function () { save.nick = this.value.replace(/[<>&"]/g, '').slice(0, 30); persist(); paintBoard(); });
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
   btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
   function refreshSoundBtns() {
@@ -1738,7 +1738,7 @@
   function ageText(n) { return (n < 10 ? '0' : '') + n; }
   $('ageRange').addEventListener('input', function () { $('ageVal').textContent = ageText(+$('ageRange').value); });
   btn('ageOk', function () {
-    var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 14);
+    var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30);
     if (!nm) { Sfx.deny(); $('nameIn').focus(); $('nameIn').style.animation = 'none'; void $('nameIn').offsetWidth; $('nameIn').style.animation = 'pulse .4s 2'; return; }
     if (n < 1) { Sfx.deny(); $('ageVal').style.animation = 'none'; void $('ageVal').offsetWidth; $('ageVal').style.animation = 'pulse .4s 2'; return; }
     save.age = n; save.ageDone = true; save.nick = nm; persist(); Sfx.power(); ov('screen-age', false);
