@@ -77,7 +77,7 @@
      ids are kept from earlier versions so saved purchases carry over: kid = Dash, leo = Finn, dash = Atlas. */
   Ent.RUNNERS = [
     { id: 'kid',  name: 'Dash',  ar: 'داش',  male: true,  role: 'Street Adventurer', blurb: 'Teal jacket, jeans & orange sneakers', cost: 0, egp: 0, rarity: 'common',
-      top: 0x1fb3a6, topDk: 0x148a80, sleeve: 0x1fb3a6, fore: 0x1fb3a6, pants: 0x35548f, shin: 0x35548f, shoe: 0xf2602b, sole: 0xf6f6f6, skin: 0xc98c5c, hair: 0x14100e,
+      top: 0x1fb3a6, topDk: 0x148a80, sleeve: 0x1fb3a6, fore: 0x1fb3a6, pants: 0x35548f, shin: 0x35548f, shoe: 0xf2602b, sole: 0xf6f6f6, skin: 0xbf8657, hair: 0x14100e,
       gear: ['curls', 'hood', 'openJacket', 'hightops'], gesture: 'wave' },
     { id: 'aria', name: 'Aria',  ar: 'آريا', male: false, role: 'Pop & Skate Star', blurb: 'Pigtails & glowing skates', cost: 200000, egp: 100, rarity: 'rare', perk: 'score10', perkText: '+10% score',
       top: 0xc7a6f5, topDk: 0x9d7ae0, sleeve: 0xff9fd0, pants: 0x2b2f4d, shoe: 0xffffff, shoeGlow: 0x0b5a3c, sole: 0x7dffb0, skin: 0xf6cfb0, hair: 0x7a3e1c, neon: 0x7dffb0, mouth: 0xd9506a,
@@ -324,7 +324,7 @@
     for (var ds = -1; ds <= 1; ds += 2) A('hoodie', cyl(0.012, 0.012, 0.22, 0xf6f6f6, ds * 0.07, 0.64, -0.2, torso, 6), sph(0.02, 0xf6f6f6, ds * 0.07, 0.52, -0.2, torso));
     // Dash: open teal jacket over a white tee (matches the new promo art)
     var teeM = std(0xf7f7f2, { roughness: 0.7 });
-    A('openJacket', box(0.27, 0.56, 0.03, teeM, 0, 0.5, -0.205, torso));
+    A('openJacket', box(0.22, 0.5, 0.03, teeM, 0, 0.5, -0.205, torso));
     for (var js = -1; js <= 1; js += 2) { var fl = box(0.17, 0.6, 0.05, hood, js * 0.2, 0.47, -0.2, torso); fl.rotation.y = js * 0.3; A('openJacket', fl); }
     var head = grp(0, 1.0, 0, torso);
     cyl(0.08, 0.09, 0.14, skinC, 0, -0.17, 0, head, 8);                                 // neck
@@ -436,10 +436,11 @@
     box(0.52, 0.5, 0.3, cBody, 0, 0, 0, carrier);
     box(0.56, 0.07, 0.34, cTrim, 0, 0.255, 0, carrier);                                   // rim
     box(0.56, 0.06, 0.34, cTrim, 0, -0.25, 0, carrier);
-    box(0.4, 0.34, 0.02, new T.MeshLambertMaterial({ map: T_CARRIER }), 0, -0.02, 0.16, carrier);
+    box(0.4, 0.22, 0.03, cTrim, 0, -0.1, 0.165, carrier);                                  // open backpack: front pocket, strap buckle (no cage bars)
+    box(0.42, 0.025, 0.035, 0xffd27a, 0, -0.0, 0.168, carrier); box(0.06, 0.07, 0.04, 0xf6f6f6, 0, -0.11, 0.185, carrier);
     for (var s1 = -1; s1 <= 1; s1 += 2) {
       box(0.075, 0.05, 0.5, 0xe8651f, s1 * 0.17, 0.82, 0.03, torso);                      // straps over the shoulders
-      box(0.075, 0.5, 0.04, 0xe8651f, s1 * 0.17, 0.55, -0.22, torso);
+      box(0.045, 0.5, 0.03, 0xe8651f, s1 * 0.16, 0.55, -0.235, torso);
     }
     mergeByMaterial(carrier);
     var cat = createCat(); cat.position.set(0, 0.1, 0.0); cat.scale.setScalar(0.86); carrier.add(cat);

@@ -2105,8 +2105,8 @@
     G.camC = (G.camC || 0) + (wantC - (G.camC || 0)) * Math.min(1, dt * (wantC < G.camC ? 5 : 2.2));
     gamePos.y += G.camC; gamePos.z += G.camC * 0.35;
     var portrait = aspect < 1;
-    menuPos.set(portrait ? 3.3 : 2.6, portrait ? 2.9 : 1.9, portrait ? -4.2 : -5.6);          // front three-quarter: faces, expressions and the cat's hearts
-    menuLook.set(portrait ? 0.1 : -0.9, portrait ? 2.25 : 1.3, 0);
+    menuPos.set(portrait ? 2.9 : 2.6, portrait ? 2.2 : 1.9, portrait ? -5.4 : -5.6);          // front three-quarter: faces, expressions and the cat's hearts
+    menuLook.set(portrait ? 0.1 : -0.9, portrait ? 1.0 : 1.3, 0);
     menuPos.x += Math.sin(G.t * 0.5) * 0.25; menuPos.y += Math.sin(G.t * 0.37) * 0.07;   // slow hero-shot sway on the menu
     G.shopK += ((G.shop && G.state === 'menu' ? 1 : 0) - G.shopK) * Math.min(1, dt * 4);
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
