@@ -69,7 +69,7 @@
     { id: 'tabby',    name: 'Oliver',   ar: 'أوليفر', role: 'Default Tabby',       blurb: 'Warm & friendly street cat',             body: 0xa8825a, light: 0xeadcc0, patch: null, eye: 0xffc83d, cost: 0, egp: 0,     rarity: 'common' },
     { id: 'smoky',    name: 'Cleo',     ar: 'كليو',   role: 'Cute Grey Kitten',    blurb: 'Soft, cute and curious',                 body: 0x8d96a3, light: 0xe6ebf2, patch: null, eye: 0xffc83d, cost: 200000, egp: 100,   rarity: 'common' },
     { id: 'midnight', name: 'Bagio', ar: 'باجيو', role: 'Sleek Black Alley Cat', blurb: 'Deep, cool and sneaky',                body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 350000, egp: 200,  rarity: 'rare', stripes: false },
-    { id: 'ginger',   name: 'Simba',    ar: 'سيمبا',  role: 'Playful Ginger Cat',  blurb: 'Energetic and playful',       body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 500000, egp: 400,  rarity: 'epic', perk: 'coins10', perkText: '+10% coins earned' },
+    { id: 'ginger',   name: 'Simba',    ar: 'سيمبا',  role: 'Playful Ginger Cat',  blurb: 'Energetic and playful',       body: 0xf08a24, light: 0xfff6ea, patch: null, eye: 0x3aa655, cost: 500000, egp: 400,  rarity: 'epic', perk: 'coins10', perkText: '+10% coins earned' },
     { id: 'snowy',    name: 'Dotty',    ar: 'دوتي', role: 'Royal White Persian', blurb: 'Fluffy royal cat, golden collar', body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 800000, egp: 700,  rarity: 'epic', stripes: false, fluffy: true, collar: true, perk: 'score15', perkText: '+15% score' },
     { id: 'ninja',    name: 'Ryu',      ar: 'ريو',    role: 'Legendary Ninja Cat', blurb: 'Red headband & ninja aura',      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 1000000, egp: 1000, rarity: 'legendary', stripes: false, ninja: true, perk: 'startShield', perkText: 'Free Shield every run' }
   ];
@@ -333,18 +333,18 @@
     // face: big glossy cartoon eyes, brows, rosy cheeks and a big smile
     var iris = std(0x5a3a22, { roughness: 0.2 });
     for (var se = -1; se <= 1; se += 2) {
-      sph(0.064, white, se * 0.092, 0.0, -0.188, head, 0.9, 1.18, 0.55);
-      sph(0.038, iris, se * 0.09, -0.006, -0.218, head, 1, 1.12, 0.5);
-      sph(0.02, black, se * 0.09, -0.006, -0.229, head, 1, 1.1, 0.5);
+      sph(0.072, white, se * 0.092, 0.0, -0.186, head, 0.9, 1.18, 0.55);
+      sph(0.047, iris, se * 0.09, -0.006, -0.218, head, 1, 1.12, 0.5);
+      sph(0.022, black, se * 0.09, -0.006, -0.231, head, 1, 1.1, 0.5);
       sph(0.011, 0xffffff, se * 0.09 + 0.014, 0.016, -0.237, head);
       sph(0.005, 0xffffff, se * 0.09 - 0.01, -0.022, -0.236, head);
-      var brow = box(0.085, 0.022, 0.025, hair, se * 0.092, 0.092, -0.205, head); brow.rotation.z = se * -0.22;
+      var brow = box(0.1, 0.034, 0.03, hair, se * 0.092, 0.098, -0.208, head); brow.rotation.z = se * -0.3;   // heavy brows
       sph(0.032, std(0xf2a0a0, { roughness: 0.6 }), se * 0.145, -0.08, -0.168, head, 1, 0.7, 0.5);   // rosy cheeks
       // girls: long upper lashes flicking outwards
       for (var lsh = 0; lsh < 3; lsh++) { var la = box(0.012, 0.045, 0.012, black, se * (0.115 + lsh * 0.018), 0.07 - lsh * 0.012, -0.208, head); la.rotation.z = se * -(0.5 + lsh * 0.35); A('lashes', la); }
     }
     sph(0.03, skinC, 0, -0.045, -0.235, head, 1, 0.9, 1);                               // nose
-    var grin = new T.Mesh(new T.TorusGeometry(0.06, 0.013, 6, 14, Math.PI), mouthM); grin.position.set(0, -0.1, -0.205); grin.rotation.z = Math.PI; head.add(grin);
+    var grin = new T.Mesh(new T.TorusGeometry(0.06, 0.013, 6, 14, Math.PI), mouthM); grin.position.set(0, -0.1, -0.205); grin.rotation.z = Math.PI + 0.16; grin.position.x = 0.012; head.add(grin);   // confident smirk
     sph(0.05, white, 0, -0.118, -0.2, head, 1, 0.35, 0.4);                              // teeth in the grin
     head.scale.setScalar(1.2); head.position.y = 1.03;
     for (var s0 = -1; s0 <= 1; s0 += 2) sph(0.055, skinC, s0 * 0.225, -0.01, 0, head, 0.6, 1, 1);   // ears
@@ -438,8 +438,8 @@
     box(0.56, 0.06, 0.34, cTrim, 0, -0.25, 0, carrier);
     box(0.4, 0.34, 0.02, new T.MeshLambertMaterial({ map: T_CARRIER }), 0, -0.02, 0.16, carrier);
     for (var s1 = -1; s1 <= 1; s1 += 2) {
-      box(0.075, 0.05, 0.5, 0x2b2b33, s1 * 0.17, 0.82, 0.03, torso);                      // straps over the shoulders
-      box(0.075, 0.5, 0.04, 0x2b2b33, s1 * 0.17, 0.55, -0.22, torso);
+      box(0.075, 0.05, 0.5, 0xe8651f, s1 * 0.17, 0.82, 0.03, torso);                      // straps over the shoulders
+      box(0.075, 0.5, 0.04, 0xe8651f, s1 * 0.17, 0.55, -0.22, torso);
     }
     mergeByMaterial(carrier);
     var cat = createCat(); cat.position.set(0, 0.1, 0.0); cat.scale.setScalar(0.86); carrier.add(cat);
