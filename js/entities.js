@@ -76,9 +76,9 @@
   /* runners (characters). Colours feed the runner's own materials; gear lists the accessory keys that are switched on.
      ids are kept from earlier versions so saved purchases carry over: kid = Dash, leo = Finn, dash = Atlas. */
   Ent.RUNNERS = [
-    { id: 'kid',  name: 'Dash',  ar: 'داش',  male: true,  role: 'Street Adventurer', blurb: 'Spiky hair & hoodie vest', cost: 0, egp: 0, rarity: 'common',
-      top: 0xd62839, topDk: 0xa31a28, sleeve: 0xf6f6f6, fore: 0xf0c29b, pants: 0x3b6fb6, shin: 0xf0c29b, shoe: 0xd62839, sole: 0xf6f6f6, skin: 0xf0c29b, hair: 0x3a2418,
-      gear: ['spikes', 'hood', 'shorts', 'hightops'], gesture: 'wave' },
+    { id: 'kid',  name: 'Dash',  ar: 'داش',  male: true,  role: 'Street Adventurer', blurb: 'Teal jacket, jeans & orange sneakers', cost: 0, egp: 0, rarity: 'common',
+      top: 0x1fb3a6, topDk: 0x148a80, sleeve: 0x1fb3a6, fore: 0x1fb3a6, pants: 0x35548f, shin: 0x35548f, shoe: 0xf2602b, sole: 0xf6f6f6, skin: 0xc98c5c, hair: 0x14100e,
+      gear: ['spikes', 'hood', 'hightops'], gesture: 'wave' },
     { id: 'aria', name: 'Aria',  ar: 'آريا', male: false, role: 'Pop & Skate Star', blurb: 'Pigtails & glowing skates', cost: 200000, egp: 100, rarity: 'rare', perk: 'score10', perkText: '+10% score',
       top: 0xc7a6f5, topDk: 0x9d7ae0, sleeve: 0xff9fd0, pants: 0x2b2f4d, shoe: 0xffffff, shoeGlow: 0x0b5a3c, sole: 0x7dffb0, skin: 0xf6cfb0, hair: 0x7a3e1c, neon: 0x7dffb0, mouth: 0xd9506a,
       gear: ['bangs', 'longHair', 'pigtails', 'retroPhones', 'bomber', 'skates', 'lashes'], trail: 0xff8ad8, gesture: 'wave' },
