@@ -78,7 +78,7 @@
   Ent.RUNNERS = [
     { id: 'kid',  name: 'Dash',  ar: 'داش',  male: true,  role: 'Street Adventurer', blurb: 'Teal jacket, jeans & orange sneakers', cost: 0, egp: 0, rarity: 'common',
       top: 0x1fb3a6, topDk: 0x148a80, sleeve: 0x1fb3a6, fore: 0x1fb3a6, pants: 0x35548f, shin: 0x35548f, shoe: 0xf2602b, sole: 0xf6f6f6, skin: 0xc98c5c, hair: 0x14100e,
-      gear: ['spikes', 'hood', 'hightops'], gesture: 'wave' },
+      gear: ['curls', 'hood', 'openJacket', 'hightops'], gesture: 'wave' },
     { id: 'aria', name: 'Aria',  ar: 'آريا', male: false, role: 'Pop & Skate Star', blurb: 'Pigtails & glowing skates', cost: 200000, egp: 100, rarity: 'rare', perk: 'score10', perkText: '+10% score',
       top: 0xc7a6f5, topDk: 0x9d7ae0, sleeve: 0xff9fd0, pants: 0x2b2f4d, shoe: 0xffffff, shoeGlow: 0x0b5a3c, sole: 0x7dffb0, skin: 0xf6cfb0, hair: 0x7a3e1c, neon: 0x7dffb0, mouth: 0xd9506a,
       gear: ['bangs', 'longHair', 'pigtails', 'retroPhones', 'bomber', 'skates', 'lashes'], trail: 0xff8ad8, gesture: 'wave' },
@@ -319,8 +319,13 @@
     var tb = cap(0.27, 0.3, hood, 0, 0.4, 0, torso); tb.scale.set(1.1, 1, 0.68);
     cyl(0.29, 0.29, 0.1, hoodDk, 0, 0.04, 0, torso, 14).scale.z = 0.7;                  // jacket hem
     // Dash: bunched hood, drawstrings, kangaroo pocket and a white zip on the hoodie vest
-    A('hood', sph(0.16, hoodDk, 0, 0.8, 0.1, torso, 1.4, 0.55, 0.9), box(0.34, 0.14, 0.05, hoodDk, 0, 0.24, -0.19, torso), box(0.03, 0.5, 0.02, 0xf6f6f6, 0, 0.5, -0.2, torso));
-    for (var ds = -1; ds <= 1; ds += 2) A('hood', cyl(0.012, 0.012, 0.22, 0xf6f6f6, ds * 0.07, 0.64, -0.2, torso, 6), sph(0.02, 0xf6f6f6, ds * 0.07, 0.52, -0.2, torso));
+    A('hood', sph(0.16, hoodDk, 0, 0.8, 0.1, torso, 1.4, 0.55, 0.9));
+    A('hoodie', box(0.34, 0.14, 0.05, hoodDk, 0, 0.24, -0.19, torso), box(0.03, 0.5, 0.02, 0xf6f6f6, 0, 0.5, -0.2, torso));
+    for (var ds = -1; ds <= 1; ds += 2) A('hoodie', cyl(0.012, 0.012, 0.22, 0xf6f6f6, ds * 0.07, 0.64, -0.2, torso, 6), sph(0.02, 0xf6f6f6, ds * 0.07, 0.52, -0.2, torso));
+    // Dash: open teal jacket over a white tee (matches the new promo art)
+    var teeM = std(0xf7f7f2, { roughness: 0.7 });
+    A('openJacket', box(0.27, 0.56, 0.03, teeM, 0, 0.5, -0.205, torso));
+    for (var js = -1; js <= 1; js += 2) { var fl = box(0.17, 0.6, 0.05, hood, js * 0.2, 0.47, -0.2, torso); fl.rotation.y = js * 0.3; A('openJacket', fl); }
     var head = grp(0, 1.0, 0, torso);
     cyl(0.08, 0.09, 0.14, skinC, 0, -0.17, 0, head, 8);                                 // neck
     sph(0.23, skinC, 0, 0, 0, head, 1, 1.06, 1);
@@ -355,6 +360,11 @@
     [[0, 1, -0.25], [-0.45, 0.85, -0.15], [0.45, 0.85, -0.15], [0, 0.85, 0.5], [-0.5, 0.6, 0.45], [0.5, 0.6, 0.45], [-0.25, 0.75, -0.65], [0.25, 0.75, -0.65], [0, 0.45, 0.85], [-0.62, 0.55, -0.1], [0.62, 0.55, -0.1]].forEach(function (d) {
       var v = new T.Vector3(d[0], d[1], d[2]).normalize(), sp = new T.Mesh(cone, hair);
       sp.position.copy(v).multiplyScalar(0.22); sp.position.y += 0.04; sp.quaternion.setFromUnitVectors(up, v); head.add(sp); A('spikes', sp);
+    });
+    // Dash: thick curly black hair with a side swoop (matches the new promo art)
+    [[0, 0.2, 0.0, 0.1], [-0.13, 0.18, 0.02, 0.085], [0.13, 0.18, 0.02, 0.085], [-0.07, 0.2, -0.1, 0.085], [0.08, 0.21, -0.09, 0.09], [-0.19, 0.12, 0.0, 0.08], [0.19, 0.12, 0.0, 0.08],
+     [0, 0.17, 0.14, 0.1], [-0.12, 0.14, 0.13, 0.085], [0.12, 0.14, 0.13, 0.085], [-0.14, 0.17, -0.13, 0.07], [0.02, 0.215, -0.16, 0.075]].forEach(function (c) {
+      A('curls', sph(c[3], hair, c[0], c[1], c[2], head));
     });
     // Atlas: sculpted hero quiff with a side sweep
     var qf = sph(0.13, hair, 0.02, 0.2, -0.12, head, 1.35, 0.72, 1.05); qf.rotation.x = -0.45; qf.rotation.z = -0.15; A('quiff', qf);
