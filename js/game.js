@@ -854,7 +854,8 @@
     persist();
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
-    $('resHero').innerHTML = runnerArt(rd) + hugScene() + notes; $('recHero').innerHTML = runnerArt(rd) + hugScene();
+    var duo = rd.id === 'kid' ? '<img class="art-duo" src="art/dash-duo.webp" alt="" draggable="false">' : null;   // Dash already carries Simba in the official art
+    $('resHero').innerHTML = (duo || runnerArt(rd) + hugScene()) + notes; $('recHero').innerHTML = duo || runnerArt(rd) + hugScene();
     $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
     if (isBest) showRecord(cn); else showResults();
@@ -1349,6 +1350,7 @@
   function shade(n, k) { var r = (n >> 16) & 255, g2 = (n >> 8) & 255, b2 = n & 255; function c(v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); } return '#' + ((1 << 24) + (c(r) << 16) + (c(g2) << 8) + c(b2)).toString(16).slice(1); }
   var artN = 0;
   function catArt(s) {                        // detailed SVG cat head: ears, shading, whiskers, nose and each cat's accessories
+    if (s && s.id === 'ginger') return '<img class="art-img" src="art/simba-head.webp" alt="" draggable="false">';   // Simba: the official character art
     var id = 'c' + s.id + (++artN), b = hex(s.body), hiC = shade(s.body, 1.35), loC = shade(s.body, 0.62), l = hex(s.light || s.body), e = hex(s.eye);
     var dark = s.body < 0x404040, wh = dark ? 'rgba(255,255,255,.75)' : 'rgba(60,40,30,.7)';
     var v = '<svg viewBox="-5 -5 110 110" class="art-svg"><defs><filter id="' + id + 'o" x="-8%" y="-8%" width="116%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#2b1608"/><feComposite in2="d" operator="in" result="ol"/><feMerge><feMergeNode in="ol"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="' + id + 'h" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="' + hiC + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + loC + '"/></radialGradient>' +
@@ -1371,6 +1373,7 @@
     return v + '</svg>';
   }
   function runnerArt(d) {                     // character portrait: head & shoulders with each hero's hair, outfit and gear
+    if (d.id === 'kid') return '<img class="art-img" src="art/dash-bust.webp" alt="" draggable="false">';   // Dash: the official character art
     var id = 'r' + d.id + (++artN), sk = hex(d.skin), top = hex(d.top), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
     var neon = hex(d.neon || 0x35f2ff), girl = has('lashes');
     var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="' + shade(d.skin, 1.12) + '"/><stop offset="1" stop-color="' + shade(d.skin, 0.82) + '"/></radialGradient>' +
