@@ -25,9 +25,9 @@
   save.upV = 2;
   ['magnet', 'shield', 'sneakers', 'meow', 'hover', 'dbl'].forEach(function (k) { save.up[k] = Math.max(0, Math.min(5, Math.floor(save.up[k]) || 0)); });
   save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
-  save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0);   // a damaged save never shows NaN or negative coins
+  save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0); save.highCoins = Math.max(0, Math.floor(+save.highCoins) || 0);   // a damaged save never shows NaN or negative coins
   if (!Array.isArray(save.missions)) save.missions = null;
-  if (!Array.isArray(save.board)) save.board = []; save.board = save.board.filter(function (e) { return e && +e.s > 0; }).slice(0, 10); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
+  if (!Array.isArray(save.boardC)) save.boardC = []; save.boardC = save.boardC.filter(function (e) { return e && +e.s > 0; }).slice(0, 10); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -297,7 +297,7 @@
     function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
   function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
     Ent.applySkin(runner.cat, skinById(save.skin)); Ent.applyRunner(runner, runnerById(save.runner));
-    if ($('bestScore')) $('bestScore').textContent = save.high;
+    if ($('bestScore')) $('bestScore').textContent = save.highCoins;
     $('totalCoins').textContent = save.coins; $('mScoreMult').textContent = 'x' + save.pm;
   }
 
@@ -375,8 +375,8 @@
   var toastEl = $('toast');
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function shareScore() {                   // "Challenge a Friend": best score + game link (share sheet, or copy to clipboard)
-    var url = location.origin + location.pathname, best = Math.max(save.high, Math.floor(G.score || 0));
-    var text = 'I scored ' + best + ' points in MeowRun: Street Escape! \uD83D\uDC31\uD83D\uDC15 Think you can beat me?';
+    var url = location.origin + location.pathname, best = Math.max(save.highCoins, Math.floor(G.runCoins || 0));
+    var text = 'I collected ' + best + ' coins in one run of MeowRun: Street Escape! \uD83D\uDC31\uD83D\uDC15 Think you can beat me?';
     if (navigator.share) { navigator.share({ title: 'MeowRun: Street Escape', text: text, url: url }).catch(function () {}); return; }
     var full = text + ' ' + url;
     function fallback() { toast('COPY THIS: ' + url, true); }
@@ -849,15 +849,15 @@
   function showOver() {
     G.state = 'over'; $('skipHint').classList.add('hidden');
     save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
-    var sc = Math.floor(G.score), isBest = sc > save.high && sc > 0; if (sc > save.high) save.high = sc;
-    boardAdd(sc);
+    var sc = Math.floor(G.score), cn = Math.floor(G.runCoins || 0), isBest = cn > save.highCoins && cn > 0; if (cn > save.highCoins) save.highCoins = cn; if (sc > save.high) save.high = sc;
+    boardAdd(cn);
     persist();
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
     $('resHero').innerHTML = runnerArt(rd) + hugScene() + notes; $('recHero').innerHTML = runnerArt(rd) + hugScene();
     $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
-    if (isBest) showRecord(sc); else showResults();
+    if (isBest) showRecord(cn); else showResults();
     setTimeout(menuMusic, isBest ? 2200 : 900);                      // the soft tune comes back under the results (after the record fanfare)
   }
   var recTok = 0;
@@ -1617,7 +1617,7 @@
   }
   function boardAdd(sc) {
     if (!(sc > 0)) return; G.lastBoard = { n: save.nick || '', s: sc, d: Math.floor(G.dist || 0), st: Math.max(0, G.stageMax || 0), t: Date.now() };
-    save.board.push(G.lastBoard); save.board.sort(function (a, b) { return b.s - a.s; }); save.board = save.board.slice(0, 10);
+    save.boardC.push(G.lastBoard); save.boardC.sort(function (a, b) { return b.s - a.s; }); save.boardC = save.boardC.slice(0, 10);
     if (ONLINE && save.nick) {
       bFetch('/rest/v1/rpc/submit_score', { method: 'POST', body: JSON.stringify({ p_dev: devCode(), p_nick: save.nick, p_score: sc, p_dist: G.lastBoard.d, p_stage: G.lastBoard.st }) }).then(function () { wb.state = 'idle'; }, function () {});
     }
@@ -1626,10 +1626,10 @@
   function bSub(e) { var sn = Ent.STAGE_NAMES[Math.min(e.st | 0, Ent.STAGE_NAMES.length - 1)]; return L(sn[0], sn[1]) + ' · ' + arNum(e.d | 0) + L(' م', ' m'); }
   function isMe(e) { return boardTab === 'mine' ? e === G.lastBoard : !!save.nick && e.n.toLowerCase() === save.nick.toLowerCase(); }
   function paintBoard() {
-    var rows = boardTab === 'world' ? wb.rows : save.board, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
+    var rows = boardTab === 'world' ? wb.rows : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
     $('bTabWorld').classList.toggle('on', boardTab === 'world'); $('bTabMine').classList.toggle('on', boardTab === 'mine'); $('bTabWorld').style.display = ONLINE ? '' : 'none';
     pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = '';
-    hint.textContent = boardTab === 'world' ? (save.nick ? L('كل اللاعبين شايفين اسمك ونقاطك.', 'Everyone can see your name and score.') : L('اكتب اسمك عشان تظهر للناس كلها.', 'Type a name so everyone can see you.')) : L('أفضل جولاتك على الجهاز ده.', 'Your best runs on this device.');
+    hint.textContent = boardTab === 'world' ? (save.nick ? L('الترتيب بأكتر عملات اتلمّت في جولة واحدة. كل اللاعبين شايفين اسمك.', 'Ranked by most coins in one run. Everyone can see your name.') : L('اكتب اسمك عشان تظهر للناس كلها.', 'Type a name so everyone can see you.')) : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
     if (boardTab === 'world' && wb.state !== 'ok') { el.innerHTML = '<div class="board-empty">' + (wb.state === 'err' ? L('مفيش اتصال بالإنترنت. جرّب تاني.', 'No connection. Try again.') : L('بنحمّل المتصدرين...', 'Loading...')) + '</div>'; return; }
     if (!rows.length) { el.innerHTML = '<div class="board-empty">' + L('لسه مفيش جولات. اجري وسجّل رقمك!', 'No runs yet. Go run and set a score!') + '</div>'; return; }
     var medal = ['👑', '🥈', '🥉'];
@@ -1641,7 +1641,7 @@
       return '<div class="brow' + (isMe(e) ? ' me' : '') + '"><span class="rk">' + arNum(k + 4) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + bSub(e) + '</small></span><span class="pt">' + arNum(e.s) + '</span></div>';
     }).join('');
     var mi = -1; rows.forEach(function (e, i) { if (mi < 0 && isMe(e)) mi = i; });
-    if (boardTab === 'world') me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>' : (save.board[0] ? '<span>' + L('أحسن نتيجة ليك', 'Your best') + '</span><b>' + arNum(save.board[0].s) + '</b><span>' + L('برّه أول ٥٠', 'Outside top 50') + '</span>' : '');
+    if (boardTab === 'world') me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>' : (save.boardC[0] ? '<span>' + L('أحسن نتيجة ليك', 'Your best') + '</span><b>' + arNum(save.boardC[0].s) + '</b><span>' + L('برّه أول ٥٠', 'Outside top 50') + '</span>' : '');
   }
   function renderBoard() { var n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || ''; paintBoard(); if (boardTab === 'world' && wb.state !== 'ok') loadWorld(); }
   btn('btnBoard', function () { Sfx.click(); renderBoard(); showScreen('board'); });

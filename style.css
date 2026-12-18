@@ -346,7 +346,7 @@ html[lang=ar] .title h2{font-size:clamp(18px,5.6vw,28px);line-height:1.5}
 html[lang=ar] .ui-btn{line-height:1.45}
 html[lang=ar] .scard b{font-size:15px}
 #app{direction:ltr}
-html[dir=rtl] #app :is(.mtxt,.hint,.panel small,.tagline,.info-mid,.scard b,.scard small,.scard .role,.pay-demo,.res-row span,.legal-body,.set-row,.cbtn,.tut-txt,#toast,.stat small,.rtag,.trial-txt,.pay-role,.rar,.shop-title,.tap-hint,.rec-title,.rec-tap,.age-card h3,.shop-info small){unicode-bidi:plaintext}
+html[dir=rtl] #app :is(.mtxt,.hint,.panel small,.tagline,.info-mid,.scard b,.scard small,.scard .role,.pay-demo,.res-row span,.legal-body,.set-row,.cbtn,.tut-txt,#toast,.stat small,.rtag,.trial-txt,.pay-role,.rar,.shop-title,.tap-hint,.rec-title,.rec-sub,.rec-tap,.age-card h3,.shop-info small){unicode-bidi:plaintext}
 .screen.ov{z-index:20;background:rgba(8,14,28,.72);overflow:hidden}
 
 /* top bar: sound, settings, language */
@@ -394,6 +394,7 @@ html[dir=rtl] .legal-body{direction:rtl;text-align:right}
 .rec-hero{width:min(54vw,240px);height:min(54vw,240px);margin-top:4px}
 .rec-hero svg,.res-hero svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 0 rgba(0,0,0,.25));transform-origin:50% 100%}
 .rec-hero svg{animation:cheer .7s ease-in-out infinite}
+.rec-sub{margin:2px 0 6px;color:#fff;font-weight:800;font-size:clamp(16px,5vw,24px);text-shadow:0 3px 0 #b24a00,0 4px 12px rgba(0,0,0,.3)}
 .rec-tap{margin-top:8px;padding:8px 22px;border-radius:999px;background:rgba(80,30,0,.55);color:#fff;font-size:clamp(16px,4.8vw,22px);animation:pulse 1.1s ease-in-out infinite}
 @keyframes recPop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes cheer{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-22px) rotate(4deg) scale(1.04,.98)}}
