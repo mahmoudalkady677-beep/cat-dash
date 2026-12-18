@@ -38,8 +38,8 @@
   var scene = new T.Scene();
   scene.fog = new T.Fog(HORIZON, 30, 94);
   var camera = new T.PerspectiveCamera(60, 1, 0.1, 220);
-  var hemi = new T.HemisphereLight(0xdcecff, 0x9a8a76, 2.1); scene.add(hemi);
-  var sun = new T.DirectionalLight(0xfff0d0, 2.6); sun.position.set(-5, 12, 8); scene.add(sun);
+  var hemi = new T.HemisphereLight(0xd2eaff, 0xa89478, 2.2); scene.add(hemi);
+  var sun = new T.DirectionalLight(0xffe6b8, 2.9); sun.position.set(-5, 12, 8); scene.add(sun);
   var rim = new T.DirectionalLight(0xbfe0ff, 1.6); rim.position.set(3, 6, -12); scene.add(rim);   // cool back light: rim highlight on the characters
 
   Ent.init();

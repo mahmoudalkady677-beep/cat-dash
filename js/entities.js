@@ -207,6 +207,7 @@
       arc.position.set(s * 0.03, -0.085, 0.272); arc.rotation.z = Math.PI; arc.rotation.y = s * -0.35; head.add(arc);
       sphH(0.115, M.body, s * 0.205, -0.075, 0.035, head, 0.8, 0.72, 0.95);                           // cheek fur
       var eye = grp(s * 0.115, 0.05, 0.2, head); eyes.push(eye);
+      eye.scale.setScalar(1.22);                                                                      // big, cartoon-bright eyes
       sph(0.074, dark, 0, 0, -0.006, eye, 1.04, 1.24, 0.5);                                           // eyeliner
       sph(0.068, M.eye, 0, 0, 0, eye, 1, 1.15, 0.6);                                                  // eyeball
       var disc = new T.Mesh(new T.CircleGeometry(0.066, 28), M.eyeDisc); disc.position.set(0, 0, 0.044); disc.scale.set(1, 1.15, 1); eye.add(disc);
@@ -228,6 +229,9 @@
       bodyParts.push(sphH(0.075, M.body, s * 0.2, -0.38, 0.1, g, 0.9, 1.5, 0.9));
     }
     stripeParts.push(sph(0.012, M.stripe, 0, 0.21, 0.2, head, 0.6, 3.4, 0.5));
+    var collarM = std(0xd62839, { roughness: 0.5 });                                                   // red collar with a golden bell
+    var collar = new T.Mesh(new T.TorusGeometry(0.2, 0.026, 8, 28), collarM); collar.position.set(0, -0.2, 0.05); collar.rotation.x = Math.PI / 2 - 0.25; collar.scale.set(1.1, 1, 0.9); head.add(collar);
+    sph(0.032, std(0xffcf40, { metalness: 0.8, roughness: 0.3 }), 0, -0.235, 0.245, head);
     var mouth = sph(0.06, lam(0x6a1c2c), 0, -0.135, 0.25, head, 1, 0.12, 0.45);
     sph(0.035, pink, 0, -0.04, 0.02, mouth, 1, 2, 1);                 // tongue
     var patch1 = sphH(0.13, M.patch, -0.15, 0.12, 0.08, head, 1, 1, 0.8);
