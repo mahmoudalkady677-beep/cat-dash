@@ -77,23 +77,23 @@
      ids are kept from earlier versions so saved purchases carry over: kid = Dash, leo = Finn, dash = Atlas. */
   Ent.RUNNERS = [
     { id: 'kid',  name: 'Dash',  ar: 'داش',  male: true,  role: 'Street Adventurer', blurb: 'Teal jacket, jeans & orange sneakers', cost: 0, egp: 0, rarity: 'common',
-      top: 0x1fb3a6, topDk: 0x148a80, sleeve: 0x1fb3a6, fore: 0x1fb3a6, pants: 0x35548f, shin: 0x35548f, shoe: 0xf2602b, sole: 0xf6f6f6, skin: 0xbf8657, hair: 0x14100e,
-      gear: ['curls', 'hood', 'openJacket', 'hightops'], gesture: 'wave' },
+      top: 0x1fb3a6, topDk: 0x148a80, sleeve: 0x1fb3a6, fore: 0x1fb3a6, pants: 0x35548f, shin: 0x35548f, shoe: 0xf2602b, sole: 0xf6f6f6, skin: 0xbf8657, hair: 0x2a1d16,
+      gear: ['smirk', 'curls', 'hood', 'openJacket', 'hightops'], gesture: 'wave' },
     { id: 'aria', name: 'Aria',  ar: 'آريا', male: false, role: 'Pop & Skate Star', blurb: 'Pigtails & glowing skates', cost: 200000, egp: 100, rarity: 'rare', perk: 'score10', perkText: '+10% score',
       top: 0xc7a6f5, topDk: 0x9d7ae0, sleeve: 0xff9fd0, pants: 0x2b2f4d, shoe: 0xffffff, shoeGlow: 0x0b5a3c, sole: 0x7dffb0, skin: 0xf6cfb0, hair: 0x7a3e1c, neon: 0x7dffb0, mouth: 0xd9506a,
-      gear: ['bangs', 'longHair', 'pigtails', 'retroPhones', 'bomber', 'skates', 'lashes'], trail: 0xff8ad8, gesture: 'wave' },
+      gear: ['cheeks', 'grin', 'bangs', 'longHair', 'pigtails', 'retroPhones', 'bomber', 'skates', 'lashes'], trail: 0xff8ad8, gesture: 'wave' },
     { id: 'leo',  name: 'Finn',  ar: 'فين',  male: true,  role: 'Temple Explorer', blurb: 'Explorer hat, vest & scarf', cost: 350000, egp: 200, rarity: 'rare', perk: 'power15', perkText: '+15% power-up time',
       top: 0xeadfc2, topDk: 0xc9b98f, sleeve: 0xeadfc2, fore: 0xd9a27a, pants: 0x8a7350, shoe: 0x6b4423, sole: 0x3a2a1c, skin: 0xd9a27a, hair: 0x4a2c16, scarf: 0xd9622b, capeTip: 0xf2c14e,
-      gear: ['bangs', 'hat', 'vest', 'belt', 'boots', 'scarf'], trail: 0xe8c070, gesture: 'fist' },
+      gear: ['cheeks', 'grin', 'bangs', 'hat', 'vest', 'belt', 'boots', 'scarf'], trail: 0xe8c070, gesture: 'fist' },
     { id: 'maya', name: 'Maya',  ar: 'مايا', male: false, role: 'Acrobatic Ninja', blurb: 'Ninja headband & scarf', cost: 500000, egp: 400, rarity: 'epic', perk: 'coins15', perkText: '+15% coins earned',
       top: 0x23263a, topDk: 0x16182a, sleeve: 0x23263a, pants: 0x2c2f45, shoe: 0xff3d7f, sole: 0x16182a, skin: 0xf2c6a6, hair: 0x16121c, scarf: 0xff3d7f, capeTip: 0xffffff, mouth: 0xd9506a,
-      gear: ['bangs', 'longHair', 'pony', 'headband', 'scarf', 'wraps', 'sash', 'lashes'], trail: 0xff3d7f, gesture: 'fist' },
+      gear: ['cheeks', 'grin', 'bangs', 'longHair', 'pony', 'headband', 'scarf', 'wraps', 'sash', 'lashes'], trail: 0xff3d7f, gesture: 'fist' },
     { id: 'nova', name: 'Nova',  ar: 'نوفا', male: false, role: 'Cosmic Heroine', blurb: 'Glowing visor & hero cape', cost: 800000, egp: 700, rarity: 'epic', perk: 'startShield', perkText: 'Free Shield every run',
       top: 0x19c6e6, topDk: 0x0e8fb0, sleeve: 0xe0349a, pants: 0x0e8fb0, shin: 0xe0349a, shoe: 0xff3fae, shoeGlow: 0x5a0a38, sole: 0xffffff, skin: 0xf0c4a0, hair: 0xe3d4ff, neon: 0xc8fbff, cape: 0xd6247f, capeTip: 0x35f2ff, mouth: 0xd9506a,
-      gear: ['bangs', 'longHair', 'pony', 'visor', 'neon', 'cape', 'boots', 'star', 'lashes'], trail: 0x35f2ff, gesture: 'wave' },
+      gear: ['cheeks', 'grin', 'bangs', 'longHair', 'pony', 'visor', 'neon', 'cape', 'boots', 'star', 'lashes'], trail: 0x35f2ff, gesture: 'wave' },
     { id: 'dash', name: 'Atlas', ar: 'أطلس', male: true,  role: 'Golden Guardian', blurb: 'Gold armour, cape & aura', cost: 1000000, egp: 1000, rarity: 'legendary', perk: ['magnet25', 'coin2x'], perkText: '+25% magnet · 2x coin chance',
       top: 0x1c2a5a, topDk: 0x121c40, sleeve: 0x1c2a5a, pants: 0x1a2244, shoe: 0xf5b82e, goldBoots: true, sole: 0x1a2244, skin: 0xe8b48a, hair: 0x6b4423, cape: 0xb3122e, capeTip: 0xffcf40,
-      gear: ['quiff', 'armor', 'cape', 'boots', 'goldAura'], trail: 0xffcf40, gesture: 'fist' }
+      gear: ['cheeks', 'grin', 'quiff', 'armor', 'cape', 'boots', 'goldAura'], trail: 0xffcf40, gesture: 'fist' }
   ];
 
   /* ---------- cat (faces +z, i.e. towards the camera) ---------- */
@@ -281,8 +281,7 @@
     M.body.emissive.setHex(skin.glow || 0x000000);
     if (skin.patch) { M.patch.color.setHex(skin.patch); M.patch2.color.setHex(skin.patch2); }
     catGroup.userData.patches.forEach(function (p) { p.visible = !!skin.patch; });
-    if (catGroup.userData.inCarrier) catGroup.userData.bodyParts.forEach(function (p) { p.visible = false; });
-    if (skin.fluffy && catGroup.userData.fluff) { var fl = catGroup.userData.fluff; fl[fl.length - 2].visible = !catGroup.userData.inCarrier; }
+    if (skin.fluffy && catGroup.userData.fluff) { var fl = catGroup.userData.fluff; fl[fl.length - 2].visible = true; }
     var dyn = catDynamic(catGroup.userData); catGroup.userData.baked = bakeTree(catGroup, null, function (m) { return dyn.has(m); });
   };
 
@@ -324,7 +323,7 @@
     for (var ds = -1; ds <= 1; ds += 2) A('hoodie', cyl(0.012, 0.012, 0.22, 0xf6f6f6, ds * 0.07, 0.64, -0.2, torso, 6), sph(0.02, 0xf6f6f6, ds * 0.07, 0.52, -0.2, torso));
     // Dash: open teal jacket over a white tee (matches the new promo art)
     var teeM = std(0xf7f7f2, { roughness: 0.7 });
-    A('openJacket', box(0.22, 0.5, 0.03, teeM, 0, 0.5, -0.205, torso));
+    A('openJacket', box(0.17, 0.5, 0.03, teeM, 0, 0.5, -0.205, torso));
     for (var js = -1; js <= 1; js += 2) { var fl = box(0.17, 0.6, 0.05, hood, js * 0.2, 0.47, -0.2, torso); fl.rotation.y = js * 0.3; A('openJacket', fl); }
     var head = grp(0, 1.0, 0, torso);
     cyl(0.08, 0.09, 0.14, skinC, 0, -0.17, 0, head, 8);                                 // neck
@@ -339,13 +338,15 @@
       sph(0.011, 0xffffff, se * 0.09 + 0.014, 0.016, -0.237, head);
       sph(0.005, 0xffffff, se * 0.09 - 0.01, -0.022, -0.236, head);
       var brow = box(0.1, 0.034, 0.03, hair, se * 0.092, 0.098, -0.208, head); brow.rotation.z = se * -0.3;   // heavy brows
-      sph(0.032, std(0xf2a0a0, { roughness: 0.6 }), se * 0.145, -0.08, -0.168, head, 1, 0.7, 0.5);   // rosy cheeks
+      A('cheeks', sph(0.032, std(0xf2a0a0, { roughness: 0.6 }), se * 0.145, -0.08, -0.168, head, 1, 0.7, 0.5));   // rosy cheeks (not Dash)
       // girls: long upper lashes flicking outwards
       for (var lsh = 0; lsh < 3; lsh++) { var la = box(0.012, 0.045, 0.012, black, se * (0.115 + lsh * 0.018), 0.07 - lsh * 0.012, -0.208, head); la.rotation.z = se * -(0.5 + lsh * 0.35); A('lashes', la); }
     }
     sph(0.03, skinC, 0, -0.045, -0.235, head, 1, 0.9, 1);                               // nose
-    var grin = new T.Mesh(new T.TorusGeometry(0.06, 0.013, 6, 14, Math.PI), mouthM); grin.position.set(0, -0.1, -0.205); grin.rotation.z = Math.PI + 0.16; grin.position.x = 0.012; head.add(grin);   // confident smirk
-    sph(0.05, white, 0, -0.118, -0.2, head, 1, 0.35, 0.4);                              // teeth in the grin
+    var grin = new T.Mesh(new T.TorusGeometry(0.06, 0.013, 6, 14, Math.PI), mouthM); grin.position.set(0, -0.1, -0.205); grin.rotation.z = Math.PI; head.add(grin); A('grin', grin);
+    A('grin', sph(0.05, white, 0, -0.118, -0.2, head, 1, 0.35, 0.4));                   // teeth in the grin (everyone but Dash)
+    var smirk = new T.Mesh(new T.TorusGeometry(0.05, 0.012, 6, 12, Math.PI * 0.62), mouthM); smirk.position.set(0.02, -0.095, -0.222); smirk.rotation.z = Math.PI * 1.19; head.add(smirk); A('smirk', smirk);   // Dash: small confident smirk
+    A('smirk', sph(0.012, skinC, 0.085, -0.082, -0.213, head, 1, 1, 0.8));              // smirk dimple
     head.scale.setScalar(1.2); head.position.y = 1.03;
     for (var s0 = -1; s0 <= 1; s0 += 2) sph(0.055, skinC, s0 * 0.225, -0.01, 0, head, 0.6, 1, 1);   // ears
 
@@ -361,11 +362,17 @@
       var v = new T.Vector3(d[0], d[1], d[2]).normalize(), sp = new T.Mesh(cone, hair);
       sp.position.copy(v).multiplyScalar(0.22); sp.position.y += 0.04; sp.quaternion.setFromUnitVectors(up, v); head.add(sp); A('spikes', sp);
     });
-    // Dash: thick curly black hair with a side swoop (matches the new promo art)
-    [[0, 0.2, 0.0, 0.1], [-0.13, 0.18, 0.02, 0.085], [0.13, 0.18, 0.02, 0.085], [-0.07, 0.2, -0.1, 0.085], [0.08, 0.21, -0.09, 0.09], [-0.19, 0.12, 0.0, 0.08], [0.19, 0.12, 0.0, 0.08],
-     [0, 0.17, 0.14, 0.1], [-0.12, 0.14, 0.13, 0.085], [0.12, 0.14, 0.13, 0.085], [-0.14, 0.17, -0.13, 0.07], [0.02, 0.215, -0.16, 0.075]].forEach(function (c) {
-      A('curls', sph(c[3], hair, c[0], c[1], c[2], head));
+    // Dash: thick wavy black hair swept to one side (matches the promo art): rows of elongated waves + a forelock
+    [-0.15, -0.075, 0, 0.075, 0.15].forEach(function (hx, row) {
+      for (var wz = 0; wz < 4; wz++) {
+        var z = -0.13 + wz * 0.095 + (row % 2) * 0.045, rr = 0.262, y0 = Math.sqrt(Math.max(0.01, rr * rr - hx * hx - z * z)) + 0.0;
+        var w = sph(0.07, hair, hx + Math.sin(wz * 1.7 + row) * 0.018, y0 + 0.035 + (wz % 2) * 0.025, z, head, 1.0, 0.8, 1.7);
+        w.rotation.x = Math.atan2(z, y0) * 0.9; w.rotation.z = -hx * 2.2 + Math.sin(wz * 1.7 + row) * 0.22; A('curls', w);
+      }
     });
+    var fl = sph(0.1, hair, -0.06, 0.2, -0.17, head, 1.7, 0.6, 0.85); fl.rotation.z = 0.42; fl.rotation.x = -0.25; A('curls', fl);              // side-swept forelock
+    var fl2 = sph(0.065, hair, -0.15, 0.15, -0.16, head, 1.4, 0.7, 0.9); fl2.rotation.z = 0.8; A('curls', fl2);
+    for (var sb = -1; sb <= 1; sb += 2) A('curls', sph(0.05, hair, sb * 0.215, 0.03, -0.05, head, 0.7, 1.3, 1.0));                       // sideburns
     // Atlas: sculpted hero quiff with a side sweep
     var qf = sph(0.13, hair, 0.02, 0.2, -0.12, head, 1.35, 0.72, 1.05); qf.rotation.x = -0.45; qf.rotation.z = -0.15; A('quiff', qf);
     A('quiff', sph(0.09, hair, -0.12, 0.17, -0.1, head, 1.2, 0.7, 1), sph(0.1, hair, 0.11, 0.2, 0.02, head, 1.2, 0.6, 1.2));
@@ -438,16 +445,15 @@
     box(0.56, 0.06, 0.34, cTrim, 0, -0.25, 0, carrier);
     box(0.4, 0.22, 0.03, cTrim, 0, -0.1, 0.165, carrier);                                  // open backpack: front pocket, strap buckle (no cage bars)
     box(0.42, 0.025, 0.035, 0xffd27a, 0, -0.0, 0.168, carrier); box(0.06, 0.07, 0.04, 0xf6f6f6, 0, -0.11, 0.185, carrier);
-    for (var s1 = -1; s1 <= 1; s1 += 2) {
-      box(0.075, 0.05, 0.5, 0xe8651f, s1 * 0.17, 0.82, 0.03, torso);                      // straps over the shoulders
-      box(0.045, 0.5, 0.03, 0xe8651f, s1 * 0.16, 0.55, -0.235, torso);
-    }
+    box(0.075, 0.05, 0.5, 0xe8651f, 0.17, 0.82, 0.03, torso);                              // one strap over the right shoulder...
+    var strap = box(0.07, 0.72, 0.03, 0xe8651f, 0.03, 0.52, -0.236, torso); strap.rotation.z = -0.5;   // ...running diagonally across the chest
+    box(0.07, 0.05, 0.03, 0xf6f6f6, 0.1, 0.72, -0.246, torso).rotation.z = -0.5;           // buckle
     mergeByMaterial(carrier);
-    var cat = createCat(); cat.position.set(0, 0.1, 0.0); cat.scale.setScalar(0.86); carrier.add(cat);
-    cat.userData.inCarrier = true;
+    var cat = createCat(); cat.position.set(0.5, 0.2, -0.6); cat.rotation.y = Math.PI; cat.scale.setScalar(0.62); carrier.add(cat);   // carried on his left side, facing forward
+    cat.userData.inCarrier = false;                                                      // she is carried in his arm (not in a cage)
     Ent.applySkin(cat, skin || Ent.SKINS[0]);
     var rimPaws = [];
-    for (var s2 = -1; s2 <= 1; s2 += 2) rimPaws.push(sph(0.07, cat.userData.M.body, s2 * 0.13, 0.29, 0.13, carrier, 1, 0.75, 1.3));
+    for (var s2 = -1; s2 <= 1; s2 += 2) rimPaws.push(sph(0.07, cat.userData.M.body, s2 * 0.13, 0.29, 0.13, carrier, 1, 0.75, 1.3)); rimPaws.forEach(function (rp) { rp.visible = false; });
 
     var hips = [], knees = [], feet = [], shoulders = [], elbows = [];
     var wheelM = new T.MeshBasicMaterial({ color: 0x7dffb0 });
@@ -801,44 +807,27 @@
     }
     var collar = new T.Mesh(new T.TorusGeometry(0.2, 0.045, 6, 16), lam(0xd62839)); collar.position.set(0, 0.17, -0.62); collar.rotation.x = 0.5; torso.add(collar);
     sph(0.05, new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x553300 }), 0, 0.0, -0.74, torso);
-    var spikeMat = lam(0xc9ced6);
-    for (var sp = 0; sp < 8; sp++) {                                                    // spiked collar
-      var a = sp / 8 * Math.PI * 2, spike = new T.Mesh(new T.ConeGeometry(0.03, 0.1, 4), spikeMat);
-      spike.position.set(Math.cos(a) * 0.23, 0.17 + Math.sin(a) * 0.19 * 0.88, -0.62 - Math.sin(a) * 0.1); spike.rotation.z = a - Math.PI / 2; torso.add(spike);
-    }
-    for (var rg = 0; rg < 6; rg++) {                                                    // bristling back ridge
-      var rs = new T.Mesh(new T.ConeGeometry(0.06, 0.2 - rg * 0.012, 4), dark); rs.position.set(0, 0.3, -0.45 + rg * 0.2); rs.rotation.x = -0.25; torso.add(rs);
-    }
     mergeByMaterial(torso);
     // head
     var head = grp(0, 0.36, -0.8, torso); head.scale.setScalar(1.22);
     sph(0.26, body, 0, 0, 0, head, 1, 0.95, 1.05);
     box(0.27, 0.15, 0.3, dark, 0, -0.06, -0.3, head);                                   // upper snout
     sph(0.065, 0x111111, 0, 0.03, -0.45, head, 1.2, 0.9, 1);                           // nose
-    box(0.24, 0.12, 0.26, 0x5a1420, 0, -0.16, -0.28, head);                            // inside of the mouth
-    var fangMat = lam(0xffffff);
-    for (var tt = -1; tt <= 1; tt += 2) {
-      var fang = new T.Mesh(new T.ConeGeometry(0.036, 0.13, 4), fangMat); fang.position.set(tt * 0.1, -0.2, -0.4); fang.rotation.x = Math.PI; head.add(fang);
-      var fang2 = new T.Mesh(new T.ConeGeometry(0.022, 0.08, 4), fangMat); fang2.position.set(tt * 0.04, -0.19, -0.42); fang2.rotation.x = Math.PI; head.add(fang2);
-      var fang3 = new T.Mesh(new T.ConeGeometry(0.02, 0.07, 4), fangMat); fang3.position.set(tt * 0.15, -0.18, -0.34); fang3.rotation.x = Math.PI; head.add(fang3);
-    }
+    box(0.24, 0.12, 0.26, 0x7a2a3a, 0, -0.16, -0.28, head);                            // inside of the mouth (soft, no fangs)
     var jaw = grp(0, -0.13, -0.15, head);
     box(0.23, 0.07, 0.3, dark, 0, -0.04, -0.15, jaw);
     box(0.14, 0.03, 0.22, 0xff7a96, 0, 0.0, -0.13, jaw);                               // tongue
-    for (var lf = -1; lf <= 1; lf += 2) { var lfang = new T.Mesh(new T.ConeGeometry(0.028, 0.1, 4), fangMat); lfang.position.set(lf * 0.085, 0.05, -0.27); jaw.add(lfang); }
-    var redEye = new T.MeshBasicMaterial({ color: 0xff2418 }), browMat = lam(0x1a1010);
+    var eyeW = lam(0xffffff), eyeD = lam(0x2a1608);
     for (var s = -1; s <= 1; s += 2) {
-      sph(0.062, redEye, s * 0.12, 0.07, -0.21, head);                                 // glowing red eyes
-      sph(0.026, 0x110000, s * 0.12, 0.07, -0.265, head, 0.7, 1.4, 0.6);               // slit pupils
-      var brow = box(0.17, 0.045, 0.1, browMat, s * 0.115, 0.15, -0.22, head); brow.rotation.z = s * 0.5;   // angry slanted brows
-    }
-    for (var wr = -1; wr <= 1; wr += 2) {                                               // wrinkled snarling nose
-      box(0.05, 0.02, 0.14, dark, wr * 0.06, 0.04, -0.36, head).rotation.z = wr * 0.3;
+      sph(0.068, eyeW, s * 0.12, 0.07, -0.205, head, 1, 1.1, 0.7);                     // big friendly cartoon eyes
+      sph(0.045, eyeD, s * 0.12, 0.065, -0.248, head, 1, 1.1, 0.6);
+      sph(0.016, 0xffffff, s * 0.12 + 0.012, 0.085, -0.285, head);
+      var brow = box(0.1, 0.025, 0.05, dark, s * 0.115, 0.16, -0.22, head); brow.rotation.z = s * -0.15;   // soft, slightly raised brows
     }
     var ears = [];
     for (var s3 = -1; s3 <= 1; s3 += 2) {
-      var ear = grp(s3 * 0.2, 0.16, 0.02, head); ear.rotation.z = s3 * 0.45; ears.push(ear);
-      box(0.08, 0.3, 0.18, dark, 0, -0.13, 0, ear);
+      var ear = grp(s3 * 0.2, 0.16, 0.02, head); ear.rotation.z = s3 * 0.75; ears.push(ear);
+      box(0.09, 0.28, 0.2, dark, 0, -0.13, 0, ear);                                  // floppy ears
     }
     // tail (chain of 3 segments)
     var tail = grp(0, 0.16, 0.6, torso); tail.rotation.x = -0.8;

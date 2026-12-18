@@ -403,11 +403,11 @@
   var INTRO_T = 2.5, IN = { t: 0, t0: 0, dz0: 7.5, spin: false, from: new T.Vector3(), fromLook: new T.Vector3(), barked: false, meowed: false, ran: false };
   function setCatHeld(held) {
     var c = runner.cat, u = c.userData;
-    u.inCarrier = !held;
-    u.bodyParts.forEach(function (b) { b.visible = held; });
-    u.patches[1].visible = held && !!skinById(save.skin).patch;
-    runner.rimPaws.forEach(function (rp) { rp.visible = !held; });
-    if (!held) { c.position.set(0, runner.catBaseY, 0); c.rotation.set(0, 0, 0); }
+    u.inCarrier = false;                                    // she is never in a cage any more: carried against his chest, on his left side
+    u.bodyParts.forEach(function (b) { b.visible = true; });
+    u.patches[1].visible = !!skinById(save.skin).patch;
+    runner.rimPaws.forEach(function (rp) { rp.visible = false; });
+    if (!held) { c.position.copy(BACK_POS); c.rotation.set(0, Math.PI, 0); }
   }
   /* ---------- village stages: every 800 m the street turns into the next place (looping after the 5th). The scenery switches ~130 m early,
      so the new houses / fields are already in view when the banner drops. ---------- */
@@ -588,7 +588,7 @@
     if (t >= INTRO_T) beginPlaying(false);
   }
   /* pose overrides for the intro (arms cradling + petting the cat, toss over the shoulder) */
-  var HOLD_POS = new T.Vector3(0, -0.24, -0.6), BACK_POS = new T.Vector3(0, 0.1, 0);
+  var HOLD_POS = new T.Vector3(0, -0.24, -0.6), BACK_POS = new T.Vector3(0.5, 0.2, -0.6);
   /* hero dances (u = seconds into the dance, w = blend weight so it eases in and out of the stand pose).
      Returns an extra Y spin for the whole body. */
   function sm01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -677,7 +677,7 @@
     if (toss < 1) {
       if (u.inCarrier) setCatHeld(true);
       c.position.lerpVectors(HOLD_POS, BACK_POS, toss); c.position.y += Math.sin(toss * Math.PI) * 1.2;
-      c.rotation.set(-Math.sin(toss * Math.PI) * 0.6, Math.PI * (1 - toss), 0);
+      c.rotation.set(-Math.sin(toss * Math.PI) * 0.6, Math.PI, 0);
       if (it < 0.88) { u.eyes.forEach(function (e) { e.scale.y *= 0.35; }); u.head.rotation.z = Math.sin(t * 4.5) * 0.12; }   // content squint while petted
     } else if (!u.inCarrier) setCatHeld(false);
     if (it < 1.4) {
@@ -807,7 +807,7 @@
   function catBack() {
     if (SAFE.t < 0) return;
     SAFE.t = -1; if (SAFE.cat) SAFE.cat.visible = false;
-    runner.cat.visible = true; runner.rimPaws.forEach(function (rp) { rp.visible = true; });
+    runner.cat.visible = true;
   }
   function updateSafeCat(dt, t) {
     if (SAFE.t < 0 || !SAFE.cat) return;
@@ -2172,7 +2172,7 @@
     runner.crouch = (runner.crouch || 0) + (((P.slideT > 0 && P.grounded && HV.k > 0.5) ? 1 : 0) - (runner.crouch || 0)) * Math.min(1, dt * 14);
         Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
     G.mf = (G.mf || 0) + (((G.state === 'menu' && !G.shop) ? 1 : 0) - (G.mf || 0)) * Math.min(1, dt * 9);      // on the start screen she turns round to face the front camera
-    if (runner.cat.userData.inCarrier) { runner.cat.rotation.y = Math.PI * G.mf; runner.cat.position.x = 0.3 * G.mf; for (var rp = 0; rp < 2; rp++) runner.rimPaws[rp].position.z *= 1 - 2 * G.mf; }
+    if (G.state !== 'intro' && G.state !== 'story' && runner.cat.visible) { var S1c = runner.shoulders[1], E1c = runner.elbows[1]; S1c.rotation.x = 0.95; S1c.rotation.z = -0.5; E1c.rotation.x = 1.45; }   // his left arm cradles her
     if (G.state === 'intro') poseIntro(t); else if (G.state === 'story') poseStory();
     if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
@@ -2209,14 +2209,14 @@
       }
       G.waveT = Math.max(0, G.waveT - dt); G.stretchT = Math.max(0, G.stretchT - dt);
       if (G.waveT > 0) {                        // wave with the right arm
-        var wv = Math.min(1, G.waveT * 3, (1.8 - G.waveT) * 6), S1 = runner.shoulders[1], E1 = runner.elbows[1];
-        S1.rotation.x = S1.rotation.x * (1 - wv) + 2.75 * wv; S1.rotation.z = S1.rotation.z * (1 - wv) + (0.55 + Math.sin(t * 13) * 0.3) * wv;
+        var wv = Math.min(1, G.waveT * 3, (1.8 - G.waveT) * 6), S1 = runner.shoulders[0], E1 = runner.elbows[0];
+        S1.rotation.x = S1.rotation.x * (1 - wv) + 2.75 * wv; S1.rotation.z = S1.rotation.z * (1 - wv) - (0.55 + Math.sin(t * 13) * 0.3) * wv;
         E1.rotation.x = E1.rotation.x * (1 - wv) + (0.5 + Math.sin(t * 13 + 1) * 0.35) * wv;
         runner.head.rotation.z = Math.sin(t * 6) * 0.08 * wv;
       } else if (G.danceT <= 0) runner.head.rotation.z = 0;
-      var stv = G.stretchT > 0 ? Math.sin((1.4 - G.stretchT) / 1.4 * Math.PI) : 0;   // the cat stretches up out of the carrier
-      runner.cat.scale.set(0.86 * (1 - stv * 0.06), 0.86 * (1 + stv * 0.22), 0.86);
-    } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
+      var stv = G.stretchT > 0 ? Math.sin((1.4 - G.stretchT) / 1.4 * Math.PI) : 0;   // the cat stretches up in his arm
+      runner.cat.scale.set(0.62 * (1 - stv * 0.06), 0.62 * (1 + stv * 0.22), 0.62);
+    } else { if (runner.cat.scale.y !== 0.62) runner.cat.scale.setScalar(0.62); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
     if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
     else if (G.state === 'story') runner.root.rotation.set(0, SC.yaw, 0);
     // blink while invulnerable
