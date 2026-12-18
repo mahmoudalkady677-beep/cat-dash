@@ -31,7 +31,7 @@
     'AD NOT AVAILABLE': 'الإعلان مش متاح دلوقتي', 'SHIELD!': 'درع!', 'SHIELD GONE': 'الدرع خلص', 'MAGNET!': 'مغناطيس!', 'SUPER SNEAKERS!': 'حذاء سريع!', 'WHISKER!': 'بالشعرة!',
     'PAYMENT CANCELLED': 'الدفع اتلغى', 'UNLOCKED!': 'اتفتح!', 'CHALLENGE COPIED!': 'اتنسخ التحدي!',
     'ACCIDENT AHEAD!': 'حادثة قدّامك!', 'AMBULANCE AHEAD!': 'إسعاف قدّامك!', 'FIRE AHEAD!': 'حريق قدّامك!', 'POLICE CHECKPOINT!': 'كمين شرطة!',
-    'NEW RECORD!': 'رقم قياسي جديد!', 'HOVER-SCOOTER!': 'سكوتر الطيران!', 'SCOOTER DESTROYED!': 'السكوتر اتحطم!', 'M-E-O-W BONUS!': 'مكافأة M-E-O-W!',
+    'NEW RECORD!': 'رقم قياسي جديد!', 'MOST COINS': 'أكتر عملات', 'MOST COINS IN ONE RUN': 'أكتر عملات في جولة واحدة', 'HOVER-SCOOTER!': 'سكوتر الطيران!', 'SCOOTER DESTROYED!': 'السكوتر اتحطم!', 'M-E-O-W BONUS!': 'مكافأة M-E-O-W!',
     /* cats + heroes */
     'Default Tabby': 'القطة البلدي', 'Cute Grey Kitten': 'قطة رمادي صغيرة', 'Sleek Black Alley Cat': 'قطة الحارة السودا', 'Playful Ginger Cat': 'قطة برتقالي شقية', 'Royal White Persian': 'شيرازي أبيض ملكي', 'Legendary Ninja Cat': 'قطة النينجا الأسطورية',
     'Warm & friendly street cat': 'قطة شوارع ودودة وطيبة', 'Soft, cute and curious': 'ناعمة ولذيذة وفضولية', 'Deep, cool and sneaky': 'هادية وكول وشاطرة في التسلل', 'Energetic and playful': 'نشيطة ولعوبة', 'Fluffy royal cat, golden collar': 'قطة ملكية مكرفسة بطوق دهبي', 'Red headband & ninja aura': 'رباط راس أحمر وهالة نينجا',
