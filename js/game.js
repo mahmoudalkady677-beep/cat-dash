@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var T = THREE, Ent = window.Ent, Sfx = window.Sfx, Music = window.Music;
-  var LANE = Ent.LANE, SPAWN_Z = -95, GRAV = 38, JUMP_V = 12.0, JUMP_V_HI = 15.5;   // Super Sneakers: higher than normal, but no longer floats far above the coins
+  var LANE = Ent.LANE, SPAWN_Z = -95, GRAV = 38, JUMP_V = 12.0, JUMP_V_HI = 20.5;   // Super Sneakers: a really high jump (about 5.5 m, over cars and trucks)
  
   var SLIDE_T = 0.7;
   var $ = function (id) { return document.getElementById(id); };
