@@ -1253,6 +1253,16 @@
   }
   var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1, tractor: 1 };
   var LANE_T = 0.16;
+  // a train / locomotive roof is solid ground: you can land on it and run along it
+  function roofAt() {
+    var r = 0;
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i]; if (o.dead || (o.type !== 'train' && o.type !== 'loco')) continue;
+      var h = o.hit, z = o.mesh.position.z;
+      if (Math.abs(P.x - o.x) < h.halfW - 0.1 && Math.abs(z) < h.halfD - 0.05 && h.y1 > r) r = h.y1;
+    }
+    return r;
+  }
   function jump() {
     if (G.state !== 'playing') return;
     if (!P.grounded) { P.jumpBuf = 0.14; return; }                             // jump pressed a hair before landing: it fires on touchdown
@@ -2037,11 +2047,12 @@
 
     // player vertical
     if (!P.grounded) {
-      P.vy -= GRAV * dt; P.y += P.vy * dt;
-      if (P.y <= 0) { P.y = 0; P.vy = 0; P.grounded = true; Sfx.land(); particles.burst(P.x, 0.1, 0, 0xd9cdb5, 8, 2.5, 1); if (P.wantSlide) { P.wantSlide = false; P.slideT = SLIDE_T; Sfx.slide(); if (P.fastFall) { G.shake = Math.max(G.shake, 0.18); particles.burst(P.x, 0.12, 0.2, 0xd9cdb5, 12, 3.5, 1.2); missionEvent('slides', 1); tutAction('down'); } P.fastFall = false; }
+      var prevY = P.y; P.vy -= GRAV * dt; P.y += P.vy * dt;
+      var rfY = roofAt(), flY = (rfY > 0 && prevY >= rfY - 0.15) ? rfY : 0;       // came down from above a train's roof: land on it
+      if (P.y <= flY) { P.y = flY; P.vy = 0; P.grounded = true; Sfx.land(); particles.burst(P.x, flY + 0.1, 0, 0xd9cdb5, 8, 2.5, 1); if (P.wantSlide) { P.wantSlide = false; P.slideT = SLIDE_T; Sfx.slide(); if (P.fastFall) { G.shake = Math.max(G.shake, 0.18); particles.burst(P.x, 0.12, 0.2, 0xd9cdb5, 12, 3.5, 1.2); missionEvent('slides', 1); tutAction('down'); } P.fastFall = false; }
         else if (P.jumpBuf > 0) { P.jumpBuf = 0; jump(); } }
       if (P.jumpBuf > 0) P.jumpBuf -= dt;
-    }
+    } else if (P.y > 0 && roofAt() < P.y - 0.01) { P.grounded = false; P.vy = 0; }   // ran off the end of the roof (or changed to a lane with no train): fall
     if (P.slideT > 0) P.slideT -= dt;
     if (P.lt != null && P.lt < 1) { P.lt = Math.min(1, P.lt + dt / LANE_T); var lk = 1 - Math.pow(1 - P.lt, 2.2); P.x = P.lx0 + (lx(P.lane) - P.lx0) * lk; }   // adjacent lane in ~0.16 s, gentle ease-out
     else P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 14);
