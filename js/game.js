@@ -2065,10 +2065,6 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
-    // an early stadium roar so the fans are heard soon after the run starts: Al Ahly at 150 m, Zamalek at 650 m
-    G.chantDone = G.chantDone || {};
-    if (G.state === 'playing' && G.dist >= 150 && !G.chantDone.e1) { G.chantDone.e1 = 1; var cE = Sfx.chant('ahly', 1); if (cE) { Voice.duck(cE, 0.12); toast(L('🔴 جمهور الأهلي: أوه أهلاوي!', '🔴 Al Ahly fans: Oh Ahlawy!'), true); } }
-    if (G.state === 'playing' && G.dist >= 650 && !G.chantDone.e2) { G.chantDone.e2 = 1; var cE2 = Sfx.chant('zamalek', 1); if (cE2) { Voice.duck(cE2, 0.12); toast(L('⚪ جمهور الزمالك: أوه زملكاوي!', '⚪ Zamalek fans: Oh Zamalkawy!'), true); } }
     var stSi = Math.floor(G.dist / STAGE_LEN), stIn = G.dist - stSi * STAGE_LEN;      // Cairo Stadium (stage 4): the Ahly stands as you approach, the Zamalek stands a little further on
     Ent.fanClub = (stSi % Ent.STAGE_NAMES.length === 4 && stIn + 130 > 330) || stSi % Ent.STAGE_NAMES.length === 5 ? 'zamalek' : 'ahly';   // the crowd you can see ahead matches the chant you will hear next
     if (G.state === 'playing' && stSi % Ent.STAGE_NAMES.length === 3 && stIn > 700 || stSi % Ent.STAGE_NAMES.length === 4) {
