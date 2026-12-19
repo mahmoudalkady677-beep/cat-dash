@@ -2237,6 +2237,24 @@
     // blink while invulnerable
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
     if (sprOn) { runner.root.visible = false; pedestal.visible = false; }
+    /* running: Dash is drawn from his real back-view art (a 2D sprite that follows the 3D position); the 3D body is hidden but its shield / magnet / aura stay */
+    var rsEl = $('runSprite'), rsOn = !!rsEl && curRunner() === 'kid' && (G.state === 'playing' || G.cdT > 0) && HV.k < 0.02 && !G.shop;
+    if (rsOn) {
+      if (!rsEl.firstChild) for (var rq = 0; rq < 2; rq++) { var ri2 = document.createElement('img'); ri2.src = 'art/dash-back-' + (rq ? 'b' : 'a') + '.webp'; ri2.alt = ''; ri2.draggable = false; rsEl.appendChild(ri2); }
+      var wx = P.x, wy = G0 + P.y, cw = canvas.clientWidth, ch2 = canvas.clientHeight;
+      _hv.set(wx, wy, 0).project(camera); var fx = (_hv.x + 1) / 2 * cw, fy = (1 - _hv.y) / 2 * ch2;
+      _hv.set(wx, wy + 1.95, 0).project(camera); var hy2 = (1 - _hv.y) / 2 * ch2, hh = (fy - hy2) * 1.15;
+      var spd = Math.max(0.6, G.speed / 14), ph = Math.floor(t * 6.5 * spd) % 2, sl = P.slideT > 0;
+      var tilt = Math.max(-9, Math.min(9, (P.x - (G.rsX == null ? P.x : G.rsX)) / Math.max(dt, 0.001) * 1.6)); G.rsX = P.x;
+      G.rsTilt = (G.rsTilt || 0) * 0.8 + tilt * 0.2;
+      var bob = G.cdT > 0 ? 0 : Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * hh * 0.025 * (P.grounded ? 1 : 0);
+      rsEl.style.display = 'block'; rsEl.style.height = hh + 'px'; rsEl.style.left = fx + 'px'; rsEl.style.top = (fy - hh + (sl ? hh * 0.34 : 0) - bob) + 'px';
+      rsEl.style.transform = 'translateX(-50%) rotate(' + G.rsTilt.toFixed(2) + 'deg) scale(' + (sl ? '1.12,0.62' : (P.grounded ? '1,' + (1 - Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * 0.025).toFixed(3) : '0.97,1.04')) + ')';
+      rsEl.children[0].style.display = ph ? 'none' : 'block'; rsEl.children[1].style.display = ph ? 'block' : 'none';
+      rsEl.style.opacity = (P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0) ? '0.35' : '1';
+      runner.blob.visible = true;
+    } else if (rsEl && rsEl.style.display !== 'none') rsEl.style.display = 'none';
+    runner.rig.visible = !rsOn;
     runner.blob.position.set(P.x, 0.03 + G0, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 0.35 * bs;
     runner.blob.visible = runner.root.visible || G.state !== 'playing';
     if (G.shockT > 0) { G.shockT -= dt; var sk2 = 1 - G.shockT / 0.7; shockRing.visible = true; shockRing.position.set(P.x, 0.5, 0); shockRing.scale.setScalar(1 + sk2 * 22 * meowReach() * (perk('meowWide') ? 1.5 : 1)); shockRing.material.opacity = 0.85 * (1 - sk2); } else shockRing.visible = false;

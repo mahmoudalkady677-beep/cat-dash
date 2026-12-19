@@ -569,3 +569,6 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 @keyframes spBob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-10px) scale(1.01,.99)}}
 #screen-start .spacer{width:100%;min-height:200px}
 #menuSprite{top:-2%;bottom:-2%}
+
+#runSprite{position:absolute;display:none;z-index:2;pointer-events:none;transform-origin:50% 100%;will-change:transform,top,left}
+#runSprite img{height:100%;width:auto;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
