@@ -735,10 +735,10 @@
       return dur;
     },
     /* lower the music smoothly while the hero speaks (at least 2 s), then bring it back */
-    duck: function (sec) {
+    duck: function (sec, k) {
       var c = Sfx.ctx, g = Music.gain; if (!c || !g) return;
       var now = c.currentTime; this._duckUntil = now + Math.max(2, sec);
-      g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(Music.muted || !Music.on ? 0 : Music.vol() * 0.28, now, 0.12);
+      g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(Music.muted || !Music.on ? 0 : Music.vol() * (k == null ? 0.28 : k), now, 0.12);
       var self = this; clearTimeout(this._dt); this._dt = setTimeout(function () { self.unduck(0); }, Math.max(2, sec) * 1000 + 50);
     },
     unduck: function (minLeft) {

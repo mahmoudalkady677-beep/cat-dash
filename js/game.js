@@ -2070,8 +2070,8 @@
     if (G.state === 'playing' && stSi % Ent.STAGE_NAMES.length === 3 && stIn > 700 || stSi % Ent.STAGE_NAMES.length === 4) {
       var sd = stSi % Ent.STAGE_NAMES.length === 4 ? stIn : stIn - STAGE_LEN, ck = Math.floor((stSi + (stSi % Ent.STAGE_NAMES.length === 3 ? 1 : 0)) / Ent.STAGE_NAMES.length);
       G.chantDone = G.chantDone || {};
-      if (G.state === 'playing' && sd > -80 && sd < 250 && !G.chantDone['a' + ck]) { G.chantDone['a' + ck] = 1; if (Sfx.chant('ahly', 0.9)) toast(L('🔴 جمهور الأهلي: أوه أهلاوي!', '🔴 Al Ahly fans: Oh Ahlawy!'), true); }
-      if (G.state === 'playing' && sd > 330 && !G.chantDone['z' + ck]) { G.chantDone['z' + ck] = 1; if (Sfx.chant('zamalek', 0.9)) toast(L('⚪ جمهور الزمالك: أوه زملكاوي!', '⚪ Zamalek fans: Oh Zamalkawy!'), true); }
+      if (G.state === 'playing' && sd > -80 && sd < 250 && !G.chantDone['a' + ck]) { G.chantDone['a' + ck] = 1; var cl = Sfx.chant('ahly', 1.5); if (cl) { Voice.duck(cl, 0.08); toast(L('🔴 جمهور الأهلي: أوه أهلاوي!', '🔴 Al Ahly fans: Oh Ahlawy!'), true); } }
+      if (G.state === 'playing' && sd > 330 && !G.chantDone['z' + ck]) { G.chantDone['z' + ck] = 1; var cl = Sfx.chant('zamalek', 1.5); if (cl) { Voice.duck(cl, 0.08); toast(L('⚪ جمهور الزمالك: أوه زملكاوي!', '⚪ Zamalek fans: Oh Zamalkawy!'), true); } }
     }
     var sirK = 0, sirT = null;                                                 // the nearest moving ambulance / police car sets the siren's loudness
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if ((o.type === 'ambu' || o.type === 'cop') && !o.dead) { var sz2 = o.mesh.position.z, k2 = sz2 < 14 && sz2 > -80 ? 1 - Math.max(0, -sz2 - 6) / 74 : 0; if (k2 > sirK) { sirK = k2; sirT = o.type; } } }
