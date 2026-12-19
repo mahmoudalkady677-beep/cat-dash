@@ -3552,7 +3552,7 @@
       b(2.4, 2.4, 2.2, SG, 0, 5.0, 4.5);                                                       // face
       b(3.6, 0.8, 3.0, SN, 0, 6.5, 4.0); b(0.8, 3.4, 2.6, SN, -1.7, 4.8, 3.8); b(0.8, 3.4, 2.6, SN, 1.7, 4.8, 3.8); b(3.6, 3.6, 1.2, SN, 0, 4.7, 2.6);   // nemes headdress
       var nose = b(0.5, 0.7, 0.4, SD, 0, 4.9, 5.7);
-      sp.scale.setScalar(2.1); sp.position.set(-14, 0, -128); sp.rotation.y = 1.45; giza.add(sp);
+      sp.scale.setScalar(3.6); sp.position.set(-17, 0, -122); sp.rotation.y = 1.45; giza.add(sp);
     })();
     giza.visible = false; scene.add(giza);
     return {
