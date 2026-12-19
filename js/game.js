@@ -1154,7 +1154,6 @@
     { w: 3, min: 70, f: function (z) { var l = shuffled(); drive(Math.random() < 0.5 ? 'ambu' : 'cop', l[0], z, 13 + Math.random() * 3); drive(Math.random() < 0.5 ? 'taxi' : 'tuktuk', l[1], z - 9, 9 + Math.random() * 3); coinLine(l[2], z, 9); return 3; } },
     { w: 3, min: 100, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 9 + Math.random() * 4); drive('taxi', l[1], z - 8, 10 + Math.random() * 4); coinLine(l[2], z, 8); return 3; } },
     { w: 3, min: 150, f: function (z) { var l = shuffled(); drive('truck', l[0], z, 7 + Math.random() * 3); addObs(lowType(), l[1], z + 2); coinArc(l[2], z + 3, 6, 1.1); return 5; } },
-    { w: 3, min: 80, f: function (z) { var l = shuffled(), n = 1 + (Math.random() < 0.5 ? 1 : 0); for (var i = 0; i < n; i++) drive('pedestrian', l[i], z - i * 3, 1.5 + Math.random() * 1.5); coinLine(l[2], z, 7); return 3; } },
     { w: 3, min: 180, f: function (z) { var l = shuffled(); drive('taxi', l[0], z, 11); drive('truck', l[1], z - 5, 8); coinLine(l[2], z, 9); return 5; } },
     { w: 2, min: 260, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 12); drive('tuktuk', l[1], z - 11, 10); drive('taxi', l[0], z - 24, 13); coinLine(l[2], z, 9); return 6; } },
     // ---- funny street life: a Bedouin hauling a stubborn camel while his sheep and goats wander across the zebra crossing ----
