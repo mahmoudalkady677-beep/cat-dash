@@ -2219,8 +2219,24 @@
     } else { if (runner.cat.scale.y !== 0.62) runner.cat.scale.setScalar(0.62); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
     if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
     else if (G.state === 'story') runner.root.rotation.set(0, SC.yaw, 0);
+    // Dash on the start screen / in the shop: the official cartoon art (video cut-outs) replaces the 3D figure, which is kept for the run itself
+    var sprOn = false, sprEl = null;
+    if (G.state === 'menu') {
+      if (G.shop && G.shopK > 0.5) { if (shopTab !== 'cats' && shopTab !== 'ups' && prev.runner === 'kid') sprEl = $('shopSprite'); }
+      else if (!G.shop && curRunner() === 'kid') sprEl = $('menuSprite');
+    }
+    ['menuSprite', 'shopSprite'].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      if (el === sprEl && el.parentElement.offsetParent !== null) {
+        sprOn = true; if (!el.firstChild) { var bob = document.createElement('div'); bob.className = 'bob'; for (var fi = 0; fi < 3; fi++) { var im = document.createElement('img'); im.src = 'art/dash-run-' + fi + '.webp'; im.alt = ''; im.draggable = false; bob.appendChild(im); } el.appendChild(bob); }
+        var want = [0, 1, 2, 1][Math.floor(t * 7) % 4], imgs = el.firstChild.children;
+        for (var q = 0; q < 3; q++) imgs[q].className = q === want ? 'f' : '';
+        el.classList.add('on');
+      } else el.classList.remove('on');
+    });
     // blink while invulnerable
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
+    if (sprOn) { runner.root.visible = false; pedestal.visible = false; }
     runner.blob.position.set(P.x, 0.03 + G0, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 0.35 * bs;
     runner.blob.visible = runner.root.visible || G.state !== 'playing';
     if (G.shockT > 0) { G.shockT -= dt; var sk2 = 1 - G.shockT / 0.7; shockRing.visible = true; shockRing.position.set(P.x, 0.5, 0); shockRing.scale.setScalar(1 + sk2 * 22 * meowReach() * (perk('meowWide') ? 1.5 : 1)); shockRing.material.opacity = 0.85 * (1 - sk2); } else shockRing.visible = false;
