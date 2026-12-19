@@ -751,7 +751,7 @@
     var st = $('app');
     st.addEventListener('pointerdown', function (e) { var vs = document.querySelector('.screen:not(.hidden)'); petDown = (G.state === 'menu' && vs && (vs.id === 'screen-start' || vs.id === 'screen-shop')) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
     st.addEventListener('pointerup', function (e) {
-      var d = petDown; petDown = null; if (!d || G.state !== 'menu' || G.shop) return;           // (the shop has its own tap handler on the showcase)
+      var d = petDown; petDown = null; if (!d || G.state !== 'menu' || G.shop || ageGateOpen()) return;      // nothing starts behind the name / age window           // (the shop has its own tap handler on the showcase)
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 600) return;
       if (e.target.closest && e.target.closest('button,.scard,.carousel,.panel,.ui-btn,a,input,select,label,.tabs,.stats')) return;
       var sc = document.querySelector('.screen:not(.hidden)'); if (sc && sc.id !== 'screen-start' && sc.id !== 'screen-shop') return;
