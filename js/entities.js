@@ -2559,18 +2559,48 @@
     var roadBent = false;
     function setRoadStyle(i) { var t = roadTexFor(Math.min(i, ROAD_STYLES.length - 1)); if (t !== roadTex) { roadTex = t; road.material.map = t; road.material.needsUpdate = true; } }
 
-    var padTex = canvasTex(128, 128, function (g, w, h) {
-      g.fillStyle = '#c4bcad'; g.fillRect(0, 0, w, h);
-      for (var i = 0; i < 700; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.07).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-      g.strokeStyle = '#968e80'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.lineWidth = 1.5; g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(3, 3, w / 2 - 5, h / 2 - 5); g.fillRect(w / 2 + 2, h / 2 + 2, w / 2 - 5, h / 2 - 5);
-    });
-    padTex.wrapS = padTex.wrapT = T.RepeatWrapping; padTex.anisotropy = maxAniso; padTex.repeat.set(1.6, roadLen / 3);
+    /* sidewalk surfaces (u = 0 is the kerb side): small pavers with a yellow tactile strip, big flagstones, or a packed-earth footpath */
+    function makePadTex(kind) {
+      return canvasTex(256, 256, function (g, w, h) {
+        var i, x, y;
+        g.fillStyle = kind === 'dirt' ? '#cfc2a2' : '#c9c1b2'; g.fillRect(0, 0, w, h);
+        if (kind === 'dirt') {
+          for (i = 0; i < 3500; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,240,200' : '70,50,25') + ',' + (Math.random() * 0.16).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 3); }
+          var wg = g.createLinearGradient(60, 0, 190, 0); wg.addColorStop(0, 'rgba(70,50,25,0)'); wg.addColorStop(0.5, 'rgba(70,50,25,.28)'); wg.addColorStop(1, 'rgba(70,50,25,0)'); g.fillStyle = wg; g.fillRect(60, 0, 130, h);   // worn walking line
+          for (i = 0; i < 90; i++) { g.fillStyle = pick(['#a99a78', '#8d7d5c', '#e2d6b4']); g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.2, 0, 7); g.fill(); }
+          for (i = 0; i < 14; i++) { var tx = 200 + Math.random() * 50, ty = Math.random() * h; g.strokeStyle = pick(['#5f8a34', '#7aa244', '#4a7a2a']); g.lineWidth = 1.5; for (var q = 0; q < 4; q++) { g.beginPath(); g.moveTo(tx + q * 2, ty); g.lineTo(tx + q * 3 - 4, ty - 8 - Math.random() * 6); g.stroke(); } }
+        } else {
+          var cols = kind === 'flag' ? 4 : 8, rows = kind === 'flag' ? 5 : 10, cw = w / cols, rh = h / rows;
+          for (var r = 0; r < rows; r++) for (var c = 0; c < cols + 1; c++) {
+            x = c * cw - (r % 2 ? cw / 2 : 0); y = r * rh;
+            var v = Math.floor(Math.random() * 3);
+            g.fillStyle = ['#d3cbbb', '#c5bdad', '#dad3c4'][v]; g.fillRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
+            g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x + 2, y + 2, cw - 5, 2); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(x + 2, y + rh - 4, cw - 5, 2);
+            if (Math.random() < 0.18) { g.fillStyle = 'rgba(60,45,30,' + (0.05 + Math.random() * 0.1).toFixed(3) + ')'; g.beginPath(); g.ellipse(x + cw / 2, y + rh / 2, cw * 0.35, rh * 0.3, 0, 0, 7); g.fill(); }
+          }
+          g.strokeStyle = 'rgba(70,60,48,.55)'; g.lineWidth = 2; for (r = 0; r <= rows; r++) { g.beginPath(); g.moveTo(0, r * rh); g.lineTo(w, r * rh); g.stroke(); }
+          for (i = 0; i < 4; i++) { var kx = Math.random() * w, ky = Math.random() * h; g.strokeStyle = 'rgba(40,30,20,.4)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(kx, ky); g.lineTo(kx + rnd(-10, 10), ky + rnd(6, 16)); g.lineTo(kx + rnd(-14, 14), ky + rnd(16, 30)); g.stroke(); }
+          for (i = 0; i < 10; i++) { g.fillStyle = pick(['#6a9a3a', '#7fae48']); g.fillRect(Math.random() * w, Math.floor(Math.random() * rows) * rh, 3, 2); }
+          if (kind === 'pave') {                                           // yellow tactile strip along the kerb
+            g.fillStyle = '#e9c23f'; g.fillRect(14, 0, 34, h);
+            for (y = 6; y < h; y += 16) for (x = 20; x < 46; x += 11) { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(x + 1, y + 1, 3.1, 0, 7); g.fill(); g.fillStyle = '#f7dc6c'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+          }
+        }
+        var kg = g.createLinearGradient(0, 0, 14, 0); kg.addColorStop(0, 'rgba(0,0,0,.4)'); kg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = kg; g.fillRect(0, 0, 14, h);          // dark gutter shadow under the kerb
+        var bg = g.createLinearGradient(w - 36, 0, w, 0); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = bg; g.fillRect(w - 36, 0, 36, h);   // wall shadow
+      });
+    }
+    var PAD_KINDS = ['pave', 'pave', 'dirt', 'dirt', 'pave', 'pave', 'pave', 'flag', 'pave', 'pave', 'flag', 'flag', 'pave', 'pave'], padTexes = {}, padTex = null;
+    function padTexFor(k) { if (!padTexes[k]) { var t = makePadTex(k); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, 220 / 3); padTexes[k] = t; } return padTexes[k]; }
+    padTex = padTexFor('pave');
     var padMat = new T.MeshLambertMaterial({ map: padTex });
-    var curbMat = lam(0xe6e0d2);
+    function setPadKind(i) { var t = padTexFor(PAD_KINDS[Math.min(i, PAD_KINDS.length - 1)]); if (t !== padTex) { t.offset.y = padTex.offset.y; padTex = t; padMat.map = t; padMat.needsUpdate = true; } }
+    var curbMat = lam(0xd9d3c4), curbTopMat = lam(0xf1ece0);
     [-1, 1].forEach(function (s) {
-      var pad = new T.Mesh(new T.PlaneGeometry(2.4, roadLen), padMat); pad.rotation.x = -Math.PI / 2; pad.position.set(s * (ROAD_W / 2 + 1.2), 0.28, -roadLen / 2 + 30); scene.add(pad);
+      var pg = new T.PlaneGeometry(2.4, roadLen); if (s < 0) { var uv = pg.attributes.uv; for (var ui = 0; ui < uv.count; ui++) uv.setX(ui, 1 - uv.getX(ui)); }
+      var pad = new T.Mesh(pg, padMat); pad.rotation.x = -Math.PI / 2; pad.position.set(s * (ROAD_W / 2 + 1.2), 0.28, -roadLen / 2 + 30); scene.add(pad);
       var curb = new T.Mesh(new T.BoxGeometry(0.2, 0.28, roadLen), curbMat); curb.position.set(s * (ROAD_W / 2 + 0.1), 0.14, -roadLen / 2 + 30); scene.add(curb);
+      var ctop = new T.Mesh(new T.PlaneGeometry(0.2, roadLen), curbTopMat); ctop.rotation.x = -Math.PI / 2; ctop.position.set(s * (ROAD_W / 2 + 0.1), 0.2815, -roadLen / 2 + 30); scene.add(ctop);   // pale rounded-looking kerb top
     });
     var groundMat = lam(0x6a6258);
     [-1, 1].forEach(function (s) {                                          // two strips either side of the road (none underneath it, so the road can dip into a tunnel)
@@ -3684,7 +3714,7 @@
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
       /* village stage 0..4: segments recycled from now on are dressed for it; ground and sidewalk tints drift over a few seconds (instant = true snaps them) */
       setStage: function (i, instant) {
-        curStage = Math.max(0, Math.min(STAGES.length - 1, i | 0)); setRoadStyle(curStage); groundTgt.setHex(STAGES[curStage].ground); padTgt.setHex(STAGES[curStage].pad);
+        curStage = Math.max(0, Math.min(STAGES.length - 1, i | 0)); setRoadStyle(curStage); setPadKind(curStage); groundTgt.setHex(STAGES[curStage].ground); padTgt.setHex(STAGES[curStage].pad);
         if (instant) { setRoadStyle(curStage); groundMat.color.copy(groundTgt); padMat.color.copy(padTgt); for (var k = 0; k < segs.length; k++) randomize(segs[k]); }
       },
       stage: function () { return curStage; },
