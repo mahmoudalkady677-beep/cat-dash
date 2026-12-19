@@ -974,6 +974,8 @@
       if (dz < w + 9) return false;                                                  // keep rows intact: only isolated vehicles move
       if ((q.hit.wide || q.lane === nl) && dz < w + 20) return false;                // room in the target lane, front and back
     }
+    for (var pj = 0; pj < pickups.length; pj++) { var pc = pickups[pj]; if (pc.taken || (pc.kind !== 'coin' && pc.kind !== 'tuna')) continue; if (Math.abs(pc.x - lx(nl)) < 1.2 && pc.z > z - 4 && catchesUp(o, z, { hit: { halfD: 0.3 } }, pc.z)) return false; }   // never into a lane whose coins it would overtake
+
     return true;
   }
   function trafficLanes(dt) {
@@ -1170,6 +1172,21 @@
       addObs(lowType(), lane, z); addObs('sign', lane, z - d); addObs('barrier', clampLane(lane + (lane === 1 ? -1 : 1)), z - 2 * d);
       coinArc(lane, z - 0.5 * d, 4, 1.1); return 3; } }
   ];
+  /* a vehicle must never swallow a coin: any coin that a moving vehicle in its lane would reach (or that spawned inside a solid object) is removed when the row is placed */
+  function coinUnsafe(pk) {
+    var cz = pk.z, ghost = { hit: { halfD: 0.3 } };
+    for (var i = 0; i < obstacles.length; i++) {
+      var q = obstacles[i]; if (q.dead || q.hit.wide || q.hit.slide) continue;
+      if (Math.abs(pk.x - q.x) > q.hit.halfW + 1.0) continue;
+      var qz = q.mesh.position.z;
+      if (Math.abs(cz - qz) < q.hit.halfD + 0.5 && pk.y > q.hit.y0 - 0.2 && pk.y < q.hit.y1 + 0.15) return true;   // inside it
+      if ((q.vz || 0) > 0.5 && qz < cz && pk.y < q.hit.y1 + 0.15 && catchesUp(q, qz, ghost, cz)) return true;       // it would overtake the coin
+    }
+    return false;
+  }
+  function sanitizeCoins() {
+    for (var i = 0; i < pickups.length; i++) { var pk = pickups[i]; if ((pk.kind === 'coin' || pk.kind === 'tuna') && !pk.taken && !pk.mag && pk.z < -6 && coinUnsafe(pk)) pk.taken = true; }
+  }
   function spawnPattern() {
     var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9) return world.stage() === 9 ? w : 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
     var avail = PATTERNS.filter(function (p) { return G.dist >= p.min && wt(p) > 0; }), tot = 0, i;
@@ -1195,6 +1212,7 @@
       G.nextLetter = G.dist + 480 + Math.random() * 260; G.letterLive = true;
       var lp = newPickup('letter', lx(LANES[(Math.random() * 3) | 0]), 1.35, obsEnd - 14); lp.letter = nextLetterIdx();
     }
+    sanitizeCoins();
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
     var react = Math.max(0.52, 0.85 - G.dist / 3400) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.3;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
@@ -2044,10 +2062,11 @@
       if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = p.y + Math.sin(G.t * 3 + p.spin) * 0.18 + (FEAT.length ? gh(p.z) : 0); var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
       else if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
       else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
+      if (!p.taken && !p.mag && (p.kind === 'coin' || p.kind === 'tuna') && p.z < -4 && p.z > -45 && coinUnsafe(p)) { p.taken = true; p.byVeh = false; }   // a vehicle is about to pass near this coin: it quietly disappears, never eaten in view
       if (!p.taken && !p.mag) {                                                  // a vehicle (or crate) that reaches a coin runs it over: nothing may float inside a solid object
         for (var oi = 0; oi < obstacles.length; oi++) {
           var ob2 = obstacles[oi], h2 = ob2.hit; if (ob2.dead || h2.wide || h2.slide) continue;
-          if (Math.abs(p.x - ob2.x) < h2.halfW + 0.2 && Math.abs(p.z - ob2.mesh.position.z) < h2.halfD + 0.3 && p.y > h2.y0 - 0.2 && p.y < h2.y1 + 0.15) { p.taken = true; break; }
+          if (Math.abs(p.x - ob2.x) < h2.halfW + 0.2 && Math.abs(p.z - ob2.mesh.position.z) < h2.halfD + 0.3 && p.y > h2.y0 - 0.2 && p.y < h2.y1 + 0.15) { p.taken = true; p.byVeh = true; break; }
         }
       }
       if (!p.taken && !p.missed && p.kind === 'coin' && p.z > 1.3) { p.missed = true; G.coinChain = 0; }   // a coin slipped past: the chime restarts low
