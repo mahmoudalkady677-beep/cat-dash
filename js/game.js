@@ -2248,8 +2248,8 @@
       var tilt = Math.max(-9, Math.min(9, (P.x - (G.rsX == null ? P.x : G.rsX)) / Math.max(dt, 0.001) * 1.6)); G.rsX = P.x;
       G.rsTilt = (G.rsTilt || 0) * 0.8 + tilt * 0.2;
       var bob = G.cdT > 0 ? 0 : Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * hh * 0.025 * (P.grounded ? 1 : 0);
-      rsEl.style.display = 'block'; rsEl.style.height = hh + 'px'; rsEl.style.left = fx + 'px'; rsEl.style.top = (fy - hh + (sl ? hh * 0.34 : 0) - bob) + 'px';
-      rsEl.style.transform = 'translateX(-50%) rotate(' + G.rsTilt.toFixed(2) + 'deg) scale(' + (sl ? '1.12,0.62' : (P.grounded ? '1,' + (1 - Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * 0.025).toFixed(3) : '0.97,1.04')) + ')';
+      rsEl.style.display = 'block'; rsEl.style.height = hh + 'px'; rsEl.style.left = fx + 'px'; rsEl.style.top = (fy - hh + (sl ? hh * 0.04 : 0) - bob) + 'px';
+      rsEl.style.transform = (sl ? 'perspective(' + Math.round(hh * 2.6) + 'px) ' : '') + 'translateX(-50%) rotate(' + G.rsTilt.toFixed(2) + 'deg) ' + (sl ? 'rotateX(' + (window.__slX || 40) + 'deg) scale(1.12,1)' : 'scale(' + (P.grounded ? '1,' + (1 - Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * 0.025).toFixed(3) : '0.97,1.04') + ')');
       rsEl.children[0].style.display = !rsFront && !ph ? 'block' : 'none'; rsEl.children[1].style.display = !rsFront && ph ? 'block' : 'none'; rsEl.children[2].style.display = rsFront ? 'block' : 'none';
       rsEl.style.opacity = (P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0) ? '0.35' : '1';
       runner.blob.visible = true;
