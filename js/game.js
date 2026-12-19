@@ -1666,7 +1666,13 @@
   var ONLINE = true, boardTab = 'world', wb = { state: 'ok', rows: [] };
   var RIVAL_NAMES = ['كريم', 'منة', 'يوسف', 'ليلى', 'عمر', 'نور', 'حسن', 'سلمى', 'مصطفى', 'هنا', 'أحمد', 'مريم', 'محمود', 'جنى', 'خالد', 'فرح', 'إسلام', 'ملك', 'عبدالله', 'رودينا', 'طارق', 'ياسمين', 'زياد', 'دنيا', 'مازن', 'آية', 'سيف', 'روان', 'بلال', 'هبة', 'ياسر', 'شهد', 'أدهم', 'رنا', 'علي', 'جودي', 'هاني', 'سارة', 'تامر', 'لجين', 'ماجد', 'أسماء', 'رامي', 'نادين', 'وليد', 'إيمان', 'فادي', 'بسمة', 'شريف', 'ميار'];
   function rivalRows() {
-    var rows = RIVAL_NAMES.map(function (n, i) { var s = Math.round(560 * Math.pow(0.935, i) + 18 + ((i * 37) % 11)); return { n: n, s: s, d: 800 + Math.round(s * 9.5), st: Math.min(13, Math.floor(s / 45)), r: 1 }; });
+    /* the rivals look alive: their numbers drift a little every day (same for everyone, no server) and slowly climb over the months, so the order keeps shuffling */
+    var day = Math.floor(Date.now() / 864e5), grow = 1 + Math.min(Math.max(day - 20806, 0), 120) * 0.001;
+    function h(i, d) { var x = Math.sin(i * 127.1 + d * 311.7) * 43758.5453; return x - Math.floor(x); }
+    var rows = RIVAL_NAMES.map(function (n, i) {
+      var base = 2500 * Math.pow(0.915, i) + 30, s = Math.round(base * grow * (0.93 + h(i, day) * 0.14));
+      return { n: n, s: s, d: 900 + Math.round(s * 7.5), st: Math.min(13, Math.floor(s / 180)), r: 1 };
+    }).sort(function (a, b) { return b.s - a.s; });
     var best = save.boardC[0], mine = best ? { n: save.nick || L('أنت', 'You'), s: best.s, d: best.d, st: best.st, me: 1 } : null;
     if (mine) { rows.push(mine); rows.sort(function (a, b) { return b.s - a.s || (a.me ? -1 : 1); }); }
     return rows.slice(0, 50);
