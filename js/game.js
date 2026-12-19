@@ -2089,7 +2089,7 @@
   function layoutCamera(dt) {
     if (window.__camHold) return;                // test hook: lets automated screenshots frame the scene
     var aspect = camera.aspect, tanV = Math.tan(G.baseFov * Math.PI / 360);
-    var dist = Math.max(5.6, Math.min(9.2, 3.0 / (tanV * aspect)));   // closer chase camera: the runner reads bigger on phones
+    var dist = Math.max(4.8, Math.min(7.8, 2.5 / (tanV * aspect)));   // closer chase camera: the runner reads bigger on phones
     // while the dogs are chasing right behind the runner, lift the camera and pull it in a little so the
     // dogs sit low in the frame and never cover the runner or the obstacles ahead
     var dogNear = (G.state === 'playing' || G.state === 'paused' || G.state === 'dying') ? Math.max(0, Math.min(1, (12 - G.dogZ) / 8)) : 0;
@@ -2241,7 +2241,7 @@
       if (!rsEl.firstChild) for (var rq = 0; rq < 3; rq++) { var ri2 = document.createElement('img'); ri2.src = rq === 2 ? 'art/dash-menu.webp' : 'art/dash-back-' + (rq ? 'b' : 'a') + '.webp'; ri2.alt = ''; ri2.draggable = false; rsEl.appendChild(ri2); }
       camera.updateMatrixWorld(); var wx = P.x, wy = runner.root.position.y, cw = canvas.clientWidth, ch2 = canvas.clientHeight;   // camera matrix refreshed first so the sprite never trails the world by a frame
       _hv.set(wx, wy, 0).project(camera); var fx = (_hv.x + 1) / 2 * cw, fy = (1 - _hv.y) / 2 * ch2;
-      _hv.set(wx, wy + 1.95, 0).project(camera); var hy2 = (1 - _hv.y) / 2 * ch2, hh = (fy - hy2) * 1.15;
+      _hv.set(wx, wy + 1.95, 0).project(camera); var hy2 = (1 - _hv.y) / 2 * ch2, hh = (fy - hy2) * 1.38;
       var spd = Math.max(0.6, G.speed / 14), ph = Math.floor(t * 6.5 * spd) % 2, sl = P.slideT > 0 && G.state === 'playing' && HV.k < 0.02; if (HV.k > 0.02 || (G.state === 'intro' && !rsFront)) ph = 0; var dead = G.state === 'dying' || G.state === 'over'; if (dead || G.state === 'paused' || G.state === 'ad') ph = 0;
       var tilt = Math.max(-9, Math.min(9, (P.x - (G.rsX == null ? P.x : G.rsX)) / Math.max(dt, 0.001) * 1.6)); G.rsX = P.x;
       G.rsTilt = (G.rsTilt || 0) * 0.8 + tilt * 0.2; if (dead) G.rsTilt = Math.sin(t * 38) * 3 * Math.max(0, 1 - G.deadT / 1.2) + 4;
