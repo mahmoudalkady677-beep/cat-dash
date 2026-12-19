@@ -113,7 +113,8 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 .sp-scene text{font-family:"Arial Rounded MT Bold","Trebuchet MS",Cairo,sans-serif}.sp-scene .ar{font-family:Cairo,Arial,sans-serif}
 .sp-scene #spx_hero :is(rect,circle,ellipse,path):not([stroke]):not([opacity]):not([fill^="url"]):not([fill="#fff"]):not([fill="none"]),
 .sp-scene #spx_cat :is(rect,circle,ellipse,path):not([stroke]):not([opacity]):not([fill^="url"]):not([fill="#fff"]):not([fill="none"]){stroke:#2a1208;stroke-width:1.5;stroke-linejoin:round;paint-order:stroke fill}
-@keyframes spHint{from{opacity:.45}to{opacity:1}}
+@keyframes spPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+.sp-scene #spx_hint{transform-box:fill-box;transform-origin:center}
 #splash.gone{opacity:0;transform:scale(1.08);pointer-events:none}
 .sp-sky{position:absolute;inset:0;pointer-events:none}
 .sp-sun{position:absolute;left:50%;top:72%;width:46vmin;height:46vmin;margin:-23vmin 0 0 -23vmin;border-radius:50%;

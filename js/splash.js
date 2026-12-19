@@ -10,7 +10,7 @@
   var MIN = 4600;    // ms: boot.js keeps the splash at least this long so the toss and the first laughs are seen
   var HA = EN ? ['hahaha', 'hehehe', 'hahaha', 'hihihi', 'hahaha'] : ['هههههه', 'هاهاهاها', 'ههههه', 'هيهيهي', 'هههههه'];
   var LB = function (p) { var n = Math.round(p * 100); return EN ? 'Loading ' + n + '%' : 'جاري التحميل ' + n.toLocaleString('ar-EG') + '٪'; };
-  var gT = 0;
+  var gT = 0, unlocked = false;
   try {
     var holder = document.createElement('div');
     holder.innerHTML = `<svg class="sp-scene" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -61,7 +61,7 @@
  <!-- progress -->
  <g id="spx_pbar"><rect x="48" y="730" width="294" height="16" rx="8" fill="#12081f" opacity=".7" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
  <rect id="spx_pfill" x="51" y="733" width="10" height="10" rx="5" fill="#ffb21c"/><rect id="spx_pgloss" x="51" y="733" width="10" height="4" rx="2" fill="#fff" opacity=".4"/>
- <text class="ar" id="spx_ptxt" x="195" y="722" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe9c2" stroke="#2a1408" stroke-width="3" paint-order="stroke"></text><text class="ar" id="spx_hint" x="195" y="764" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" stroke="#2a1408" stroke-width="3" paint-order="stroke">${EN?'🔊 Tap the screen for sound':'🔊 المس الشاشة للصوت'}</text></g>
+ <text class="ar" id="spx_ptxt" x="195" y="722" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe9c2" stroke="#2a1408" stroke-width="3" paint-order="stroke"></text><g id="spx_hint" style="cursor:pointer"><rect x="85" y="742" width="220" height="38" rx="19" fill="#ffd34d" stroke="#6b3a00" stroke-width="3"/><text class="ar" x="195" y="767" text-anchor="middle" font-size="16" font-weight="900" fill="#4a2400">${EN?'🔊 Tap for sound':'🔊 المس عشان تسمع'}</text></g></g>
 </g>
 
 <rect id="spx_flash" x="-1500" y="-1500" width="3390" height="3600" fill="#fff" opacity="0"/>
@@ -216,8 +216,8 @@ function pose(g){
  rays.setAttribute('transform',`rotate(${t*4} 195 360)`);
  bk.forEach(b=>{const y=((b.y-t*b.s*3)%760+760)%760;b.e.setAttribute('cx',b.x+Math.sin(t*.8+b.p)*8);b.e.setAttribute('cy',y);b.e.setAttribute('opacity',.1+.18*Math.sin(t*1.5+b.p)**2)});
  $('#shine').setAttribute('x',((t%3)/3)*560-120);
- const p=.06+.9*Math.min(1,gT/(MIN/1000));const w=Math.max(10,288*p);$('#pfill').setAttribute('width',w);$('#pgloss').setAttribute('width',w-0);
- $('#ptxt').textContent=LB(p);
+ const ready=!unlocked&&gT>MIN/1000;const p=ready?1:.06+.9*Math.min(1,gT/(MIN/1000));const w=Math.max(10,288*p);$('#pfill').setAttribute('width',w);$('#pgloss').setAttribute('width',w-0);
+ $('#ptxt').textContent=ready?(EN?'Ready!':'جاهز!'):LB(p);
 }
 
     var t0 = performance.now(), prev = null;
@@ -234,11 +234,11 @@ function pose(g){
       prev = e; requestAnimationFrame(loop);
     }
     try { if (window.Sfx && !MUTED) Sfx.init(); } catch (e) {}
-    var unlocked = false;
-    window.__spHoldUntil = Date.now() + MIN;
+    
+    window.__spHoldUntil = Date.now() + (MUTED ? MIN : 20000);   // audio locked (iPhone): wait for a touch, up to 20 s
     function restart() {            // audio is allowed now: play the scene again from the start so the laugh and the toss are heard
       if (unlocked) return; unlocked = true;
-      var h = $('#hint'); if (h) h.setAttribute('opacity', 0);
+      var h = $('#hint'); if (h) h.style.display = 'none';
       t0 = performance.now(); prev = null; window.__spHoldUntil = Date.now() + MIN;
     }
     function unlock() {
@@ -249,9 +249,9 @@ function pose(g){
       } catch (e) {}
     }
     ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) { sp.addEventListener(ev, unlock, { passive: true }); document.addEventListener(ev, unlock, { passive: true }); });
-    if (MUTED) { var hh = $('#hint'); if (hh) hh.setAttribute('opacity', 0); }
+    if (MUTED) { var hh = $('#hint'); if (hh) hh.style.display = 'none'; unlocked = true; }
     else if (Sfx && Sfx.ctx && Sfx.ctx.state === 'running') { restart(); }
-    else { var hn = $('#hint'); if (hn) hn.style.animation = 'spHint 1.2s ease-in-out infinite alternate'; }
+    else { var hn = $('#hint'); if (hn) hn.style.animation = 'spPulse 1s ease-in-out infinite alternate'; }
     loop();
   } catch (err) { try { console.error("splash:", err && err.message); } catch (e2) {} var old = sp.querySelector('svg.sp-scene'); if (old) old.remove(); sp.className = sp.className.replace(/\bsp-new\b/, '').trim(); }
 })();
