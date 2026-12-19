@@ -2488,26 +2488,76 @@
     var CR = buildCritters(scene), ballGeo = vcMerge([[sphG(0.11, 12, 9), 0xfafafa, new T.Matrix4()], [sphG(0.05, 6, 4), 0x222222, TRS(0, 0.075, 0.045)], [sphG(0.05, 6, 4), 0x222222, TRS(0.07, -0.03, -0.05)], [sphG(0.05, 6, 4), 0x222222, TRS(-0.07, -0.02, -0.05)]]), ballMat = new T.MeshLambertMaterial({ vertexColors: true });
     var maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     var wallBase = PALETTES.map(wallTex);
-    // road: worn asphalt with darker wheel tracks, cracks, patches and a manhole
-    var roadTex = canvasTex(512, 512, function (g, w, h) {
-      g.fillStyle = '#3d414b'; g.fillRect(0, 0, w, h);
-      for (var i = 0; i < 5000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.08).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
-      var lc = [w * (ROAD_W / 2 - LANE) / ROAD_W, w * 0.5, w * (ROAD_W / 2 + LANE) / ROAD_W];
-      lc.forEach(function (cx) { [-0.28, 0.28].forEach(function (o) { var tg = g.createLinearGradient(cx + o * LANE / ROAD_W * w - 22, 0, cx + o * LANE / ROAD_W * w + 22, 0); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(0.5, 'rgba(0,0,0,.16)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fillRect(cx + o * LANE / ROAD_W * w - 22, 0, 44, h); }); });
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; for (var c = 0; c < 6; c++) { var cx0 = Math.random() * w, cy0 = Math.random() * h; g.beginPath(); g.moveTo(cx0, cy0); for (var s = 0; s < 5; s++) { cx0 += (Math.random() - 0.4) * 24; cy0 += Math.random() * 20; g.lineTo(cx0, cy0); } g.stroke(); }
-      g.fillStyle = 'rgba(20,22,28,.35)'; g.fillRect(70, 60, 120, 40); g.fillRect(330, 320, 90, 50);
-      g.fillStyle = '#2b2e36'; g.beginPath(); g.arc(w * 0.62, h * 0.82, 17, 0, 7); g.fill(); g.strokeStyle = '#555a66'; g.lineWidth = 3; g.stroke();
-      g.fillStyle = '#f4f4f4';
-      var x1 = (ROAD_W / 2 - LANE / 2) / ROAD_W * w, x2 = (ROAD_W / 2 + LANE / 2) / ROAD_W * w;
-      g.globalAlpha = 0.92; g.fillRect(x1 - 4, 0, 8, h * 0.5); g.fillRect(x2 - 4, 0, 8, h * 0.5); g.globalAlpha = 1;
-      g.fillStyle = '#ffd24a'; g.fillRect(6, 0, 8, h); g.fillRect(w - 14, 0, 8, h);
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(14, 0, 4, h); g.fillRect(w - 18, 0, 4, h);
-    });
-    roadTex.wrapS = T.ClampToEdgeWrapping; roadTex.wrapT = T.RepeatWrapping; roadTex.anisotropy = maxAniso;
-    var roadLen = 220, tile = 8; roadTex.repeat.set(1, roadLen / tile);
+    // road surface: one texture per kind of street (worn asphalt, dusty, dirt, cobbles, paving stones...), swapped in with the stage
+    var ROAD_STYLES = [
+      { k: 'asph', base: '#3d414b', cracks: 6, patch: 2, man: 1, edge: '#ffd24a', lane: 0.92 },                                            // 0 village street
+      { k: 'asph', base: '#46444a', cracks: 8, patch: 4, man: 1, edge: '#ffd24a', lane: 0.8, dust: '#b99a6a', dustA: 0.5 },              // 1 market: dusty, patched
+      { k: 'asph', base: '#3d454b', cracks: 5, patch: 2, man: 0, edge: '#f0f0f0', lane: 0.9, dust: '#5d7a3a', dustA: 0.35 },              // 2 canal road: damp, mossy edges
+      { k: 'dirt', base: '#8c7650', cracks: 0, patch: 0, man: 0, edge: null, lane: 0.38, dust: '#5f8a34', dustA: 0.55 },                  // 3 fields: farm track
+      { k: 'asph', base: '#2e3138', cracks: 1, patch: 0, man: 0, edge: '#f4f4f4', lane: 1.0, fresh: true },                              // 4 stadium: fresh asphalt
+      { k: 'asph', base: '#2a2d33', cracks: 0, patch: 0, man: 0, edge: '#ffffff', lane: 1.0, fresh: true, mid: '#ffd24a' },              // 5 airport
+      { k: 'asph', base: '#4a4640', cracks: 4, patch: 2, man: 0, edge: '#ffd24a', lane: 0.85, dust: '#d9b87a', dustA: 0.7, drift: true },  // 6 pyramids: sand drifts
+      { k: 'cobble', base: '#7a6a58', lane: 0.5 },                                                                                         // 7 khan el-khalili
+      { k: 'asph', base: '#4b4f58', cracks: 2, patch: 1, man: 0, edge: '#f4f4f4', lane: 1.0, fresh: true },                              // 8 nile corniche
+      { k: 'asph', base: '#403f3c', cracks: 7, patch: 3, man: 1, edge: '#ffd24a', lane: 0.8, dust: '#8a6a4a', dustA: 0.45 },              // 9 railway road
+      { k: 'paving', base: '#8c7d66', lane: 0.55 },                                                                                         // 10 qaitbay
+      { k: 'asph', base: '#35373e', cracks: 1, patch: 0, man: 0, edge: '#e3b23c', lane: 0.95, fresh: true, gold: true },                 // 11 umm kulthum square
+      { k: 'asph', base: '#5b5143', cracks: 4, patch: 1, man: 0, edge: '#f0e2b8', lane: 0.8, dust: '#d9b87a', dustA: 0.7, drift: true },  // 12 luxor
+      { k: 'asph', base: '#3a3f4a', cracks: 2, patch: 1, man: 0, edge: '#f4f4f4', lane: 1.0, salt: true }                                 // 13 alexandria corniche
+    ];
+    function makeRoadTex(st) {
+      return canvasTex(512, 512, function (g, w, h) {
+        g.fillStyle = st.base; g.fillRect(0, 0, w, h);
+        var i, x, y;
+        if (st.k === 'cobble') {
+          for (y = 0; y < h; y += 22) for (x = -((y / 22) % 2) * 12; x < w; x += 24) { g.fillStyle = pick(['#8a7a66', '#6e5f4e', '#7d6d5a', '#938470', '#695a49']); g.beginPath(); g.ellipse(x + 12, y + 11, 10.5, 9.5, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x + 6, y + 5, 8, 3); }
+        } else if (st.k === 'paving') {
+          for (y = 0; y < h; y += 32) { var off = (y / 32) % 2 ? 24 : 0; for (x = -off; x < w; x += 48) { g.fillStyle = pick(['#97886f', '#85765f', '#a09177', '#8f806a']); g.fillRect(x + 1.5, y + 1.5, 45, 29); } }
+          g.strokeStyle = 'rgba(40,30,20,.45)'; g.lineWidth = 2; for (y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+        } else if (st.k === 'dirt') {
+          for (i = 0; i < 6000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,235,190' : '50,35,15') + ',' + (Math.random() * 0.14).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 4); }
+          [w * 0.32, w * 0.68].forEach(function (cx) { var tg = g.createLinearGradient(cx - 40, 0, cx + 40, 0); tg.addColorStop(0, 'rgba(40,28,12,0)'); tg.addColorStop(0.5, 'rgba(40,28,12,.38)'); tg.addColorStop(1, 'rgba(40,28,12,0)'); g.fillStyle = tg; g.fillRect(cx - 40, 0, 80, h); });
+          for (i = 0; i < 160; i++) { g.fillStyle = pick(['#b7a27a', '#6f5c3e', '#9c8760']); g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 0, 7); g.fill(); }
+        } else {
+          for (i = 0; i < 5000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * (st.fresh ? 0.05 : 0.08)).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+          if (!st.fresh) {
+            var lc = [w * (ROAD_W / 2 - LANE) / ROAD_W, w * 0.5, w * (ROAD_W / 2 + LANE) / ROAD_W];
+            lc.forEach(function (cx) { [-0.28, 0.28].forEach(function (o) { var tg = g.createLinearGradient(cx + o * LANE / ROAD_W * w - 22, 0, cx + o * LANE / ROAD_W * w + 22, 0); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(0.5, 'rgba(0,0,0,.16)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fillRect(cx + o * LANE / ROAD_W * w - 22, 0, 44, h); }); });
+          }
+          g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; for (var c = 0; c < (st.cracks || 0); c++) { var cx0 = Math.random() * w, cy0 = Math.random() * h; g.beginPath(); g.moveTo(cx0, cy0); for (var s2 = 0; s2 < 5; s2++) { cx0 += (Math.random() - 0.4) * 24; cy0 += Math.random() * 20; g.lineTo(cx0, cy0); } g.stroke(); }
+          for (i = 0; i < (st.patch || 0); i++) { g.fillStyle = 'rgba(20,22,28,.3)'; g.fillRect(40 + Math.random() * (w - 160), Math.random() * (h - 50), 60 + Math.random() * 70, 24 + Math.random() * 24); }
+          if (st.man) { g.fillStyle = '#2b2e36'; g.beginPath(); g.arc(w * 0.62, h * 0.82, 17, 0, 7); g.fill(); g.strokeStyle = '#555a66'; g.lineWidth = 3; g.stroke(); }
+          if (st.salt) { for (i = 0; i < 40; i++) { g.fillStyle = 'rgba(220,230,240,' + (0.05 + Math.random() * 0.08).toFixed(3) + ')'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 22, 4 + Math.random() * 10, Math.random() * 3, 0, 7); g.fill(); } }
+        }
+        if (st.dust) {                                                     // sand / moss / grass blown in from both edges
+          [0, 1].forEach(function (sd) {
+            var ex = sd ? w : 0, dir = sd ? -1 : 1, dg = g.createLinearGradient(ex, 0, ex + dir * 120, 0); dg.addColorStop(0, st.dust); dg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.globalAlpha = st.dustA; g.fillStyle = dg; g.fillRect(sd ? w - 120 : 0, 0, 120, h); g.globalAlpha = 1;
+            if (st.drift) for (var d = 0; d < 7; d++) { g.fillStyle = st.dust; g.globalAlpha = 0.28; g.beginPath(); g.ellipse(ex + dir * (30 + Math.random() * 90), Math.random() * h, 26 + Math.random() * 40, 5 + Math.random() * 9, Math.random() * 0.6 - 0.3, 0, 7); g.fill(); g.globalAlpha = 1; }
+          });
+        }
+        var x1 = (ROAD_W / 2 - LANE / 2) / ROAD_W * w, x2 = (ROAD_W / 2 + LANE / 2) / ROAD_W * w;
+        g.fillStyle = '#f4f4f4'; g.globalAlpha = st.lane; g.fillRect(x1 - 4, 0, 8, h * 0.5); g.fillRect(x2 - 4, 0, 8, h * 0.5); g.globalAlpha = 1;
+        if (st.mid) { g.fillStyle = st.mid; g.fillRect(w * 0.5 - 3, 0, 6, h * 0.5); }
+        if (st.edge) {
+          g.fillStyle = st.edge; g.fillRect(6, 0, 8, h); g.fillRect(w - 14, 0, 8, h);
+          g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(14, 0, 4, h); g.fillRect(w - 18, 0, 4, h);
+          if (st.gold) { g.fillStyle = 'rgba(227,178,60,.8)'; g.fillRect(22, 0, 3, h); g.fillRect(w - 25, 0, 3, h); }
+        }
+      });
+    }
+    var roadTexes = ROAD_STYLES.map(function () { return null; });
+    function roadTexFor(i) {
+      if (!roadTexes[i]) { var t = makeRoadTex(ROAD_STYLES[i]); t.wrapS = T.ClampToEdgeWrapping; t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, 220 / 8); t.offset.y = roadTex ? roadTex.offset.y : 0; roadTexes[i] = t; }
+      return roadTexes[i];
+    }
+    var roadTex = null;
+    roadTex = roadTexFor(0);
+    var roadLen = 220, tile = 8;
     var road = new T.Mesh(new T.PlaneGeometry(ROAD_W, roadLen, 1, roadLen), new T.MeshStandardMaterial({ map: roadTex, roughness: 0.95, metalness: 0 }));   // 1 m rows: the road can rise onto a bridge or dip into a tunnel
     road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -roadLen / 2 + 30); road.frustumCulled = false; scene.add(road);
     var roadBent = false;
+    function setRoadStyle(i) { var t = roadTexFor(Math.min(i, ROAD_STYLES.length - 1)); if (t !== roadTex) { roadTex = t; road.material.map = t; road.material.needsUpdate = true; } }
 
     var padTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#c4bcad'; g.fillRect(0, 0, w, h);
@@ -3634,8 +3684,8 @@
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
       /* village stage 0..4: segments recycled from now on are dressed for it; ground and sidewalk tints drift over a few seconds (instant = true snaps them) */
       setStage: function (i, instant) {
-        curStage = Math.max(0, Math.min(STAGES.length - 1, i | 0)); groundTgt.setHex(STAGES[curStage].ground); padTgt.setHex(STAGES[curStage].pad);
-        if (instant) { groundMat.color.copy(groundTgt); padMat.color.copy(padTgt); for (var k = 0; k < segs.length; k++) randomize(segs[k]); }
+        curStage = Math.max(0, Math.min(STAGES.length - 1, i | 0)); setRoadStyle(curStage); groundTgt.setHex(STAGES[curStage].ground); padTgt.setHex(STAGES[curStage].pad);
+        if (instant) { setRoadStyle(curStage); groundMat.color.copy(groundTgt); padMat.color.copy(padTgt); for (var k = 0; k < segs.length; k++) randomize(segs[k]); }
       },
       stage: function () { return curStage; },
       flyer: flyer, flyNow: function () { FLY.t = 0; }, airNow: function (typ, x) { airLaunch(typ, x); }, airInfo: function () { return AFL.map(function (a) { return [a.on, a.typ, +a.m.position.x.toFixed(1), +a.m.position.y.toFixed(1), +a.m.position.z.toFixed(1), a.m.visible]; }); },
