@@ -238,12 +238,7 @@ function pose(g){
     
     window.__spHoldUntil = Date.now() + MIN;
     function unlock() { try { if (!MUTED && window.Sfx) { Sfx.init(); Sfx.resume(); } } catch (e) {} }
-    var note = null, lastTap = 0, noteGone = false;
-    if (!MUTED) {      // small notice on the side: touching the cat plays her meow (that touch is also what lets the iPhone play sound)
-      note = document.createElement('div'); note.className = 'sp-note';
-      note.innerHTML = '<span>🐱</span><b>' + (EN ? 'Tap the cat to hear her' : 'المس القطة عشان تسمع صوتها') + '</b>';
-      sp.appendChild(note);
-    }
+    var note = null, lastTap = 0, noteGone = true;
     var pop = -9;
     function tap(e) {
       var now = Date.now(); if (now - lastTap < 350) return; lastTap = now;
@@ -260,6 +255,10 @@ function pose(g){
     window.__spPop = function (t) { var u = t - pop; return u >= 0 && u < .5 ? Math.sin(u / .5 * Math.PI) : 0; };
     ['touchend', 'click'].forEach(function (ev) { sp.addEventListener(ev, tap, { passive: true }); });
     ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) { sp.addEventListener(ev, function () { if (ev !== 'keydown') return; unlock(); }, { passive: true }); });
+    var tries = 0, mt = setInterval(function () {      // no button: try to start sound right away; the moment the browser allows it, music starts
+      if (!sp.parentNode || ++tries > 120) { clearInterval(mt); return; }
+      try { if (MUTED || !window.Sfx) return; if (!Sfx.ctx) Sfx.init(); else if (Sfx.ctx.state !== 'running') Sfx.resume(); if (Sfx.ctx && Sfx.ctx.state === 'running' && window.Music && !Music.on) Music.start('menu'); } catch (e) {}
+    }, 150);
     loop();
   } catch (err) { try { console.error("splash:", err && err.message); } catch (e2) {} var old = sp.querySelector('svg.sp-scene'); if (old) old.remove(); sp.className = sp.className.replace(/\bsp-new\b/, '').trim(); }
 })();
