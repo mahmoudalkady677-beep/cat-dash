@@ -3555,6 +3555,27 @@
       sp.scale.setScalar(3.6); sp.position.set(-17, 0, -122); sp.rotation.y = 1.45; giza.add(sp);
     })();
     giza.visible = false; scene.add(giza);
+    /* Cairo Stadium from afar: the big arcaded bowl with its red-and-white crown and four floodlight pylons, at the end of the road on the stadium stage only (hazed like Giza) */
+    var arena = new T.Group(), arenaMats = [], arenaK = 0;
+    (function () {
+      function am(hex, emi) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); if (emi) m.emissive = new T.Color(emi); arenaMats.push({ m: m, base: new T.Color(hex) }); return m; }
+      var CX = 46, CZ = -170, R = 40;
+      var wall = new T.Mesh(new T.CylinderGeometry(R, R * 1.03, 17, 40, 1, true), am(0xe8dfc8)); wall.material.side = T.DoubleSide; wall.position.set(CX, 8.5, CZ); arena.add(wall);
+      var inner = new T.Mesh(new T.CylinderGeometry(R * 0.78, R * 0.98, 15, 40, 1, true), am(0xb9ae94)); inner.material.side = T.DoubleSide; inner.position.set(CX, 7.5, CZ); arena.add(inner);
+      var pit = new T.Mesh(new T.CircleGeometry(R * 0.78, 40), am(0x4f9a3a)); pit.rotation.x = -Math.PI / 2; pit.position.set(CX, 0.4, CZ); arena.add(pit);
+      var crown = new T.Mesh(new T.CylinderGeometry(R * 1.04, R * 1.04, 2.2, 40, 1, true), am(0xd62839)); crown.material.side = T.DoubleSide; crown.position.set(CX, 17.6, CZ); arena.add(crown);
+      var crownW = new T.Mesh(new T.CylinderGeometry(R * 1.05, R * 1.05, 0.9, 40, 1, true), am(0xf4f4f4)); crownW.material.side = T.DoubleSide; crownW.position.set(CX, 16.2, CZ); arena.add(crownW);
+      var archM = am(0x5b4a38);
+      for (var a2 = 0; a2 < 36; a2++) { var an = a2 / 36 * Math.PI * 2; if (Math.sin(an) > -0.1) { var ar = new T.Mesh(new T.BoxGeometry(2.0, 6.5, 0.6), archM); ar.position.set(CX + Math.cos(an) * (R * 1.025 - 0.2), 4.4, CZ + Math.sin(an) * (R * 1.025 - 0.2)); ar.rotation.y = -an + Math.PI / 2; arena.add(ar); } }
+      var mastM = am(0xbfc5cc), panelM = am(0xf6f2d8, 0x403c20);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+        var mx = CX + q[0] * R * 0.92, mz = CZ + q[1] * R * 0.92;
+        var m = new T.Mesh(new T.CylinderGeometry(0.7, 1.0, 46, 6), mastM); m.position.set(mx, 23, mz); arena.add(m);
+        var pn = new T.Mesh(new T.BoxGeometry(11, 5.5, 0.8), panelM); pn.position.set(mx, 47.5, mz); pn.rotation.y = q[0] * 0.5; arena.add(pn);
+      });
+      var gnd = new T.Mesh(new T.PlaneGeometry(520, 160), am(0x6f8a4a)); gnd.rotation.x = -Math.PI / 2; gnd.position.set(0, -0.08, CZ); arena.add(gnd);
+    })();
+    arena.visible = false; scene.add(arena);
     return {
       segs: segs, critters: CR, forcePolice: function () { POLICE.cool = 0; },
       roadMat: road.material,
@@ -3591,6 +3612,12 @@
           for (var gi = 0; gi < gizaMats.length; gi++) { var gmx = gizaMats[gi]; gmx.m.opacity = gizaK; if (fc) gmx.m.color.copy(gmx.base).lerp(fc, 0.22); }
         }
 
+        arenaK += ((curStage === 4 ? 1 : 0) - arenaK) * Math.min(1, dt * 0.7);
+        if (arenaK < 0.01 && !arena.visible) { /* hidden */ } else {
+          arena.visible = arenaK >= 0.01;
+          var fc2 = scene.fog ? scene.fog.color : null;
+          for (var ai = 0; ai < arenaMats.length; ai++) { var amx = arenaMats[ai]; amx.m.opacity = arenaK; if (fc2) amx.m.color.copy(amx.base).lerp(fc2, 0.18); }
+        }
         waterTex.offset.y = (waterTex.offset.y + dt * 0.05) % 1;
         if (curStage === 10 || curStage === 13) { fieldMats.sea.map.offset.y = (fieldMats.sea.map.offset.y + dt * 0.03) % 1; fieldMats.corniche.map.offset.y = fieldMats.sea.map.offset.y; }
         if (FLY.on) {                                          // approach: from far ahead, high, descending over the right-hand side and passing overhead
