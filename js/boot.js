@@ -2,9 +2,9 @@
 (function () {
   var t0 = Date.now(), sp = document.getElementById('splash'), done = false;
   function hide() { if (done || !sp) return; done = true; sp.className = 'gone'; setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700); }
-  function ready() { setTimeout(hide, Math.max(0, 1600 - (Date.now() - t0))); }
+  function ready() { setTimeout(hide, Math.max(0, (document.querySelector('#splash.sp-new') ? 4600 : 1600) - (Date.now() - t0))); }
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
-  setTimeout(hide, 5000);
+  setTimeout(hide, 8000);
 })();
 // offline + "Add to Home Screen" support (skipped inside portal iframes / file://)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {
