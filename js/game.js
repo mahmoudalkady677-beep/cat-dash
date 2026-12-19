@@ -880,7 +880,7 @@
     showScreen('over'); showTrialOffer();
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; refreshMissionUI(); showScreen('pause'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
     G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
