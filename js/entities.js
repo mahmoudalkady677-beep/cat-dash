@@ -1218,11 +1218,16 @@
       rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.6, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 0.3, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 2.2, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }] };
     } else if (type === 'pedestrian') {
       var pc = [0xc9302c, 0x2f6fd0, 0x58b368, 0xf2c94c, 0xeeeeee][vi % 5], sk = [0xd9a066, 0xb98050, 0x8d5a34][vi % 3];
-      box(0.28, 0.8, 0.2, lam(0x37474f), 0, 0.4, 0, g);
-      box(0.5, 0.65, 0.28, lam(pc), 0, 1.15, 0, g);
-      sph(0.19, lam(sk), 0, 1.7, 0, g);
-      box(0.4, 0.1, 0.4, 0xf5f5f0, 0, 1.88, 0, g);
-      box(0.14, 0.55, 0.14, lam(pc), -0.34, 1.15, 0, g); box(0.14, 0.55, 0.14, lam(pc), 0.34, 1.15, 0, g);
+      var pj = lam(0x37474f), pskin = lam(sk), pcol = lam(pc), phair = lam([0x1b1310, 0x2a1a12, 0x3a2a1c][vi % 3]);
+      for (var pl = -1; pl <= 1; pl += 2) { cap(0.095, 0.55, 0x37474f, pl * 0.1, 0.45, 0, g); box(0.15, 0.08, 0.26, 0x2a2a2e, pl * 0.1, 0.04, 0.04, g); }
+      var ptorso = cap(0.21, 0.34, pc, 0, 1.13, 0, g); ptorso.scale.set(1.14, 1, 0.8);
+      var psh = cap(0.16, 0.12, pc, 0, 1.28, 0, g); psh.rotation.z = Math.PI / 2; psh.scale.set(0.9, 1.3, 0.85);
+      box(0.4, 0.055, 0.25, 0x241a14, 0, 0.93, 0, g);
+      cyl(0.07, 0.08, 0.14, sk, 0, 1.47, 0, g, 8); sph(0.18, sk, 0, 1.65, 0, g, 1, 1.08, 1);
+      var phh = new T.Mesh(new T.SphereGeometry(0.19, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), phair); phh.position.set(0, 1.7, -0.01); g.add(phh);
+      sph(0.026, 0xffffff, -0.062, 1.68, 0.14, g, 1, 1.15, 0.5); sph(0.026, 0xffffff, 0.062, 1.68, 0.14, g, 1, 1.15, 0.5); sph(0.015, 0x1b1b1b, -0.062, 1.68, 0.16, g, 1, 1.2, 0.5); sph(0.015, 0x1b1b1b, 0.062, 1.68, 0.16, g, 1, 1.2, 0.5);
+      box(0.4, 0.1, 0.4, 0xf5f5f0, 0, 1.9, 0, g);
+      for (var pa = -1; pa <= 1; pa += 2) { cap(0.068, 0.44, pc, pa * 0.28, 1.1, 0, g); sph(0.07, sk, pa * 0.28, 0.82, 0.01, g, 1, 1.1, 0.85); sph(0.074, pc, pa * 0.27, 1.34, 0, g); }
       hit = { halfW: 0.35, halfD: 0.3, y0: 0, y1: 1.9, color: pc };
     } else if (type === 'sheep') {                                       // vi 0: Barki sheep (white fleece, tan face, fat tail), 1: brown Baladi goat with a white blaze, 2: black goat. Built facing +z
       var goat = vi > 0;
@@ -1590,7 +1595,10 @@
     var skin = o.skin || pick(EV_SKIN), kneel = o.pose === 'kneel', up = grp(0, kneel ? -0.4 : 0, 0, f);
     if (kneel) { for (var k = -1; k <= 1; k += 2) { var sh = cap(0.075, 0.5, o.legs, k * 0.1, 0.12, -0.2, f); sh.rotation.x = Math.PI / 2; cap(0.08, 0.3, o.legs, k * 0.1, 0.34, 0.05, f).rotation.x = 0.4; } }
     else for (var s = -1; s <= 1; s += 2) { cap(0.085, 0.58, o.legs, s * 0.1, 0.45, 0, f); box(0.14, 0.07, 0.24, 0x2a2a2e, s * 0.1, 0.035, 0.04, f); }
-    var t = cap(0.2, 0.36, o.top, 0, 1.12, 0, up); t.scale.set(1.08, 1, 0.78);
+    var t = cap(0.2, 0.36, o.top, 0, 1.12, 0, up); t.scale.set(1.12, 1, 0.78);
+    var shl = cap(0.16, 0.12, o.top, 0, 1.27, 0, up); shl.rotation.z = Math.PI / 2; shl.scale.set(0.9, 1.3, 0.85);                      // broad shoulders
+    if (o.pose !== 'lie' && !o.noBelt) { box(0.4, 0.055, 0.25, 0x241a14, 0, 0.92, 0, up); }                                              // belt
+    var sleeveShort = o.sleeves == null ? (o.pose === 'run' || o.pose === 'cheer' || o.pose === 'one') : o.sleeves;
     if (o.vest) { var v = cap(0.185, 0.2, o.vest, 0, 1.18, 0, up); v.scale.set(1.07, 1, 0.76); }
     cyl(0.07, 0.08, 0.14, skin, 0, 1.46, 0, up, 8);
     sph(0.17, skin, 0, 1.63, 0, up, 1, 1.08, 1);
@@ -1600,13 +1608,15 @@
     if (o.hat === 'helmet') { sph(0.2, o.hatCol, 0, 1.72, 0, up, 1, 0.8, 1.1); cyl(0.27, 0.27, 0.03, o.hatCol, 0, 1.64, -0.03, up, 14); }
     else if (o.hat === 'cap') { cyl(0.18, 0.18, 0.13, o.hatCol, 0, 1.78, 0, up, 12); box(0.28, 0.025, 0.16, o.hatCol, 0, 1.72, 0.16, up); if (o.band) cyl(0.182, 0.182, 0.035, o.band, 0, 1.74, 0, up, 12); }
     else if (o.hat === 'scarf') { sph(0.19, o.hatCol, 0, 1.66, -0.04, up, 1.02, 1.2, 1); }
-    else { var hr = new T.Mesh(new T.SphereGeometry(0.18, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(o.hair || 0x2a1a12)); hr.position.set(0, 1.68, -0.01); up.add(hr); }
+    else { var hst = o.style == null ? ((x * 7 + z * 13) | 0) % 3 : o.style; if (hst < 0) hst = -hst; hst %= 3; var hc = o.hair || 0x2a1a12, hr = new T.Mesh(new T.SphereGeometry(0.18, 10, 7, 0, Math.PI * 2, 0, Math.PI * (hst === 2 ? 0.66 : 0.55)), mat(hc)); hr.position.set(0, 1.68, -0.01); up.add(hr); if (hst === 1) box(0.26, 0.05, 0.1, hc, 0.02, 1.8, 0.12, up); }
+    sph(0.018, o.hair || 0x2a1a12, -0.062, 1.72, 0.15, up, 3.3, 0.5, 0.5); sph(0.018, o.hair || 0x2a1a12, 0.062, 1.72, 0.15, up, 3.3, 0.5, 0.5);   // eyebrows
     // arms: [left, right] pitch (negative = raised forward) and roll
     var A = { stand: [[0.08, 0.06], [0.08, -0.06]], point: [[0.08, 0.06], [-1.45, -0.1]], phone: [[0.08, 0.06], [-2.5, 0.35]], film: [[-1.3, 0.25], [-1.3, -0.25]],
       hose: [[-1.15, 0.3], [-1.2, -0.05]], stop: [[0.08, 0.06], [-2.9, -0.2]], fold: [[-0.9, 0.9], [-0.9, -0.9]], help: [[-0.9, 0.1], [-0.9, -0.1]], cheer: [[-2.9, 0.35], [-2.9, -0.35]], run: [[-0.8, 0.12], [0.8, -0.12]], one: [[0.08, 0.06], [-2.9, -0.2]] }[o.pose] || [[0.08, 0.06], [0.08, -0.06]];
     for (var a = 0; a < 2; a++) {
       var sd = a ? 1 : -1, pv = grp(sd * 0.25, 1.36, 0, up); pv.rotation.x = A[a][0]; pv.rotation.z = A[a][1];
-      cap(0.065, 0.44, o.armCol || o.top, 0, -0.26, 0, pv); sph(0.07, skin, 0, -0.56, 0, pv);
+      if (sleeveShort && !o.armCol) { cap(0.072, 0.2, o.top, 0, -0.16, 0, pv); cap(0.055, 0.26, skin, 0, -0.4, 0, pv); } else cap(0.065, 0.44, o.armCol || o.top, 0, -0.26, 0, pv);
+      sph(0.072, o.armCol || o.top, 0, 0.01, 0, pv, 1, 0.9, 1); sph(0.07, skin, 0, -0.56, 0, pv, 1, 1.1, 0.85);
       if (a && o.pose === 'phone') box(0.04, 0.14, 0.08, 0x1b1b1b, 0.02, -0.56, 0.06, pv);
       if (a && o.pose === 'film') box(0.16, 0.1, 0.02, 0x1b1b1b, -0.1, -0.58, 0.02, pv);
       if (a && o.pose === 'stop') box(0.05, 0.03, 0.22, 0xffffff, 0, -0.6, 0, pv);
@@ -2909,7 +2919,7 @@
     m.skin.color.setHex(pick(SKINS_P)); m.shirt.color.setHex(kind === 'galabiya' ? pick(ROBES) : kind === 'hijab' ? pick(ROBES.concat(SHIRTS)) : pick(SHIRTS));
     m.pants.color.setHex(pick(PANTS)); m.hair.color.setHex(kind === 'hijab' ? pick(SCARVES) : m.hair.userData.cap ? 0xf4f1e8 : pick(HAIRS));
     var sc = (kind === 'woman' || kind === 'hijab' ? 0.93 : 1.0) * rnd(0.95, 1.06); p.root.scale.setScalar(sc);
-    p.food.visible = false; p.look = 0; p.wave = 0; p.waver = Math.random() < 0.4; p.head.rotation.y = 0; p.head.rotation.x = 0; p.arms[1].rotation.z = 0; colourFar(p);
+    p.head.scale.setScalar(1); p.head.position.y = 1.6; p.food.visible = false; p.look = 0; p.wave = 0; p.waver = Math.random() < 0.4; p.head.rotation.y = 0; p.head.rotation.x = 0; p.arms[1].rotation.z = 0; colourFar(p);
   }
   function personKind() { var r = Math.random(); return r < 0.3 ? 'man' : r < 0.5 ? 'galabiya' : r < 0.72 ? 'hijab' : 'woman'; }
   function animPerson(p, dt, t) {
@@ -3441,14 +3451,14 @@
       if (P.length - used >= 2 && (!busyNeg || !busyPos) && Math.random() < 0.1) {
         var fz = !busyPos ? rnd(2.8, 4.2) : rnd(-4.2, -2.8); if (!busyPos) { busyPos = true; sd.tree.visible = false; } else { busyNeg = true; sd.bin.visible = false; }
         var fx = s * (ROAD_W / 2 + 1.75), ka = take(), kb = take();
-        [ka, kb].forEach(function (k, i) { k.root.scale.setScalar(rnd(0.55, 0.64)); put(k, fx, fz + (i ? 1.45 : -1.45), i ? Math.PI : 0); k.mode = 'kick'; k.kick = 0; k.ph = Math.random() * 6; });
+        [ka, kb].forEach(function (k, i) { k.root.scale.setScalar(rnd(0.58, 0.68)); k.head.scale.setScalar(1.32); k.head.position.y = 1.55; put(k, fx, fz + (i ? 1.45 : -1.45), i ? Math.PI : 0); k.mode = 'kick'; k.kick = 0; k.ph = Math.random() * 6; });
         sd.foot = { a: ka, b: kb, x: fx, z0: fz - 1.2, z1: fz + 1.2, ph: Math.random() * 2, spd: rnd(0.62, 0.78) }; sd.ball.visible = true;
       }
       // kids' games on the open half of the sidewalk: skipping rope (نط الحبل) or a game of tag (ماسكة)
       if (P.length - used >= 3 && (!busyNeg || !busyPos) && !sd.foot && Math.random() < 0.12) {
         var gzp = !busyPos ? rnd(3.0, 4.6) : rnd(-4.6, -3.0); if (!busyPos) { busyPos = true; sd.tree.visible = false; } else { busyNeg = true; sd.bin.visible = false; }
         var gx = s * (ROAD_W / 2 + 1.6), tk1 = take(), tk2 = take(), tk3 = take(), kids = [tk1, tk2, tk3];
-        kids.forEach(function (k) { k.root.scale.setScalar(rnd(0.55, 0.64)); k.food.visible = false; k.p0 = 0; });
+        kids.forEach(function (k) { k.root.scale.setScalar(rnd(0.58, 0.68)); k.head.scale.setScalar(1.32); k.head.position.y = 1.55; k.food.visible = false; k.p0 = 0; });
         if (Math.random() < 0.5) {
           put(tk1, gx, gzp - 1.2, 0); put(tk2, gx, gzp + 1.2, Math.PI); put(tk3, gx, gzp, 0); tk1.mode = tk2.mode = 'turn'; tk3.mode = 'hop'; tk3.hopy = 0;
           if (!sd.ropeBits) { sd.ropeBits = []; for (var rb = 0; rb < 9; rb++) { var rm = new T.Mesh(boxG(0.045, 0.045, 0.3), lam(0xf2d36b)); rm.visible = false; sd.grp.add(rm); sd.ropeBits.push(rm); } }
