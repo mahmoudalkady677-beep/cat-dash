@@ -1142,7 +1142,7 @@
     { w: 6, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); coinArc(l[0], z + 4, 6, 1.4); drive('taxi', l[1], z - 10, 4 + Math.random() * 2); return 3; } },
     { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },
     // ---- warm-up set: always available ----
-    { w: function () { return Math.max(0.3, 2.4 - G.dist / 250); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
+    { w: function () { return Math.max(0.12, 1.6 - G.dist / 200); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
     { w: 4, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
     { w: 3, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinArc(l[0], z + 4, 6, 1.1); return 3; } },
     { w: 3, min: 40, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); addObs(lowType(), l[1], z); coinLine(l[2], z + 3, 7); return 3; } },
@@ -1211,7 +1211,7 @@
   }
   function spawnPattern() {
     var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9) return world.stage() === 9 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
-    var avail = PATTERNS.filter(function (p) { return G.dist >= p.min && wt(p) > 0; }), tot = 0, i;
+    var avail = PATTERNS.filter(function (p) { return G.dist >= p.min * 0.55 && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0] || PATTERNS.filter(function (p) { return p.st == null; })[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
@@ -1241,7 +1241,7 @@
     sanitizeCoins();
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.52, 0.85 - G.dist / 3400) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.3;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
+    var react = Math.max(0.4, 0.7 - G.dist / 2600) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -2014,8 +2014,8 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  var MIN_SPEED = 17, MAX_SPEED = 32;          // top speed cap: hard but still readable (it used to climb past 40 m/s)
-  function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 2000)); }   // ~24 m/s at 1 km, ~31 at 3 km, then eases into the cap
+  var MIN_SPEED = 20, MAX_SPEED = 42;          // top speed cap: hard but still readable (it used to climb past 40 m/s)
+  function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 1500)); }   // ~24 m/s at 1 km, ~31 at 3 km, then eases into the cap
 
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1 + 0.25 * lvK() : 1;
     G.t += dt;
