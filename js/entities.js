@@ -2814,6 +2814,13 @@
     });
     waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping; waterTex.repeat.set(1.5, 4);
     var waterMat = new T.MeshLambertMaterial({ map: waterTex, emissive: 0x0c2a2a });
+    var suezTex = canvasTex(256, 256, function (g, w, h) {            // deep turquoise canal water with ripples and sun glints
+      g.fillStyle = '#1f8fa0'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 70; i++) { g.fillStyle = 'rgba(8,70,95,' + (0.1 + Math.random() * 0.15).toFixed(2) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 30 + Math.random() * 50, 3 + Math.random() * 4); }
+      for (var j = 0; j < 140; j++) { g.strokeStyle = 'rgba(230,252,250,' + (0.18 + Math.random() * 0.3).toFixed(2) + ')'; g.lineWidth = 1.6; var x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 4, x + 18, y); g.stroke(); }
+    });
+    suezTex.wrapS = suezTex.wrapT = T.RepeatWrapping; suezTex.repeat.set(2, 5);
+    var suezWaterMat = new T.MeshLambertMaterial({ map: suezTex, emissive: 0x0a3a44 });
     var fieldG = new T.PlaneGeometry(26, SEG + 0.04), waterG = new T.PlaneGeometry(5, SEG + 0.04), suezWaterG = new T.PlaneGeometry(15, SEG + 0.04);
     function makePalm() {                                            // date palm: ringed trunk with a slight lean, drooping fronds, orange date bunches
       var p = new T.Group(), lean = rnd(-0.08, 0.08);
@@ -2838,33 +2845,90 @@
       var sail = cyl(0.12, 0.12, 2.6, 0xf2ece0, 0, 2.2, 0.0, b, 8); sail.rotation.x = 0.9;
       mergeVC(mergeByMaterial(b)); return b;
     }
-    var SHIP_LEN = SEG - 1.2;
+    var SHIP_LEN = SEG - 0.6;
+    function hullPrism(W, L, h, col, y, b, grow) {                   // plan-view hull: pointed bow, square stern, extruded up
+      var g = grow || 1, sh = new T.Shape();
+      sh.moveTo(-W / 2 * g, L / 2); sh.lineTo(W / 2 * g, L / 2); sh.lineTo(W / 2 * g, -L / 2 + 3.6); sh.lineTo(W * 0.2 * g, -L / 2 - 0.8); sh.lineTo(0, -L / 2 - 1.8); sh.lineTo(-W * 0.2 * g, -L / 2 - 0.8); sh.lineTo(-W / 2 * g, -L / 2 + 3.6); sh.closePath();
+      var geo = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); geo.rotateX(Math.PI / 2); geo.translate(0, h + y, 0);
+      var hn = geo.attributes.position.count, hi = []; for (var q = 0; q < hn; q++) hi.push(q); geo.setIndex(hi);   // extrude output is non-indexed; the merger wants an index   // shape y -> world -z, extrusion -> up
+      var m = new T.Mesh(geo, lam(col)); b.add(m); return m;
+    }
     function makeShip(kind, hullCol, deckCol) {                      // a Suez Canal ship seen from the road side, bow towards -z: 'cont' container ship, 'tank' tanker
-      var b = new T.Group(), L = SHIP_LEN, W = 5.2;
-      box(W, 2.4, L, hullCol, 0, 1.2, 0, b); box(W + 0.05, 0.5, L, 0xb3262c, 0, 0.25, 0, b);                       // hull with a red boot-top
-      var bow = box(W * 0.8, 2.4, 2.4, hullCol, 0, 1.2, -L / 2 - 0.9, b); bow.rotation.y = 0;
-      box(W + 0.1, 0.18, L, 0x9aa3ac, 0, 2.5, 0, b);                                                              // main deck
-      box(W - 0.4, 4.6, 2.2, 0xf1f1f1, 0, 4.7, L / 2 - 1.8, b);                                                   // bridge tower at the stern
-      for (var bwi = 0; bwi < 4; bwi++) box(W - 0.2, 0.34, 0.06, 0x23384f, 0, 3.6 + bwi * 0.95, L / 2 - 0.68, b);   // bridge windows
-      box(W, 0.18, 2.6, 0x9aa3ac, 0, 7.1, L / 2 - 1.8, b); cyl(0.55, 0.65, 1.8, 0xd9762a, 0, 8.2, L / 2 - 0.6, b, 10); cyl(0.57, 0.57, 0.3, 0x222222, 0, 9.2, L / 2 - 0.6, b, 10);   // funnel
+      var b = new T.Group(), L = SHIP_LEN, W = 5.6, HH = 2.9;
+      hullPrism(W, L, HH, hullCol, 0, b); hullPrism(W, L, 0.7, 0xb3262c, 0, b, 1.012);                              // hull with a red boot-top
+      box(0.05, 0.22, L - 3, 0xf4f4f4, W / 2 + 0.03, 2.2, 0.6, b); box(0.05, 0.22, L - 3, 0xf4f4f4, -W / 2 - 0.03, 2.2, 0.6, b);   // white stripe along the hull sides
+      for (var pi2 = 0; pi2 < 6; pi2++) { box(0.05, 0.16, 0.16, 0xfff1b8, W / 2 + 0.04, 2.55, L / 2 - 0.8 - pi2 * 0.55, b); box(0.05, 0.16, 0.16, 0xfff1b8, -W / 2 - 0.04, 2.55, L / 2 - 0.8 - pi2 * 0.55, b); }   // portholes aft
+      var DK = HH + 0.05;
+      box(W - 0.15, 0.14, L - 1.0, 0x8c949c, 0, DK, 0.5, b);                                                         // main deck
+      for (var sd2 = -1; sd2 <= 1; sd2 += 2) { box(0.06, 0.55, L - 2.8, 0xd6dbe0, sd2 * (W / 2 - 0.1), DK + 0.34, 0.9, b); box(0.07, 0.07, L - 2.8, 0xd6dbe0, sd2 * (W / 2 - 0.1), DK + 0.62, 0.9, b); }   // bulwark rails
+      // accommodation block + bridge at the stern
+      var AZ = L / 2 - 2.0;
+      box(W - 0.5, 1.5, 3.0, 0xf4f4f4, 0, DK + 0.85, AZ, b); box(W - 0.9, 1.3, 2.6, 0xf1f1f1, 0, DK + 2.2, AZ, b); box(W - 0.5, 1.0, 2.0, 0xf6f6f6, 0, DK + 3.35, AZ + 0.2, b);
+      box(W + 0.3, 0.22, 1.0, 0xf1f1f1, 0, DK + 3.2, AZ - 0.9, b);                                                    // bridge wing deck
+      for (var wl = 0; wl < 3; wl++) for (var wx = -2; wx <= 2; wx++) { box(0.5, 0.3, 0.04, 0x23384f, wx * 0.9, DK + 0.85 + wl * 1.3, AZ - 1.52, b); }
+      box(W - 1.0, 0.36, 0.05, 0x1c3248, 0, DK + 3.4, AZ - 0.84, b);                                                  // bridge windscreen
+      box(0.22, 0.22, 0.05, 0xd62839, -W / 2 - 0.1, DK + 3.2, AZ - 1.4, b); box(0.22, 0.22, 0.05, 0x2fa86b, W / 2 + 0.1, DK + 3.2, AZ - 1.4, b);   // port / starboard lights
+      cyl(0.05, 0.05, 2.4, 0xc9ced6, 0, DK + 5.5, AZ + 0.3, b, 5); box(1.3, 0.06, 0.06, 0xc9ced6, 0, DK + 5.9, AZ + 0.3, b); box(0.5, 0.18, 0.3, 0x9aa3ac, 0, DK + 4.5, AZ + 0.3, b);   // radar mast
+      cyl(0.5, 0.62, 1.7, 0xd9762a, 0, DK + 3.2, AZ + 1.5, b, 10); cyl(0.52, 0.52, 0.34, 0x2a2a2e, 0, DK + 4.15, AZ + 1.5, b, 10); cyl(0.51, 0.51, 0.2, 0xffffff, 0, DK + 3.6, AZ + 1.5, b, 10);   // funnel with a white band
+      for (var lb = -1; lb <= 1; lb += 2) box(0.7, 0.45, 1.8, 0xff7a1a, lb * (W / 2 - 0.45), DK + 1.9, AZ + 0.3, b);   // lifeboats
+      // forecastle: windlass, mast and a jack staff with the red-white-black flag
+      cyl(0.18, 0.18, 0.5, 0x555a62, 0, DK + 0.3, -L / 2 + 1.7, b, 8); box(0.9, 0.12, 0.3, 0x555a62, 0, DK + 0.1, -L / 2 + 1.1, b);
+      cyl(0.04, 0.04, 2.0, 0xc9ced6, 0, DK + 1.1, -L / 2 + 0.2, b, 5); box(0.04, 0.2, 0.6, 0xce1126, 0, DK + 1.9, -L / 2 + 0.05, b); box(0.04, 0.2, 0.6, 0xffffff, 0, DK + 1.7, -L / 2 + 0.05, b); box(0.04, 0.2, 0.6, 0x111111, 0, DK + 1.5, -L / 2 + 0.05, b);
       if (kind === 'cont') {
-        var cc = [0xd62839, 0x2a6bff, 0xf2c14e, 0x2fa86b, 0xe8e8e8, 0xff7a1a, 0x6d597a];
-        for (var ci = 0; ci < 5; ci++) for (var cj = 0; cj < 2; cj++) for (var ck = 0; ck < 1 + (ci + cj) % 3; ck++) box(1.9, 1.15, 2.4, cc[(ci * 3 + cj * 2 + ck) % cc.length], (cj - 0.5) * 2.1, 3.15 + ck * 1.2, -L / 2 + 2.5 + ci * 2.5 + (cj ? 0.0 : 0.0), b);
+        var cc = [0xd62839, 0x2a6bff, 0xf2c14e, 0x2fa86b, 0xe8e8e8, 0xff7a1a, 0x6d597a, 0x0f7b8c];
+        for (var ci = 0; ci < 4; ci++) {                              // four bays of containers, each 2 wide, stacked up to 4 high, a gap between bays
+          var bz = -L / 2 + 2.4 + ci * 3.0;
+          for (var cj = -1; cj <= 1; cj += 2) for (var ck = 0; ck < 2 + ((ci + (cj > 0 ? 1 : 0)) % 3); ck++) {
+            var col = cc[(ci * 5 + (cj > 0 ? 3 : 0) + ck * 2) % cc.length];
+            box(2.25, 1.06, 2.75, col, cj * 1.18, DK + 0.6 + ck * 1.1, bz, b);
+            box(2.28, 0.05, 2.78, 0x2a2a2e, cj * 1.18, DK + 1.15 + ck * 1.1, bz, b);                              // dark frame between tiers
+            box(0.04, 0.8, 0.9, 0xffffff, cj * 1.18 + (cj > 0 ? -1.13 : 1.13), DK + 0.6 + ck * 1.1, bz, b);      // white company mark
+          }
+        }
+        for (var gc = 0; gc < 2; gc++) { cyl(0.07, 0.07, 2.2, 0xe8e8e8, 0, DK + 1.3, -L / 2 + 3.9 + gc * 6.0, b, 6); box(0.2, 0.2, 1.5, 0xe8e8e8, 0, DK + 2.4, -L / 2 + 3.9 + gc * 6.0, b); }   // deck cranes
       } else {
-        for (var ti = 0; ti < 3; ti++) cyl(1.5, 1.5, 3.2, deckCol, 0, 3.4, -L / 2 + 2.6 + ti * 3.6, b, 12).rotation.x = Math.PI / 2 * 0;     // upright tanks
-        cyl(0.07, 0.07, L - 4, 0x555a62, 0.0, 4.9, -1.0, b, 6).rotation.x = Math.PI / 2;
+        for (var ti = 0; ti < 4; ti++) for (var tj = -1; tj <= 1; tj += 2) { cyl(1.0, 1.0, 0.7, deckCol, tj * 1.3, DK + 0.5, -L / 2 + 2.4 + ti * 2.9, b, 14); cyl(0.4, 0.5, 0.3, 0xcfd3d8, tj * 1.3, DK + 0.95, -L / 2 + 2.4 + ti * 2.9, b, 10); }   // cargo tank domes
+        box(0.2, 0.2, L - 3.4, 0x555a62, 0, DK + 0.5, -0.5, b); box(0.9, 0.08, L - 3.4, 0x6b727a, 0, DK + 0.22, -0.5, b);   // central pipe run and catwalk
+        for (var pp = 0; pp < 6; pp++) box(2.6, 0.1, 0.1, 0xc4202e, 0, DK + 0.64, -L / 2 + 2.0 + pp * 2.2, b);   // red cross-pipes
+        cyl(0.05, 0.05, 3.4, 0xc9ced6, 0, DK + 1.9, -L / 2 + 5.4, b, 5); box(0.9, 0.06, 0.06, 0xc9ced6, 0, DK + 3.2, -L / 2 + 5.4, b);   // fore mast
       }
-      cyl(0.04, 0.04, 2.4, 0xc9ced6, 0, 3.7, -L / 2 - 1.3, b, 5); box(0.04, 0.4, 0.7, 0xce1126, 0, 4.6, -L / 2 - 1.1, b);   // jack staff with a red flag
+      // foam at the bow and along the waterline
+      box(W + 0.9, 0.07, 1.1, 0xf4fbfb, 0, 0.12, -L / 2 - 1.2, b); box(0.5, 0.06, L, 0xe9f7f7, W / 2 + 0.35, 0.1, 0.2, b); box(0.5, 0.06, L, 0xe9f7f7, -W / 2 - 0.35, 0.1, 0.2, b); box(W + 1.4, 0.07, 1.6, 0xf4fbfb, 0, 0.12, L / 2 + 1.2, b);
+      mergeVC(mergeByMaterial(b)); return b;
+    }
+    function makeTug() {                                             // a small orange-and-white tug / pilot boat
+      var b = new T.Group();
+      hullPrism(2.6, 6.4, 1.1, 0x2a3f58, 0, b); box(2.5, 0.12, 5.4, 0xd62839, 0, 1.2, 0.4, b); hullPrism(2.6, 6.4, 0.3, 0xd62839, 0, b, 1.01);
+      box(1.9, 1.1, 2.0, 0xf6f6f6, 0, 1.85, 0.8, b); box(1.5, 0.7, 1.4, 0xf6f6f6, 0, 2.75, 0.6, b); box(1.55, 0.28, 0.05, 0x1c3248, 0, 2.8, -0.12, b);
+      for (var tw = 0; tw < 3; tw++) box(0.35, 0.25, 0.04, 0x1c3248, -0.6 + tw * 0.6, 1.9, -0.22, b);
+      cyl(0.3, 0.34, 0.9, 0xd62839, 0, 3.4, 1.6, b, 8); cyl(0.04, 0.04, 1.8, 0xc9ced6, 0, 3.6, 0.7, b, 5);
+      for (var tb = -1; tb <= 1; tb += 2) cyl(0.28, 0.28, 0.3, 0x1b1b1f, tb * 1.3, 0.7, -1.6, b, 8);                 // rubber fenders
+      box(3.4, 0.07, 1.0, 0xf4fbfb, 0, 0.12, -3.8, b);
       mergeVC(mergeByMaterial(b)); return b;
     }
     function makeCrane() {                                           // a red-and-white quay gantry crane
       var c = new T.Group();
-      for (var q = -1; q <= 1; q += 2) for (var r2 = -1; r2 <= 1; r2 += 2) cyl(0.12, 0.14, 9, 0xe8e8e8, q * 2.2, 4.5, r2 * 2.0, c, 6);
-      box(5, 0.35, 5, 0xc4202e, 0, 9.1, 0, c); box(1.2, 0.5, 15, 0xc4202e, 0, 9.5, -4.5, c);
-      box(0.4, 5, 0.4, 0xe8e8e8, 0, 11.6, 2.0, c); cyl(0.04, 0.04, 6, 0x333333, 0, 6.4, -9, c, 5); box(1.8, 0.5, 1.4, 0x2a6bff, 0, 3.4, -9, c);
+      for (var q = -1; q <= 1; q += 2) for (var r2 = -1; r2 <= 1; r2 += 2) { cyl(0.13, 0.15, 9, 0xe8e8e8, q * 2.3, 4.5, r2 * 2.1, c, 6); }
+      for (var lv = 0; lv < 3; lv++) { box(4.6, 0.12, 0.12, 0xc4202e, 0, 1.5 + lv * 3, 2.1, c); box(4.6, 0.12, 0.12, 0xc4202e, 0, 1.5 + lv * 3, -2.1, c); box(0.12, 0.12, 4.2, 0xc4202e, 2.3, 1.5 + lv * 3, 0, c); box(0.12, 0.12, 4.2, 0xc4202e, -2.3, 1.5 + lv * 3, 0, c); }   // cross bracing
+      box(5.2, 0.4, 5.0, 0xc4202e, 0, 9.2, 0, c); box(1.5, 0.6, 16, 0xc4202e, 0, 9.7, -5, c); box(1.2, 0.5, 5, 0x555a62, 0, 9.0, 0.2, c);
+      box(0.5, 5.6, 0.5, 0xe8e8e8, 0, 12.2, 2.0, c); 
+      cyl(0.04, 0.04, 5.4, 0x333333, 0, 6.8, -9, c, 5); box(2.2, 0.45, 1.6, 0x2a6bff, 0, 4.0, -9, c); box(0.5, 0.5, 0.5, 0xf2c14e, 0, 11.0, -9, c);
       mergeVC(mergeByMaterial(c)); return c;
     }
-    var SHIP_PROTOS = [makeShip('cont', 0x1f3a5f), makeShip('cont', 0x2c3e2f), makeShip('tank', 0x3a3f46, 0xdedede), makeShip('tank', 0x8a2a2a, 0xe8e8e8)], CRANE_PROTO = makeCrane();
+    function makeLighthouse() {                                      // a red-and-white canal light tower
+      var c = new T.Group();
+      for (var i = 0; i < 4; i++) cyl(0.8 - i * 0.07, 0.9 - i * 0.07, 1.6, i % 2 ? 0xffffff : 0xc4202e, 0, 0.8 + i * 1.6, 0, c, 12);
+      cyl(0.95, 0.95, 0.2, 0x333333, 0, 6.5, 0, c, 12); cyl(0.5, 0.5, 0.9, 0xfff2b0, 0, 7.0, 0, c, 10); cyl(0.65, 0.2, 0.5, 0xc4202e, 0, 7.7, 0, c, 10);
+      mergeVC(mergeByMaterial(c)); return c;
+    }
+    function makeBuoy(col) { var c = new T.Group(); cyl(0.38, 0.5, 0.6, col, 0, 0.3, 0, c, 8); cyl(0.12, 0.3, 1.0, col, 0, 1.0, 0, c, 8); sph(0.12, 0xfff2b0, 0, 1.6, 0, c); mergeVC(mergeByMaterial(c)); return c; }
+    function makeContainerStack() {                                  // containers stacked on the quay
+      var c = new T.Group(), cc = [0xd62839, 0x2a6bff, 0xf2c14e, 0x2fa86b, 0xe8e8e8, 0xff7a1a, 0x6d597a];
+      for (var i = 0; i < 3; i++) for (var j = 0; j < 2; j++) for (var k = 0; k < 1 + ((i + j) % 3); k++) { box(2.4, 1.1, 5.4, cc[(i * 3 + j * 2 + k) % cc.length], j * 2.5, 0.55 + k * 1.12, i * 1.2 - 1.2, c); }
+      mergeVC(mergeByMaterial(c)); return c;
+    }
+    var EG_FLAG_TEX = canvasTex(96, 64, function (g, w, h) { g.fillStyle = '#ce1126'; g.fillRect(0, 0, w, h / 3); g.fillStyle = '#ffffff'; g.fillRect(0, h / 3, w, h / 3); g.fillStyle = '#111111'; g.fillRect(0, 2 * h / 3, w, h / 3); g.fillStyle = '#c09300'; g.beginPath(); g.arc(w / 2, h / 2, 7, 0, 7); g.fill(); });
+    var SHIP_PROTOS = [makeShip('cont', 0x1f3a5f), makeShip('cont', 0x2c3e2f), makeShip('tank', 0x3a3f46, 0xdedede), makeShip('tank', 0x8a2a2a, 0xe8e8e8), makeShip('cont', 0x6b1e24), makeTug()], CRANE_PROTO = makeCrane(), LIGHT_PROTO = makeLighthouse(), BUOY_R = makeBuoy(0xd62839), BUOY_G = makeBuoy(0x2fa86b), STACK_PROTO = makeContainerStack();
     function makeStack() {                                           // a round straw stack (كومة قش) on the threshing ground
       var k = new T.Group(), hm = new T.MeshLambertMaterial({ map: hayTex() });
       cyl(1.1, 1.3, 1.3, hm, 0, 0.65, 0, k, 12); var cn = new T.Mesh(new T.ConeGeometry(1.15, 1.0, 12), hm); cn.position.y = 1.8; k.add(cn);
@@ -3495,11 +3559,16 @@
       var reedA = new T.Mesh(reedG, ballMat); reedA.scale.x = s; field.add(reedA);   // mirrored for the left side
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
       var suez = new T.Group(); suez.visible = false; field.add(suez);                                   // Suez Canal stage: a wide blue channel with ships, rock banks and a quay crane
-      var sWater = new T.Mesh(suezWaterG, waterMat); sWater.rotation.x = -Math.PI / 2; sWater.position.set(s * (FACE + 10.2), 0.03, 0); suez.add(sWater);
+      var sWater = new T.Mesh(suezWaterG, suezWaterMat); sWater.rotation.x = -Math.PI / 2; sWater.position.set(s * (FACE + 10.2), 0.03, 0); suez.add(sWater);
       suez.add(new T.Mesh(new T.BoxGeometry(1.2, 0.4, SEG + 0.04), new T.MeshLambertMaterial({ color: 0x8b8576 }))); suez.children[1].position.set(s * (FACE + 2.5), 0.12, 0);
       suez.add(new T.Mesh(new T.BoxGeometry(1.2, 0.4, SEG + 0.04), new T.MeshLambertMaterial({ color: 0x8b8576 }))); suez.children[2].position.set(s * (FACE + 17.9), 0.12, 0);
-      var suezShips = SHIP_PROTOS.map(function (pr) { var sh = pr.clone(); sh.position.set(s * (FACE + 10.2), -0.75, 0); sh.visible = false; suez.add(sh); return sh; });
+      var suezShips = SHIP_PROTOS.map(function (pr) { var sh = pr.clone(); sh.position.set(s * (FACE + 8.4), -0.85, 0); sh.visible = false; suez.add(sh); return sh; });
       var suezCrane = CRANE_PROTO.clone(); suezCrane.visible = false; suez.add(suezCrane);
+      var suezLight = LIGHT_PROTO.clone(); suezLight.visible = false; suez.add(suezLight);
+      var suezStack = STACK_PROTO.clone(); suezStack.visible = false; suez.add(suezStack);
+      var suezBuoys = [BUOY_R.clone(), BUOY_G.clone()]; suezBuoys.forEach(function (bu) { bu.visible = false; suez.add(bu); });
+      var suezFlag = new T.Group(); suez.add(suezFlag); cyl(0.05, 0.05, 4.2, 0xc9ced6, 0, 2.1, 0, suezFlag, 6);
+      var egFlag = new T.Mesh(new T.PlaneGeometry(1.5, 1.0), new T.MeshLambertMaterial({ map: EG_FLAG_TEX, side: T.DoubleSide })); egFlag.position.set(0.76, 3.6, 0); suezFlag.add(egFlag); suezFlag.visible = false;
       var stacks = [stackProto.clone(), stackProto.clone(), stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
       var stBobs = [];
@@ -3593,7 +3662,7 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, light: suezLight, stack: suezStack, buoys: suezBuoys, sflag: suezFlag, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -3631,9 +3700,14 @@
         sd.water.visible = sd.reedA.visible = canal; sd.boat.visible = canal && Math.random() < 0.35;
         var suezK = kind === 'suez'; sd.suez.visible = suezK;
         if (suezK) {
-          var shi = (Math.random() * sd.ships.length) | 0, shOn = Math.random() < 0.72;
-          sd.ships.forEach(function (m, i) { m.visible = shOn && i === shi; m.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; });
-          sd.crane.visible = Math.random() < 0.25; sd.crane.position.set(sd.s * (FACE + 1.9), 0, rnd(-3, 3)); sd.crane.rotation.y = -sd.s * Math.PI / 2;
+          var shi = Math.random() < 0.15 ? 5 : (Math.random() * 5) | 0, shOn = Math.random() < 0.8;
+          sd.ships.forEach(function (m, i) { m.visible = shOn && i === shi; m.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; m.position.x = sd.s * (FACE + (i === 5 ? 5.2 : 8.6)); });
+          var qk = Math.random();                                    // the quay: a crane, container stacks, a light tower, a flag, or bare bank
+          sd.crane.visible = qk < 0.2; sd.crane.position.set(sd.s * (FACE + 1.9), 0, rnd(-3, 3)); sd.crane.rotation.y = -sd.s * Math.PI / 2;
+          sd.stack.visible = qk >= 0.2 && qk < 0.3; sd.stack.position.set(sd.s * (FACE + 2.0), 0, rnd(-1, 1)); sd.stack.scale.setScalar(0.7);
+          sd.light.visible = qk >= 0.3 && qk < 0.4; sd.light.position.set(sd.s * (FACE + 17.2), 0, rnd(-3, 3));
+          sd.sflag.visible = qk >= 0.4 && qk < 0.7; sd.sflag.position.set(sd.s * (FACE + 1.0), 0, rnd(-5, 5)); sd.sflag.scale.x = sd.s;
+          sd.buoys.forEach(function (bu, i) { bu.visible = Math.random() < 0.6; bu.position.set(sd.s * (FACE + (i ? 4.0 : 15.5)), 0.0, rnd(-6, 6)); });
         }
         if (sd.boat.visible) { sd.boat.position.z = rnd(-4, 4); sd.boat.rotation.y = rnd(-0.08, 0.08); }
         sd.stacks.forEach(function (k, i) { k.visible = kind === 'wheat' && (i < 3 || Math.random() < 0.6); k.position.set(sd.s * (FACE + rnd(2.5, 11)), 0, -6.5 + i * 4.2 + rnd(-0.8, 0.8)); k.scale.setScalar(rnd(1.0, 1.6)); k.rotation.y = Math.random() * 6.28; });
