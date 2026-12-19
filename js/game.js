@@ -1661,38 +1661,31 @@
   ['runners', 'cats', 'ups'].forEach(function (t) { btn('tab-' + t, function () { Sfx.click(); shopTab = t; pendingBuy = null; renderShop(); $('shopBody').scrollLeft = 0; }); });
   /* leaderboard: "WORLD" tab reads the shared online board (only when js/config.js has an address), "MY RUNS" is the 10 best runs on this device.
      Online we send only the nickname, score, distance, stage and a random device code; nothing else. */
-  var BC = window.CD_CONFIG || {}, ONLINE = !!(BC.boardUrl && BC.boardKey), boardTab = ONLINE ? 'world' : 'mine', wb = { state: 'idle', rows: [] };
-  function devCode() {
-    if (!save.dev) { var s = ''; while (s.length < 24) s += Math.floor(Math.random() * 36).toString(36); save.dev = s; persist(); }
-    return save.dev;
+  /* "RIVALS" tab: a local, offline ranking against made-up in-game rivals (not real players, nothing is sent anywhere).
+     Your best run on this device takes its place among them, so you climb as you beat their numbers. */
+  var ONLINE = true, boardTab = 'world', wb = { state: 'ok', rows: [] };
+  var RIVAL_NAMES = ['كريم', 'منة', 'يوسف', 'ليلى', 'عمر', 'نور', 'حسن', 'سلمى', 'مصطفى', 'هنا', 'أحمد', 'مريم', 'محمود', 'جنى', 'خالد', 'فرح', 'إسلام', 'ملك', 'عبدالله', 'رودينا', 'طارق', 'ياسمين', 'زياد', 'دنيا', 'مازن', 'آية', 'سيف', 'روان', 'بلال', 'هبة', 'ياسر', 'شهد', 'أدهم', 'رنا', 'علي', 'جودي', 'هاني', 'سارة', 'تامر', 'لجين', 'ماجد', 'أسماء', 'رامي', 'نادين', 'وليد', 'إيمان', 'فادي', 'بسمة', 'شريف', 'ميار'];
+  function rivalRows() {
+    var rows = RIVAL_NAMES.map(function (n, i) { var s = Math.round(560 * Math.pow(0.935, i) + 18 + ((i * 37) % 11)); return { n: n, s: s, d: 800 + Math.round(s * 9.5), st: Math.min(13, Math.floor(s / 45)), r: 1 }; });
+    var best = save.boardC[0], mine = best ? { n: save.nick || L('أنت', 'You'), s: best.s, d: best.d, st: best.st, me: 1 } : null;
+    if (mine) { rows.push(mine); rows.sort(function (a, b) { return b.s - a.s || (a.me ? -1 : 1); }); }
+    return rows.slice(0, 50);
   }
-  function bFetch(path, opt) {
-    var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-    opt = opt || {}; opt.headers = { apikey: BC.boardKey, Authorization: 'Bearer ' + BC.boardKey, 'Content-Type': 'application/json' }; if (ctl) opt.signal = ctl.signal;
-    return fetch(BC.boardUrl.replace(/\/$/, '') + path, opt).then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error('http'); return r.status === 204 ? null : r.json(); });
-  }
-  function loadWorld() {
-    if (!ONLINE) return; wb.state = 'loading'; paintBoard();
-    bFetch('/rest/v1/top_scores?select=nick,score,dist,stage&order=score.desc&limit=50').then(function (rows) {
-      wb.rows = (Array.isArray(rows) ? rows : []).map(function (r) { return { n: String(r.nick || '').slice(0, 30), s: +r.score || 0, d: +r.dist || 0, st: +r.stage || 0 }; }); wb.state = 'ok';
-    }, function () { wb.state = 'err'; }).then(function () { if (!screens.board.classList.contains('hidden')) paintBoard(); });
-  }
+  function loadWorld() { wb.rows = rivalRows(); wb.state = 'ok'; }
   function boardAdd(sc) {
     if (!(sc > 0)) return; G.lastBoard = { n: save.nick || '', s: sc, d: Math.floor(G.dist || 0), st: Math.max(0, G.stageMax || 0), t: Date.now() };
     save.boardC.push(G.lastBoard); save.boardC.sort(function (a, b) { return b.s - a.s; }); save.boardC = save.boardC.slice(0, 10);
-    if (ONLINE && save.nick) {
-      bFetch('/rest/v1/rpc/submit_score', { method: 'POST', body: JSON.stringify({ p_dev: devCode(), p_nick: save.nick, p_score: sc, p_dist: G.lastBoard.d, p_stage: G.lastBoard.st }) }).then(function () { wb.state = 'idle'; }, function () {});
-    }
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function bSub(e) { var sn = Ent.STAGE_NAMES[Math.min(e.st | 0, Ent.STAGE_NAMES.length - 1)]; return L(sn[0], sn[1]) + ' · ' + arNum(e.d | 0) + L(' م', ' m'); }
-  function isMe(e) { return boardTab === 'mine' ? e === G.lastBoard : !!save.nick && e.n.toLowerCase() === save.nick.toLowerCase(); }
+  function isMe(e) { return boardTab === 'mine' ? e === G.lastBoard : !!e.me; }
   var CI = '<i class="coin-ic mini"></i>';
   function paintBoard() {
+    if (boardTab === 'world') loadWorld();
     var rows = boardTab === 'world' ? wb.rows : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
-    $('bTabWorld').classList.toggle('on', boardTab === 'world'); $('bTabMine').classList.toggle('on', boardTab === 'mine'); $('bTabWorld').style.display = ONLINE ? '' : 'none';
+    $('bTabWorld').classList.toggle('on', boardTab === 'world'); $('bTabMine').classList.toggle('on', boardTab === 'mine'); $('bTabWorld').textContent = L('المنافسون', 'RIVALS'); $('bTabMine').textContent = L('جولاتي', 'MY RUNS');
     pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = ''; $('boardCap').textContent = L('الترتيب بالعملات في جولة واحدة', 'Ranked by coins in one run');
-    hint.textContent = boardTab === 'world' ? (save.nick ? L('الترتيب بأكتر عملات اتلمّت في جولة واحدة. كل اللاعبين شايفين اسمك.', 'Ranked by most coins in one run. Everyone can see your name.') : L('اكتب اسمك عشان تظهر للناس كلها.', 'Type a name so everyone can see you.')) : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
+    hint.textContent = boardTab === 'world' ? L('منافسون افتراضيين من اللعبة، مش لاعبين حقيقيين. رقمك الحقيقي على جهازك بيدخل بينهم.', 'Virtual in-game rivals, not real players. Your real best on this device ranks among them.') : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
     if (boardTab === 'world' && wb.state !== 'ok') { el.innerHTML = '<div class="board-empty">' + (wb.state === 'err' ? L('مفيش اتصال بالإنترنت. جرّب تاني.', 'No connection. Try again.') : L('بنحمّل المتصدرين...', 'Loading...')) + '</div>'; return; }
     if (!rows.length) { el.innerHTML = '<div class="board-empty">' + L('لسه مفيش جولات. اجري وسجّل رقمك!', 'No runs yet. Go run and set a score!') + '</div>'; return; }
     var medal = ['👑', '🥈', '🥉'];
@@ -1704,7 +1697,7 @@
       return '<div class="brow' + (isMe(e) ? ' me' : '') + '"><span class="rk">' + arNum(k + 4) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + bSub(e) + '</small></span><span class="pt">' + CI + arNum(e.s) + '</span></div>';
     }).join('');
     var mi = -1; rows.forEach(function (e, i) { if (mi < 0 && isMe(e)) mi = i; });
-    if (boardTab === 'world') me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>' : (save.boardC[0] ? '<span>' + L('أحسن نتيجة ليك', 'Your best') + '</span><b>' + arNum(save.boardC[0].s) + '</b><span>' + L('برّه أول ٥٠', 'Outside top 50') + '</span>' : '');
+    if (boardTab === 'world') me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>' : ('<span>' + L('اجري وسجّل رقمك عشان تدخل الترتيب', 'Run to enter the ranking') + '</span>');
   }
   function renderBoard() { var n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || ''; paintBoard(); if (boardTab === 'world' && wb.state !== 'ok') loadWorld(); }
   btn('btnPlay', function () { Sfx.click(); if (G.state === 'menu' && !ageGateOpen()) startRun(); });
