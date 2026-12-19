@@ -3346,8 +3346,34 @@
       cyl(0.07, 0.09, 4.4, 0x3a3f4a, 0, 2.2, 0, lamp, 8);
       box(0.7, 0.07, 0.07, 0x3a3f4a, -s * 0.34, 4.35, 0, lamp);
       sph(0.17, new T.MeshBasicMaterial({ color: 0xfff1b0 }), -s * 0.7, 4.28, 0, lamp);
-      var tree = new T.Group(); tree.position.set(s * (ROAD_W / 2 + 1.7), 0.28, 4); grp.add(tree);
-      cyl(0.1, 0.14, 1.3, 0x6a4a2a, 0, 0.65, 0, tree, 6); sph(0.85, 0x3f9d4a, 0, 1.9, 0, tree, 1, 1.05, 1); sph(0.55, 0x58b861, 0.3, 2.5, 0.1, tree); sph(0.5, 0x7bc86c, -0.35, 2.2, -0.1, tree);
+      var tree = new T.Group(); tree.position.set(s * (ROAD_W / 2 + 1.3), 0.28, 4); grp.add(tree);
+      // street trees: 8 kinds with their own shapes and colours (round green, dark ficus, lime, red flamboyant, purple jacaranda, cypress, olive, pink cassia); one is shown per segment
+      var TREE_KINDS = [
+        { w: 22, trunk: 0x6a4a2a, blobs: [[0.9, 0, 1.9, 0, 1.05, 0x3f9d4a], [0.62, 0.45, 2.45, 0.1, 1, 0x58b861], [0.55, -0.5, 2.25, -0.1, 1, 0x7bc86c], [0.5, 0.1, 2.95, 0, 1, 0x8fd47a], [0.5, -0.25, 1.65, 0.5, 0.9, 0x2f7d3b], [0.45, 0.5, 1.7, -0.4, 0.9, 0x35893f]] },
+        { w: 20, trunk: 0x5a4030, blobs: [[1.05, 0, 1.9, 0, 0.95, 0x2a6a3a], [0.7, 0.6, 2.35, 0.1, 1, 0x3a8048], [0.65, -0.6, 2.3, -0.1, 1, 0x4a9456], [0.55, 0, 2.9, 0, 1, 0x5aa464], [0.6, -0.3, 1.55, 0.55, 0.85, 0x1f5530], [0.55, 0.55, 1.6, -0.45, 0.85, 0x256238]] },
+        { w: 12, trunk: 0x7a5a38, blobs: [[0.85, 0, 1.95, 0, 1.05, 0x8ab83a], [0.58, 0.45, 2.5, 0.1, 1, 0xa6cf4a], [0.52, -0.5, 2.3, -0.1, 1, 0xc2e060], [0.48, 0.1, 2.95, 0, 1, 0xd4ec78], [0.45, -0.2, 1.65, 0.45, 0.9, 0x6f9a2c]] },
+        { w: 12, trunk: 0x5e4630, blobs: [[0.9, 0, 1.9, 0, 0.95, 0x4aa04a], [0.62, 0.45, 2.4, 0.1, 1, 0xe8402a], [0.58, -0.5, 2.3, -0.1, 1, 0xf26a3a], [0.5, 0.05, 2.9, 0, 1, 0xd92f2f], [0.38, 0.65, 2.0, 0.3, 1, 0xff8a4a], [0.4, -0.35, 1.65, 0.45, 0.9, 0x3a8a3c]] },
+        { w: 10, trunk: 0x5e4630, blobs: [[0.9, 0, 1.9, 0, 0.95, 0x4f9f55], [0.62, 0.45, 2.4, 0.1, 1, 0x9a6fd0], [0.58, -0.5, 2.3, -0.1, 1, 0xb08ae0], [0.5, 0.05, 2.9, 0, 1, 0x8456c0], [0.38, 0.65, 2.0, 0.3, 1, 0xc5a4ee], [0.4, -0.35, 1.65, 0.45, 0.9, 0x3f8a46]] },
+        { w: 10, trunk: 0x4a3a28, blobs: [[0.55, 0, 1.7, 0, 1.6, 0x1f5a34], [0.46, 0.05, 2.8, 0, 1.5, 0x2a6e40], [0.3, 0, 3.8, 0, 1.6, 0x174a2a], [0.38, -0.12, 2.2, 0.1, 1.5, 0x235f37]] },
+        { w: 8, trunk: 0x6b5a44, blobs: [[0.85, 0, 1.75, 0, 0.7, 0x7f9a6a], [0.6, 0.55, 2.0, 0.1, 0.75, 0x93ae7c], [0.55, -0.55, 1.95, -0.1, 0.75, 0xa6c08e], [0.45, 0.05, 2.35, 0, 0.8, 0x6c8858]] },
+        { w: 6, trunk: 0x5e4630, blobs: [[0.85, 0, 1.9, 0, 0.95, 0x4aa04a], [0.58, 0.45, 2.45, 0.1, 1, 0xf06aa8], [0.55, -0.5, 2.3, -0.1, 1, 0xff8cc0], [0.48, 0.05, 2.9, 0, 1, 0xe0508f], [0.36, 0.6, 2.0, 0.3, 1, 0xffb0d4]] }
+      ];
+      var treeKinds = TREE_KINDS.map(function (K) {
+        var tg = new T.Group(); tree.add(tg); cyl(0.1, 0.15, 1.45, K.trunk, 0, 0.72, 0, tg, 6); cyl(0.05, 0.08, 0.6, K.trunk, 0.18, 1.5, 0.05, tg, 5).rotation.z = -0.6;
+        K.blobs.forEach(function (b) { sph(b[0], b[5], b[1], b[2], b[3], tg, 1, b[4], 1); });
+        mergeVC(tg); tg.visible = false; return tg;
+      });
+      var treeW = TREE_KINDS.map(function (K) { return K.w; });
+      // roadside flower patches: 5 colour schemes, 3 small beds each; one scheme (or none) per segment
+      var flw = new T.Group(); flw.position.set(s * (ROAD_W / 2 + 1.05), 0.28, 0); grp.add(flw);
+      var flwKinds = [[0xe8344a, 0xff7a8a], [0xffd23a, 0xffee80], [0xff6fb0, 0xffb4d6], [0xffffff, 0xfff3c4], [0xa066e0, 0xc9a2f0]].map(function (cs) {
+        var fg = new T.Group(); flw.add(fg);
+        [[0, -1.6], [0.12, 0], [-0.08, 1.5]].forEach(function (pz, bi) {
+          sph(0.3, 0x3f8f3f, pz[0], 0.08, pz[1], fg, 1.2, 0.45, 1.2);
+          for (var fi = 0; fi < 8; fi++) { var an = fi * 0.785 + bi, rr = 0.08 + (fi % 3) * 0.08; sph(0.075, cs[fi % 2], pz[0] + Math.cos(an) * rr, 0.2 + (fi % 2) * 0.05, pz[1] + Math.sin(an) * rr, fg); }
+        });
+        mergeVC(fg); fg.visible = false; return fg;
+      });
       var bin = new T.Group(); bin.position.set(s * (ROAD_W / 2 + 2.1), 0.28, -4.5); grp.add(bin);   // pot plants by the shop doors
       cyl(0.28, 0.2, 0.42, 0xc4572f, 0, 0.21, 0, bin, 8); sph(0.32, 0x4aa85a, 0, 0.62, 0, bin, 1, 0.9, 1); sph(0.09, 0xff5d8f, 0.15, 0.85, 0.1, bin); sph(0.09, 0xffc83d, -0.12, 0.8, -0.1, bin);
       var roofTop = new T.Group(); grp.add(roofTop);                                         // rooftop water tank, dish and hut
@@ -3464,7 +3490,7 @@
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
-      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
+      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
         dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
@@ -3508,7 +3534,7 @@
           p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : airport ? FACE + 2.2 : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
         });
         nxApply(sd, (kind === 'sea' || kind === 'corniche' || kind === 'plaza' || kind === 'sand') ? kind : null);
-        sd.tree.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;
+        sd.tree.visible = false; sd.flw.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;
         placeLife(sd); return;
       }
       if (isMosque || isPolice) type = 'shops';
@@ -3537,7 +3563,12 @@
       sd.dove.visible = rural && Math.random() < 0.35; sd.straw.visible = rural && Math.random() < 0.4; sd.rebar.visible = rural && Math.random() < 0.45;
       var spots = [[-w / 4, -5], [w / 5, 0], [-w / 5, 4.5], [w / 4, -3], [0, 6]].sort(function () { return Math.random() - 0.5; });   // never two props in the same spot
       [sd.tank, sd.dish, sd.hut, sd.dove, sd.straw].forEach(function (o, i) { o.position.set(spots[i][0] + rnd(-0.3, 0.3), 0, spots[i][1] + rnd(-0.5, 0.5)); });
-      sd.tree.visible = Math.random() < 0.45; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
+      sd.tree.visible = Math.random() < 0.72; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
+      if (sd.tree.visible) {                                                               // a random kind of tree, slightly different size and turn every time
+        var tw = 0, tk = 0, tr = Math.random() * sd.treeW.reduce(function (a, b) { return a + b; }, 0); for (tk = 0; tk < sd.treeW.length - 1; tk++) { tw += sd.treeW[tk]; if (tr < tw) break; }
+        sd.treeKinds.forEach(function (g, gi) { g.visible = gi === tk; }); var tsc = rnd(1.25, 1.75); sd.tree.scale.set(tsc, tsc * rnd(0.92, 1.1), tsc); sd.tree.rotation.y = Math.random() * 6.28;
+      }
+      sd.flw.visible = Math.random() < 0.42; if (sd.flw.visible) { var fk = (Math.random() * sd.flwKinds.length) | 0; sd.flwKinds.forEach(function (g, gi) { g.visible = gi === fk; }); sd.flw.position.z = rnd(-0.6, 0.6); }
       sd.bunt.visible = sd.s === -1 && !house && Math.random() < (st.bunt || 0.3);
       sd.lant.visible = sd.s === -1 && curStage === 7 && Math.random() < 0.7;
       sd.stalls.visible = !isMosque && !isPolice && ((curStage === 1 && Math.random() < 0.95) || (curStage === 7 && Math.random() < 0.3));
@@ -3545,7 +3576,7 @@
       if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = sd.dove.visible = sd.straw.visible = sd.rebar.visible = false; }
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
       if (sd.shop.visible && h >= 5 && Math.random() < 0.55) { sd.sign.visible = true; sd.sign.material = stageSign(curStage, (Math.random() * st.signs.length) | 0); sd.sign.position.z = rnd(-3.2, 3.2); }
-      if (isPolice) { sd.awn.visible = sd.shop.visible = sd.sign.visible = sd.bunt.visible = sd.tree.visible = sd.bin.visible = false; placeLife(sd); clearLife(sd); return; }
+      if (isPolice) { sd.awn.visible = sd.shop.visible = sd.sign.visible = sd.bunt.visible = sd.tree.visible = sd.flw.visible = sd.bin.visible = false; placeLife(sd); clearLife(sd); return; }
       if (!isMosque && Math.random() < 0.45) { sd.plaque.visible = true; sd.plaque.material = stagePlaque(curStage, (Math.random() * st.streets.length) | 0); sd.plaque.position.z = (Math.random() < 0.5 ? -1 : 1) * 6.5; sd.plaque.position.y = Math.min(3.95, h - 0.7); }
       placeLife(sd);
     }
@@ -3852,7 +3883,7 @@
         for (var i = 0; i < segs.length; i++) {
           var sd = segs[i]; if (sd.s !== s) continue;
           var gz = sd.grp.position.z; if (gz + SEG / 2 < zw - half - 1.5 || gz - SEG / 2 > zw + half + 1.5) continue;
-          sd.kiosk.visible = sd.cart.visible = sd.tree.visible = sd.bin.visible = sd.lamp.visible = false;
+          sd.kiosk.visible = sd.cart.visible = sd.tree.visible = sd.flw.visible = sd.bin.visible = sd.lamp.visible = false;
           sd.people.forEach(function (p) { p.active = false; p.root.visible = false; });
           sd.foot = null; sd.flock = null; sd.kit = null; sd.ball.visible = false; killPlay(sd);
         }
