@@ -1688,10 +1688,10 @@
   var CI = '<i class="coin-ic mini"></i>';
   function paintBoard() {
     if (boardTab === 'world') loadWorld();
-    var rows = boardTab === 'world' ? wb.rows : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
+    var full = wb.rows, rows = boardTab === 'world' ? full.slice(0, 10) : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
     $('bTabWorld').classList.toggle('on', boardTab === 'world'); $('bTabMine').classList.toggle('on', boardTab === 'mine'); $('bTabWorld').textContent = L('المنافسون', 'RIVALS'); $('bTabMine').textContent = L('جولاتي', 'MY RUNS');
     pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = ''; $('boardCap').textContent = L('الترتيب بالعملات في جولة واحدة', 'Ranked by coins in one run');
-    hint.textContent = boardTab === 'world' ? L('منافسون افتراضيين من اللعبة، مش لاعبين حقيقيين. رقمك الحقيقي على جهازك بيدخل بينهم.', 'Virtual in-game rivals, not real players. Your real best on this device ranks among them.') : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
+    hint.textContent = boardTab === 'world' ? L('أول ١٠ منافسين افتراضيين من اللعبة، مش لاعبين حقيقيين. اكسر رقم المركز العاشر وهتدخل بينهم.', 'Top 10 virtual in-game rivals, not real players. Beat the 10th place and you join them.') : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
     if (boardTab === 'world' && wb.state !== 'ok') { el.innerHTML = '<div class="board-empty">' + (wb.state === 'err' ? L('مفيش اتصال بالإنترنت. جرّب تاني.', 'No connection. Try again.') : L('بنحمّل المتصدرين...', 'Loading...')) + '</div>'; return; }
     if (!rows.length) { el.innerHTML = '<div class="board-empty">' + L('لسه مفيش جولات. اجري وسجّل رقمك!', 'No runs yet. Go run and set a score!') + '</div>'; return; }
     var medal = ['👑', '🥈', '🥉'];
@@ -1703,7 +1703,13 @@
       return '<div class="brow' + (isMe(e) ? ' me' : '') + '"><span class="rk">' + arNum(k + 4) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + bSub(e) + '</small></span><span class="pt">' + CI + arNum(e.s) + '</span></div>';
     }).join('');
     var mi = -1; rows.forEach(function (e, i) { if (mi < 0 && isMe(e)) mi = i; });
-    if (boardTab === 'world') me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>' : ('<span>' + L('اجري وسجّل رقمك عشان تدخل الترتيب', 'Run to enter the ranking') + '</span>');
+    if (boardTab === 'world') {
+      /* only the top 10 are shown; you appear among them once your best run is good enough, and until then you see how far the 10th place is */
+      var t10 = full[Math.min(9, full.length - 1)] && !full[9].me ? full[9].s : (full[10] ? full[10].s : 0), bestS = save.boardC[0] ? save.boardC[0].s : 0;
+      me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>'
+        : bestS > 0 ? '<span>' + L('أحسن جولة ليك', 'Your best run') + ' ' + arNum(bestS) + '</span><b>' + L('باقي ', '') + arNum(Math.max(1, t10 - bestS + 1)) + L(' عملة', ' coins to go') + '</b><span>' + L('عشان تدخل أول ١٠', 'to reach the top 10') + '</span>'
+        : '<span>' + L('اجري وسجّل رقمك عشان تقرّب من أول ١٠', 'Run to start chasing the top 10') + '</span>';
+    }
   }
   function renderBoard() { var n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || ''; paintBoard(); if (boardTab === 'world' && wb.state !== 'ok') loadWorld(); }
   btn('btnPlay', function () { Sfx.click(); if (G.state === 'menu' && !ageGateOpen()) startRun(); });
