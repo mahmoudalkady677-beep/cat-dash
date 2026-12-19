@@ -3321,7 +3321,7 @@
         var stad = kind === 'stadium', sr = Math.random();
         sd.stStand.visible = stad && sr < 0.4; sd.stPitch.visible = stad && sr >= 0.4 && sr < 0.78; sd.stFans.visible = stad && sr >= 0.78;
         var rl = kind === 'rail'; sd.rail.visible = rl; sd.railRoad.visible = rl; sd.plat.visible = rl && Math.random() < 0.3;
-        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = kind === 'desert' && Math.random() < 0.75; sd.sphx.visible = kind === 'desert' && sd.pyr.visible && Math.random() < 0.25;
+        sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = false; sd.sphx.visible = false;   // Giza is now one far landmark (see giza below)
         if (airport) {
           var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.3 ? 'tower' : pr < 0.6 ? 'term' : 'plane';
           if (pick2 === ap && pick2) pick2 = pick2 === 'plane' ? 'term' : 'plane';
@@ -3523,6 +3523,38 @@
       }
     }
 
+
+    /* Giza from afar: the three great pyramids in their diagonal and the Sphinx, standing at the end of the road on Pyramids Road only.
+       They sit beyond the fog, so they are hazed by hand towards the horizon colour and fade in/out with the stage. */
+    var giza = new T.Group(), gizaMats = [], gizaK = 0;
+    (function () {
+      var sandT = PYR_MAT.map;
+      function gm(hex, rep) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); gizaMats.push({ m: m, base: new T.Color(hex) }); return m; }
+      function pyramid(r, x, z, hex) {
+        var m = gm(hex), g = new T.Mesh(cylG(0, r, r * 0.9, 4), m); g.rotation.y = Math.PI / 4; g.position.set(x, r * 0.45, z); giza.add(g);
+        var side = gm(hex - 0x161006); var lit = new T.Mesh(cylG(0, r * 1.002, r * 0.9, 4), side); lit.rotation.y = Math.PI / 4; lit.position.copy(g.position); lit.scale.set(1, 1, 1);   // (kept for a subtle second tone)
+        giza.remove(lit);
+        var cap = new T.Mesh(cylG(0, r * 0.09, r * 0.08, 4), gm(0xeadcb0)); cap.rotation.y = Math.PI / 4; cap.position.set(x, r * 0.9 - r * 0.04, z); giza.add(cap);
+        // a few darker course lines so the flanks read as stepped stone, not a smooth cone
+        for (var c = 1; c <= 5; c++) { var f = 1 - c * 0.15, ln = new T.Mesh(cylG(r * f, r * (f + 0.01), r * 0.012, 4), gm(0xb89a64)); ln.rotation.y = Math.PI / 4; ln.position.set(x, r * 0.9 * (1 - f) + r * 0.006, z); giza.add(ln); }
+      }
+      pyramid(44, -18, -205, 0xd9bd86);      // Khufu: the biggest, furthest
+      pyramid(38, 26, -185, 0xdcc08a);       // Khafre: nearly as tall, a little nearer, to the right
+      pyramid(21, 54, -165, 0xe0c286);       // Menkaure: the small one in front
+      // sand under and around them (fades into the haze)
+      var sand = new T.Mesh(new T.PlaneGeometry(520, 150), gm(0xd9bd82)); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.08, -170); giza.add(sand);
+      // the Sphinx, seen from the front-left: lion body, paws, haunches, head with nemes and a worn face
+      var sp = new T.Group(), SB = gm(0xd2b06f), SD = gm(0xc09a5a), SN = gm(0xb88f4f), SG = gm(0xe6cf98);
+      function b(w, h, d, m, x, y, z, rx) { var q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(x, y, z); if (rx) q.rotation.x = rx; sp.add(q); return q; }
+      b(5.2, 3.4, 12.5, SB, 0, 2.2, -1.2); b(5.6, 3.0, 4.4, SD, 0, 2.0, -6.2);               // body, haunches
+      b(1.7, 1.4, 7.2, SB, -1.7, 1.0, 6.4); b(1.7, 1.4, 7.2, SB, 1.7, 1.0, 6.4);              // paws stretched forward
+      b(3.0, 2.6, 2.8, SB, 0, 3.9, 3.4, -0.1);                                                 // neck
+      b(2.4, 2.4, 2.2, SG, 0, 5.0, 4.5);                                                       // face
+      b(3.6, 0.8, 3.0, SN, 0, 6.5, 4.0); b(0.8, 3.4, 2.6, SN, -1.7, 4.8, 3.8); b(0.8, 3.4, 2.6, SN, 1.7, 4.8, 3.8); b(3.6, 3.6, 1.2, SN, 0, 4.7, 2.6);   // nemes headdress
+      var nose = b(0.5, 0.7, 0.4, SD, 0, 4.9, 5.7);
+      sp.scale.setScalar(2.1); sp.position.set(-14, 0, -128); sp.rotation.y = 1.45; giza.add(sp);
+    })();
+    giza.visible = false; scene.add(giza);
     return {
       segs: segs, critters: CR, forcePolice: function () { POLICE.cool = 0; },
       roadMat: road.material,
@@ -3552,6 +3584,13 @@
         roadTex.offset.y = (roadTex.offset.y + speed * dt / tile) % 1;
         padTex.offset.y = (padTex.offset.y + speed * dt / 3) % 1;
         var ck = Math.min(1, dt * 0.6); groundMat.color.lerp(groundTgt, ck); padMat.color.lerp(padTgt, ck);
+        gizaK += ((curStage === 6 ? 1 : 0) - gizaK) * Math.min(1, dt * 0.7);
+        if (gizaK < 0.01 && !giza.visible) { /* hidden */ } else {
+          giza.visible = gizaK >= 0.01;
+          var fc = scene.fog ? scene.fog.color : null;
+          for (var gi = 0; gi < gizaMats.length; gi++) { var gmx = gizaMats[gi]; gmx.m.opacity = gizaK; if (fc) gmx.m.color.copy(gmx.base).lerp(fc, 0.22); }
+        }
+
         waterTex.offset.y = (waterTex.offset.y + dt * 0.05) % 1;
         if (curStage === 10 || curStage === 13) { fieldMats.sea.map.offset.y = (fieldMats.sea.map.offset.y + dt * 0.03) % 1; fieldMats.corniche.map.offset.y = fieldMats.sea.map.offset.y; }
         if (FLY.on) {                                          // approach: from far ahead, high, descending over the right-hand side and passing overhead
