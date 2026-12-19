@@ -1707,7 +1707,7 @@
       /* only the top 10 are shown; you appear among them once your best run is good enough, and until then you see how far the 10th place is */
       var t10 = full[Math.min(9, full.length - 1)] && !full[9].me ? full[9].s : (full[10] ? full[10].s : 0), bestS = save.boardC[0] ? save.boardC[0].s : 0;
       me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>'
-        : bestS > 0 ? '<span>' + L('أحسن جولة ليك', 'Your best run') + ' ' + arNum(bestS) + '</span><b>' + L('باقي ', '') + arNum(Math.max(1, t10 - bestS + 1)) + L(' عملة', ' coins to go') + '</b><span>' + L('عشان تدخل أول ١٠', 'to reach the top 10') + '</span>'
+        : bestS > 0 ? '<span>' + L('أحسن جولة ليك', 'Your best') + '</span><b>' + arNum(bestS) + '</b><span>' + L('باقي ', '') + arNum(Math.max(1, t10 - bestS + 1)) + L(' عملة للمركز ١٠', ' coins to #10') + '</span>'
         : '<span>' + L('اجري وسجّل رقمك عشان تقرّب من أول ١٠', 'Run to start chasing the top 10') + '</span>';
     }
   }
