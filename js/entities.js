@@ -3343,9 +3343,15 @@
       var awn = new T.Mesh(boxG(1, 0.1, SEG - 0.6), awnMats[0]); awn.position.set(s * (ROAD_W / 2 + 2.4 - 0.5), 3.2, 0); awn.rotation.z = s * 0.18; grp.add(awn);
       var shop = new T.Mesh(boxG(0.1, 2.2, SEG - 2), shopMats[0]); shop.position.set(s * (ROAD_W / 2 + 2.45), 1.5, 0); grp.add(shop);
       var lamp = new T.Group(); lamp.position.set(s * (ROAD_W / 2 + 0.7), 0, 0); grp.add(lamp);
-      cyl(0.07, 0.09, 4.4, 0x3a3f4a, 0, 2.2, 0, lamp, 8);
-      box(0.7, 0.07, 0.07, 0x3a3f4a, -s * 0.34, 4.35, 0, lamp);
-      sph(0.17, new T.MeshBasicMaterial({ color: 0xfff1b0 }), -s * 0.7, 4.28, 0, lamp);
+      // classic Egyptian street lamp: flared cast-iron foot, ringed pole, curved arm over the road, a glass lantern with a cap and a soft glow
+      var LP = 0x2c3636, LG = 0xb48c3a, glass = new T.MeshBasicMaterial({ color: 0xffeaa8 });
+      cyl(0.2, 0.27, 0.22, LP, 0, 0.11, 0, lamp, 10); cyl(0.12, 0.2, 0.5, LP, 0, 0.45, 0, lamp, 10); cyl(0.13, 0.13, 0.06, LG, 0, 0.72, 0, lamp, 10);
+      cyl(0.06, 0.1, 4.0, LP, 0, 2.7, 0, lamp, 8); cyl(0.115, 0.115, 0.07, LG, 0, 1.4, 0, lamp, 10); cyl(0.1, 0.1, 0.07, LG, 0, 3.9, 0, lamp, 10);
+      sph(0.1, LG, 0, 4.7, 0, lamp);
+      var arm = new T.Mesh(new T.TorusGeometry(0.4, 0.034, 6, 10, Math.PI / 2), mat(LP)); arm.position.set(-s * 0.4, 4.65, 0); if (s < 0) arm.rotation.y = Math.PI; lamp.add(arm);
+      cyl(0.015, 0.1, 0.16, LP, -s * 0.4, 5.1, 0, lamp, 8); sph(0.035, LG, -s * 0.4, 5.2, 0, lamp);          // cap and finial
+      cyl(0.18, 0.12, 0.06, LG, -s * 0.4, 5.0, 0, lamp, 8); sph(0.17, glass, -s * 0.4, 4.84, 0, lamp, 1, 1.25, 1); cyl(0.1, 0.13, 0.06, LP, -s * 0.4, 4.66, 0, lamp, 8);
+      var halo = sph(0.62, new T.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.17, depthWrite: false, blending: T.AdditiveBlending }), -s * 0.4, 4.84, 0, lamp); halo.renderOrder = 2;
       var tree = new T.Group(); tree.position.set(s * (ROAD_W / 2 + 1.3), 0.28, 4); grp.add(tree);
       // street trees: 8 kinds with their own shapes and colours (round green, dark ficus, lime, red flamboyant, purple jacaranda, cypress, olive, pink cassia); one is shown per segment
       var TREE_KINDS = [
