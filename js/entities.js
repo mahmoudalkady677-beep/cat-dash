@@ -2168,18 +2168,27 @@
         g.fillStyle = trim; g.fillRect(0, fy + 60, w, 4); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, fy + 64 > h ? h - 2 : fy + 64, w, 2);   // floor ledge
         for (var c = 0; c < 4; c++) {
           var x = c * 64 + 12, y = fy + 8, kind = Math.random(), lit = Math.random() < 0.3;
-          if (kind < 0.22) {                                                     // arched window with open shutters
+          if (kind < 0.2) {                                                     // arched window with open shutters
             g.fillStyle = shut; g.fillRect(x - 4, y + 6, 8, 38); g.fillRect(x + 36, y + 6, 8, 38);
             g.fillStyle = 'rgba(0,0,0,.25)'; for (var l = 0; l < 5; l++) { g.fillRect(x - 4, y + 10 + l * 7, 8, 1); g.fillRect(x + 36, y + 10 + l * 7, 8, 1); }
             g.fillStyle = trim; g.beginPath(); g.moveTo(x + 2, y + 44); g.lineTo(x + 2, y + 14); g.arc(x + 20, y + 14, 18, Math.PI, 0); g.lineTo(x + 38, y + 44); g.fill();
             wins.push([x + 7, y + 14, 26, 30]); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.beginPath(); g.moveTo(x + 6, y + 44); g.lineTo(x + 6, y + 14); g.arc(x + 20, y + 14, 14, Math.PI, 0); g.lineTo(x + 34, y + 44); g.fill();
-          } else if (kind < 0.5) {                                               // balcony door with iron railing, plant and laundry
+          } else if (kind < 0.42) {                                               // balcony door with iron railing, plant and laundry
             wins.push([x + 6, y + 2, 28, 42]); g.fillStyle = trim; g.fillRect(x + 2, y - 2, 36, 46); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 6, y + 2, 28, 42);
             g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 6, y + 2, 28, 8); g.fillStyle = trim; g.fillRect(x + 19, y + 2, 2, 42);
             g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - 2, y + 44, 44, 5);
             g.fillStyle = '#26262c'; g.fillRect(x - 2, y + 30, 44, 2); for (var b = 0; b < 8; b++) g.fillRect(x - 1 + b * 6, y + 30, 1.5, 14);
             if (Math.random() < 0.5) { g.fillStyle = '#3f9d4a'; g.beginPath(); g.arc(x + 8, y + 28, 6, 0, 7); g.fill(); g.fillStyle = '#d9694a'; g.fillRect(x + 4, y + 30, 8, 5); }
             else { g.fillStyle = pick(['#fff', '#ff8fb0', '#6ec6ff', '#ffd54a']); g.fillRect(x + 22, y + 32, 12, 10); g.fillStyle = pick(['#ffffff', '#ffb74d', '#81c784']); g.fillRect(x + 8, y + 32, 10, 8); }
+          } else if (kind < 0.51) {                                              // closed wooden shutters (green slatted leaves) under a small hood
+            g.fillStyle = trim; g.fillRect(x - 1, y - 3, 42, 5); g.fillStyle = '#2f6b4f'; g.fillRect(x + 2, y + 2, 36, 42); g.fillStyle = '#3d8264'; g.fillRect(x + 2, y + 2, 17, 42); g.fillRect(x + 21, y + 2, 17, 42);
+            g.fillStyle = 'rgba(0,0,0,.28)'; for (var sl = 0; sl < 10; sl++) { g.fillRect(x + 3, y + 5 + sl * 4, 15, 1.4); g.fillRect(x + 22, y + 5 + sl * 4, 15, 1.4); }
+            g.fillStyle = trim; g.fillRect(x + 19, y + 2, 2, 42); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, y + 44, 40, 3);
+          } else if (kind < 0.6) {                                               // wooden mashrabiya oriel: a lattice box that juts out
+            g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x - 3, y + 2, 46, 50); g.fillStyle = '#6b4226'; g.fillRect(x - 4, y, 46, 48); g.fillStyle = '#8a5a34'; g.fillRect(x - 1, y + 3, 40, 42);
+            g.strokeStyle = '#4a2c16'; g.lineWidth = 1.4; for (var ml = 0; ml <= 40; ml += 6) { g.beginPath(); g.moveTo(x - 1 + ml, y + 3); g.lineTo(x - 1 + ml, y + 45); g.stroke(); } for (ml = 0; ml <= 42; ml += 6) { g.beginPath(); g.moveTo(x - 1, y + 3 + ml); g.lineTo(x + 39, y + 3 + ml); g.stroke(); }
+            g.fillStyle = '#5a3720'; g.fillRect(x - 6, y - 3, 50, 5); g.fillRect(x - 6, y + 47, 50, 4);
+            wins.push([x + 2, y + 8, 12, 12]); wins.push([x + 20, y + 8, 12, 12]);
           } else {                                                               // plain framed window, sometimes with curtains and an AC unit
             wins.push([x + 4, y + 4, 32, 36]); g.fillStyle = trim; g.fillRect(x, y, 40, 44); g.fillStyle = lit ? '#ffd98a' : '#3d5f84'; g.fillRect(x + 4, y + 4, 32, 36);
             var gl = g.createLinearGradient(0, y + 4, 0, y + 40); gl.addColorStop(0, lit ? 'rgba(255,255,255,.35)' : 'rgba(170,215,245,.5)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(x + 4, y + 4, 32, 36);
@@ -2193,6 +2202,22 @@
           var ly = fy + 56; g.strokeStyle = '#444'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, ly); g.quadraticCurveTo(w / 2, ly + 5, w, ly); g.stroke();
           for (var k = 0; k < 6; k++) { g.fillStyle = pick(['#fff', '#ff6b6b', '#4ecdc4', '#ffe66d', '#a78bfa']); g.fillRect(14 + k * 40 + Math.random() * 8, ly + 1, 9, 12 + Math.random() * 5); }
         }
+      }
+      // facade character: corner pilasters, floor-line shadows, flaking plaster over brick, a drain pipe and the odd painted pharmacy / clinic board
+      var pg1 = g.createLinearGradient(0, 0, 14, 0); pg1.addColorStop(0, trim); pg1.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = 0.7; g.fillStyle = pg1; g.fillRect(0, 0, 14, h);
+      var pg2 = g.createLinearGradient(w - 14, 0, w, 0); pg2.addColorStop(0, 'rgba(255,255,255,0)'); pg2.addColorStop(1, trim); g.fillStyle = pg2; g.fillRect(w - 14, 0, 14, h); g.globalAlpha = 1;
+      for (var fr = 0; fr < 8; fr++) { var sg = g.createLinearGradient(0, fr * 64 + 64, 0, fr * 64 + 84); sg.addColorStop(0, 'rgba(0,0,0,.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.fillRect(0, fr * 64 + 64 > h - 20 ? h - 20 : fr * 64 + 64, w, 20); }
+      for (var pt = 0; pt < 3; pt++) {                                       // plaster has flaked away: red brick shows through
+        var bx = 16 + Math.random() * (w - 80), by = Math.random() * (h - 60), bw = 28 + Math.random() * 34, bh = 18 + Math.random() * 22;
+        g.fillStyle = '#a45a3c'; g.fillRect(bx, by, bw, bh);
+        g.strokeStyle = 'rgba(60,25,15,.55)'; g.lineWidth = 1; for (var bj = 0; bj < bh; bj += 5) { g.beginPath(); g.moveTo(bx, by + bj); g.lineTo(bx + bw, by + bj); g.stroke(); for (var bk2 = (bj / 5) % 2 ? 4 : 9; bk2 < bw; bk2 += 10) { g.beginPath(); g.moveTo(bx + bk2, by + bj); g.lineTo(bx + bk2, by + bj + 5); g.stroke(); } }
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(bx, by, bw, 2); g.fillRect(bx, by, 2, bh);
+      }
+      var px0 = Math.random() < 0.5 ? 20 : w - 24; g.fillStyle = '#7d828a'; g.fillRect(px0, 0, 4, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(px0, 0, 1.5, h); g.fillStyle = '#5c6068'; for (var pb = 40; pb < h; pb += 64) g.fillRect(px0 - 1, pb, 6, 3);
+      if (Math.random() < 0.5) {
+        var gy = 64 * (1 + ((Math.random() * 5) | 0)) + 14, gx = 96 + Math.random() * 90;
+        if (Math.random() < 0.5) { g.fillStyle = '#ffffff'; g.fillRect(gx, gy, 34, 34); g.fillStyle = '#1f9d55'; g.fillRect(gx + 12, gy + 4, 10, 26); g.fillRect(gx + 4, gy + 12, 26, 10); g.strokeStyle = '#1f9d55'; g.lineWidth = 2; g.strokeRect(gx, gy, 34, 34); }
+        else { g.fillStyle = '#1f5fa8'; g.fillRect(gx - 6, gy + 6, 48, 22); g.fillStyle = '#ffffff'; g.fillRect(gx - 3, gy + 9, 42, 3); g.fillRect(gx - 3, gy + 16, 30, 3); g.fillRect(gx - 3, gy + 22, 36, 3); }
       }
       g.fillStyle = acc; g.globalAlpha = 0.0; g.globalAlpha = 1;
     });
