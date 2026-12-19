@@ -2244,7 +2244,7 @@
       var wx = P.x, wy = runner.root.position.y, cw = canvas.clientWidth, ch2 = canvas.clientHeight;
       _hv.set(wx, wy, 0).project(camera); var fx = (_hv.x + 1) / 2 * cw, fy = (1 - _hv.y) / 2 * ch2;
       _hv.set(wx, wy + 1.95, 0).project(camera); var hy2 = (1 - _hv.y) / 2 * ch2, hh = (fy - hy2) * 1.15;
-      var spd = Math.max(0.6, G.speed / 14), ph = Math.floor(t * 6.5 * spd) % 2, sl = P.slideT > 0 && G.state === 'playing'; if (HV.k > 0.02 || (G.state === 'intro' && !rsFront)) ph = 0;
+      var spd = Math.max(0.6, G.speed / 14), ph = Math.floor(t * 6.5 * spd) % 2, sl = P.slideT > 0 && G.state === 'playing' && HV.k < 0.02; if (HV.k > 0.02 || (G.state === 'intro' && !rsFront)) ph = 0;
       var tilt = Math.max(-9, Math.min(9, (P.x - (G.rsX == null ? P.x : G.rsX)) / Math.max(dt, 0.001) * 1.6)); G.rsX = P.x;
       G.rsTilt = (G.rsTilt || 0) * 0.8 + tilt * 0.2;
       var bob = G.cdT > 0 ? 0 : Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * hh * 0.025 * (P.grounded ? 1 : 0);
