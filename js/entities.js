@@ -1088,6 +1088,11 @@
     for (var wi = 0; wi < 6; wi++) { var wz = zc - len / 2 + 1.0 + wi * ((len - 2.0) / 5); for (var sx = -1; sx <= 1; sx += 2) { box(0.05, 0.95, 1.1, 0x2a3340, sx * 1.35, 2.2, wz, g); box(0.05, 0.8, 0.95, TR_GLASS, sx * 1.37, 2.2, wz, g); } }
     for (var dz = -1; dz <= 1; dz += 2) for (var sx2 = -1; sx2 <= 1; sx2 += 2) box(0.06, 1.7, 0.9, 0xb59a5e, sx2 * 1.36, 1.55, zc + dz * (len / 2 - 0.9), g);   // doors
     box(2.0, 2.3, 0.14, 0x2a2a2e, 0, 1.97, zc + len / 2, g); box(2.0, 2.3, 0.14, 0x2a2a2e, 0, 1.97, zc - len / 2, g);                      // end gangways
+    for (var wf = 0; wf < 6; wf++) { var wzf = zc - len / 2 + 1.0 + wf * ((len - 2.0) / 5); for (var sf = -1; sf <= 1; sf += 2) { box(0.06, 0.06, 1.24, TR_CREAM, sf * 1.37, 2.72, wzf, g); box(0.06, 0.06, 1.24, TR_CREAM, sf * 1.37, 1.7, wzf, g); } }   // window frames
+    for (var tk = 0; tk < 2; tk++) cyl(0.2, 0.2, 1.8, 0x2a2a30, 0, 0.42, zc + (tk - 0.5) * 2.4, g, 8).rotation.x = Math.PI / 2;   // air tanks under the floor
+    for (var sg = -1; sg <= 1; sg += 2) { box(0.05, 0.3, 2.4, TR_GOLD, sg * 1.37, 2.9, zc, g); box(0.06, 0.2, 1.8, 0x1d6b4a, sg * 1.38, 2.9, zc, g); }   // name board along the roof edge
+    box(0.9, 0.7, 0.05, 0x2a3340, 0, 2.3, zc + len / 2 + 0.09, g); box(0.76, 0.56, 0.06, TR_GLASS, 0, 2.3, zc + len / 2 + 0.1, g); box(0.9, 0.7, 0.05, 0x2a3340, 0, 2.3, zc - len / 2 - 0.09, g); box(0.76, 0.56, 0.06, TR_GLASS, 0, 2.3, zc - len / 2 - 0.1, g);   // vestibule windows
+    for (var ls = -1; ls <= 1; ls += 2) box(0.04, 0.5, 0.05, 0xb9bec6, 0, 1.6 + ls * 0.4, zc + len / 2 + 0.1, g);
     trainWheels(g, zc + len * 0.3, 2, 0.4); trainWheels(g, zc - len * 0.3, 2, 0.4);
     if (rear) { var RDL = new T.MeshBasicMaterial({ color: 0xff3326 }); sph(0.1, RDL, -0.85, 1.2, zc + len / 2 + 0.1, g); sph(0.1, RDL, 0.85, 1.2, zc + len / 2 + 0.1, g); }
   }
@@ -1101,6 +1106,12 @@
     box(2.4, 0.25, 3.0, 0x154d37, 0, 3.28, z0 - 1.0, g); for (var fn = 0; fn < 2; fn++) { cyl(0.42, 0.42, 0.14, 0x2a2a2e, 0, 3.45, z0 - 0.1 - fn * 1.3, g, 14); cyl(0.26, 0.26, 0.16, 0x555a62, 0, 3.47, z0 - 0.1 - fn * 1.3, g, 12); }   // roof fans
     sph(0.26, HL, -0.8, 2.2, z0 + L / 2 + 0.02, g); sph(0.26, HL, 0.8, 2.2, z0 + L / 2 + 0.02, g); sph(0.2, HL, 0, 4.1, z0 + 3.05, g);                                                 // headlights
     box(2.7, 0.28, 0.5, 0xd62839, 0, 0.78, z0 + L / 2 + 0.2, g); box(0.1, 0.7, 0.08, 0x9aa0a8, -1.0, 1.1, z0 + L / 2 + 0.25, g); box(0.1, 0.7, 0.08, 0x9aa0a8, 1.0, 1.1, z0 + L / 2 + 0.25, g);   // bumper and rails
+    var Lf = z0 + L / 2;                                                                                                                                                  // the nose: hazard chevrons, number plate, handrails, wipers, roof horn
+    for (var hc = 0; hc < 9; hc++) box(0.3, 0.26, 0.06, hc % 2 ? 0x1a1a1e : 0xffc31f, -1.2 + hc * 0.3, 0.78, Lf + 0.47, g);
+    box(0.9, 0.38, 0.05, 0xf4efe0, 0, 1.5, Lf + 0.03, g); box(0.76, 0.26, 0.06, 0x1d6b4a, 0, 1.5, Lf + 0.05, g); box(0.12, 0.12, 0.07, TR_GOLD, -0.22, 1.5, Lf + 0.09, g); box(0.12, 0.12, 0.07, TR_GOLD, 0.22, 1.5, Lf + 0.09, g);
+    for (var hs = -1; hs <= 1; hs += 2) { cyl(0.03, 0.03, 1.1, 0xffd23a, hs * 1.12, 1.9, Lf - 0.1, g, 6); box(0.1, 0.05, 0.5, 0xffd23a, hs * 1.12, 2.45, Lf - 0.3, g); box(0.5, 0.04, 0.05, 0xdddddd, hs * 0.5, 3.35, z0 + 3.07, g).rotation.z = hs * 0.25; }
+    box(2.8, 0.1, 0.1, 0xffffff, 0, 3.97, z0 + 3.05, g); cyl(0.09, 0.09, 0.35, 0x8d949e, 0.7, 4.38, z0 + 1.3, g, 8); cyl(0.05, 0.12, 0.25, 0x8d949e, 0.7, 4.6, z0 + 1.3, g, 8);
+    for (var sd = -1; sd <= 1; sd += 2) { box(0.1, 0.1, 1.4, 0x3a3a42, sd * 1.35, 0.42, z0 + 1.7, g); box(0.4, 0.06, 0.5, 0x555a62, sd * 1.3, 0.52, Lf - 0.2, g); box(0.4, 0.06, 0.5, 0x555a62, sd * 1.3, 0.98, Lf - 0.2, g); }   // steps
     trainWheels(g, z0 + 1.7, 2, 0.42); trainWheels(g, z0 - 1.7, 2, 0.42);
   }
   function buildObstacle(type, vi, di) {
@@ -3192,6 +3203,14 @@
       nb(g, boxG(0.12, 0.4, 1.9), 0xce1126, -0.0, 20.7, 1.0); nb(g, boxG(0.13, 0.4, 1.9), 0xffffff, 0, 20.3, 1.0); nb(g, boxG(0.14, 0.4, 1.9), 0x111111, 0, 19.9, 1.0);   // the flag
       for (i = -1; i <= 1; i++) for (j = 0; j < 2; j++) { nb(g, boxG(0.2, 1.7, 1.0), NXC.dark, -s * 4.55, 7.6 + j * 2.6, i * 2.7); nb(g, boxG(0.2, 1.6, 0.9), NXC.dark, 4.55 * -s, 13.4, i * 1.9); }
       nb(g, boxG(0.3, 3.4, 2.8), NXC.dark, -s * 11.3, 2.7, 0);                         // the gate
+      // masonry: courses of darker stone round the walls, towers and keep, corner buttresses, arched windows and a pointed gate
+      var CO = NXC.stone3, k2;
+      for (k2 = 0; k2 < 4; k2++) { var by = 1.1 + k2 * 1.2; nb(g, boxG(22.1, 0.12, 1.6), CO, 0, by + 0.4, -half); nb(g, boxG(22.1, 0.12, 1.6), CO, 0, by + 0.4, half); nb(g, boxG(1.6, 0.12, 22.1), CO, -half, by + 0.4, 0); nb(g, boxG(1.6, 0.12, 22.1), CO, half, by + 0.4, 0); }
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { for (var r = 0; r < 6; r++) nb(g, cylG(2.78 + r * 0.04, 2.8 + r * 0.04, 0.14, 16), CO, c[0] * half, 1.0 + r * 1.45, c[1] * half); });
+      for (k2 = 0; k2 < 5; k2++) nb(g, boxG(9.12, 0.14, 9.12), CO, 0, 1.6 + k2 * 2.05, 0);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { nb(g, boxG(0.9, 11.2, 0.9), NXC.stone2, c[0] * 4.55, 5.9, c[1] * 4.55); });
+      for (i = -1; i <= 1; i++) for (j = 0; j < 2; j++) { var wy = 7.6 + j * 2.6; nb(g, cylG(0.5, 0.5, 0.2, 10), NXC.dark, -s * 4.55, wy + 0.85, i * 2.7, 0, 0, Math.PI / 2).scale.set(1, 1, 1); }
+      nb(g, cylG(1.4, 1.4, 0.3, 12), NXC.dark, -s * 11.3, 4.4, 0, 0, 0, Math.PI / 2); nb(g, boxG(0.5, 0.3, 3.4), NXC.gold, -s * 11.4, 0.9, 0);          // the gate gets a round arch and a gold threshold
       for (i = 0; i < 26; i++) { var a2 = i * 2.399, rr2 = 14 + (i % 3) * 0.8; nb(g, boxG(1.7, 1.2, 1.7), 0xb3b0a6, Math.cos(a2) * rr2 * 0.95, -0.25 + (i % 2) * 0.3, Math.sin(a2) * rr2 * 1.02, i * 0.7, i * 1.3, i * 0.4); }   // breakwater blocks all round
       mergeVC(g); return g;
     }
@@ -3915,7 +3934,7 @@
             if (p.circ) { var cc = p.circ; cc.a += dt * cc.w; var sg = cc.w > 0 ? 1 : -1; p.root.position.set(cc.x + Math.cos(cc.a) * cc.r, 0.28, cc.z + Math.sin(cc.a) * cc.r); p.root.rotation.y = Math.atan2(-Math.sin(cc.a) * sg, Math.cos(cc.a) * sg); }
             if (p.walk) { p.root.position.z += p.walk * dt; if (Math.abs(p.root.position.z) > 7.3) { p.walk = 0; p.mode = 'idle'; } }
             var wz = gz + p.root.position.z;                                   // world z (runner is at 0, camera behind at +z)
-            p.root.visible = wz > -58 && wz < 14;                              // far ones are lost in the haze anyway: skip drawing them
+            p.root.visible = wz > -92 && wz < 14;                              // far ones are lost in the haze anyway: skip drawing them
             if (!p.root.visible) continue;
             anyP = true;
             if (wz <= -19) continue;                                           // far away: the joints stop animating (still one draw call)
