@@ -2228,9 +2228,7 @@
     ['menuSprite', 'shopSprite'].forEach(function (id) {
       var el = $(id); if (!el) return;
       if (el === sprEl && el.parentElement.offsetParent !== null) {
-        sprOn = true; if (!el.firstChild) { var bob = document.createElement('div'); bob.className = 'bob'; for (var fi = 0; fi < 3; fi++) { var im = document.createElement('img'); im.src = 'art/dash-run-' + fi + '.webp'; im.alt = ''; im.draggable = false; bob.appendChild(im); } el.appendChild(bob); }
-        var want = [0, 1, 2, 1][Math.floor(t * 7) % 4], imgs = el.firstChild.children;
-        for (var q = 0; q < 3; q++) imgs[q].className = q === want ? 'f' : '';
+        sprOn = true; if (!el.firstChild) { var bob = document.createElement('div'); bob.className = 'bob'; var im = document.createElement('img'); im.src = 'art/dash-menu.webp'; im.alt = ''; im.draggable = false; im.className = 'f'; bob.appendChild(im); el.appendChild(bob); }
         el.classList.add('on');
       } else el.classList.remove('on');
     });

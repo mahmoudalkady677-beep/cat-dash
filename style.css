@@ -572,3 +572,10 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 
 #runSprite{position:absolute;display:none;z-index:2;pointer-events:none;transform-origin:50% 100%;will-change:transform,top,left}
 #runSprite img{height:100%;width:auto;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+
+/* start screen: sharp vivid Dash, warm glow + ground shadow behind him */
+.hero-sprite.on::before{content:"";position:absolute;left:50%;top:46%;width:112%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,226,120,.95) 0,rgba(255,176,60,.55) 38%,rgba(255,150,40,0) 68%);animation:glowPulse 2.4s ease-in-out infinite;z-index:0}
+.hero-sprite.on::after{content:"";position:absolute;left:50%;bottom:1%;width:62%;height:7%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.45),rgba(0,0,0,0) 70%);z-index:0}
+.hero-sprite.on .bob{position:relative;z-index:1}
+.hero-sprite img{filter:drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 10px 10px rgba(60,20,0,.45))}
+@keyframes glowPulse{0%,100%{opacity:.85;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
