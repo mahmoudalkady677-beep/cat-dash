@@ -854,7 +854,7 @@
     persist();
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
-    var duo = rd.id === 'kid' ? '<img class="art-duo" src="art/dash-duo.webp" alt="" draggable="false">' : null;   // Dash already carries Simba in the official art
+    var duo = rd.id === 'kid' ? '<img class="art-duo" src="art/dash-menu.webp" alt="" draggable="false">' : null;   // Dash already carries Simba in the official art
     $('resHero').innerHTML = (duo || runnerArt(rd) + hugScene()) + notes; $('recHero').innerHTML = duo || runnerArt(rd) + hugScene();
     $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
@@ -2236,16 +2236,16 @@
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
     if (sprOn) { runner.root.visible = false; pedestal.visible = false; }
     /* running: Dash is drawn from his real back-view art (a 2D sprite that follows the 3D position); the 3D body is hidden but its shield / magnet / aura stay */
-    var rsEl = $('runSprite'), rsFront = G.state === 'intro' && IN.t < 1.55, rsOn = !!rsEl && curRunner() === 'kid' && (G.state === 'playing' || G.cdT > 0 || G.state === 'intro') && !G.shop;
+    var rsEl = $('runSprite'), rsFront = G.state === 'intro' && IN.t < 1.55, rsOn = !!rsEl && curRunner() === 'kid' && (G.state === 'playing' || G.cdT > 0 || G.state === 'intro' || G.state === 'dying' || G.state === 'over' || G.state === 'paused' || G.state === 'ad') && !G.shop;
     if (rsOn) {
-      if (!rsEl.firstChild) for (var rq = 0; rq < 3; rq++) { var ri2 = document.createElement('img'); ri2.src = rq === 2 ? 'art/dash-duo.webp' : 'art/dash-back-' + (rq ? 'b' : 'a') + '.webp'; ri2.alt = ''; ri2.draggable = false; rsEl.appendChild(ri2); }
+      if (!rsEl.firstChild) for (var rq = 0; rq < 3; rq++) { var ri2 = document.createElement('img'); ri2.src = rq === 2 ? 'art/dash-menu.webp' : 'art/dash-back-' + (rq ? 'b' : 'a') + '.webp'; ri2.alt = ''; ri2.draggable = false; rsEl.appendChild(ri2); }
       var wx = P.x, wy = runner.root.position.y, cw = canvas.clientWidth, ch2 = canvas.clientHeight;
       _hv.set(wx, wy, 0).project(camera); var fx = (_hv.x + 1) / 2 * cw, fy = (1 - _hv.y) / 2 * ch2;
       _hv.set(wx, wy + 1.95, 0).project(camera); var hy2 = (1 - _hv.y) / 2 * ch2, hh = (fy - hy2) * 1.15;
-      var spd = Math.max(0.6, G.speed / 14), ph = Math.floor(t * 6.5 * spd) % 2, sl = P.slideT > 0 && G.state === 'playing' && HV.k < 0.02; if (HV.k > 0.02 || (G.state === 'intro' && !rsFront)) ph = 0;
+      var spd = Math.max(0.6, G.speed / 14), ph = Math.floor(t * 6.5 * spd) % 2, sl = P.slideT > 0 && G.state === 'playing' && HV.k < 0.02; if (HV.k > 0.02 || (G.state === 'intro' && !rsFront)) ph = 0; var dead = G.state === 'dying' || G.state === 'over'; if (dead || G.state === 'paused' || G.state === 'ad') ph = 0;
       var tilt = Math.max(-9, Math.min(9, (P.x - (G.rsX == null ? P.x : G.rsX)) / Math.max(dt, 0.001) * 1.6)); G.rsX = P.x;
-      G.rsTilt = (G.rsTilt || 0) * 0.8 + tilt * 0.2;
-      var bob = G.cdT > 0 ? 0 : Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * hh * 0.025 * (P.grounded ? 1 : 0);
+      G.rsTilt = (G.rsTilt || 0) * 0.8 + tilt * 0.2; if (dead) G.rsTilt = Math.sin(t * 38) * 3 * Math.max(0, 1 - G.deadT / 1.2) + 4;
+      var bob = (G.cdT > 0 || dead || G.state === 'paused' || G.state === 'ad') ? 0 : Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * hh * 0.025 * (P.grounded ? 1 : 0);
       rsEl.style.display = 'block'; rsEl.style.height = hh + 'px'; rsEl.style.left = fx + 'px'; rsEl.style.top = (fy - hh + (sl ? hh * 0.04 : 0) - bob) + 'px';
       rsEl.style.transform = (sl ? 'perspective(' + Math.round(hh * 2.6) + 'px) ' : '') + 'translateX(-50%) rotate(' + G.rsTilt.toFixed(2) + 'deg) ' + (sl ? 'rotateX(' + (window.__slX || 40) + 'deg) scale(1.12,1)' : 'scale(' + (P.grounded ? '1,' + (1 - Math.abs(Math.sin(t * 6.5 * spd * Math.PI)) * 0.025).toFixed(3) : '0.97,1.04') + ')');
       rsEl.children[0].style.display = !rsFront && !ph ? 'block' : 'none'; rsEl.children[1].style.display = !rsFront && ph ? 'block' : 'none'; rsEl.children[2].style.display = rsFront ? 'block' : 'none';
