@@ -3544,15 +3544,24 @@
       // sand under and around them (fades into the haze)
       var sand = new T.Mesh(new T.PlaneGeometry(520, 150), gm(0xd9bd82)); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.08, -170); giza.add(sand);
       // the Sphinx, seen from the front-left: lion body, paws, haunches, head with nemes and a worn face
-      var sp = new T.Group(), SB = gm(0xd2b06f), SD = gm(0xc09a5a), SN = gm(0xb88f4f), SG = gm(0xe6cf98);
+      var sp = new T.Group(), SB = gm(0xd2b06f), SD = gm(0xc09a5a), SN = gm(0xb88f4f), SG = gm(0xe0c58e), SS = gm(0x7a5a30);
       function b(w, h, d, m, x, y, z, rx) { var q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(x, y, z); if (rx) q.rotation.x = rx; sp.add(q); return q; }
-      b(5.2, 3.4, 12.5, SB, 0, 2.2, -1.2); b(5.6, 3.0, 4.4, SD, 0, 2.0, -6.2);               // body, haunches
-      b(1.7, 1.4, 7.2, SB, -1.7, 1.0, 6.4); b(1.7, 1.4, 7.2, SB, 1.7, 1.0, 6.4);              // paws stretched forward
-      b(3.0, 2.6, 2.8, SB, 0, 3.9, 3.4, -0.1);                                                 // neck
-      b(2.4, 2.4, 2.2, SG, 0, 5.0, 4.5);                                                       // face
-      b(3.6, 0.8, 3.0, SN, 0, 6.5, 4.0); b(0.8, 3.4, 2.6, SN, -1.7, 4.8, 3.8); b(0.8, 3.4, 2.6, SN, 1.7, 4.8, 3.8); b(3.6, 3.6, 1.2, SN, 0, 4.7, 2.6);   // nemes headdress
-      var nose = b(0.5, 0.7, 0.4, SD, 0, 4.9, 5.7);
-      sp.scale.setScalar(3.2); sp.position.set(-23, 0, -120); sp.rotation.y = 1.45; giza.add(sp);
+      function ball(r, m, x, y, z, sx, sy, sz) { var q = new T.Mesh(new T.SphereGeometry(r, 14, 10), m); q.position.set(x, y, z); q.scale.set(sx || 1, sy || 1, sz || 1); sp.add(q); return q; }
+      b(8, 0.6, 17, SD, 0, 0.3, 0);                                                            // rock base
+      ball(2.9, SB, 0, 2.7, -2.2, 1, 0.9, 2.1); ball(2.7, SD, 0, 2.6, -6.4, 1, 0.95, 1.1);    // rounded back and haunches
+      b(1.7, 1.5, 8.2, SB, -1.8, 1.35, 6.4); b(1.7, 1.5, 8.2, SB, 1.8, 1.35, 6.4);            // front paws stretched out
+      ball(0.95, SB, -1.8, 1.0, 10.5, 1, 0.8, 1.3); ball(0.95, SB, 1.8, 1.0, 10.5, 1, 0.8, 1.3);
+      b(2.6, 3.0, 2.8, SB, 0, 3.7, 3.4, -0.18);                                                // chest and neck, rising
+      ball(1.55, SG, 0, 5.4, 4.6, 0.95, 1.1, 0.95);                                            // face
+      b(0.55, 0.9, 0.7, SG, 0, 5.1, 5.9);                                                      // worn nose
+      b(0.4, 0.22, 0.2, SS, -0.6, 5.8, 5.75); b(0.4, 0.22, 0.2, SS, 0.6, 5.8, 5.75);          // eyes
+      b(0.8, 0.14, 0.2, SS, 0, 4.55, 5.65);                                                    // mouth
+      b(4.1, 1.0, 3.6, SN, 0, 6.9, 4.4); b(3.6, 0.5, 3.2, SN, 0, 7.45, 4.3);                   // nemes crown
+      b(1.2, 3.6, 2.8, SN, -2.1, 5.0, 4.0); b(1.2, 3.6, 2.8, SN, 2.1, 5.0, 4.0);              // nemes side lappets
+      b(4.1, 4.4, 1.3, SN, 0, 5.3, 2.6);                                                       // nemes back
+      b(0.3, 0.6, 0.3, SG, 0, 8.0, 5.7);                                                       // uraeus
+      b(0.5, 0.5, 6, SD, 3.4, 0.9, -7);                                                        // tail
+      sp.scale.setScalar(2.6); sp.position.set(-24, 0, -120); sp.rotation.y = 1.45; giza.add(sp);
     })();
     giza.visible = false; scene.add(giza);
     /* Cairo Stadium from afar: the big arcaded bowl with its red-and-white crown and four floodlight pylons, at the end of the road on the stadium stage only (hazed like Giza) */
@@ -3576,6 +3585,24 @@
       var gnd = new T.Mesh(new T.PlaneGeometry(520, 160), am(0x6f8a4a)); gnd.rotation.x = -Math.PI / 2; gnd.position.set(0, -0.08, CZ); arena.add(gnd);
     })();
     arena.visible = false; scene.add(arena);
+    /* Luxor from afar: the pylon gate of a great temple flanked by two obelisks and a line of papyrus columns, at the end of the road on the Luxor stage only */
+    var temple = new T.Group(), templeMats = [], templeK = 0;
+    (function () {
+      function tm(hex) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); templeMats.push({ m: m, base: new T.Color(hex) }); return m; }
+      var ST = tm(0xd8b783), SD2 = tm(0xc29f68), GD = tm(0xd9a93c), DK = tm(0x4a3a28);
+      function bx(w, h, d, m, x, y, z, rz) { var q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(x, y, z); if (rz) q.rotation.z = rz; temple.add(q); return q; }
+      var Z = -165, X = 30;
+      [-1, 1].forEach(function (k) {
+        var tw = new T.Mesh(new T.CylinderGeometry(15, 19, 38, 4), ST); tw.rotation.y = Math.PI / 4; tw.scale.set(1.0, 1, 0.45); tw.position.set(X + k * 22, 19, Z); temple.add(tw);   // sloping pylon tower
+        bx(10, 2, 4, SD2, X + k * 22, 38.5, Z);
+        bx(2.4, 10, 0.5, GD, X + k * 22, 24, Z + 6.2);                                                                                             // gilded banner recess
+      });
+      bx(16, 28, 8, ST, X, 14, Z - 1); bx(8, 14, 0.6, DK, X, 7, Z + 3.2); bx(22, 2.4, 9, SD2, X, 29, Z - 1);                                        // gateway, door, lintel
+      [-1, 1].forEach(function (k) { var ob = new T.Mesh(new T.CylinderGeometry(1.1, 2.4, 48, 4), SD2); ob.rotation.y = Math.PI / 4; ob.position.set(X + k * 50, 24, Z + 14); temple.add(ob); var tip = new T.Mesh(new T.CylinderGeometry(0, 1.1, 3.6, 4), GD); tip.rotation.y = Math.PI / 4; tip.position.set(X + k * 50, 49.8, Z + 14); temple.add(tip); });
+      for (var c = 0; c < 8; c++) for (var sdx = -1; sdx <= 1; sdx += 2) { var col = new T.Mesh(new T.CylinderGeometry(1.5, 1.8, 15, 10), ST); col.position.set(X - 70 + sdx * 0 + c * 0, 7.5, 0); col.position.set(X + sdx * 12, 7.5, Z + 18 + c * 9); temple.add(col); var cap = new T.Mesh(new T.CylinderGeometry(2.4, 1.5, 2.2, 10), SD2); cap.position.set(X + sdx * 12, 16, Z + 18 + c * 9); temple.add(cap); }
+      var gnd = new T.Mesh(new T.PlaneGeometry(520, 160), tm(0xdcb878)); gnd.rotation.x = -Math.PI / 2; gnd.position.set(0, -0.08, Z); temple.add(gnd);
+    })();
+    temple.visible = false; scene.add(temple);
     return {
       segs: segs, critters: CR, forcePolice: function () { POLICE.cool = 0; },
       roadMat: road.material,
@@ -3612,6 +3639,12 @@
           for (var gi = 0; gi < gizaMats.length; gi++) { var gmx = gizaMats[gi]; gmx.m.opacity = gizaK; if (fc) gmx.m.color.copy(gmx.base).lerp(fc, 0.22); }
         }
 
+        templeK += ((curStage === 12 ? 1 : 0) - templeK) * Math.min(1, dt * 0.7);
+        if (templeK < 0.01 && !temple.visible) { /* hidden */ } else {
+          temple.visible = templeK >= 0.01;
+          var fc3 = scene.fog ? scene.fog.color : null;
+          for (var ti = 0; ti < templeMats.length; ti++) { var tmx = templeMats[ti]; tmx.m.opacity = templeK; if (fc3) tmx.m.color.copy(tmx.base).lerp(fc3, 0.2); }
+        }
         arenaK += ((curStage === 4 ? 1 : 0) - arenaK) * Math.min(1, dt * 0.7);
         if (arenaK < 0.01 && !arena.visible) { /* hidden */ } else {
           arena.visible = arenaK >= 0.01;
