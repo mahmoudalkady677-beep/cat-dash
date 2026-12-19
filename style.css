@@ -204,9 +204,9 @@ html[dir=rtl] .sp-note{direction:rtl}
 .ui-btn.cont{background:linear-gradient(#37c97a,#1c9a58);box-shadow:0 5px 0 #0f6a3b,0 8px 14px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;gap:6px}
 .ui-btn.cont.poor{background:linear-gradient(#6b7a96,#4a5870);box-shadow:0 5px 0 #2c3850}
 .ui-btn.cont em{font-style:normal;margin-left:8px;padding:0 9px;border-radius:10px;background:rgba(0,0,0,.28)}
-#banner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.4);opacity:0;pointer-events:none;text-align:center;padding:16px 28px;border-radius:22px;
+#banner{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.4);opacity:0;pointer-events:none;text-align:center;padding:7px 20px;border-radius:18px;
   background:linear-gradient(#ffd45a,#ff9f1c);color:#4a2a00;box-shadow:0 6px 0 #7a4a00,0 0 40px rgba(255,200,61,.8);z-index:30;white-space:nowrap}
-#banner small{display:block;font-size:13px;letter-spacing:2px}#banner b{font-size:clamp(30px,10vw,52px)}
+#banner small{display:block;font-size:12px;letter-spacing:1px}#banner b{font-size:clamp(22px,6.5vw,32px)}
 #banner.show{animation:bannerIn 2.6s ease both}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 
