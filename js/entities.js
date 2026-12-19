@@ -2125,9 +2125,9 @@
     { pals: [13, 14, 16, 17, 18, 9, 11], house: 0.3, shops: 0.6, field: 0, flat: 0.6, tall: false, ground: 0x7a6548, pad: 0xf2e6cf, crop: null, bunt: 0.65,
       signs: ['خضار وفاكهة', 'جزارة الأمانة', 'سمك طازج', 'أقمشة الحاجة زينب', 'قهوة السوق', 'عصير قصب'],
       streets: ['شارع السوق', 'حارة الخضرية', 'سكة الموقف', 'حارة الفرن'] },
-    { pals: [13, 14, 15, 17], house: 0.6, shops: 0.37, field: 0.55, flat: 0.85, tall: false, ground: 0x5f6b3a, pad: 0xd9e6c0, crop: 'canal',
-      signs: ['ماكينة الطحين', 'مصلحة الري', 'قهوة الترعة', 'بقالة النيل', 'تصليح موتوسيكلات', 'سنترال القرية'],
-      streets: ['طريق الترعة', 'سكة المعدية', 'حارة الساقية', 'شارع الكوبري'] },
+    { pals: [14, 16, 17, 18, 9], house: 0.3, shops: 0.5, field: 0.8, flat: 0.8, tall: false, ground: 0xcdb482, pad: 0xe9dfc4, crop: 'suez',
+      signs: ['هيئة قناة السويس', 'مرشدو الملاحة', 'ميناء بورسعيد', 'كافيه الإسماعيلية', 'وكالة الملاحة', 'مطعم السمك'],
+      streets: ['طريق القناة', 'كوبري السلام', 'شارع الإسماعيلية', 'ميناء بورسعيد'] },
     { pals: [13, 15, 17, 18], house: 0.6, shops: 0.38, field: 0.7, flat: 0.9, tall: false, ground: 0x5b6a30, pad: 0xd8c8a4, crop: 'crop',
       signs: ['جمعية زراعية', 'كيماوي وتقاوي', 'علف ونخالة', 'ورشة الحدادة', 'صيدلية بيطرية', 'بذور الخير'],
       streets: ['سكة الغيط', 'طريق الجمعية', 'حارة النخل', 'سكة الطاحونة'] },
@@ -2162,7 +2162,7 @@
       signs: ['مطعم أسماك', 'كافيه الكورنيش', 'آيس كريم جلاتي', 'ذرة مشوي', 'حلويات الإسكندرية', 'فندق البحر'],
       streets: ['كورنيش الإسكندرية', 'شارع الجيش', 'ميدان سعد زغلول', 'سكة الصيادين'] }
   ];
-  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق الترعة', 'Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche']];
+  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق قناة السويس', 'Suez Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche']];
   /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
   var arTexList = [];
   function arTex(w, h, draw) {
@@ -2608,7 +2608,7 @@
     var ROAD_STYLES = [
       { k: 'asph', base: '#3d414b', cracks: 6, patch: 2, man: 1, edge: '#ffd24a', lane: 0.92 },                                            // 0 village street
       { k: 'asph', base: '#46444a', cracks: 8, patch: 4, man: 1, edge: '#ffd24a', lane: 0.8, dust: '#b99a6a', dustA: 0.5 },              // 1 market: dusty, patched
-      { k: 'asph', base: '#3d454b', cracks: 5, patch: 2, man: 0, edge: '#f0f0f0', lane: 0.9, dust: '#5d7a3a', dustA: 0.35 },              // 2 canal road: damp, mossy edges
+      { k: 'asph', base: '#3f4348', cracks: 4, patch: 1, man: 0, edge: '#f0f0f0', lane: 0.9, dust: '#d8c38a', dustA: 0.3 },              // 2 Suez canal road: sandy edges
       { k: 'dirt', base: '#8c7650', cracks: 0, patch: 0, man: 0, edge: null, lane: 0.38, dust: '#5f8a34', dustA: 0.55 },                  // 3 fields: farm track
       { k: 'asph', base: '#2e3138', cracks: 1, patch: 0, man: 0, edge: '#f4f4f4', lane: 1.0, fresh: true },                              // 4 stadium: fresh asphalt
       { k: 'asph', base: '#2a2d33', cracks: 0, patch: 0, man: 0, edge: '#ffffff', lane: 1.0, fresh: true, mid: '#ffd24a' },              // 5 airport
@@ -2782,6 +2782,10 @@
           g.fillStyle = '#7e9a4c'; g.fillRect(0, 0, w, h);
           for (var a = 0; a < 1800; a++) { g.fillStyle = pick(['#88a554', '#738f44', '#93ad60', '#a19a62']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); }
           for (var ms = 0; ms < w; ms += 64) { g.fillStyle = 'rgba(255,255,220,.10)'; g.fillRect(ms, 0, 32, h); }
+        } else if (kind === 'suez') {                               // sandy canal bank with pale gravel and wind ripples
+          g.fillStyle = '#d3b77a'; g.fillRect(0, 0, w, h);
+          for (var sz = 0; sz < 2200; sz++) { g.fillStyle = pick(['#e3c98d', '#c8aa68', '#dcc283', '#bfa165', '#efdba6']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 1 + Math.random() * 2); }
+          for (var sy = 0; sy < w; sy += 48) { g.fillStyle = 'rgba(255,245,215,.12)'; g.fillRect(0, sy, w, 14); }
         } else {                                                    // canal bank: rough grass and mud
           g.fillStyle = '#5f8a3a'; g.fillRect(0, 0, w, h);
           for (var j = 0; j < 2200; j++) { g.fillStyle = pick(['#6f9c44', '#4f7a2e', '#7fae4c', '#6b5a3a']); g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 4); }
@@ -2803,14 +2807,14 @@
     RR_MAT.polygonOffset = true; RR_MAT.polygonOffsetFactor = -2; RR_MAT.polygonOffsetUnits = -2;
     var RR_GEO = {};
     [-1, 1].forEach(function (sg) { var gg = new T.PlaneGeometry(ROAD_W / 2, SEG), uv = gg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setX(u, (sg > 0 ? 0.5 : 0) + uv.getX(u) * 0.5); RR_GEO[sg] = gg; });
-    var fieldMats = {}; ['crop', 'wheat', 'canal', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    var fieldMats = {}; ['crop', 'wheat', 'canal', 'suez', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
     var waterTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
       for (var i = 0; i < 60; i++) { g.strokeStyle = 'rgba(220,245,240,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')'; g.lineWidth = 1.5; var x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 14, y); g.stroke(); }
     });
     waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping; waterTex.repeat.set(1.5, 4);
     var waterMat = new T.MeshLambertMaterial({ map: waterTex, emissive: 0x0c2a2a });
-    var fieldG = new T.PlaneGeometry(26, SEG + 0.04), waterG = new T.PlaneGeometry(5, SEG + 0.04);
+    var fieldG = new T.PlaneGeometry(26, SEG + 0.04), waterG = new T.PlaneGeometry(5, SEG + 0.04), suezWaterG = new T.PlaneGeometry(15, SEG + 0.04);
     function makePalm() {                                            // date palm: ringed trunk with a slight lean, drooping fronds, orange date bunches
       var p = new T.Group(), lean = rnd(-0.08, 0.08);
       for (var r = 0; r < 7; r++) cyl(0.2 - r * 0.012, 0.23 - r * 0.012, 0.95, r % 2 ? 0x8a6a46 : 0x7a5a3a, lean * r * 0.9, 0.48 + r * 0.92, 0, p, 7);
@@ -2834,6 +2838,33 @@
       var sail = cyl(0.12, 0.12, 2.6, 0xf2ece0, 0, 2.2, 0.0, b, 8); sail.rotation.x = 0.9;
       mergeVC(mergeByMaterial(b)); return b;
     }
+    var SHIP_LEN = SEG - 1.2;
+    function makeShip(kind, hullCol, deckCol) {                      // a Suez Canal ship seen from the road side, bow towards -z: 'cont' container ship, 'tank' tanker
+      var b = new T.Group(), L = SHIP_LEN, W = 5.2;
+      box(W, 2.4, L, hullCol, 0, 1.2, 0, b); box(W + 0.05, 0.5, L, 0xb3262c, 0, 0.25, 0, b);                       // hull with a red boot-top
+      var bow = box(W * 0.8, 2.4, 2.4, hullCol, 0, 1.2, -L / 2 - 0.9, b); bow.rotation.y = 0;
+      box(W + 0.1, 0.18, L, 0x9aa3ac, 0, 2.5, 0, b);                                                              // main deck
+      box(W - 0.4, 4.6, 2.2, 0xf1f1f1, 0, 4.7, L / 2 - 1.8, b);                                                   // bridge tower at the stern
+      for (var bwi = 0; bwi < 4; bwi++) box(W - 0.2, 0.34, 0.06, 0x23384f, 0, 3.6 + bwi * 0.95, L / 2 - 0.68, b);   // bridge windows
+      box(W, 0.18, 2.6, 0x9aa3ac, 0, 7.1, L / 2 - 1.8, b); cyl(0.55, 0.65, 1.8, 0xd9762a, 0, 8.2, L / 2 - 0.6, b, 10); cyl(0.57, 0.57, 0.3, 0x222222, 0, 9.2, L / 2 - 0.6, b, 10);   // funnel
+      if (kind === 'cont') {
+        var cc = [0xd62839, 0x2a6bff, 0xf2c14e, 0x2fa86b, 0xe8e8e8, 0xff7a1a, 0x6d597a];
+        for (var ci = 0; ci < 5; ci++) for (var cj = 0; cj < 2; cj++) for (var ck = 0; ck < 1 + (ci + cj) % 3; ck++) box(1.9, 1.15, 2.4, cc[(ci * 3 + cj * 2 + ck) % cc.length], (cj - 0.5) * 2.1, 3.15 + ck * 1.2, -L / 2 + 2.5 + ci * 2.5 + (cj ? 0.0 : 0.0), b);
+      } else {
+        for (var ti = 0; ti < 3; ti++) cyl(1.5, 1.5, 3.2, deckCol, 0, 3.4, -L / 2 + 2.6 + ti * 3.6, b, 12).rotation.x = Math.PI / 2 * 0;     // upright tanks
+        cyl(0.07, 0.07, L - 4, 0x555a62, 0.0, 4.9, -1.0, b, 6).rotation.x = Math.PI / 2;
+      }
+      cyl(0.04, 0.04, 2.4, 0xc9ced6, 0, 3.7, -L / 2 - 1.3, b, 5); box(0.04, 0.4, 0.7, 0xce1126, 0, 4.6, -L / 2 - 1.1, b);   // jack staff with a red flag
+      mergeVC(mergeByMaterial(b)); return b;
+    }
+    function makeCrane() {                                           // a red-and-white quay gantry crane
+      var c = new T.Group();
+      for (var q = -1; q <= 1; q += 2) for (var r2 = -1; r2 <= 1; r2 += 2) cyl(0.12, 0.14, 9, 0xe8e8e8, q * 2.2, 4.5, r2 * 2.0, c, 6);
+      box(5, 0.35, 5, 0xc4202e, 0, 9.1, 0, c); box(1.2, 0.5, 15, 0xc4202e, 0, 9.5, -4.5, c);
+      box(0.4, 5, 0.4, 0xe8e8e8, 0, 11.6, 2.0, c); cyl(0.04, 0.04, 6, 0x333333, 0, 6.4, -9, c, 5); box(1.8, 0.5, 1.4, 0x2a6bff, 0, 3.4, -9, c);
+      mergeVC(mergeByMaterial(c)); return c;
+    }
+    var SHIP_PROTOS = [makeShip('cont', 0x1f3a5f), makeShip('cont', 0x2c3e2f), makeShip('tank', 0x3a3f46, 0xdedede), makeShip('tank', 0x8a2a2a, 0xe8e8e8)], CRANE_PROTO = makeCrane();
     function makeStack() {                                           // a round straw stack (كومة قش) on the threshing ground
       var k = new T.Group(), hm = new T.MeshLambertMaterial({ map: hayTex() });
       cyl(1.1, 1.3, 1.3, hm, 0, 0.65, 0, k, 12); var cn = new T.Mesh(new T.ConeGeometry(1.15, 1.0, 12), hm); cn.position.y = 1.8; k.add(cn);
@@ -3463,6 +3494,12 @@
       var water = new T.Mesh(waterG, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(s * (FACE + 4.2), 0.02, 0); field.add(water);
       var reedA = new T.Mesh(reedG, ballMat); reedA.scale.x = s; field.add(reedA);   // mirrored for the left side
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
+      var suez = new T.Group(); suez.visible = false; field.add(suez);                                   // Suez Canal stage: a wide blue channel with ships, rock banks and a quay crane
+      var sWater = new T.Mesh(suezWaterG, waterMat); sWater.rotation.x = -Math.PI / 2; sWater.position.set(s * (FACE + 10.2), 0.03, 0); suez.add(sWater);
+      suez.add(new T.Mesh(new T.BoxGeometry(1.2, 0.4, SEG + 0.04), new T.MeshLambertMaterial({ color: 0x8b8576 }))); suez.children[1].position.set(s * (FACE + 2.5), 0.12, 0);
+      suez.add(new T.Mesh(new T.BoxGeometry(1.2, 0.4, SEG + 0.04), new T.MeshLambertMaterial({ color: 0x8b8576 }))); suez.children[2].position.set(s * (FACE + 17.9), 0.12, 0);
+      var suezShips = SHIP_PROTOS.map(function (pr) { var sh = pr.clone(); sh.position.set(s * (FACE + 10.2), -0.75, 0); sh.visible = false; suez.add(sh); return sh; });
+      var suezCrane = CRANE_PROTO.clone(); suezCrane.visible = false; suez.add(suezCrane);
       var stacks = [stackProto.clone(), stackProto.clone(), stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
       var stBobs = [];
@@ -3556,7 +3593,7 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -3592,11 +3629,17 @@
           if (pick2 === 'plane') { var nf = Math.random() < 0.5; sd.airPlane.rotation.y = nf ? 0 : Math.PI; sd.airPlane.position.y = 1.9; }
         }
         sd.water.visible = sd.reedA.visible = canal; sd.boat.visible = canal && Math.random() < 0.35;
+        var suezK = kind === 'suez'; sd.suez.visible = suezK;
+        if (suezK) {
+          var shi = (Math.random() * sd.ships.length) | 0, shOn = Math.random() < 0.72;
+          sd.ships.forEach(function (m, i) { m.visible = shOn && i === shi; m.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; });
+          sd.crane.visible = Math.random() < 0.25; sd.crane.position.set(sd.s * (FACE + 1.9), 0, rnd(-3, 3)); sd.crane.rotation.y = -sd.s * Math.PI / 2;
+        }
         if (sd.boat.visible) { sd.boat.position.z = rnd(-4, 4); sd.boat.rotation.y = rnd(-0.08, 0.08); }
         sd.stacks.forEach(function (k, i) { k.visible = kind === 'wheat' && (i < 3 || Math.random() < 0.6); k.position.set(sd.s * (FACE + rnd(2.5, 11)), 0, -6.5 + i * 4.2 + rnd(-0.8, 0.8)); k.scale.setScalar(rnd(1.0, 1.6)); k.rotation.y = Math.random() * 6.28; });
         sd.palms.forEach(function (p, i) {
-          p.visible = (stad || rl) ? false : airport ? i === 0 && Math.random() < 0.3 : i === 0 ? Math.random() < 0.75 : Math.random() < 0.4;
-          p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : airport ? FACE + 2.2 : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
+          p.visible = (stad || rl) ? false : kind === 'suez' ? (i === 0 && Math.random() < 0.35) : airport ? i === 0 && Math.random() < 0.3 : i === 0 ? Math.random() < 0.75 : Math.random() < 0.4;
+          p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : kind === 'suez' ? FACE + 0.8 : airport ? FACE + 2.2 : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
         });
         nxApply(sd, (kind === 'sea' || kind === 'corniche' || kind === 'plaza' || kind === 'sand') ? kind : null);
         sd.tree.visible = false; sd.flw.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;

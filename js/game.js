@@ -1104,7 +1104,7 @@
   }
   function drive(type, lane, z, v) { return launch(addObs(type, lane, z), v); }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
-  var BRIDGE_NAMES = ['كوبري القرية', 'كوبري المحطة', 'كوبري الترعة', 'كوبري السكة الحديد'], TUNNEL_NAMES = ['نفق القرية', 'نفق المحطة', 'نفق الجامع', 'نفق السوق'];
+  var BRIDGE_NAMES = ['كوبري القرية', 'كوبري المحطة', 'كوبري السلام', 'كوبري السكة الحديد'], TUNNEL_NAMES = ['نفق القرية', 'نفق المحطة', 'نفق الجامع', 'نفق السوق'];
   function feature(z) {                                              // a bridge or a tunnel; the obstacles and coins on it sit on its slopes and deck
     var kind = (G.featN++ % 2) ? 'tunnel' : 'bridge', nm = (kind === 'bridge' ? BRIDGE_NAMES : TUNNEL_NAMES)[(Math.random() * 4) | 0];
     var f = Ent.createStructure(kind, nm); f.z = z; f.mesh.position.z = z; scene.add(f.mesh); FEAT.push(f);
@@ -1125,8 +1125,8 @@
     // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
     { w: 6, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addObs(lowType(), l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
-    { w: 6, st: 2, only: [2, 3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
-    { w: 4, st: 2, only: [2, 3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
+    { w: 6, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
+    { w: 4, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
     { w: 6, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 3); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 2); addObs('hay', l[1], z); coinLine(l[2], z, 8); return 4; } },
     { w: 6, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); coinArc(l[0], z + 4, 6, 1.4); coinLine(l[1], z + 3, 6); return 3; } },
