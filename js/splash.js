@@ -61,7 +61,7 @@
  <!-- progress -->
  <g id="spx_pbar"><rect x="48" y="730" width="294" height="16" rx="8" fill="#12081f" opacity=".7" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
  <rect id="spx_pfill" x="51" y="733" width="10" height="10" rx="5" fill="#ffb21c"/><rect id="spx_pgloss" x="51" y="733" width="10" height="4" rx="2" fill="#fff" opacity=".4"/>
- <text class="ar" id="spx_ptxt" x="195" y="722" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe9c2" stroke="#2a1408" stroke-width="3" paint-order="stroke"></text></g>
+ <text class="ar" id="spx_ptxt" x="195" y="722" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe9c2" stroke="#2a1408" stroke-width="3" paint-order="stroke"></text><text class="ar" id="spx_hint" x="195" y="764" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" stroke="#2a1408" stroke-width="3" paint-order="stroke">${EN?'🔊 Tap the screen for sound':'🔊 المس الشاشة للصوت'}</text></g>
 </g>
 
 <rect id="spx_flash" x="-1500" y="-1500" width="3390" height="3600" fill="#fff" opacity="0"/>
@@ -234,8 +234,24 @@ function pose(g){
       prev = e; requestAnimationFrame(loop);
     }
     try { if (window.Sfx && !MUTED) Sfx.init(); } catch (e) {}
-    function unlock() { try { if (window.Sfx && !MUTED) { Sfx.init(); Sfx.resume(); } } catch (e) {} }
-    ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) { sp.addEventListener(ev, unlock, { passive: true }); document.addEventListener(ev, unlock, { passive: true, once: true }); });
+    var unlocked = false;
+    window.__spHoldUntil = Date.now() + MIN;
+    function restart() {            // audio is allowed now: play the scene again from the start so the laugh and the toss are heard
+      if (unlocked) return; unlocked = true;
+      var h = $('#hint'); if (h) h.setAttribute('opacity', 0);
+      t0 = performance.now(); prev = null; window.__spHoldUntil = Date.now() + MIN;
+    }
+    function unlock() {
+      if (MUTED || unlocked || !window.Sfx) return;
+      try {
+        Sfx.init(); Sfx.resume();
+        var n = 0, iv = setInterval(function () { n++; if (Sfx.ctx && Sfx.ctx.state === 'running') { clearInterval(iv); restart(); } else if (n > 15) clearInterval(iv); else { try { Sfx.resume(); } catch (e) {} } }, 60);
+      } catch (e) {}
+    }
+    ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) { sp.addEventListener(ev, unlock, { passive: true }); document.addEventListener(ev, unlock, { passive: true }); });
+    if (MUTED) { var hh = $('#hint'); if (hh) hh.setAttribute('opacity', 0); }
+    else if (Sfx && Sfx.ctx && Sfx.ctx.state === 'running') { restart(); }
+    else { var hn = $('#hint'); if (hn) hn.style.animation = 'spHint 1.2s ease-in-out infinite alternate'; }
     loop();
   } catch (err) { try { console.error("splash:", err && err.message); } catch (e2) {} var old = sp.querySelector('svg.sp-scene'); if (old) old.remove(); sp.className = sp.className.replace(/\bsp-new\b/, '').trim(); }
 })();
