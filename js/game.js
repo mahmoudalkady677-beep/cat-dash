@@ -2089,7 +2089,7 @@
   function layoutCamera(dt) {
     if (window.__camHold) return;                // test hook: lets automated screenshots frame the scene
     var aspect = camera.aspect, tanV = Math.tan(G.baseFov * Math.PI / 360);
-    var dist = Math.max(7.6, Math.min(13, 4.0 / (tanV * aspect)));   // closer chase camera: the runner reads bigger on phones
+    var dist = Math.max(5.6, Math.min(9.2, 3.0 / (tanV * aspect)));   // closer chase camera: the runner reads bigger on phones
     // while the dogs are chasing right behind the runner, lift the camera and pull it in a little so the
     // dogs sit low in the frame and never cover the runner or the obstacles ahead
     var dogNear = (G.state === 'playing' || G.state === 'paused' || G.state === 'dying') ? Math.max(0, Math.min(1, (12 - G.dogZ) / 8)) : 0;
