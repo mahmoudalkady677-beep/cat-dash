@@ -1125,8 +1125,8 @@
     // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
     { w: 6, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addObs(lowType(), l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
-    { w: 6, st: 2, min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
-    { w: 4, st: 2, min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
+    { w: 6, st: 2, only: [2, 3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
+    { w: 4, st: 2, only: [2, 3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
     { w: 6, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 3); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 2); addObs('hay', l[1], z); coinLine(l[2], z, 8); return 4; } },
     { w: 6, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); coinArc(l[0], z + 4, 6, 1.4); coinLine(l[1], z + 3, 6); return 3; } },
@@ -1147,7 +1147,7 @@
     { w: 3, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinArc(l[0], z + 4, 6, 1.1); return 3; } },
     { w: 3, min: 40, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); addObs(lowType(), l[1], z); coinLine(l[2], z + 3, 7); return 3; } },
     { w: 3, min: 90, f: function (z) { var l = shuffled(); addObs('van', l[0], z); coinLine(l[1], z + 4, 8); return 5; } },
-    { w: 3, min: 110, f: function (z) { addObs('laundry', 0, z); coinLine(Math.random() < 0.5 ? -1 : 1, z + 5, 6); return 3; } },
+    { w: 3, min: 110, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); coinLine(l[1], z + 5, 6); return 3; } },
     { w: 3, min: 140, f: function (z) { var l = shuffled(); addObs('van', l[0], z); addObs('cart', l[1], z); coinLine(l[2], z + 4, 9); return 5; } },
     // ---- city traffic: taxis, tuk-tuks and trucks driving at you (all lethal) + people crossing the street ----
     { w: 4, min: 60, f: function (z) { var l = shuffled(); drive(trafficType(), l[0], z, 8 + Math.random() * 5); coinLine(l[1], z, 8); return 3; } },
@@ -1176,7 +1176,7 @@
       return 3 * d; } },
     // jump the barrier wall, then slide under the laundry line right after landing
     { w: 3, min: 200, f: function (z) {
-      addObs('barrier', -1, z); addObs('barrier', 0, z); addObs('barrier', 1, z); addObs('laundry', 0, z - sec(0.95));
+      addObs('barrier', -1, z); addObs('barrier', 0, z); addObs('barrier', 1, z); addObs('sign', shuffled()[0], z - sec(0.95));
       coinArc(0, z + 2, 5, 1.3); return 3; } },
     // two vans block the street and the only free lane has a low crate to hop
     { w: 2, min: 280, f: function (z) {
@@ -1211,7 +1211,7 @@
     for (var i = 0; i < pickups.length; i++) { var pk = pickups[i]; if ((pk.kind === 'coin' || pk.kind === 'tuna') && !pk.taken && !pk.mag && pk.z < -6 && coinUnsafe(pk)) pk.taken = true; }
   }
   function spawnPattern() {
-    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9) return world.stage() === 9 ? w : 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
+    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9) return world.stage() === 9 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
     var avail = PATTERNS.filter(function (p) { return G.dist >= p.min && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0] || PATTERNS.filter(function (p) { return p.st == null; })[0];

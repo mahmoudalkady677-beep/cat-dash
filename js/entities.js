@@ -1793,7 +1793,7 @@
       prebuildJobs = [];
       Ent.EVENTS.forEach(function (e) { prebuildJobs.push(['ev', e, -1], ['ev', e, 1]); });
       VAN_COLORS.forEach(function (c, i) { prebuildJobs.push(['ob', 'van', i]); });
-      ['laundry', 'tuktuk', 'truck'].forEach(function (t) { for (var i = 0; i < 3; i++) prebuildJobs.push(['ob', t, i]); });
+      ['tuktuk', 'truck'].forEach(function (t) { for (var i = 0; i < 3; i++) prebuildJobs.push(['ob', t, i]); });
       for (var i = 0; i < 15; i++) prebuildJobs.push(['ob', 'pedestrian', i]);
       for (var hv = 0; hv < 3; hv++) prebuildJobs.push(['ob', 'sheep', hv]);
       prebuildJobs.push(['ob', 'camel', 0], ['xg', 1], ['xg', -1]);
