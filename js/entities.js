@@ -1634,6 +1634,7 @@
     else for (var s = -1; s <= 1; s += 2) { cap(0.085, 0.58, o.legs, s * 0.1, 0.45, 0, f); box(0.14, 0.07, 0.24, 0x2a2a2e, s * 0.1, 0.035, 0.04, f); }
     var t = cap(0.2, 0.36, o.top, 0, 1.12, 0, up); t.scale.set(1.12, 1, 0.78);
     var shl = cap(0.16, 0.12, o.top, 0, 1.27, 0, up); shl.rotation.z = Math.PI / 2; shl.scale.set(0.9, 1.3, 0.85);                      // broad shoulders
+    if (o.badge) { box(0.17, 0.17, 0.02, o.badge[0], -0.08, 1.2, 0.17, up); box(0.13, 0.13, 0.03, o.badge[1], -0.08, 1.2, 0.17, up); box(0.065, 0.065, 0.035, o.badge[2], -0.08, 1.2, 0.17, up); }   // club badge on the chest
     if (o.pose !== 'lie' && !o.noBelt) { box(0.4, 0.055, 0.25, 0x241a14, 0, 0.92, 0, up); }                                              // belt
     var sleeveShort = o.sleeves == null ? (o.pose === 'run' || o.pose === 'cheer' || o.pose === 'one') : o.sleeves;
     if (o.vest) { var v = cap(0.185, 0.2, o.vest, 0, 1.18, 0, up); v.scale.set(1.07, 1, 0.76); }
@@ -2476,21 +2477,22 @@
 
   /* Cairo Stadium stage: a stadium wall with a gate and sign, a small football pitch with players and a crowd of fans outside (local x = world x, mirrored by s) */
   var PITCH_MAT = null;
-  function buildStadium(s) {
+  function buildStadium(s, club) {
     var FC = ROAD_W / 2 + 2.5, OUT = s * Math.PI / 2, TOWARD = -s * Math.PI / 2, RED = 0xd62839, WH = 0xf4f4f4, JEANS = 0x2b3a55;
+    var AHLY = club !== 'zamalek', SHIRT = AHLY ? RED : WH, ALT = AHLY ? WH : RED, BADGE = AHLY ? [0xe8c258, 0xb3121f, 0xffffff] : [0xd62839, 0xffffff, 0xd62839];   // Al Ahly fans wear red, Zamalek fans wear white; a small club badge on the chest
     function fan(p, x, z, ry, pose) {
-      var cc = Math.random() < 0.5 ? RED : WH, hat = Math.random();
-      return figure(p, x, z, ry, { top: cc, legs: Math.random() < 0.5 ? JEANS : 0x1c1c20, pose: pose || (Math.random() < 0.6 ? 'cheer' : 'stand'), hat: hat < 0.3 ? 'cap' : hat < 0.5 ? 'scarf' : null, hatCol: Math.random() < 0.5 ? RED : WH, y: 0 });
+      var hat = Math.random();
+      return figure(p, x, z, ry, { top: SHIRT, legs: Math.random() < 0.5 ? JEANS : 0x1c1c20, pose: pose || (Math.random() < 0.6 ? 'cheer' : 'stand'), hat: hat < 0.3 ? 'cap' : hat < 0.5 ? 'scarf' : null, hatCol: SHIRT, band: ALT, badge: BADGE, y: 0 });
     }
     function flag(p, x, z, col, h) { cyl(0.03, 0.03, h, 0xc9ced6, x, h / 2, z, p, 5); box(0.04, 0.55, 0.95, col, x, h - 0.3, z + 0.5, p); }
     /* --- stand: the stadium's outer wall --- */
     var stand = new T.Group(), cream = lam(0xe8dfc8);
     box(5, 13, SEG + 0.04, cream, s * (FC + 4.5), 6.5, 0, stand);
     box(3.4, 0.5, SEG + 0.04, 0x8f2a2a, s * (FC + 2.2), 13.1, 0, stand);
-    for (var bs = 0; bs < 8; bs++) box(0.12, 1.0, 2.02, bs % 2 ? WH : RED, s * (FC + 1.94), 10.4, -7 + bs * 2, stand);
+    for (var bs = 0; bs < 8; bs++) box(0.12, 1.0, 2.02, bs % 2 ? ALT : SHIRT, s * (FC + 1.94), 10.4, -7 + bs * 2, stand);
     for (var wr = 0; wr < 2; wr++) for (var wc = -2; wc <= 2; wc++) { box(0.1, 1.7, 1.2, 0x3a3430, s * (FC + 1.95), 3.4 + wr * 3.2, wc * 3, stand); sph(0.6, 0x3a3430, s * (FC + 1.95), 4.25 + wr * 3.2, wc * 3, stand, 0.1, 1, 1); }
     box(0.14, 3.8, 4.4, 0x2a2420, s * (FC + 1.93), 1.9, 0, stand); box(0.2, 0.3, 4.9, 0xd4a437, s * (FC + 1.9), 3.9, 0, stand);   // main gate with a gold lintel
-    for (var fp = 0; fp < 4; fp++) flag(stand, s * (FC + 1.6), -6 + fp * 4, fp % 2 ? WH : RED, 3.6);
+    for (var fp = 0; fp < 4; fp++) flag(stand, s * (FC + 1.6), -6 + fp * 4, fp % 2 ? ALT : SHIRT, 3.6);
     for (var sf = 0; sf < 7; sf++) fan(stand, s * (FC + 0.6 + Math.random() * 1.0), -7 + sf * 2.3 + Math.random() * 0.8, TOWARD + (Math.random() - 0.5) * 0.9, null);
     bake(stand); mergeVC(stand);
     var sgn = new T.Mesh(new T.PlaneGeometry(9, 1.5), new T.MeshLambertMaterial({ map: arTex(640, 106, function (g, w, h) {
@@ -2518,13 +2520,14 @@
     /* --- fans outside: a big crowd with flags, balloons and a banner --- */
     var fans = new T.Group();
     for (var fn2 = 0; fn2 < 30; fn2++) { var ang = Math.random() * 6.28; fan(fans, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.5 ? TOWARD + (Math.random() - 0.5) * 1.2 : ang, null); }
-    for (var fl = 0; fl < 5; fl++) flag(fans, s * (FC + 1.5 + Math.random() * 6), -6.5 + fl * 3.2, fl % 2 ? WH : RED, 2.4 + Math.random() * 0.8);
-    for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [RED, WH, 0xf2c14e, 0x2fa86b, 0x3a7bd5][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
+    for (var fl = 0; fl < 5; fl++) flag(fans, s * (FC + 1.5 + Math.random() * 6), -6.5 + fl * 3.2, fl % 2 ? ALT : SHIRT, 2.4 + Math.random() * 0.8);
+    for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [SHIRT, ALT, SHIRT, ALT, 0xf2c14e][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
     cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, -3.2, fans, 6); cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, 3.2, fans, 6);
     bake(fans); mergeVC(fans);
+    var bnTxt = AHLY ? 'الأهلي' : 'الزمالك';
     var bn = new T.Mesh(new T.PlaneGeometry(6.2, 1.1), new T.MeshLambertMaterial({ map: arTex(512, 90, function (g, w, h) {
-      g.fillStyle = '#d62839'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
-      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'يلا يا مصر', w - 60, 62, '900'); g.fillText('يلا يا مصر', w / 2, h / 2 + 3); }), side: T.DoubleSide }));
+      g.fillStyle = AHLY ? '#d62839' : '#f6f6f6'; g.fillRect(0, 0, w, h); g.strokeStyle = AHLY ? '#ffffff' : '#d62839'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = AHLY ? '#ffffff' : '#d62839'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, bnTxt, w - 60, 62, '900'); g.fillText(bnTxt, w / 2, h / 2 + 3); }), side: T.DoubleSide }));
     bn.position.set(s * (FC + 1.0), 3.0, 0); bn.rotation.y = -s * Math.PI / 2; fans.add(bn);
     return { stand: stand, pitch: pitch, fans: fans };
   }
@@ -2546,6 +2549,7 @@
     nm.position.set(s * (PX - 1.0), 3.05, 0); nm.rotation.y = -s * Math.PI / 2; g.add(nm);
     return g;
   }
+  Ent.fanClub = 'ahly';
   Ent.createWorld = function (scene, renderer) {
     var CR = buildCritters(scene), ballGeo = vcMerge([[sphG(0.11, 12, 9), 0xfafafa, new T.Matrix4()], [sphG(0.05, 6, 4), 0x222222, TRS(0, 0.075, 0.045)], [sphG(0.05, 6, 4), 0x222222, TRS(0.07, -0.03, -0.05)], [sphG(0.05, 6, 4), 0x222222, TRS(-0.07, -0.02, -0.05)]]), ballMat = new T.MeshLambertMaterial({ vertexColors: true });
     var maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
@@ -2787,7 +2791,7 @@
     }
     var stackProto = makeStack();
     var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) };
-    var STAD_P = { '-1': buildStadium(-1), '1': buildStadium(1) };
+    var STAD_P = { '-1': { ahly: buildStadium(-1, 'ahly'), zamalek: buildStadium(-1, 'zamalek') }, '1': { ahly: buildStadium(1, 'ahly'), zamalek: buildStadium(1, 'zamalek') } };
     var PLAT_P = { '-1': buildPlatform(-1), '1': buildPlatform(1) };
     var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
     var AIR = { plane: makePlane(false), tower: makeTower(), term: { '-1': makeTerminal(-1), '1': makeTerminal(1) }, last: { '-1': '', '1': '' },
@@ -3371,8 +3375,8 @@
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
       var stacks = [stackProto.clone(), stackProto.clone(), stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
-      var stStand = STAD_P[s].stand.clone(), stPitch = STAD_P[s].pitch.clone(), stFans = STAD_P[s].fans.clone();
-      [stStand, stPitch, stFans].forEach(function (o) { o.visible = false; field.add(o); });
+      function stad2(k) { var a = STAD_P[s].ahly[k].clone(), z = STAD_P[s].zamalek[k].clone(); a.visible = z.visible = false; field.add(a); field.add(z); return { a: a, z: z, set: function (v, club) { a.visible = v && club !== 'zamalek'; z.visible = v && club === 'zamalek'; } }; }
+      var stStand = stad2('stand'), stPitch = stad2('pitch'), stFans = stad2('fans');
       var rail = new T.Group(); rail.visible = false; field.add(rail);                                  // railway beside the road: ballast, sleepers, rails, an overhead-wire mast and a signal
       var RXS = s * (FACE + 7.8);
       box(4.4, 0.12, SEG + 0.04, 0x8f897c, RXS, 0.06, 0, rail);
@@ -3486,7 +3490,7 @@
         sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.lant.visible = sd.stalls.visible = sd.awn.visible = sd.shop.visible = false;
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
         var stad = kind === 'stadium', sr = Math.random();
-        sd.stStand.visible = stad && sr < 0.4; sd.stPitch.visible = stad && sr >= 0.4 && sr < 0.78; sd.stFans.visible = stad && sr >= 0.78;
+        sd.stStand.set(stad && sr < 0.4, Ent.fanClub); sd.stPitch.set(stad && sr >= 0.4 && sr < 0.78, Ent.fanClub); sd.stFans.set(stad && sr >= 0.78, Ent.fanClub);
         var rl = kind === 'rail'; sd.rail.visible = rl; sd.railRoad.visible = rl; sd.plat.visible = rl && Math.random() < 0.3;
         sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = false; sd.sphx.visible = false;   // Giza is now one far landmark (see giza below)
         if (airport) {

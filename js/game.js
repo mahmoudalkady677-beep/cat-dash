@@ -2026,6 +2026,7 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
     var stSi = Math.floor(G.dist / STAGE_LEN), stIn = G.dist - stSi * STAGE_LEN;      // Cairo Stadium (stage 4): the Ahly stands as you approach, the Zamalek stands a little further on
+    Ent.fanClub = (stSi % Ent.STAGE_NAMES.length === 4 && stIn + 130 > 330) || stSi % Ent.STAGE_NAMES.length === 5 ? 'zamalek' : 'ahly';   // the crowd you can see ahead matches the chant you will hear next
     if (G.state === 'playing' && stSi % Ent.STAGE_NAMES.length === 3 && stIn > 700 || stSi % Ent.STAGE_NAMES.length === 4) {
       var sd = stSi % Ent.STAGE_NAMES.length === 4 ? stIn : stIn - STAGE_LEN, ck = Math.floor((stSi + (stSi % Ent.STAGE_NAMES.length === 3 ? 1 : 0)) / Ent.STAGE_NAMES.length);
       G.chantDone = G.chantDone || {};
