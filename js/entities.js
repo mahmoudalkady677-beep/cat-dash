@@ -3960,7 +3960,7 @@
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
           lifeCritters(sd, gz, dt, t);
-          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { var bu = bg.userData.bob; bg.position.y = Math.abs(Math.sin(t * (4.2 + bu * 0.35) + bu * 2.1)) * (bu % 2 ? 0.34 : 0.2); } }   // the fans jump up and down, each row out of step
+          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { var bu = bg.userData.bob; bg.position.y = Math.abs(Math.sin(t * (3.0 + bu * 0.25) + bu * 2.1)) * (bu % 2 ? 0.09 : 0.05); } }   // the fans jump up and down, each row out of step
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
             for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.rotation.z = Math.sin(t * 3 + sw.ph) * 0.35; sw.g.rotation.x = Math.sin(t * 2.2 + sw.ph) * 0.12; }
           }
