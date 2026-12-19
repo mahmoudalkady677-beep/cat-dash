@@ -221,7 +221,7 @@ html[dir=rtl] .sp-note{direction:rtl}
 .wallet{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:16px;background:rgba(10,18,34,.72);font-size:18px;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 #shopStage{flex:1;position:relative;min-height:120px;cursor:grab;touch-action:none}
 .tap-hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.75);background:rgba(10,18,34,.45);padding:4px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
-.shop-dock{flex:0 0 auto;height:max(44vh,318px);display:flex;flex-direction:column;gap:6px;padding:6px 0 calc(10px + var(--sab));
+.shop-dock{flex:0 0 auto;height:max(47vh,336px);display:flex;flex-direction:column;gap:6px;padding:6px 0 calc(10px + var(--sab));
   background:linear-gradient(rgba(10,18,34,0),rgba(10,18,34,.82) 18%,rgba(10,18,34,.94))}
 .shop-info{display:flex;align-items:center;gap:10px;padding:0 calc(12px + var(--sar)) 0 calc(12px + var(--sal))}
 .info-mid{flex:1;min-width:0;text-align:center}
@@ -274,7 +274,7 @@ html[dir=rtl] .sp-note{direction:rtl}
   .scard{flex-basis:132px}.scard .art{width:64px;height:64px}
 }
 @media (orientation:portrait) and (max-height:620px){
-  .shop-dock{height:max(48vh,300px)}
+  .shop-dock{height:max(50vh,310px)}
   .scard .art{width:54px;height:54px}
 }
 /* ---- cash purchase (EGP) ---- */
@@ -591,3 +591,23 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
   .rec-sub{font-size:15px;margin:0 0 2px}
   .rec-tap{margin-top:2px;padding:5px 16px;font-size:15px}
 }
+
+/* start screen: one big play button (v131+) */
+.ui-btn.big.play-btn{display:block;width:min(86%,340px);margin:0 auto 10px;padding:16px 20px;font-size:clamp(26px,8vw,34px);letter-spacing:1px;background:linear-gradient(#5be07a,#27a84a);border-color:#157a32;color:#fff;box-shadow:0 7px 0 #157a32,0 12px 22px rgba(0,0,0,.35);animation:tapPulse 1.6s ease-in-out infinite}
+.ui-btn.big.play-btn:active{transform:translateY(4px);box-shadow:0 3px 0 #157a32,0 6px 12px rgba(0,0,0,.3)}
+.set-credits{display:block!important;margin:6px 0 2px;font-size:10px;opacity:.75;line-height:1.4}
+@media (orientation:landscape) and (max-height:520px){.ui-btn.big.play-btn{padding:8px 16px;font-size:22px;margin-bottom:6px}}
+.age-err{min-height:20px;margin:4px 0 0;font-size:15px;font-weight:800;color:#b3261e;text-align:center}
+
+.scard small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.board-cap{margin:0;font-size:13px;font-weight:800;color:#ffd96b;text-align:center}
+.coin-ic.mini{width:.8em;height:.8em;margin:0 .25em;vertical-align:-.05em}
+
+/* results (v132): bigger hero + cat fully visible, labelled round buttons */
+@media (max-width:400px){
+  .res-wrap{flex-direction:column;align-items:center}
+  .res-hero{flex:none;align-self:center;width:62vw;height:50vw;max-height:230px;margin:0 0 -4px}
+}
+.res-icons{gap:12px}
+.res-icons .ui-btn.round{width:auto;min-width:68px;height:auto;padding:8px 10px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.res-icons .ib-lab{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.3px;line-height:1.1}

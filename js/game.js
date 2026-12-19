@@ -297,7 +297,7 @@
     function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
   function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
     Ent.applySkin(runner.cat, skinById(save.skin)); Ent.applyRunner(runner, runnerById(save.runner));
-    if ($('bestScore')) $('bestScore').textContent = save.highCoins;
+    if ($('bestScore')) $('bestScore').textContent = save.high;
     $('totalCoins').textContent = save.coins; $('mScoreMult').textContent = 'x' + save.pm;
   }
 
@@ -702,6 +702,7 @@
     HEARTS.tex = new T.CanvasTexture(c); HEARTS.tex.colorSpace = T.SRGBColorSpace; return HEARTS.tex;
   }
   function spawnHearts(n, big) {
+    if (G.shop) return;                                                    // no floating hearts over the shop title
     var head = runner.cat.userData.head; head.getWorldPosition(HEARTS.v);
     for (var i = 0; i < n; i++) {
       var h = null;
@@ -850,7 +851,7 @@
   function showOver() {
     G.state = 'over'; $('skipHint').classList.add('hidden');
     save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
-    var sc = Math.floor(G.score), cn = Math.floor(G.runCoins || 0), isBest = cn > save.highCoins && cn > 0; if (cn > save.highCoins) save.highCoins = cn; if (sc > save.high) save.high = sc;
+    var sc = Math.floor(G.score), cn = Math.floor(G.runCoins || 0), isBest = cn > save.highCoins && cn > 0; if (cn > save.highCoins) save.highCoins = cn; if (sc > save.high) save.high = sc; if ($('resBest')) $('resBest').textContent = save.high;
     boardAdd(cn);
     persist();
     var rd = runnerById(curRunner()), notes = '';
@@ -1483,7 +1484,7 @@
     else { label = '<i class="coin-ic"></i>' + fmt(it.cost); cls = 'buy' + (save.coins < it.cost ? ' poor' : ''); }
     return '<div class="scard r-' + it.rarity + (isPrev ? ' prev' : '') + (st.own ? '' : ' locked') + '" data-kind="' + kind + '" data-id="' + it.id + '">' +
       '<span class="rtag">' + RAR[it.rarity] + '</span><div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
-      '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : it.blurb) + '</small>' +
+      '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : '') + '</small>' +
       '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button>' +
       (st.own || !it.egp || !ENABLE_DIRECT_CASH_PURCHASE ? '' : '<button class="cbtn cash" data-cash="' + key + '"><span class="cash-ic">EGP</span>' + fmt(it.egp) + '</button>') + '</div>';
   }
@@ -1645,25 +1646,27 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function bSub(e) { var sn = Ent.STAGE_NAMES[Math.min(e.st | 0, Ent.STAGE_NAMES.length - 1)]; return L(sn[0], sn[1]) + ' · ' + arNum(e.d | 0) + L(' م', ' m'); }
   function isMe(e) { return boardTab === 'mine' ? e === G.lastBoard : !!save.nick && e.n.toLowerCase() === save.nick.toLowerCase(); }
+  var CI = '<i class="coin-ic mini"></i>';
   function paintBoard() {
     var rows = boardTab === 'world' ? wb.rows : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
     $('bTabWorld').classList.toggle('on', boardTab === 'world'); $('bTabMine').classList.toggle('on', boardTab === 'mine'); $('bTabWorld').style.display = ONLINE ? '' : 'none';
-    pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = '';
+    pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = ''; $('boardCap').textContent = L('الترتيب بالعملات في جولة واحدة', 'Ranked by coins in one run');
     hint.textContent = boardTab === 'world' ? (save.nick ? L('الترتيب بأكتر عملات اتلمّت في جولة واحدة. كل اللاعبين شايفين اسمك.', 'Ranked by most coins in one run. Everyone can see your name.') : L('اكتب اسمك عشان تظهر للناس كلها.', 'Type a name so everyone can see you.')) : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
     if (boardTab === 'world' && wb.state !== 'ok') { el.innerHTML = '<div class="board-empty">' + (wb.state === 'err' ? L('مفيش اتصال بالإنترنت. جرّب تاني.', 'No connection. Try again.') : L('بنحمّل المتصدرين...', 'Loading...')) + '</div>'; return; }
     if (!rows.length) { el.innerHTML = '<div class="board-empty">' + L('لسه مفيش جولات. اجري وسجّل رقمك!', 'No runs yet. Go run and set a score!') + '</div>'; return; }
     var medal = ['👑', '🥈', '🥉'];
     pod.innerHTML = [1, 0, 2].map(function (i) {
       var e = rows[i]; if (!e) return '<div class="pod p' + (i + 1) + ' empty"></div>';
-      return '<div class="pod p' + (i + 1) + (isMe(e) ? ' me' : '') + '"><span class="pm">' + medal[i] + '</span><b class="pn">' + esc(e.n || L('لاعب', 'Player')) + '</b><span class="ps">' + arNum(e.s) + '</span><span class="pb">' + arNum(i + 1) + '</span></div>';
+      return '<div class="pod p' + (i + 1) + (isMe(e) ? ' me' : '') + '"><span class="pm">' + medal[i] + '</span><b class="pn">' + esc(e.n || L('لاعب', 'Player')) + '</b><span class="ps">' + CI + arNum(e.s) + '</span><span class="pb">' + arNum(i + 1) + '</span></div>';
     }).join('');
     el.innerHTML = rows.slice(3).map(function (e, k) {
-      return '<div class="brow' + (isMe(e) ? ' me' : '') + '"><span class="rk">' + arNum(k + 4) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + bSub(e) + '</small></span><span class="pt">' + arNum(e.s) + '</span></div>';
+      return '<div class="brow' + (isMe(e) ? ' me' : '') + '"><span class="rk">' + arNum(k + 4) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + bSub(e) + '</small></span><span class="pt">' + CI + arNum(e.s) + '</span></div>';
     }).join('');
     var mi = -1; rows.forEach(function (e, i) { if (mi < 0 && isMe(e)) mi = i; });
     if (boardTab === 'world') me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>' : (save.boardC[0] ? '<span>' + L('أحسن نتيجة ليك', 'Your best') + '</span><b>' + arNum(save.boardC[0].s) + '</b><span>' + L('برّه أول ٥٠', 'Outside top 50') + '</span>' : '');
   }
   function renderBoard() { var n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || ''; paintBoard(); if (boardTab === 'world' && wb.state !== 'ok') loadWorld(); }
+  btn('btnPlay', function () { Sfx.click(); if (G.state === 'menu' && !ageGateOpen()) startRun(); });
   btn('btnBoard', function () { Sfx.click(); renderBoard(); showScreen('board'); });
   btn('bTabWorld', function () { Sfx.click(); boardTab = 'world'; wb.state = 'idle'; renderBoard(); });
   btn('bTabMine', function () { Sfx.click(); boardTab = 'mine'; paintBoard(); });
@@ -1759,9 +1762,9 @@
   $('ageRange').addEventListener('input', function () { $('ageVal').textContent = ageText(+$('ageRange').value); });
   btn('ageOk', function () {
     var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30);
-    if (!nm) { Sfx.deny(); $('nameIn').focus(); $('nameIn').style.animation = 'none'; void $('nameIn').offsetWidth; $('nameIn').style.animation = 'pulse .4s 2'; return; }
-    if (n < 1) { Sfx.deny(); $('ageVal').style.animation = 'none'; void $('ageVal').offsetWidth; $('ageVal').style.animation = 'pulse .4s 2'; return; }
-    save.age = n; save.ageDone = true; save.nick = nm; persist(); Sfx.power(); ov('screen-age', false);
+    if (!nm) { Sfx.deny(); $('ageErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); $('nameIn').focus(); $('nameIn').style.animation = 'none'; void $('nameIn').offsetWidth; $('nameIn').style.animation = 'pulse .4s 2'; return; }
+    if (n < 1) { Sfx.deny(); $('ageErr').textContent = L('اختار سنّك', 'Please choose your age'); $('ageVal').style.animation = 'none'; void $('ageVal').offsetWidth; $('ageVal').style.animation = 'pulse .4s 2'; return; }
+    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); Sfx.power(); ov('screen-age', false);
   });
   window.__age = { show: showAgeGate };
 
@@ -2140,8 +2143,11 @@
     G.shopK += ((G.shop && G.state === 'menu' ? 1 : 0) - G.shopK) * Math.min(1, dt * 4);
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
       var sk3 = G.shopK * G.shopK * (3 - 2 * G.shopK);
-      tmpV.set(portrait ? 0 : -0.2, portrait ? 1.75 : 1.5, portrait ? 6.0 : 5.0); menuPos.lerp(tmpV, sk3);
-      tmpV.set(portrait ? 0 : 1.6, portrait ? 0.15 : 1.0, 0); menuLook.lerp(tmpV, sk3);
+      var catV = shopTab === 'cats', sf = sk3;      // cats tab: look at the cat on his back
+      if (catV) tmpV.set(portrait ? 0.5 : 0.2, portrait ? 2.1 : 1.7, portrait ? -5.8 : -3.6); else tmpV.set(portrait ? 0 : -0.2, portrait ? 2.0 : 1.5, portrait ? 7.6 : 5.6);
+      menuPos.lerp(tmpV, sf);
+      if (catV) tmpV.set(portrait ? 0.35 : 0, portrait ? 1.0 : 1.1, 0); else tmpV.set(portrait ? 0 : 1.6, portrait ? 0.55 : 1.0, 0);
+      menuLook.lerp(tmpV, sf);
     }
     var target = (G.state === 'menu') ? 0 : 1;
     G.camBlend += (target - G.camBlend) * Math.min(1, dt * 3.2);
