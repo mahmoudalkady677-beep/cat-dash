@@ -427,7 +427,7 @@
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
-    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
+    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
     G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
@@ -786,7 +786,7 @@
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
-    Sfx.sirenLoop(null);
+    Sfx.sirenLoop(null); Sfx.chantStop();
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
@@ -881,7 +881,7 @@
     showScreen('over'); showTrialOffer();
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.chantStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
     G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
@@ -2025,6 +2025,13 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
+    var stSi = Math.floor(G.dist / STAGE_LEN), stIn = G.dist - stSi * STAGE_LEN;      // Cairo Stadium (stage 4): the Ahly stands as you approach, the Zamalek stands a little further on
+    if (G.state === 'playing' && stSi % Ent.STAGE_NAMES.length === 3 && stIn > 700 || stSi % Ent.STAGE_NAMES.length === 4) {
+      var sd = stSi % Ent.STAGE_NAMES.length === 4 ? stIn : stIn - STAGE_LEN, ck = Math.floor((stSi + (stSi % Ent.STAGE_NAMES.length === 3 ? 1 : 0)) / Ent.STAGE_NAMES.length);
+      G.chantDone = G.chantDone || {};
+      if (G.state === 'playing' && sd > -80 && sd < 250 && !G.chantDone['a' + ck]) { G.chantDone['a' + ck] = 1; if (Sfx.chant('ahly', 0.9)) toast(L('🔴 جمهور الأهلي: أوه أهلاوي!', '🔴 Al Ahly fans: Oh Ahlawy!'), true); }
+      if (G.state === 'playing' && sd > 330 && !G.chantDone['z' + ck]) { G.chantDone['z' + ck] = 1; if (Sfx.chant('zamalek', 0.9)) toast(L('⚪ جمهور الزمالك: أوه زملكاوي!', '⚪ Zamalek fans: Oh Zamalkawy!'), true); }
+    }
     var sirK = 0, sirT = null;                                                 // the nearest moving ambulance / police car sets the siren's loudness
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if ((o.type === 'ambu' || o.type === 'cop') && !o.dead) { var sz2 = o.mesh.position.z, k2 = sz2 < 14 && sz2 > -80 ? 1 - Math.max(0, -sz2 - 6) / 74 : 0; if (k2 > sirK) { sirK = k2; sirT = o.type; } } }
     Sfx.sirenLoop(G.state === 'playing' && sirT ? sirT : null, sirK, G.t);

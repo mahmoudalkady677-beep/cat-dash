@@ -218,6 +218,40 @@
       if (this.muted) return;
       this.play(['meowA', 'meowB', 'meowC'][(Math.random() * 3) | 0], { vol: big ? 1.0 : 0.85 });
     },
+    /* ---------- Cairo Stadium: a synthesized crowd chanting "أوه أهلاوي" / "أوه زملكاوي" (a stack of detuned voices through vowel formants, clapping and drums) ---------- */
+    chantStop: function () {
+      var C = this._chant; if (!C) return; this._chant = null;
+      try { var c = this.ctx, t = c.currentTime; C.bus.gain.cancelScheduledValues(t); C.bus.gain.setTargetAtTime(0, t, 0.08); setTimeout(function () { try { C.bus.disconnect(); } catch (e) {} }, 700); } catch (e) {}
+    },
+    chant: function (team, vol) {
+      var c = this.ctx; if (!c || this.muted) return 0; this.chantStop();
+      var bus = c.createGain(); bus.gain.value = vol == null ? 1 : vol; bus.connect(this.master); this._chant = { bus: bus };
+      var zam = team === 'zamalek', bpm = zam ? 112 : 100, B = 60 / bpm, t0 = c.currentTime + 0.08, base = zam ? 215 : 175, loops = 2, per = 6;
+      var FM = { o: [520, 900], a: [800, 1250], i: [320, 2350] };
+      var seq = zam
+        ? [['o', 0, 1.6, 2], ['a', 2, 0.5, 4, 'z'], ['a', 2.5, 0.5, 4, 'm'], ['a', 3, 0.5, 5, 'k'], ['i', 3.5, 0.5, 7, 'w'], ['a', 4, 0.5, 4, 'z'], ['a', 4.5, 0.5, 4, 'm'], ['a', 5, 0.5, 5, 'k'], ['i', 5.5, 0.5, 9, 'w']]
+        : [['o', 0, 1.7, 0], ['a', 2, 0.5, 3, 'h'], ['a', 2.5, 0.5, 3, 'l'], ['i', 3, 1.0, 7, 'w'], ['a', 4, 0.5, 3, 'h'], ['a', 4.5, 0.5, 3, 'l'], ['i', 5, 0.9, 8, 'w']];
+      var self = this, nb = this.noiseBuf;
+      function noise(t, dur, f, q, vol2) { if (!nb) return; var src = c.createBufferSource(); src.buffer = nb; var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; var g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(bp); bp.connect(g); g.connect(bus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05); }
+      function kick(t) { var o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.14); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.25); }
+      function syl(t, dur, vowel, semi, cons) {
+        var f = FM[vowel], hz = base * Math.pow(2, semi / 12), mixG = c.createGain(), env = c.createGain(), end = t + dur * B;
+        mixG.gain.value = 0.045;
+        for (var k = 0; k < 10; k++) { var o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz * (1 + (Math.random() - 0.5) * 0.035) * (k % 3 === 0 ? 0.5 : 1); o.connect(mixG); o.start(t); o.stop(end + 0.1); }
+        [[f[0], 1.0], [f[1], 0.7]].forEach(function (q) { var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = q[0]; bp.Q.value = 4; var g = c.createGain(); g.gain.value = q[1] * 3; mixG.connect(bp); bp.connect(g); g.connect(env); });
+        env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.5, t + 0.06); env.gain.setValueAtTime(0.5, Math.max(t + 0.07, end - 0.12)); env.gain.exponentialRampToValueAtTime(0.0001, end + 0.08); env.connect(bus);
+        if (cons) noise(t - 0.02, 0.07, cons === 'h' ? 3200 : cons === 'z' ? 5200 : cons === 'k' ? 2200 : 1200, 1.2, cons === 'l' || cons === 'w' || cons === 'm' ? 0.03 : 0.12);
+      }
+      // the roar of the stands underneath: swells in, holds, fades
+      var total = loops * per * B;
+      if (nb) { var rs = c.createBufferSource(); rs.buffer = nb; rs.loop = true; var rb = c.createBiquadFilter(); rb.type = 'bandpass'; rb.frequency.value = 800; rb.Q.value = 0.5; var rg = c.createGain(); rg.gain.setValueAtTime(0.0001, t0); rg.gain.linearRampToValueAtTime(0.13, t0 + 1.2); rg.gain.setValueAtTime(0.13, t0 + total - 1.0); rg.gain.linearRampToValueAtTime(0.0001, t0 + total + 1.2); rs.connect(rb); rb.connect(rg); rg.connect(bus); rs.start(t0); rs.stop(t0 + total + 1.3); }
+      for (var L = 0; L < loops; L++) {
+        var lt = t0 + L * per * B;
+        seq.forEach(function (n) { syl(lt + n[1] * B, n[2], n[0], n[3], n[4]); });
+        for (var b = 0; b < per; b++) { kick(lt + b * B); noise(lt + (b + 0.5) * B, 0.09, 1800, 0.9, 0.16); noise(lt + (b + 0.5) * B + 0.015, 0.08, 2600, 0.9, 0.1); }
+      }
+      return total + 1.2;
+    },
     /* a continuous siren for a moving ambulance (hi-lo two-tone) or police car (rising and falling wail); volume follows how close it is */
     sirenLoop: function (kind, k, t) {
       var c = this.ctx; if (!c) return;
