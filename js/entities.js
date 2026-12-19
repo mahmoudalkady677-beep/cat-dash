@@ -2783,7 +2783,7 @@
   function createPerson(kind) {             // kind is fixed per slot (man | galabiya | woman | hijab); only colours change on recycle
     var root = new T.Group(), body = grp(0, 0, 0, root);
     root.userData.life = 'ped';
-    var p = { root: root, body: body, legs: [], arms: [], kind: kind, mode: 'walk', ph: Math.random() * 6, look: 0, wave: 0, s: 1 };
+    var p = { root: root, body: body, legs: [], arms: [], kind: kind, mode: 'walk', ph: Math.random() * 6, look: 0, wave: 0, s: 1, sleeves: Math.random() < 0.45, spd: 0.85 + Math.random() * 0.35, style: (Math.random() * 3) | 0 };
     var skinM = new T.MeshLambertMaterial({ color: 0xf1c8a4 }), shirtM = new T.MeshLambertMaterial({ color: 0x3a7bd5 }), pantsM = new T.MeshLambertMaterial({ color: 0x2f3e66 }), hairM = new T.MeshLambertMaterial({ color: 0x1b1310 });
     p.mats = { skin: skinM, shirt: shirtM, pants: pantsM, hair: hairM };
     var long = kind === 'galabiya' || kind === 'hijab';
@@ -2791,10 +2791,17 @@
       var hip = grp(s * 0.11, 0.82, 0, body); p.legs.push(hip);
       pcap(0.088, 0.55, long ? lam(0x2b2b30) : pantsM, 0, -0.38, 0, hip);
       var shoe = box(0.15, 0.08, 0.25, long ? 0x3a2a1e : 0x2a2a2e, 0, -0.74, 0.04, hip); shoe.material = lam(long ? 0x3a2a1e : 0x2a2a2e);     // shoes
-      var sh = grp(s * 0.26, 1.36, 0, body); p.arms.push(sh);
-      pcap(0.068, 0.46, shirtM, 0, -0.27, 0, sh); psph(0.07, skinM, 0, -0.6, 0.01, sh);                                                        // arm and hand
+      var sh = grp(s * 0.27, 1.36, 0, body); p.arms.push(sh);
+      var sleeveLong = long || kind === 'hijab' || (kind === 'man' && p.sleeves);
+      if (sleeveLong) pcap(0.068, 0.46, shirtM, 0, -0.27, 0, sh);
+      else { pcap(0.074, 0.2, shirtM, 0, -0.17, 0, sh); pcap(0.056, 0.26, skinM, 0, -0.43, 0, sh); }                                          // short sleeve + bare forearm
+      psph(0.074, shirtM, 0, 0.01, 0, sh, 1, 0.9, 1);                                                                                           // round shoulder cap
+      psph(0.068, skinM, 0, -0.6, 0.01, sh, 1, 1.1, 0.85);                                                                                      // hand
     }
-    var torso = pcap(0.21, 0.34, shirtM, 0, 1.12, 0, body); torso.scale.set(1.1, 1, 0.8);
+    var torso = pcap(0.2, 0.34, shirtM, 0, 1.13, 0, body); torso.scale.set(1.14, 1, 0.8);
+    var chest = pcap(0.17, 0.12, shirtM, 0, 1.26, 0, body); chest.scale.set(1.5, 1, 0.9); chest.rotation.z = Math.PI / 2; chest.scale.set(0.9, 1.3, 1.5 * 0.55);   // broad shoulders line
+    if (kind === 'man') { box(0.3, 0.05, 0.2, 0xf4f1e8, 0, 1.43, 0.03, body).material = lam(0xf4f1e8); }                                          // collar
+    if (kind === 'man' || kind === 'woman') { var belt = box(0.4, 0.055, 0.25, 0x241a14, 0, 0.93, 0, body); belt.material = lam(0x241a14); }       // belt
     if (kind === 'man' || kind === 'woman') psph(0.2, pantsM, 0, 0.92, 0, body, 1.05, 0.5, 0.8);                                          // hips (belt line)
     if (long) pcyl(0.23, 0.34, 1.0, shirtM, 0, 0.5, 0, body, 10);                     // galabiya / long abaya
     else if (kind === 'woman') pcyl(0.22, 0.34, 0.55, shirtM, 0, 0.62, 0, body, 10);    // skirt
@@ -2807,7 +2814,10 @@
     box(0.07, 0.014, 0.02, 0xa0504a, 0, -0.005, 0.18, p.head).material = lam(0xa0504a);                                      // mouth
     if (kind === 'hijab') { psph(0.215, hairM, 0, 0.09, -0.05, p.head, 1.02, 1.12, 1); pcyl(0.16, 0.26, 0.3, hairM, 0, -0.14, -0.03, p.head, 10); }
     else {
-      var hair = new T.Mesh(new T.SphereGeometry(0.2, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); hair.position.set(0, 0.1, -0.015); p.head.add(hair);
+      var hair = new T.Mesh(new T.SphereGeometry(0.2, 9, 5, 0, Math.PI * 2, 0, Math.PI * (p.style === 2 ? 0.66 : 0.55)), hairM); hair.position.set(0, 0.1, -0.015); p.head.add(hair);
+      if (p.style === 1) box(0.28, 0.05, 0.1, 0x1b1310, 0.02, 0.2, 0.12, p.head).material = hairM;                                              // side-swept fringe
+      if (kind !== 'woman') { psph(0.02, hairM, -0.07, 0.15, 0.165, p.head, 3.3, 0.5, 0.5); psph(0.02, hairM, 0.07, 0.15, 0.165, p.head, 3.3, 0.5, 0.5); }   // eyebrows
+      if ((kind === 'man' || kind === 'galabiya') && p.style !== 1) psph(0.026, hairM, 0, 0.0, 0.178, p.head, 3.6, 0.55, 0.7);                // moustache
       if (kind === 'woman') psph(0.17, hairM, 0, -0.03, -0.1, p.head, 1, 1.5, 0.8);
       if (kind === 'galabiya' && Math.random() < 0.5) { hairM.userData.cap = true; }               // some wear a white taqiya cap
     }
@@ -2907,12 +2917,15 @@
     if (p.mode === 'run') {                                                                           // kids chasing each other: fast legs, swinging arms, bouncy steps
       p.ph += dt * 12; var rs = Math.sin(p.ph);
       L[0].rotation.x = rs * 0.85; L[1].rotation.x = -rs * 0.85; A[0].rotation.x = -rs * 0.9; A[1].rotation.x = rs * 0.9;
-      p.body.position.y = Math.abs(Math.cos(p.ph)) * 0.09; p.body.rotation.x = 0.12;
+      p.body.position.y = Math.abs(Math.cos(p.ph)) * 0.09; p.body.rotation.x = 0.12; p.body.rotation.y = 0; p.body.rotation.z = 0;
     } else if (p.mode === 'walk') {
-      p.ph += dt * 6.2; var s = Math.sin(p.ph);
-      L[0].rotation.x = s * 0.42; L[1].rotation.x = -s * 0.42;
-      A[0].rotation.x = -s * 0.35; A[1].rotation.x = p.food.visible ? -1.0 : s * 0.35;
-      p.body.position.y = Math.abs(Math.cos(p.ph)) * 0.035;
+      p.ph += dt * 6.2 * (p.spd || 1); var s = Math.sin(p.ph), c2 = Math.cos(p.ph);
+      L[0].rotation.x = s * 0.5; L[1].rotation.x = -s * 0.5;
+      L[0].position.y = 0.82 + Math.max(0, c2 * s < 0 ? 0 : Math.abs(c2)) * 0.015; L[1].position.y = 0.82 + Math.max(0, c2 * s < 0 ? Math.abs(c2) : 0) * 0.015;
+      A[0].rotation.x = -s * 0.5; A[1].rotation.x = p.food.visible ? -1.0 : s * 0.5;
+      A[0].rotation.z = 0.06 * p.s; if (!p.food.visible) A[1].rotation.z = -0.06 * p.s;
+      p.body.position.y = Math.abs(Math.cos(p.ph)) * 0.045; p.body.rotation.z = s * 0.035; p.body.rotation.y = s * 0.09; p.body.rotation.x = 0.04;
+      p.head.rotation.x = -c2 * 0.03;
     } else {
       L[0].rotation.x = L[1].rotation.x = 0; p.body.position.y = 0; p.body.rotation.x = 0;
       var br = Math.sin(t * 1.6 + p.ph);
@@ -2931,7 +2944,9 @@
         A[0].rotation.x = -0.95 + Math.sin(t * 8.8 + p.ph) * 0.3; A[1].rotation.x = -0.95 + Math.cos(t * 8.8 + p.ph) * 0.3; p.body.position.y = Math.abs(Math.sin(t * 4.4 + p.ph)) * 0.02;
       }
       else A[1].rotation.x = 0.05 - br * 0.03;
-      p.body.rotation.z = br * 0.015;
+      p.body.rotation.z = br * 0.015 + Math.sin(t * 0.35 + p.ph * 3) * 0.02; p.body.rotation.y = Math.sin(t * 0.3 + p.ph) * 0.05;         // breathing and shifting weight
+      p.body.scale.y = 1 + br * 0.006;
+      if (p.mode === 'stand' || p.mode === 'talk') p.head.rotation.y += Math.sin(t * 0.55 + p.ph * 2.1) * 0.012;                                  // glances around
     }
     // reaction to the runner flashing past: head turns to the road, some wave in surprise
     var hy = p.look * p.lookYaw; p.head.rotation.y += (hy - p.head.rotation.y) * Math.min(1, dt * 8);
