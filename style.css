@@ -15,8 +15,8 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 #flash.red{background:#ff2d2d}
 #speedfx{position:absolute;inset:0;pointer-events:none;opacity:0;
   background:radial-gradient(ellipse at center,transparent 55%,rgba(255,255,255,.16) 100%)}
-#toast{position:absolute;left:50%;top:28%;transform:translate(-50%,0) scale(.6);opacity:0;pointer-events:none;
-  font-size:clamp(26px,7vw,44px);color:var(--gold);text-shadow:0 3px 0 #7a4a00,0 0 18px rgba(255,200,61,.7);letter-spacing:1px;white-space:nowrap}
+#toast{position:absolute;left:50%;top:calc(19% + var(--sat));transform:translate(-50%,0) scale(.6);opacity:0;pointer-events:none;
+  font-size:clamp(20px,5.4vw,32px);color:var(--gold);text-shadow:0 3px 0 #7a4a00,0 0 18px rgba(255,200,61,.7);letter-spacing:1px;white-space:nowrap}
 #toast.show{animation:toast 1s ease-out forwards}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-26px) scale(1)}}
 
@@ -86,7 +86,7 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 /* smaller, higher toast for stumbles so it never covers the obstacles ahead */
 #toast.small { top: calc(15% + var(--sat)); font-size: clamp(16px, 4.4vw, 24px); letter-spacing: 0.5px; text-shadow: 0 2px 0 #7a4a00, 0 0 10px rgba(255, 200, 61, .5); }
 #toast.small.show { animation: toastSmall .9s ease-out forwards; }
-@media (orientation:landscape) and (max-height:520px) { #toast.small { top: calc(118px + var(--sat)); } }
+@media (orientation:landscape) and (max-height:520px) { #toast, #toast.small { top: calc(118px + var(--sat)); } }
 @keyframes toastSmall { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1); } 70% { opacity: 1; transform: translate(-50%, -4px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -14px) scale(1); } }
 /* intro skip hint */
 #skipHint { position: absolute; left: 50%; bottom: calc(26px + var(--sab)); transform: translateX(-50%); padding: 7px 16px; border-radius: 14px; background: rgba(10, 18, 34, .55); color: #fff; font-size: clamp(13px, 3.6vw, 16px); letter-spacing: 1.5px; pointer-events: none; animation: skipBlink 1s ease-in-out infinite; }
@@ -510,11 +510,11 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 }
 
 /* village stage banner: a painted wooden board that drops in under the HUD */
-#stageBan{position:absolute;left:50%;top:calc(19% + var(--sat));transform:translate(-50%,-30px);opacity:0;pointer-events:none;z-index:6;text-align:center;
-  padding:8px 26px 10px;border-radius:14px;background:linear-gradient(#2e7d4f,#1f5f3a);border:3px solid #f2c14e;box-shadow:0 6px 0 #133d26,0 10px 22px rgba(0,0,0,.35);white-space:nowrap}
+#stageBan{position:absolute;left:50%;top:calc(10% + var(--sat));transform:translate(-50%,-30px);opacity:0;pointer-events:none;z-index:6;text-align:center;
+  padding:4px 18px 6px;border-radius:12px;background:linear-gradient(rgba(46,125,79,.86),rgba(31,95,58,.86));border:3px solid #f2c14e;box-shadow:0 6px 0 #133d26,0 10px 22px rgba(0,0,0,.35);white-space:nowrap}
 #stageBan small{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:800;font-size:clamp(13px,3.6vw,17px);color:#f2e6c4;letter-spacing:.5px}
-#stageBan b{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:900;font-size:clamp(24px,7vw,36px);color:#ffe27a;text-shadow:0 2px 0 #133d26;line-height:1.15}
-#stageBan.show{animation:stageBan 3.2s ease-out forwards}
+#stageBan b{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:900;font-size:clamp(20px,5.6vw,28px);color:#ffe27a;text-shadow:0 2px 0 #133d26;line-height:1.15}
+#stageBan.show{animation:stageBan 2.4s ease-out forwards}
 @keyframes stageBan{0%{opacity:0;transform:translate(-50%,-30px) rotate(-3deg)}12%{opacity:1;transform:translate(-50%,4px) rotate(1deg)}20%{transform:translate(-50%,0) rotate(0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
 
 /* richer colours in the 3D view: a little more saturation and contrast so the world pops (Subway-style) */
@@ -556,3 +556,5 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 .b-me:empty{display:none}.b-me b{color:var(--gold);font-size:20px}
 .name-in{width:100%;box-sizing:border-box;margin:10px 0 0;padding:11px 14px;border-radius:16px;border:3px solid #c77a00;background:#fff8e1;color:#5a2c00;font:inherit;font-weight:800;font-size:clamp(18px,5.4vw,24px);text-align:center;outline:none}
 .name-in::placeholder{color:#b58a4a}.name-in:focus{border-color:#7a4a00;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+
+@media (orientation:landscape) and (max-height:520px) { #stageBan { top: calc(19% + var(--sat)); } }

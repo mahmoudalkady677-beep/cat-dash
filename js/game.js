@@ -1880,7 +1880,7 @@
     particles.burst(p.x, p.y, p.z, 0xffd54a, 16, 5, 2); refreshLetters();
     if (G.letterGot.every(Boolean)) {
       G.runCoins += LET_BONUS; G.score += 200 * sm(); missionEvent('coins', G.runCoins); HV.charges++;
-      for (var k = 0; k < 6; k++) particles.burst(P.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 3, k % 2 ? 0xffd54a : 0xfff3b0, 14, 7, 3);
+      for (var k = 0; k < 2; k++) particles.burst(P.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 3, k % 2 ? 0xffd54a : 0xfff3b0, 14, 7, 3);
       Sfx.fanfare(); buzz([40, 40, 90]); G.shake = Math.max(G.shake, 0.35); toast(L('مكافأة M-E-O-W! +' + LET_BONUS, 'M-E-O-W BONUS! +' + LET_BONUS)); catLove(2.6, 12, true);
       G.letterGot = [false, false, false, false]; setTimeout(refreshLetters, 900);
     }
