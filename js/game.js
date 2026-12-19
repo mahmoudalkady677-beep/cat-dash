@@ -26,6 +26,7 @@
   ['magnet', 'shield', 'sneakers', 'meow', 'hover', 'dbl'].forEach(function (k) { save.up[k] = Math.max(0, Math.min(5, Math.floor(save.up[k]) || 0)); });
   save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
   save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0); save.highCoins = Math.max(0, Math.floor(+save.highCoins) || 0);   // a damaged save never shows NaN or negative coins
+  if (!save.heroRuns || typeof save.heroRuns !== 'object' || Array.isArray(save.heroRuns)) save.heroRuns = {};
   if (!Array.isArray(save.missions)) save.missions = null;
   if (!Array.isArray(save.boardC)) save.boardC = []; save.boardC = save.boardC.filter(function (e) { return e && +e.s > 0; }).slice(0, 10); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
@@ -305,15 +306,18 @@
   /* ---------- upgrades (levels 1-5, saved): each level adds +25% power-up time ---------- */
   var UP_BASE = { magnet: 8, shield: 10, sneakers: 8, hover: 10, dbl: 8 }, UP_MAX = 5, UP_COSTS = [500, 1500, 3500, 7500, 15000];
   function upLevel(k) { return save.up[k] || 0; }
-  function upDur(k, lvl) { return UP_BASE[k] * (1 + 0.2 * (lvl == null ? upLevel(k) : lvl)) * (lvl == null && perk('power15') ? 1.15 : 1); }   // +20% time per level (x Finn's +15%)
+  function upDur(k, lvl) { return UP_BASE[k] * (1 + 0.2 * (lvl == null ? upLevel(k) : lvl)) * (lvl == null && perk('power15') ? 1 + 0.15 * lvK() : 1) * (lvl == null && perk('shieldLong') && k === 'shield' ? 1.5 : 1); }   // +20% time per level (x Finn's +15%)
   function upCost(k) { var l = upLevel(k); return l >= UP_MAX ? 0 : UP_COSTS[l]; }
   function meowReach(l) { return 1 + 0.12 * (l == null ? upLevel('meow') : l); }                       // MEOW Power: +12% reach per level
   function meowStart(l) { return Math.min(3, 1 + Math.floor((l == null ? upLevel('meow') : l) / 2)); } // ...and extra starting charges at Lv2 / Lv4
   function runnerById(id) { for (var i = 0; i < Ent.RUNNERS.length; i++) if (Ent.RUNNERS[i].id === id) return Ent.RUNNERS[i]; return Ent.RUNNERS[0]; }
   function curRunner() { return G.trial ? G.trial.runner : save.runner; }
   function curCat() { return G.trial ? G.trial.cat : save.skin; }
+  /* hero levels: every 8 finished runs with a hero = +1 level (max 5); levels make the % perks and start boosts stronger (+15% per level) */
+  function heroLv(id) { if (G.trial) return 1; var n = (save.heroRuns && save.heroRuns[id]) || 0; return Math.min(5, 1 + Math.floor(n / 8)); }
+  function lvK() { return 1 + 0.15 * (heroLv(curRunner()) - 1); }
   function perk(p) { return [].concat(runnerById(curRunner()).perk || [], skinById(curCat()).perk || []).indexOf(p) >= 0; }
-  function sm() { return G.mult * save.pm * (P.dbl > 0 ? 2 : 1) * (perk('score10') ? 1.1 : perk('score15') ? 1.15 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
+  function sm() { return G.mult * save.pm * (P.dbl > 0 ? 2 : 1) * (perk('score10') ? 1 + 0.1 * lvK() : perk('score15') ? 1.15 : 1); }                          // run x permanent mission multiplier (x Aria's +10% score)
   function L(ar, en) { return save.lang === 'en' ? en : ar; }
   function fmt(n) { return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
@@ -448,6 +452,10 @@
   }
   function beginPlaying(skipped) {
     if (perk('startShield')) { P.shield = true; P.shieldMax = P.shieldT = upDur('shield'); }
+    if (perk('startMagnet')) { P.magnetMax = P.magnet = 5 * lvK(); }
+    if (perk('startSneakers')) { P.sneakersMax = P.sneakers = 8 * lvK(); }
+    if (perk('startDbl')) { P.dblMax = P.dbl = 12 * lvK(); }
+    heroEntrance();
     G.state = 'playing'; setCatHeld(false);
     P.y = 0; P.vy = 0; P.grounded = true; G.speed = 14; G.camBlend = 1;
     G.dogTimer = 4; G.barkT = skipped ? 0.25 : 0.7; G.sayT = 22;
@@ -848,18 +856,30 @@
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
   }
   function stopContinueCountdown() {}                                          // no continue / no ads: a lost run simply ends
+  function countHeroRun() {               // one finished run with the hero = progress to his next level (trial runs do not count)
+    if (G.trial || !(G.score > 0)) return;
+    var id = curRunner(), before = heroLv(id); save.heroRuns = save.heroRuns || {}; save.heroRuns[id] = (save.heroRuns[id] || 0) + 1;
+    if (heroLv(id) > before) G.lvUp = { id: id, lv: heroLv(id) };
+  }
+  function heroEntrance() {               // premium heroes arrive with a burst in their own colour
+    var d = runnerById(curRunner()); if (d.rarity === 'common') return;
+    var c = d.trail || d.topDk, n = d.rarity === 'legendary' ? 40 : d.rarity === 'epic' ? 30 : 20;
+    try { particles.burst(0, 1.1, 0, c, n, 7, 3); particles.burst(0, 0.3, 0, 0xffffff, 10, 4, 1.5); } catch (e) {}
+  }
   function showOver() {
     G.state = 'over'; $('skipHint').classList.add('hidden');
     save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
+    countHeroRun();
     var sc = Math.floor(G.score), cn = Math.floor(G.runCoins || 0), isBest = cn > save.highCoins && cn > 0; if (cn > save.highCoins) save.highCoins = cn; if (sc > save.high) save.high = sc; if ($('resBest')) $('resBest').textContent = save.high;
     boardAdd(cn);
     persist();
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
-    $('resHero').innerHTML = runnerArt(rd) + hugScene() + notes; $('recHero').innerHTML = runnerArt(rd) + hugScene();
+    $('resHero').innerHTML = runnerArt(rd, 'excited') + hugScene() + notes; $('recHero').innerHTML = runnerArt(rd, 'excited') + hugScene();
     $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
     if (isBest) showRecord(cn); else showResults();
+    if (G.lvUp) { var lu = G.lvUp; G.lvUp = null; setTimeout(function () { if (G.state === 'over') toast(L('ترقّت شخصيتك! المستوى ' + lu.lv, 'Hero level up! Level ' + lu.lv), true); }, 1800); }
     setTimeout(menuMusic, isBest ? 2200 : 900);                      // the soft tune comes back under the results (after the record fanfare)
   }
   var recTok = 0;
@@ -1391,7 +1411,7 @@
     if (s.collar) v += '<path d="M24 86 Q50 98 76 86 L75 92 Q50 104 25 92 Z" fill="#ffc83d" stroke="#b07d00" stroke-width="1"/><circle cx="50" cy="98" r="5" fill="#ffd54a" stroke="#b07d00" stroke-width="1"/>';
     return v + '</svg>';
   }
-  function runnerArt(d) {                     // character portrait: head & shoulders with each hero's hair, outfit and gear
+  function runnerArt(d, expr) {                     // character portrait: head & shoulders with each hero's hair, outfit and gear
     var id = 'r' + d.id + (++artN), sk = hex(d.skin), top = hex(d.top), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
     var neon = hex(d.neon || 0x35f2ff), girl = has('lashes');
     var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="' + shade(d.skin, 1.12) + '"/><stop offset="1" stop-color="' + shade(d.skin, 0.82) + '"/></radialGradient>' +
@@ -1434,6 +1454,14 @@
       '<path d="M34 24 Q44 17 56 18" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".25"/>' +
       '<path d="M16 98 Q18 78 34 73" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".35"/>' +
       '<circle cx="41.5" cy="47" r="2" fill="#fff"/><circle cx="61.5" cy="47" r="2" fill="#fff"/><circle cx="38" cy="52" r="1" fill="#fff" opacity=".8"/><circle cx="58" cy="52" r="1" fill="#fff" opacity=".8"/>';
+    // v133: premium touches that make the paid heroes look worth it (each has its own signature detail), plus an "excited" face for the results screens
+    if (expr === 'excited') v += '<path d="M37 59 Q50 78 63 59 Z" fill="' + hex(d.mouth || 0x7a2a22) + '"/><path d="M39 60 Q50 64 61 60" stroke="#fff" stroke-width="3" fill="none"/><ellipse cx="50" cy="70" rx="6.5" ry="3.2" fill="#ff7a8a"/>';
+    if (d.id === 'aria') v += '<g fill="#c9784a" opacity=".55"><circle cx="34" cy="58" r="1.1"/><circle cx="38" cy="60" r="1"/><circle cx="31" cy="60.5" r="1"/><circle cx="66" cy="58" r="1.1"/><circle cx="62" cy="60" r="1"/><circle cx="69" cy="60.5" r="1"/></g><ellipse cx="50" cy="61.5" rx="5" ry="1.4" fill="#fff" opacity=".35"/>';
+    else if (d.id === 'leo') v += '<g fill="#5a3a22" opacity=".5"><circle cx="43" cy="68" r=".9"/><circle cx="47" cy="70" r=".9"/><circle cx="52" cy="70.5" r=".9"/><circle cx="57" cy="68" r=".9"/><circle cx="50" cy="67" r=".8"/></g><path d="M62 52 l5 -2" stroke="#8a5a2b" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>';
+    else if (d.id === 'maya') v += '<path d="M31 50 Q26 47 24 44 M69 50 Q74 47 76 44" stroke="#111" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="68" cy="62" r="1.3" fill="#3a1a1a"/>';
+    else if (d.id === 'nova') v += '<g><path d="M62 57 l2.6 -3.4 l2.6 3.4 l-2.6 3.4 z" fill="#35f2ff" stroke="#fff" stroke-width=".8"/><circle cx="64.6" cy="57" r="1" fill="#fff"/></g><circle cx="50" cy="44" r="29" fill="none" stroke="#c8fbff" stroke-width="1.2" opacity=".35"/>';
+    else if (d.id === 'dash') v += '<path d="M31 56 h9 M60 56 h9" stroke="#ffcf40" stroke-width="2.2" stroke-linecap="round"/><path d="M44 12 l3 -7 l3 7 l3 -7 l3 7" stroke="#ffcf40" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".9"/>';
+    if (d.rarity === 'epic' || d.rarity === 'legendary') { var sp = hex(d.neon || d.trail || 0xffd54a); v += '<g fill="' + sp + '" class="art-spark"><path d="M12 22 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 z"/><path d="M88 14 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 z"/><path d="M90 60 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/></g>'; }
     return v + '</g></svg>';
   }
   /* the cat from the hero's backpack: a cartoon portrait for the results screens (happy closed eyes, rosy cheeks, paws wrapped round the hero's face) */
@@ -1483,7 +1511,7 @@
     else if (pendingBuy === key) { label = 'CONFIRM?'; cls = 'confirm'; }
     else { label = '<i class="coin-ic"></i>' + fmt(it.cost); cls = 'buy' + (save.coins < it.cost ? ' poor' : ''); }
     return '<div class="scard r-' + it.rarity + (isPrev ? ' prev' : '') + (st.own ? '' : ' locked') + '" data-kind="' + kind + '" data-id="' + it.id + '">' +
-      '<span class="rtag">' + RAR[it.rarity] + '</span><div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
+      '<span class="rtag">' + RAR[it.rarity] + '</span>' + (kind === 'runner' && st.own && it.perk ? '<span class="lvtag">' + L('م', 'Lv') + heroLv(it.id) + '</span>' : '') + '<div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
       '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : '') + '</small>' +
       '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button>' +
       (st.own || !it.egp || !ENABLE_DIRECT_CASH_PURCHASE ? '' : '<button class="cbtn cash" data-cash="' + key + '"><span class="cash-ic">EGP</span>' + fmt(it.egp) + '</button>') + '</div>';
@@ -1532,7 +1560,7 @@
     if (shopTab === 'cats') { it = skinById(prev.cat); kind = 'cat'; } else { it = runnerById(prev.runner); kind = 'runner'; }
     if (shopTab === 'ups') { $('shopTry').classList.add('hidden'); $('shopName').textContent = 'POWER-UPS'; $('shopRole').textContent = ''; $('shopRarity').className = 'rar r-legendary'; $('shopRarity').textContent = 'UPGRADES'; $('shopPerk').textContent = 'Longer power-ups, level by level.'; return; }
     $('shopRarity').className = 'rar r-' + it.rarity; $('shopRarity').textContent = RAR[it.rarity];
-    $('shopName').textContent = it.name; $('shopRole').textContent = it.role || ''; $('shopPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
+    $('shopName').textContent = it.name; $('shopRole').textContent = it.role || ''; $('shopPerk').textContent = it.perkText ? '★ ' + it.perkText + (kind === 'runner' && itemState(kind, it).own ? '  ·  ' + L('المستوى ', 'Level ') + heroLv(it.id).toString() + '/5' : '') : it.blurb;
     $('shopTry').classList.toggle('hidden', itemState(kind, it).own);
   }
   function renderShop(keepScroll) {
@@ -1977,7 +2005,7 @@
   var MIN_SPEED = 17, MAX_SPEED = 32;          // top speed cap: hard but still readable (it used to climb past 40 m/s)
   function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 2000)); }   // ~24 m/s at 1 km, ~31 at 3 km, then eases into the cap
 
-  function updatePlaying(dt) { var magR = perk('magnet25') ? 1.25 : 1;
+  function updatePlaying(dt) { var magR = perk('magnet25') ? 1 + 0.25 * lvK() : 1;
     G.t += dt;
     G.sayT = (G.sayT || 0) + dt;
     if (G.sayT >= 45) {          // every 45 s of running: the cat meows, then the hero says something different
@@ -2103,7 +2131,7 @@
       var v = (p.kind === 'tuna' ? 5 : 1) * coinMul();
       if (perk('coin2x') && Math.random() < 0.25) { v *= 2; particles.burst(P.x, P.y + 1.2, 0, 0xffd45a, 6, 2.5, 1.5); }   // Atlas: 25% chance a coin counts double
       G.runCoins += v; G.score += 10 * v * sm(); missionEvent('coins', G.runCoins);
-      if (perk('coins10') || perk('coins15')) { G.coinBonus += v * (perk('coins15') ? 0.15 : 0.1); if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
+      if (perk('coins10') || perk('coins15')) { G.coinBonus += v * (perk('coins15') ? 0.15 * lvK() : 0.1); if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
       Sfx.coin(G.coinChain); G.coinChain++; particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
     } else if (p.kind === 'letter') { collectLetter(p);
     } else {

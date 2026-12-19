@@ -71,7 +71,7 @@
     { id: 'midnight', name: 'Bagio', ar: 'باجيو', role: 'Sleek Black Alley Cat', blurb: 'Deep, cool and sneaky',                body: 0x23242c, light: 0x4a4b57, patch: null, eye: 0xffe14d, cost: 350000, egp: 200,  rarity: 'rare', stripes: false },
     { id: 'ginger',   name: 'Simba',    ar: 'سيمبا',  role: 'Playful Ginger Cat',  blurb: 'Energetic and playful',       body: 0xf08a24, light: 0xffe3b8, patch: null, eye: 0x3aa655, cost: 500000, egp: 400,  rarity: 'epic', perk: 'coins10', perkText: '+10% coins earned' },
     { id: 'snowy',    name: 'Dotty',    ar: 'دوتي', role: 'Royal White Persian', blurb: 'Fluffy royal cat, golden collar', body: 0xf4f6fa, light: 0xffffff, patch: null, eye: 0x4aa8ff, cost: 800000, egp: 700,  rarity: 'epic', stripes: false, fluffy: true, collar: true, perk: 'score15', perkText: '+15% score' },
-    { id: 'ninja',    name: 'Ryu',      ar: 'ريو',    role: 'Legendary Ninja Cat', blurb: 'Red headband & ninja aura',      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 1000000, egp: 1000, rarity: 'legendary', stripes: false, ninja: true, perk: 'startShield', perkText: 'Free Shield every run' }
+    { id: 'ninja',    name: 'Ryu',      ar: 'ريو',    role: 'Legendary Ninja Cat', blurb: 'Red headband & ninja aura',      body: 0x1b1c22, light: 0x3a3b46, patch: null, eye: 0xfff1a8, cost: 1000000, egp: 1000, rarity: 'legendary', stripes: false, ninja: true, perk: ['startShield', 'shieldLong'], perkText: 'Free Shield every run · Shield lasts longer' }
   ];
   /* runners (characters). Colours feed the runner's own materials; gear lists the accessory keys that are switched on.
      ids are kept from earlier versions so saved purchases carry over: kid = Dash, leo = Finn, dash = Atlas. */
@@ -79,19 +79,19 @@
     { id: 'kid',  name: 'Dash',  ar: 'داش',  male: true,  role: 'Street Adventurer', blurb: 'Spiky hair & hoodie vest', cost: 0, egp: 0, rarity: 'common',
       top: 0xd62839, topDk: 0xa31a28, sleeve: 0xf6f6f6, fore: 0xf0c29b, pants: 0x3b6fb6, shin: 0xf0c29b, shoe: 0xd62839, sole: 0xf6f6f6, skin: 0xf0c29b, hair: 0x3a2418,
       gear: ['spikes', 'hood', 'shorts', 'hightops'], gesture: 'wave' },
-    { id: 'aria', name: 'Aria',  ar: 'آريا', male: false, role: 'Pop & Skate Star', blurb: 'Pigtails & glowing skates', cost: 200000, egp: 100, rarity: 'rare', perk: 'score10', perkText: '+10% score',
+    { id: 'aria', name: 'Aria',  ar: 'آريا', male: false, role: 'Pop & Skate Star', blurb: 'Pigtails & glowing skates', cost: 200000, egp: 100, rarity: 'rare', perk: ['score10', 'startMagnet'], perkText: '+10% score · 5s start magnet',
       top: 0xc7a6f5, topDk: 0x9d7ae0, sleeve: 0xff9fd0, pants: 0x2b2f4d, shoe: 0xffffff, shoeGlow: 0x0b5a3c, sole: 0x7dffb0, skin: 0xf6cfb0, hair: 0x7a3e1c, neon: 0x7dffb0, mouth: 0xd9506a,
       gear: ['bangs', 'longHair', 'pigtails', 'retroPhones', 'bomber', 'skates', 'lashes'], trail: 0xff8ad8, gesture: 'wave' },
-    { id: 'leo',  name: 'Finn',  ar: 'فين',  male: true,  role: 'Temple Explorer', blurb: 'Explorer hat, vest & scarf', cost: 350000, egp: 200, rarity: 'rare', perk: 'power15', perkText: '+15% power-up time',
+    { id: 'leo',  name: 'Finn',  ar: 'فين',  male: true,  role: 'Temple Explorer', blurb: 'Explorer hat, vest & scarf', cost: 350000, egp: 200, rarity: 'rare', perk: ['power15', 'startSneakers'], perkText: '+15% power-up time · 8s start high-jump',
       top: 0xeadfc2, topDk: 0xc9b98f, sleeve: 0xeadfc2, fore: 0xd9a27a, pants: 0x8a7350, shoe: 0x6b4423, sole: 0x3a2a1c, skin: 0xd9a27a, hair: 0x4a2c16, scarf: 0xd9622b, capeTip: 0xf2c14e,
       gear: ['bangs', 'hat', 'vest', 'belt', 'boots', 'scarf'], trail: 0xe8c070, gesture: 'fist' },
-    { id: 'maya', name: 'Maya',  ar: 'مايا', male: false, role: 'Acrobatic Ninja', blurb: 'Ninja headband & scarf', cost: 500000, egp: 400, rarity: 'epic', perk: 'coins15', perkText: '+15% coins earned',
+    { id: 'maya', name: 'Maya',  ar: 'مايا', male: false, role: 'Acrobatic Ninja', blurb: 'Ninja headband & scarf', cost: 500000, egp: 400, rarity: 'epic', perk: ['coins15', 'meowWide'], perkText: '+15% coins earned · wider MEOW',
       top: 0x23263a, topDk: 0x16182a, sleeve: 0x23263a, pants: 0x2c2f45, shoe: 0xff3d7f, sole: 0x16182a, skin: 0xf2c6a6, hair: 0x16121c, scarf: 0xff3d7f, capeTip: 0xffffff, mouth: 0xd9506a,
       gear: ['bangs', 'longHair', 'pony', 'headband', 'scarf', 'wraps', 'sash', 'lashes'], trail: 0xff3d7f, gesture: 'fist' },
     { id: 'nova', name: 'Nova',  ar: 'نوفا', male: false, role: 'Cosmic Heroine', blurb: 'Glowing visor & hero cape', cost: 800000, egp: 700, rarity: 'epic', perk: 'startShield', perkText: 'Free Shield every run',
       top: 0x19c6e6, topDk: 0x0e8fb0, sleeve: 0xe0349a, pants: 0x0e8fb0, shin: 0xe0349a, shoe: 0xff3fae, shoeGlow: 0x5a0a38, sole: 0xffffff, skin: 0xf0c4a0, hair: 0xe3d4ff, neon: 0xc8fbff, cape: 0xd6247f, capeTip: 0x35f2ff, mouth: 0xd9506a,
       gear: ['bangs', 'longHair', 'pony', 'visor', 'neon', 'cape', 'boots', 'star', 'lashes'], trail: 0x35f2ff, gesture: 'wave' },
-    { id: 'dash', name: 'Atlas', ar: 'أطلس', male: true,  role: 'Golden Guardian', blurb: 'Gold armour, cape & aura', cost: 1000000, egp: 1000, rarity: 'legendary', perk: ['magnet25', 'coin2x'], perkText: '+25% magnet · 2x coin chance',
+    { id: 'dash', name: 'Atlas', ar: 'أطلس', male: true,  role: 'Golden Guardian', blurb: 'Gold armour, cape & aura', cost: 1000000, egp: 1000, rarity: 'legendary', perk: ['magnet25', 'coin2x', 'startDbl'], perkText: '+25% magnet · 2x coin chance · 2x score at start',
       top: 0x1c2a5a, topDk: 0x121c40, sleeve: 0x1c2a5a, pants: 0x1a2244, shoe: 0xf5b82e, goldBoots: true, sole: 0x1a2244, skin: 0xe8b48a, hair: 0x6b4423, cape: 0xb3122e, capeTip: 0xffcf40,
       gear: ['quiff', 'armor', 'cape', 'boots', 'goldAura'], trail: 0xffcf40, gesture: 'fist' }
   ];
