@@ -1878,13 +1878,22 @@
     var bt = Math.max(-0.35, Math.min(0.35, err * -0.17));
     HV.bank += (bt - HV.bank) * Math.min(1, dt * 11);
     var pt = P.grounded ? 0 : Math.max(-0.3, Math.min(0.3, -P.vy * 0.025 + 0.12));        // nose up on jumps (rider leans back)
-    if (P.slideT > 0 && P.grounded) pt -= 0.12;                                           // ducking: the nose dips with the rider
+    if (P.slideT > 0 && P.grounded) pt -= 0.32;                                           // ducking: the nose dips hard with the rider
+    // jump trick: a full barrel roll in the air (scooter + rider together), landing squash, takeoff stretch
+    if (!P.grounded) { HV.wasAir = true; HV.roll = Math.min(Math.PI * 2, (HV.roll || 0) + dt * 9.5); }
+    else {
+      if (HV.wasAir) { HV.wasAir = false; HV.sq = 1; if (G.state === 'playing') particles.burst(P.x, 0.12 + (G.ground || 0), 0.4, 0x6ff3ff, 12, 3.5, 1); }
+      var rt = (HV.roll || 0) > Math.PI ? Math.PI * 2 : 0; HV.roll += (rt - HV.roll) * Math.min(1, dt * 18); if (Math.abs(HV.roll - Math.PI * 2) < 0.05 || Math.abs(HV.roll) < 0.02) HV.roll = 0;
+    }
+    HV.sq = Math.max(0, (HV.sq || 0) - dt * 4.5);
     HV.pitch += (pt - HV.pitch) * Math.min(1, dt * 8);
     var bob = Math.sin(tt * 6.5) * 0.035 * HV.k;
     if (G.state === 'playing' && Math.random() < dt * 28) particles.burst(P.x + (Math.random() - 0.5) * 0.5, 0.16 + (G.ground || 0) + P.y, 0.9, 0x6ff3ff, 1, 2.2, 0.7);   // glowing exhaust trail
-    HV.grp.position.set(P.x, (G.ground || 0) + P.y + 0.04 + bob, -0.3);
-    HV.grp.rotation.set(HV.pitch + Math.sin(tt * 4.3) * 0.015, runner.root.rotation.y * 0.6, HV.bank);
-    HV.grp.scale.setScalar(Math.max(0.01, HV.k));
+    var duck = (P.slideT > 0 && P.grounded) ? 1 : 0;
+    HV.grp.position.set(P.x, (G.ground || 0) + P.y + 0.04 + bob - 0.05 * duck, -0.3);
+    HV.grp.rotation.set(HV.pitch + Math.sin(tt * 4.3) * 0.015, runner.root.rotation.y * 0.6, HV.bank + (HV.roll || 0));
+    var stretch = (!P.grounded && P.vy > 0) ? Math.min(0.1, P.vy * 0.008) : 0, hk = Math.max(0.01, HV.k);
+    HV.grp.scale.set(hk * (1 + 0.12 * HV.sq - stretch * 0.4), hk * (1 - 0.2 * HV.sq + stretch), hk * (1 + 0.12 * HV.sq - stretch * 0.4));
     HV.rim.material.opacity = 0.25 + Math.sin(tt * 12) * 0.08;
     for (var i = 0; i < HV.flames.length; i++) { var f = HV.flames[i], L0 = f.userData.len, fl = 0.85 + 0.2 * Math.sin(tt * 38 + i * 2.1) + 0.1 * Math.sin(tt * 73 + i); f.scale.set(1 + 0.12 * Math.sin(tt * 50 + i), fl, 1 + 0.12 * Math.cos(tt * 47 + i)); f.position.z = 0.99 + L0 * fl / 2; }
     for (var r = 0; r < HV.rings.length; r++) { var er = HV.rings[r], ph = (tt * 1.9 + er.userData.ph) % 1; er.scale.setScalar(0.5 + ph * 1.2); er.material.opacity = (1 - ph) * 0.65; }
@@ -2232,7 +2241,8 @@
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
     runner.surf = HV.k; runner.lean = HV.pitch || 0;
-    runner.crouch = (runner.crouch || 0) + (((P.slideT > 0 && P.grounded && HV.k > 0.5) ? 1 : 0) - (runner.crouch || 0)) * Math.min(1, dt * 14);
+    var cT = HV.k > 0.5 ? ((P.slideT > 0 && P.grounded) ? 1 : (!P.grounded ? 0.45 : 0) + 0.7 * (HV.sq || 0)) : 0;      // deep crouch for ducks, a tuck in the air, a bend on landing
+    runner.crouch = (runner.crouch || 0) + (Math.min(1.2, cT) - (runner.crouch || 0)) * Math.min(1, dt * 14);
         Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
     G.mf = (G.mf || 0) + (((G.state === 'menu' && !G.shop) ? 1 : 0) - (G.mf || 0)) * Math.min(1, dt * 9);      // on the start screen she turns round to face the front camera
     if (runner.cat.userData.inCarrier) { runner.cat.rotation.y = Math.PI * G.mf; runner.cat.position.x = 0.3 * G.mf; for (var rp = 0; rp < 2; rp++) runner.rimPaws[rp].position.z *= 1 - 2 * G.mf; }
@@ -2247,7 +2257,7 @@
     if (trail && G.state === 'playing' && Math.random() < 0.55) particles.burst(P.x + (Math.random() - 0.5) * 0.35, P.y + 0.12 + Math.random() * 0.5, 0.45, trail, 1, 0.5, 0.6);
     var G0 = G.ground || 0;
     runner.root.position.set(P.x, G0 + P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(performance.now() / 1000 * 6.5) * 0.035 * HV.k : 0), 0);
-    runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? (HV.bank || 0) * 0.8 * HV.k : 0);
+    runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? ((HV.bank || 0) * 0.8 + (HV.roll || 0)) * HV.k : 0);
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
     if (G.state === 'menu') { runner.root.rotation.y = Math.sin(t * 0.8) * 0.25; }
     pedestal.visible = G.shopK > 0.01;

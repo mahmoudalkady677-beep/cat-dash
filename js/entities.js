@@ -720,8 +720,8 @@
       r.torso.rotation.y = tr(r.torso.rotation.y, 0.05); r.head.rotation.y = tr(r.head.rotation.y, -0.05);
       var cr = (r.crouch || 0) * sk;                                    // ducking on the scooter: knees bent, body folded forward, arms tucked on the bars
       if (cr > 0.01) {
-        r.rig.position.y -= 0.3 * cr; r.rig.rotation.x -= 0.55 * cr; H[0].rotation.x += 0.7 * cr; H[1].rotation.x += 0.5 * cr;
-        K[0].rotation.x -= 0.8 * cr; K[1].rotation.x -= 0.8 * cr; S[0].rotation.x += 0.7 * cr; S[1].rotation.x += 0.7 * cr; r.head.rotation.x += 0.35 * cr;
+        r.rig.position.y -= 0.52 * cr; r.rig.rotation.x -= 0.95 * cr; H[0].rotation.x += 1.0 * cr; H[1].rotation.x += 0.8 * cr;
+        K[0].rotation.x -= 1.25 * cr; K[1].rotation.x -= 1.25 * cr; S[0].rotation.x += 0.85 * cr; S[1].rotation.x += 0.85 * cr; r.head.rotation.x += 0.55 * cr;
       }
     }
     // keep the soles roughly parallel to the ground
