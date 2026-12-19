@@ -1877,10 +1877,10 @@
     var err = lx(P.lane) - P.x;                                                           // lane-switch banking: up to ~20 deg into the turn, then back upright
     var bt = Math.max(-0.35, Math.min(0.35, err * -0.17));
     HV.bank += (bt - HV.bank) * Math.min(1, dt * 11);
-    var pt = P.grounded ? 0 : Math.max(-0.3, Math.min(0.3, -P.vy * 0.025 + 0.12));        // nose up on jumps (rider leans back)
+    var pt = P.grounded ? 0 : Math.max(-0.4, Math.min(0.4, -P.vy * 0.035 + 0.14));        // nose up on jumps (rider leans back)
     if (P.slideT > 0 && P.grounded) pt -= 0.32;                                           // ducking: the nose dips hard with the rider
     // jump trick: a full barrel roll in the air (scooter + rider together), landing squash, takeoff stretch
-    if (!P.grounded) { HV.wasAir = true; HV.roll = Math.min(Math.PI * 2, (HV.roll || 0) + dt * 9.5); }
+    if (!P.grounded) { HV.wasAir = true; HV.roll = 0; }
     else {
       if (HV.wasAir) { HV.wasAir = false; HV.sq = 1; if (G.state === 'playing') particles.burst(P.x, 0.12 + (G.ground || 0), 0.4, 0x6ff3ff, 12, 3.5, 1); }
       var rt = (HV.roll || 0) > Math.PI ? Math.PI * 2 : 0; HV.roll += (rt - HV.roll) * Math.min(1, dt * 18); if (Math.abs(HV.roll - Math.PI * 2) < 0.05 || Math.abs(HV.roll) < 0.02) HV.roll = 0;
