@@ -2006,6 +2006,11 @@
         g.font = '900 64px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#7a4a00'; g.strokeText('x2', 64, 68); g.fillStyle = '#fff'; g.fillText('x2', 64, 68);
       });
       var dsp = new T.Sprite(new T.SpriteMaterial({ map: dc, transparent: true })); dsp.scale.set(1.0, 1.0, 1); inner.add(dsp);
+    } else if (kind === 'hover') {                                   // a little hover-scooter lying ready to ride: deck, steering column, handlebar, glowing pad
+      var dk = em(0xdfe8f2, 0x3a4658), bk = em(0x2a3340, 0x10151c), gl = new T.MeshBasicMaterial({ color: 0x6ff3ff });
+      box(0.95, 0.1, 0.34, dk, 0, -0.12, 0, inner); box(0.98, 0.04, 0.38, gl, 0, -0.2, 0, inner);
+      var col2 = box(0.07, 0.62, 0.07, bk, 0.34, 0.2, 0, inner); col2.rotation.z = -0.18; box(0.07, 0.07, 0.44, bk, 0.28, 0.52, 0, inner);
+      sph(0.1, gl, -0.4, -0.12, 0, inner); inner.scale.setScalar(2.1);
     } else {
       var sp = new T.Mesh(new T.SphereGeometry(0.44, 14, 10), new T.MeshBasicMaterial({ color: 0x4de3d1, transparent: true, opacity: 0.45 })); inner.add(sp);
       box(0.34, 0.42, 0.1, em(0xffffff, 0x666666), 0, 0, 0, inner); box(0.22, 0.3, 0.12, em(0x2bbfae, 0x0a4a40), 0, 0, 0, inner);

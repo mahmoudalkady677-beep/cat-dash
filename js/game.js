@@ -431,7 +431,7 @@
   function resetRun() {
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
-    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
+    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
     G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
@@ -1225,6 +1225,10 @@
     var depth = SPAWN_Z - obsEnd;
     // occasional tuna can + power-ups ride behind the row
     if (Math.random() < 0.12) newPickup('tuna', lx(LANES[(Math.random() * 3) | 0]), 0.8, obsEnd - 3);
+    // a hover-scooter lying on the road to ride: once early in the run, again after 300 coins and after 700 coins
+    G.scSpawn = G.scSpawn || {};
+    var scKey = !G.scSpawn.a && G.dist >= 140 ? 'a' : !G.scSpawn.b && G.runCoins >= 300 ? 'b' : !G.scSpawn.c && G.runCoins >= 700 ? 'c' : null;
+    if (scKey && !HV.active) { G.scSpawn[scKey] = 1; newPickup('hover', lx(LANES[(Math.random() * 3) | 0]), 0.95, obsEnd - 10); }
     if (G.dist >= G.nextPower) {
       G.nextPower = G.dist + 380 + Math.random() * 220;
       var kinds = ['magnet', 'sneakers', 'double', 'shield'], k = kinds[G.powerCount++ % 4];
@@ -2143,10 +2147,11 @@
       Sfx.coin(G.coinChain); G.coinChain++; particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
     } else if (p.kind === 'letter') { collectLetter(p);
     } else {
-      Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : p.kind === 'double' ? 0xffc83d : 0x4de3d1, 24, 6, 2);
+      Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : p.kind === 'double' ? 0xffc83d : p.kind === 'hover' ? 0x6ff3ff : 0x4de3d1, 24, 6, 2);
       missionEvent('power', 1);
       if (p.kind === 'magnet') { P.magnetMax = P.magnet = upDur('magnet'); toast('MAGNET!'); }
       else if (p.kind === 'double') { P.dblMax = P.dbl = upDur('dbl'); toast(L('سكور ×٢!', '2X SCORE!')); }
+      else if (p.kind === 'hover') { if (HV.active) { HV.charges++; toast(L('سكوتر زيادة!', 'EXTRA SCOOTER!')); } else { HV.charges++; summonScooter(); } }
       else if (p.kind === 'sneakers') { P.sneakersMax = P.sneakers = upDur('sneakers'); toast('SUPER SNEAKERS!'); }
       else { P.shield = true; P.shieldMax = P.shieldT = upDur('shield'); toast('SHIELD!'); }
     }
