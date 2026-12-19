@@ -2496,9 +2496,21 @@
   function buildStadium(s, club) {
     var FC = ROAD_W / 2 + 2.5, OUT = s * Math.PI / 2, TOWARD = -s * Math.PI / 2, RED = 0xd62839, WH = 0xf4f4f4, JEANS = 0x2b3a55;
     var AHLY = club !== 'zamalek', SHIRT = AHLY ? RED : WH, ALT = AHLY ? WH : RED, BADGE = AHLY ? [0xe8c258, 0xb3121f, 0xffffff] : [0xd62839, 0xffffff, 0xd62839];   // Al Ahly fans wear red, Zamalek fans wear white; a small club badge on the chest
+    var FAN_POSES = ['cheer', 'cheer', 'cheer', 'one', 'one', 'film', 'phone', 'point', 'stand'], FAN_LEGS = [JEANS, 0x1c1c20, 0x3a4a6a, 0x5a5448, 0x24304a];
     function fan(p, x, z, ry, pose) {
-      var hat = Math.random();
-      return figure(p, x, z, ry, { top: SHIRT, legs: Math.random() < 0.5 ? JEANS : 0x1c1c20, pose: pose || (Math.random() < 0.6 ? 'cheer' : 'stand'), hat: hat < 0.3 ? 'cap' : hat < 0.5 ? 'scarf' : null, hatCol: SHIRT, band: ALT, badge: BADGE, y: 0 });
+      var hat = Math.random(), r2 = Math.random(), top = r2 < 0.7 ? SHIRT : r2 < 0.82 ? ALT : r2 < 0.92 ? 0x1c1c20 : 0x2f6f4f;   // mostly club shirts, some in white / black / green
+      var f = figure(p, x, z, ry, { top: top, legs: pick(FAN_LEGS), pose: pose || pick(FAN_POSES), hat: hat < 0.3 ? 'cap' : hat < 0.55 ? 'scarf' : null, hatCol: top === SHIRT ? SHIRT : ALT, band: ALT, badge: top === SHIRT ? BADGE : null, y: 0 });
+      f.scale.setScalar(0.9 + Math.random() * 0.22);
+      return f;
+    }
+    function scarfUp(p, x, z, ry) {                                  // two fans hold a long club scarf above their heads
+      var sc = grp(x, 2.55, z, p); sc.rotation.y = ry;
+      for (var q = 0; q < 6; q++) box(0.34, 0.04, 0.3, q % 2 ? ALT : SHIRT, (q - 2.5) * 0.34, 0, 0, sc);
+      return sc;
+    }
+    function flare(p, x, z) {                                        // a red flare with smoke
+      cyl(0.03, 0.03, 0.5, 0x333333, x, 2.4, z, p, 5); sph(0.09, 0xff5a2a, x, 2.7, z, p, 1, 1.3, 1);
+      sph(0.3, 0xcfcfd2, x, 3.25, z, p, 1, 1.1, 1); sph(0.4, 0xe3e3e6, x, 3.85, z, p, 1, 1, 1);
     }
     function flag(p, x, z, col, h) { cyl(0.03, 0.03, h, 0xc9ced6, x, h / 2, z, p, 5); box(0.04, 0.55, 0.95, col, x, h - 0.3, z + 0.5, p); }
     /* --- stand: the stadium's outer wall --- */
@@ -2509,7 +2521,8 @@
     for (var wr = 0; wr < 2; wr++) for (var wc = -2; wc <= 2; wc++) { box(0.1, 1.7, 1.2, 0x3a3430, s * (FC + 1.95), 3.4 + wr * 3.2, wc * 3, stand); sph(0.6, 0x3a3430, s * (FC + 1.95), 4.25 + wr * 3.2, wc * 3, stand, 0.1, 1, 1); }
     box(0.14, 3.8, 4.4, 0x2a2420, s * (FC + 1.93), 1.9, 0, stand); box(0.2, 0.3, 4.9, 0xd4a437, s * (FC + 1.9), 3.9, 0, stand);   // main gate with a gold lintel
     for (var fp = 0; fp < 4; fp++) flag(stand, s * (FC + 1.6), -6 + fp * 4, fp % 2 ? ALT : SHIRT, 3.6);
-    for (var sf = 0; sf < 7; sf++) fan(stand, s * (FC + 0.6 + Math.random() * 1.0), -7 + sf * 2.3 + Math.random() * 0.8, TOWARD + (Math.random() - 0.5) * 0.9, null);
+    for (var sf = 0; sf < 13; sf++) fan(stand, s * (FC + 0.5 + Math.random() * 1.6), -7.2 + sf * 1.15 + Math.random() * 0.5, TOWARD + (Math.random() - 0.5) * 0.7, null);
+    scarfUp(stand, s * (FC + 1.0), -3.2, OUT); scarfUp(stand, s * (FC + 1.4), 3.4, OUT); flare(stand, s * (FC + 0.9), 0.2);
     bake(stand); mergeVC(stand);
     var sgn = new T.Mesh(new T.PlaneGeometry(9, 1.5), new T.MeshLambertMaterial({ map: arTex(640, 106, function (g, w, h) {
       g.fillStyle = '#1d6b3f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c258'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
@@ -2531,12 +2544,15 @@
     TB.forEach(function (q, i) { figure(pitch, s * (PX + q[0]), q[1], Math.random() * 6.28, { top: WH, legs: 0x2a4a9a, pose: i % 3 === 1 ? 'one' : 'run', hat: null, y: 0.02 }); });
     figure(pitch, s * PX, -6.6, 0, { top: 0xf2c14e, legs: 0x1c1c20, pose: 'cheer', y: 0.02 });             // goalkeeper
     sph(0.17, 0xffffff, s * (PX + 0.4), 0.2, -0.4, pitch); sph(0.07, 0x222222, s * (PX + 0.45), 0.3, -0.3, pitch);
-    for (var sp = 0; sp < 6; sp++) fan(pitch, s * (FC + 0.5 + Math.random() * 0.7), -6.5 + sp * 2.5 + Math.random() * 0.6, OUT + (Math.random() - 0.5) * 0.6, sp % 2 ? 'cheer' : 'stand');
+    for (var sp = 0; sp < 10; sp++) fan(pitch, s * (FC + 0.5 + Math.random() * 1.2), -6.8 + sp * 1.5 + Math.random() * 0.5, OUT + (Math.random() - 0.5) * 0.6, sp % 2 ? 'cheer' : null);
     bake(pitch); mergeVC(pitch);
     /* --- fans outside: a big crowd with flags, balloons and a banner --- */
     var fans = new T.Group();
-    for (var fn2 = 0; fn2 < 30; fn2++) { var ang = Math.random() * 6.28; fan(fans, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.5 ? TOWARD + (Math.random() - 0.5) * 1.2 : ang, null); }
-    for (var fl = 0; fl < 5; fl++) flag(fans, s * (FC + 1.5 + Math.random() * 6), -6.5 + fl * 3.2, fl % 2 ? ALT : SHIRT, 2.4 + Math.random() * 0.8);
+    for (var fn2 = 0; fn2 < 58; fn2++) { var ang = Math.random() * 6.28; fan(fans, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.5 ? TOWARD + (Math.random() - 0.5) * 1.2 : ang, null); }
+    for (var fl = 0; fl < 9; fl++) flag(fans, s * (FC + 1.5 + Math.random() * 6), -6.8 + fl * 1.7, fl % 2 ? ALT : SHIRT, 2.4 + Math.random() * 0.9);
+    for (var su = 0; su < 4; su++) scarfUp(fans, s * (FC + 1.5 + Math.random() * 5.5), -6 + su * 3.6 + Math.random(), OUT);
+    flare(fans, s * (FC + 2.5), -5.2); flare(fans, s * (FC + 4.8), 2.8);
+    box(0.06, 1.1, 2.6, 0xe8c258, s * (FC + 3.2), 2.2, 6.0, fans); box(0.07, 0.8, 2.2, SHIRT, s * (FC + 3.2), 2.2, 6.0, fans);   // hand-held banner
     for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [SHIRT, ALT, SHIRT, ALT, 0xf2c14e][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
     cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, -3.2, fans, 6); cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, 3.2, fans, 6);
     bake(fans); mergeVC(fans);
