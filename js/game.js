@@ -435,7 +435,7 @@
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
   function startRun(forceStory) {
-    if (forceStory !== false) { startStory(); return; }
+    if (forceStory !== false && curRunner() !== 'kid') { startStory(); return; }       // Dash uses his real art: the 3D rescue cinematic (side-run + scoop) has no art for it, so he starts with the art intro
     Sfx.init(); Sfx.resume();
     resetRun();
     G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 7.5;
