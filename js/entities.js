@@ -2512,6 +2512,16 @@
       cyl(0.03, 0.03, 0.5, 0x333333, x, 2.4, z, p, 5); sph(0.09, 0xff5a2a, x, 2.7, z, p, 1, 1.3, 1);
       sph(0.3, 0xcfcfd2, x, 3.25, z, p, 1, 1.1, 1); sph(0.4, 0xe3e3e6, x, 3.85, z, p, 1, 1, 1);
     }
+    /* the club flag: a simple drawn crest (a gold-ringed disc with a bird and the club name), hung on poles and from the stand wall */
+    var CREST = new T.MeshLambertMaterial({ map: arTex(256, 170, function (g, w, h) {
+      var nm = AHLY ? 'الأهلي' : 'الزمالك', bg = AHLY ? '#c8101f' : '#f7f7f7', fg = AHLY ? '#ffffff' : '#c8101f';
+      g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+      g.beginPath(); g.arc(w / 2, 66, 46, 0, 7); g.fillStyle = AHLY ? '#ffffff' : '#c8101f'; g.fill(); g.lineWidth = 6; g.strokeStyle = AHLY ? '#e8b923' : '#1d3b8a'; g.stroke();
+      g.fillStyle = AHLY ? '#c8101f' : '#ffffff';
+      g.beginPath(); g.moveTo(w / 2, 36); g.lineTo(w / 2 + 34, 60); g.lineTo(w / 2 + 12, 58); g.lineTo(w / 2 + 20, 88); g.lineTo(w / 2, 76); g.lineTo(w / 2 - 20, 88); g.lineTo(w / 2 - 12, 58); g.lineTo(w / 2 - 34, 60); g.closePath(); g.fill();   // spread-wing bird
+      g.beginPath(); g.arc(w / 2, 46, 8, 0, 7); g.fill();
+      g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, nm, w - 40, 38, '900'); g.fillText(nm, w / 2, 140); }), side: T.DoubleSide });
+    function crestFlag(p, x, y, z, w, ry) { var m = new T.Mesh(new T.PlaneGeometry(w, w * 0.66), CREST); m.position.set(x, y, z); m.rotation.y = ry; p.add(m); return m; }
     function flag(p, x, z, col, h) { cyl(0.03, 0.03, h, 0xc9ced6, x, h / 2, z, p, 5); box(0.04, 0.55, 0.95, col, x, h - 0.3, z + 0.5, p); }
     /* --- stand: the stadium's outer wall --- */
     var stand = new T.Group(), cream = lam(0xe8dfc8);
@@ -2528,6 +2538,7 @@
       g.fillStyle = '#1d6b3f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c258'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
       g.fillStyle = '#fff6dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'استاد القاهرة الدولي', w - 70, 64, '900'); g.fillText('استاد القاهرة الدولي', w / 2, h / 2 + 3); }) }));
     sgn.position.set(s * (FC + 1.88), 11.9, 0); sgn.rotation.y = -s * Math.PI / 2; stand.add(sgn);
+    crestFlag(stand, s * (FC + 1.88), 8.0, -4.6, 3.6, -s * Math.PI / 2); crestFlag(stand, s * (FC + 1.88), 8.0, 4.6, 3.6, -s * Math.PI / 2);   // two big club flags on the wall
     /* --- side pitch: turf with lines, goals, fence, two teams, a ball and spectators --- */
     var pitch = new T.Group();
     if (!PITCH_MAT) PITCH_MAT = new T.MeshLambertMaterial({ map: canvasTex(256, 256, function (g, w, h) {
@@ -2556,6 +2567,10 @@
     for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [SHIRT, ALT, SHIRT, ALT, 0xf2c14e][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
     cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, -3.2, fans, 6); cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, 3.2, fans, 6);
     bake(fans); mergeVC(fans);
+    [[-4.5, 3.0], [4.8, 4.8], [0.5, 6.4]].forEach(function (q) {
+      var px = s * (FC + 1.6 + (q[0] > 0 ? 1.2 : 0)); cyl(0.04, 0.04, 5.0, 0xc9ced6, px, 2.5, q[0], fans, 6);
+      crestFlag(fans, px, 4.3, q[0], q[1] * 0.55, -s * Math.PI / 2);
+    });
     var bnTxt = AHLY ? 'الأهلي' : 'الزمالك';
     var bn = new T.Mesh(new T.PlaneGeometry(6.2, 1.1), new T.MeshLambertMaterial({ map: arTex(512, 90, function (g, w, h) {
       g.fillStyle = AHLY ? '#d62839' : '#f6f6f6'; g.fillRect(0, 0, w, h); g.strokeStyle = AHLY ? '#ffffff' : '#d62839'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);

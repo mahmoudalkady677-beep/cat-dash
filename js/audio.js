@@ -274,16 +274,16 @@
       var C = this._chant; if (!C) return; this._chant = null;
       try { var c = this.ctx, t = c.currentTime; C.bus.gain.cancelScheduledValues(t); C.bus.gain.setTargetAtTime(0, t, 0.08); setTimeout(function () { try { C.bus.disconnect(); } catch (e) {} }, 700); } catch (e) {}
     },
-    chant: function (team, vol) {
+    chant: function (team, vol, maxDur) {
       var c = this.ctx; if (!c || this.muted) return 0;
       if (!this.chantBufs[team]) this._decodeChant(team);
       var rb = this.chantBufs[team];
       if (rb) {                                    // the real recorded crowd
         this.chantStop();
-        var rbus = c.createGain(), now = c.currentTime, d = rb.duration;
+        var rbus = c.createGain(), now = c.currentTime, d = maxDur ? Math.min(maxDur, rb.duration) : rb.duration;   // both clubs get the same length
         rbus.gain.setValueAtTime(0.0001, now); rbus.gain.linearRampToValueAtTime(vol == null ? 1 : vol, now + 0.8);
         rbus.gain.setValueAtTime(vol == null ? 1 : vol, now + d - 1.5); rbus.gain.linearRampToValueAtTime(0.0001, now + d);
-        rbus.connect(this.master); var rs0 = c.createBufferSource(); rs0.buffer = rb; rs0.connect(rbus); rs0.start(now);
+        rbus.connect(this.master); var rs0 = c.createBufferSource(); rs0.buffer = rb; rs0.connect(rbus); rs0.start(now); rs0.stop(now + d + 0.1);
         this._chant = { bus: rbus, real: true }; return d;
       }
       this.chantStop();
