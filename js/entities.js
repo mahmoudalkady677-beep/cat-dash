@@ -2512,6 +2512,9 @@
       cyl(0.03, 0.03, 0.5, 0x333333, x, 2.4, z, p, 5); sph(0.09, 0xff5a2a, x, 2.7, z, p, 1, 1.3, 1);
       sph(0.3, 0xcfcfd2, x, 3.25, z, p, 1, 1.1, 1); sph(0.4, 0xe3e3e6, x, 3.85, z, p, 1, 1, 1);
     }
+    function crowdRows(parent, n, gen) {                              // n separately merged rows of fans, each hops on its own beat
+      for (var q = 0; q < n; q++) { var row = new T.Group(); gen(row, q); bake(row); mergeVC(row); row.userData.bob = q; parent.add(row); }
+    }
     /* the club flag: a simple drawn crest (a gold-ringed disc with a bird and the club name), hung on poles and from the stand wall */
     var CREST = new T.MeshLambertMaterial({ map: arTex(256, 170, function (g, w, h) {
       var nm = AHLY ? 'الأهلي' : 'الزمالك', bg = AHLY ? '#c8101f' : '#f7f7f7', fg = AHLY ? '#ffffff' : '#c8101f';
@@ -2531,9 +2534,9 @@
     for (var wr = 0; wr < 2; wr++) for (var wc = -2; wc <= 2; wc++) { box(0.1, 1.7, 1.2, 0x3a3430, s * (FC + 1.95), 3.4 + wr * 3.2, wc * 3, stand); sph(0.6, 0x3a3430, s * (FC + 1.95), 4.25 + wr * 3.2, wc * 3, stand, 0.1, 1, 1); }
     box(0.14, 3.8, 4.4, 0x2a2420, s * (FC + 1.93), 1.9, 0, stand); box(0.2, 0.3, 4.9, 0xd4a437, s * (FC + 1.9), 3.9, 0, stand);   // main gate with a gold lintel
     for (var fp = 0; fp < 4; fp++) flag(stand, s * (FC + 1.6), -6 + fp * 4, fp % 2 ? ALT : SHIRT, 3.6);
-    for (var sf = 0; sf < 13; sf++) fan(stand, s * (FC + 0.5 + Math.random() * 1.6), -7.2 + sf * 1.15 + Math.random() * 0.5, TOWARD + (Math.random() - 0.5) * 0.7, null);
     scarfUp(stand, s * (FC + 1.0), -3.2, OUT); scarfUp(stand, s * (FC + 1.4), 3.4, OUT); flare(stand, s * (FC + 0.9), 0.2);
     bake(stand); mergeVC(stand);
+    crowdRows(stand, 4, function (row, q) { for (var sf = q; sf < 16; sf += 4) fan(row, s * (FC + 0.5 + Math.random() * 1.6), -7.2 + sf * 0.95 + Math.random() * 0.4, TOWARD + (Math.random() - 0.5) * 0.7, 'cheer'); });
     var sgn = new T.Mesh(new T.PlaneGeometry(9, 1.5), new T.MeshLambertMaterial({ map: arTex(640, 106, function (g, w, h) {
       g.fillStyle = '#1d6b3f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c258'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
       g.fillStyle = '#fff6dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'استاد القاهرة الدولي', w - 70, 64, '900'); g.fillText('استاد القاهرة الدولي', w / 2, h / 2 + 3); }) }));
@@ -2555,11 +2558,10 @@
     TB.forEach(function (q, i) { figure(pitch, s * (PX + q[0]), q[1], Math.random() * 6.28, { top: WH, legs: 0x2a4a9a, pose: i % 3 === 1 ? 'one' : 'run', hat: null, y: 0.02 }); });
     figure(pitch, s * PX, -6.6, 0, { top: 0xf2c14e, legs: 0x1c1c20, pose: 'cheer', y: 0.02 });             // goalkeeper
     sph(0.17, 0xffffff, s * (PX + 0.4), 0.2, -0.4, pitch); sph(0.07, 0x222222, s * (PX + 0.45), 0.3, -0.3, pitch);
-    for (var sp = 0; sp < 10; sp++) fan(pitch, s * (FC + 0.5 + Math.random() * 1.2), -6.8 + sp * 1.5 + Math.random() * 0.5, OUT + (Math.random() - 0.5) * 0.6, sp % 2 ? 'cheer' : null);
     bake(pitch); mergeVC(pitch);
+    crowdRows(pitch, 3, function (row, q) { for (var sp = q; sp < 12; sp += 3) fan(row, s * (FC + 0.5 + Math.random() * 1.2), -6.8 + sp * 1.2 + Math.random() * 0.4, OUT + (Math.random() - 0.5) * 0.6, 'cheer'); });
     /* --- fans outside: a big crowd with flags, balloons and a banner --- */
     var fans = new T.Group();
-    for (var fn2 = 0; fn2 < 58; fn2++) { var ang = Math.random() * 6.28; fan(fans, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.5 ? TOWARD + (Math.random() - 0.5) * 1.2 : ang, null); }
     for (var fl = 0; fl < 9; fl++) flag(fans, s * (FC + 1.5 + Math.random() * 6), -6.8 + fl * 1.7, fl % 2 ? ALT : SHIRT, 2.4 + Math.random() * 0.9);
     for (var su = 0; su < 4; su++) scarfUp(fans, s * (FC + 1.5 + Math.random() * 5.5), -6 + su * 3.6 + Math.random(), OUT);
     flare(fans, s * (FC + 2.5), -5.2); flare(fans, s * (FC + 4.8), 2.8);
@@ -2567,6 +2569,7 @@
     for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [SHIRT, ALT, SHIRT, ALT, 0xf2c14e][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
     cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, -3.2, fans, 6); cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, 3.2, fans, 6);
     bake(fans); mergeVC(fans);
+    crowdRows(fans, 6, function (row, q) { for (var fn2 = 0; fn2 < 10; fn2++) fan(row, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.7 ? TOWARD + (Math.random() - 0.5) * 1.2 : Math.random() * 6.28, Math.random() < 0.55 ? 'cheer' : null); });
     [[-4.5, 3.0], [4.8, 4.8], [0.5, 6.4]].forEach(function (q) {
       var px = s * (FC + 1.6 + (q[0] > 0 ? 1.2 : 0)); cyl(0.04, 0.04, 5.0, 0xc9ced6, px, 2.5, q[0], fans, 6);
       crestFlag(fans, px, 4.3, q[0], q[1] * 0.55, -s * Math.PI / 2);
@@ -3462,7 +3465,8 @@
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
       var stacks = [stackProto.clone(), stackProto.clone(), stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
-      function stad2(k) { var a = STAD_P[s].ahly[k].clone(), z = STAD_P[s].zamalek[k].clone(); a.visible = z.visible = false; field.add(a); field.add(z); return { a: a, z: z, set: function (v, club) { a.visible = v && club !== 'zamalek'; z.visible = v && club === 'zamalek'; } }; }
+      var stBobs = [];
+      function stad2(k) { var a = STAD_P[s].ahly[k].clone(), z = STAD_P[s].zamalek[k].clone(); a.visible = z.visible = false; field.add(a); field.add(z); [a, z].forEach(function (g) { g.children.forEach(function (c) { if (c.userData && c.userData.bob != null) stBobs.push(c); }); }); return { a: a, z: z, set: function (v, club) { a.visible = v && club !== 'zamalek'; z.visible = v && club === 'zamalek'; } }; }
       var stStand = stad2('stand'), stPitch = stad2('pitch'), stFans = stad2('fans');
       var rail = new T.Group(); rail.visible = false; field.add(rail);                                  // railway beside the road: ballast, sleepers, rails, an overhead-wire mast and a signal
       var RXS = s * (FACE + 7.8);
@@ -3552,7 +3556,7 @@
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -3956,6 +3960,7 @@
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
           lifeCritters(sd, gz, dt, t);
+          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { var bu = bg.userData.bob; bg.position.y = Math.abs(Math.sin(t * (4.2 + bu * 0.35) + bu * 2.1)) * (bu % 2 ? 0.34 : 0.2); } }   // the fans jump up and down, each row out of step
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
             for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.rotation.z = Math.sin(t * 3 + sw.ph) * 0.35; sw.g.rotation.x = Math.sin(t * 2.2 + sw.ph) * 0.12; }
           }
