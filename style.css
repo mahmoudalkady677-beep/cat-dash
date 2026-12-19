@@ -520,7 +520,7 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 @keyframes stageBan{0%{opacity:0;transform:translate(-50%,-30px) rotate(-3deg)}12%{opacity:1;transform:translate(-50%,4px) rotate(1deg)}20%{transform:translate(-50%,0) rotate(0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
 
 /* richer colours in the 3D view: a little more saturation and contrast so the world pops (Subway-style) */
-#view{filter:saturate(1.28) contrast(1.07) brightness(1.02)}
+/* colour grade filter removed from the canvas: a full-screen CSS filter costs an extra GPU pass every frame on phones */
 
 /* leaderboard */
 .board-nick{width:100%;box-sizing:border-box;margin:10px 0 4px;padding:11px 14px;border-radius:14px;border:2px solid #4a6aa8;background:#0f1d38;color:#fff;font:700 18px/1.2 inherit;font-family:inherit;text-align:center}
@@ -570,8 +570,8 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 #screen-start .spacer{width:100%;min-height:200px}
 #menuSprite{top:-2%;bottom:-2%}
 
-#runSprite{position:absolute;display:none;z-index:0;pointer-events:none;transform-origin:50% 100%;will-change:transform,top,left}
-#runSprite img{height:100%;width:auto;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+#runSprite{position:absolute;left:0;top:0;display:none;z-index:0;pointer-events:none;transform-origin:50% 100%;will-change:transform,top,left}
+#runSprite img{height:100%;width:auto;display:block}
 
 /* start screen: sharp vivid Dash, warm glow + ground shadow behind him */
 .hero-sprite.on::before{content:"";position:absolute;left:50%;top:46%;width:112%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,226,120,.95) 0,rgba(255,176,60,.55) 38%,rgba(255,150,40,0) 68%);animation:glowPulse 2.4s ease-in-out infinite;z-index:0}
