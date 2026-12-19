@@ -24,6 +24,7 @@
         this.noiseBuf = b;
       } catch (e) { this.ctx = null; }
       this._decode();
+      for (var ck in this._chantRaw) this._decodeChant(ck);
       for (var ck in this._catRaw) this._decodeCat(ck);                         // decode every cat voice / catchphrase up front
     },
     /* iOS: the ringer switch mutes Web Audio unless the page's audio session is "playback"; the context can also be 'interrupted', not just 'suspended' */
@@ -256,12 +257,36 @@
       this.play(['meowA', 'meowB', 'meowC'][(Math.random() * 3) | 0], { vol: big ? 1.0 : 0.85 });
     },
     /* ---------- Cairo Stadium: a synthesized crowd chanting "أوه أهلاوي" / "أوه زملكاوي" (a stack of detuned voices through vowel formants, clapping and drums) ---------- */
+    chantBufs: {}, _chantRaw: {},
+    loadChants: function (dir) {
+      var self = this;
+      ['ahly', 'zamalek'].forEach(function (t) {
+        try { fetch(dir + '/chant-' + t + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._chantRaw[t] = b; self._decodeChant(t); }).catch(function () {}); } catch (e) {}
+      });
+    },
+    _decodeChant: function (t) {
+      var c = this.ctx, raw = this._chantRaw[t]; if (!c || !raw || this.chantBufs[t]) return;
+      var self = this, ok = function (b) { self.chantBufs[t] = b; }, bad = function () {};
+      try { var pr = c.decodeAudioData(raw.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+    },
     chantStop: function () {
+      try { if (typeof Voice !== 'undefined' && this._chant && this._chant.real) { Voice._duckUntil = 0; Voice.unduck(0); } } catch (e) {}
       var C = this._chant; if (!C) return; this._chant = null;
       try { var c = this.ctx, t = c.currentTime; C.bus.gain.cancelScheduledValues(t); C.bus.gain.setTargetAtTime(0, t, 0.08); setTimeout(function () { try { C.bus.disconnect(); } catch (e) {} }, 700); } catch (e) {}
     },
     chant: function (team, vol) {
-      var c = this.ctx; if (!c || this.muted) return 0; this.chantStop();
+      var c = this.ctx; if (!c || this.muted) return 0;
+      if (!this.chantBufs[team]) this._decodeChant(team);
+      var rb = this.chantBufs[team];
+      if (rb) {                                    // the real recorded crowd
+        this.chantStop();
+        var rbus = c.createGain(), now = c.currentTime, d = rb.duration;
+        rbus.gain.setValueAtTime(0.0001, now); rbus.gain.linearRampToValueAtTime(vol == null ? 1 : vol, now + 0.8);
+        rbus.gain.setValueAtTime(vol == null ? 1 : vol, now + d - 1.5); rbus.gain.linearRampToValueAtTime(0.0001, now + d);
+        rbus.connect(this.master); var rs0 = c.createBufferSource(); rs0.buffer = rb; rs0.connect(rbus); rs0.start(now);
+        this._chant = { bus: rbus, real: true }; return d;
+      }
+      this.chantStop();
       var bus = c.createGain(); bus.gain.value = vol == null ? 1 : vol; bus.connect(this.master); this._chant = { bus: bus };
       var zam = team === 'zamalek', bpm = zam ? 112 : 100, B = 60 / bpm, t0 = c.currentTime + 0.08, base = zam ? 215 : 175, loops = 2, per = 6;
       var FM = { o: [520, 900], a: [800, 1250], i: [320, 2350] };
