@@ -1199,6 +1199,43 @@
       box(0.4, 0.16, 0.05, 0xffee99, -0.6, 0.85, 2.12, g); box(0.4, 0.16, 0.05, 0xffee99, 0.6, 0.85, 2.12, g);
       hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0xf5c518, tall: true };
       rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85, lamp: 0.8, ax: [{ z: -1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }, { z: 1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }] };
+    } else if (type === 'ambu') {                                            // سيارة إسعاف تمشي في الشارع، بسرينة وكشاف أحمر وأزرق
+      var aw = lam(0xf4f6f8), ar = lam(0xd62839), ag2 = glassMat();
+      box(2.0, 2.0, 2.9, aw, 0, 1.45, -0.85, g);                                 // patient box
+      box(1.9, 0.9, 1.9, aw, 0, 0.9, 1.35, g);                                   // hood + door sills
+      box(1.8, 0.95, 0.06, ag2, 0, 1.8, 2.27, g);
+      box(0.05, 0.9, 1.6, ag2, 0.95, 1.8, 1.4, g); box(0.05, 0.9, 1.6, ag2, -0.95, 1.8, 1.4, g);
+      box(0.1, 0.95, 0.1, 0x2b2f38, -0.9, 1.8, 2.25, g); box(0.1, 0.95, 0.1, 0x2b2f38, 0.9, 1.8, 2.25, g);
+      box(2.0, 0.1, 1.95, aw, 0, 2.3, 1.3, g);
+      box(1.7, 0.24, 0.5, 0x30343f, 0, 1.28, 1.95, g);
+      box(0.4, 0.2, 0.06, 0xfff3c0, -0.65, 0.95, 2.31, g); box(0.4, 0.2, 0.06, 0xfff3c0, 0.65, 0.95, 2.31, g);
+      box(2.04, 0.12, 3.0, aw, 0, 2.47, -0.85, g);
+      box(2.04, 0.3, 4.8, 0x333a46, 0, 0.62, 0.1, g);
+      box(2.05, 0.22, 4.9, ar, 0, 1.0, 0.0, g);                                  // red belt line
+      var acr = new T.MeshLambertMaterial({ map: canvasTex(128, 128, function (cg) { cg.fillStyle = '#f4f6f8'; cg.fillRect(0, 0, 128, 128); cg.fillStyle = '#d62839'; cg.fillRect(48, 16, 32, 96); cg.fillRect(16, 48, 96, 32); }) });
+      box(0.02, 1.0, 1.0, acr, 1.02, 1.8, -0.9, g); box(0.02, 1.0, 1.0, acr, -1.02, 1.8, -0.9, g); box(1.0, 1.0, 0.02, acr, 0, 1.8, -2.32, g);
+      box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 2.3, g);
+      box(0.08, 0.16, 0.22, 0x222a33, -1.05, 1.75, 2.15, g); box(0.08, 0.16, 0.22, 0x222a33, 1.05, 1.75, 2.15, g);
+      lightbar(g, [0xff2a3a, 0x2a6bff], 1.3, 2.68, 9);
+      [[-0.85, -2.34], [0.85, -2.34]].forEach(function (q, i) { box(0.16, 0.16, 0.06, flashM(0xff2a3a, 0x4a0a10, 9, i * Math.PI), q[0], 2.2, q[1], g); });
+      hit = { halfW: 1.02, halfD: 2.6, y0: 0, y1: 2.5, color: 0xd62839, tall: true };
+      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.2, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }, { z: 1.7, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }] };
+    } else if (type === 'cop') {                                              // عربية شرطة بيضا وكحلي، بسرينة وكشاف
+      var pw = lam(0xf2f4f6), pn = lam(0x1c2b4a), pg = glassMat();
+      box(1.9, 0.8, 4.2, pw, 0, 0.8, 0, g);
+      box(1.92, 0.34, 4.22, pn, 0, 0.66, 0, g);                                  // dark-blue lower band
+      box(1.74, 0.08, 2.2, pw, 0, 2.12, -0.2, g);
+      for (var qx = -1; qx <= 1; qx += 2) for (var qz = -1; qz <= 1; qz += 2) box(0.08, 0.85, 0.08, 0x111111, qx * 0.84, 1.62, -0.2 + qz * 1.05, g);
+      box(1.62, 0.78, 0.04, pg, 0, 1.6, 0.9, g); box(1.62, 0.7, 0.04, pg, 0, 1.6, -1.3, g);
+      box(0.04, 0.78, 1.95, pg, 0.86, 1.6, -0.2, g); box(0.04, 0.78, 1.95, pg, -0.86, 1.6, -0.2, g);
+      box(1.6, 0.4, 0.5, 0x2a2d36, 0, 1.2, 1.0, g);
+      box(1.5, 0.5, 0.25, 0x3a2e24, 0, 1.45, -1.05, g);
+      box(0.4, 0.16, 0.05, 0xfff3c0, -0.6, 0.85, 2.12, g); box(0.4, 0.16, 0.05, 0xfff3c0, 0.6, 0.85, 2.12, g);
+      var ptx = new T.MeshLambertMaterial({ map: textTex(256, 48, '#1c2b4a', '#ffffff', 'POLICE', 40) });
+      box(0.02, 0.26, 1.5, ptx, 0.96, 0.95, -0.1, g); box(0.02, 0.26, 1.5, ptx, -0.96, 0.95, -0.1, g).rotation.y = Math.PI;
+      lightbar(g, [0xff2a3a, 0x2a6bff], -0.2, 2.2, 8);
+      hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0x1c2b4a, tall: true };
+      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85, lamp: 0.8, ax: [{ z: -1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }, { z: 1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }] };
     } else if (type === 'truck') {
       var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rg = glassMat();
       box(2.1, 2.6, 5.4, lam(0xd9d2c0), 0, 2.0, -1.0, g);                                // cargo box
@@ -1491,7 +1528,7 @@
     }
     var czShift = 0;
     mergeByMaterial(g); mergeVC(g, true);          // the static body's many colours in one draw call
-    if (type === 'van' || type === 'cart' || type === 'tuktuk' || type === 'taxi' || type === 'truck' || type === 'karo' || type === 'tractor') {   // centre the model on its hit box so the visible nose is exactly where it hurts
+    if (type === 'van' || type === 'cart' || type === 'tuktuk' || type === 'taxi' || type === 'ambu' || type === 'cop' || type === 'truck' || type === 'karo' || type === 'tractor') {   // centre the model on its hit box so the visible nose is exactly where it hurts
       var bb = new T.Box3().setFromObject(g), cz = (bb.max.z + bb.min.z) / 2;
       g.children.forEach(function (c) { c.position.z -= cz; }); czShift = -cz;
       hit.halfD = (bb.max.z - bb.min.z) / 2;

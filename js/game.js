@@ -786,6 +786,7 @@
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
+    Sfx.sirenLoop(null);
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
@@ -880,7 +881,7 @@
     showScreen('over'); showTrialOffer();
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
     G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
@@ -1129,6 +1130,7 @@
     { w: 3, min: 140, f: function (z) { var l = shuffled(); addObs('van', l[0], z); addObs('cart', l[1], z); coinLine(l[2], z + 4, 9); return 5; } },
     // ---- city traffic: taxis, tuk-tuks and trucks driving at you (all lethal) + people crossing the street ----
     { w: 4, min: 60, f: function (z) { var l = shuffled(); drive(trafficType(), l[0], z, 8 + Math.random() * 5); coinLine(l[1], z, 8); return 3; } },
+    { w: 3, min: 70, f: function (z) { var l = shuffled(); drive(Math.random() < 0.5 ? 'ambu' : 'cop', l[0], z, 13 + Math.random() * 3); drive(Math.random() < 0.5 ? 'taxi' : 'tuktuk', l[1], z - 9, 9 + Math.random() * 3); coinLine(l[2], z, 9); return 3; } },
     { w: 3, min: 100, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 9 + Math.random() * 4); drive('taxi', l[1], z - 8, 10 + Math.random() * 4); coinLine(l[2], z, 8); return 3; } },
     { w: 3, min: 150, f: function (z) { var l = shuffled(); drive('truck', l[0], z, 7 + Math.random() * 3); addObs(lowType(), l[1], z + 2); coinArc(l[2], z + 3, 6, 1.1); return 5; } },
     { w: 3, min: 80, f: function (z) { var l = shuffled(), n = 1 + (Math.random() < 0.5 ? 1 : 0); for (var i = 0; i < n; i++) drive('pedestrian', l[i], z - i * 3, 1.5 + Math.random() * 1.5); coinLine(l[2], z, 7); return 3; } },
@@ -1947,7 +1949,7 @@
     Voice.duck(t + 1.4);
   }
   var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], wagon: ['عربية قطر! نط فوقها 🚂', 'TRAIN WAGON! JUMP! 🚂'], loco: ['قاطرة! تفاداها 🚂', 'LOCOMOTIVE! DODGE! 🚂'], crossing: ['مزلقان! 🚧', 'LEVEL CROSSING! 🚧'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
-  var LETHAL = { van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
+  var LETHAL = { ambu: 1, cop: 1, van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
   function hitObstacle(o) {
     if (P.invuln > 0) return;
     G.hits++;
@@ -2023,6 +2025,9 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
+    var sirK = 0, sirT = null;                                                 // the nearest moving ambulance / police car sets the siren's loudness
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if ((o.type === 'ambu' || o.type === 'cop') && !o.dead) { var sz2 = o.mesh.position.z, k2 = sz2 < 14 && sz2 > -80 ? 1 - Math.max(0, -sz2 - 6) / 74 : 0; if (k2 > sirK) { sirK = k2; sirT = o.type; } } }
+    Sfx.sirenLoop(G.state === 'playing' && sirT ? sirT : null, sirK, G.t);
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.event && !o.announced && o.mesh.position.z > -64) { o.announced = true; Sfx.siren(o.event); toast(Ent.EVENT_NAMES[o.event], true); } }
     var ph = P.slideT > 0 ? 0.7 : 1.7, y0 = P.y, y1 = P.y + ph;
     for (i = 0; i < obstacles.length; i++) {
@@ -2418,7 +2423,7 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });

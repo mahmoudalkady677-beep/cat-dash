@@ -218,6 +218,26 @@
       if (this.muted) return;
       this.play(['meowA', 'meowB', 'meowC'][(Math.random() * 3) | 0], { vol: big ? 1.0 : 0.85 });
     },
+    /* a continuous siren for a moving ambulance (hi-lo two-tone) or police car (rising and falling wail); volume follows how close it is */
+    sirenLoop: function (kind, k, t) {
+      var c = this.ctx; if (!c) return;
+      var S = this._sir;
+      if (!kind || this.muted) {
+        if (S && S.g.gain.value > 0.0005) S.g.gain.setTargetAtTime(0, c.currentTime, 0.12);
+        else if (S) { try { S.o.stop(); S.o2.stop(); } catch (e) {} this._sir = null; }
+        return;
+      }
+      if (!S) {
+        var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+        o.type = 'square'; o2.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 1600; g.gain.value = 0;
+        var mix = c.createGain(); mix.gain.value = 0.5; o2.connect(mix); o.connect(f); mix.connect(f); f.connect(g); g.connect(this.master); o.start(); o2.start();
+        S = this._sir = { o: o, o2: o2, g: g, f: f };
+      }
+      var fq = kind === 'ambu' ? (Math.floor(t / 0.42) % 2 ? 770 : 960) : 620 + 640 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 2.4));
+      S.o.frequency.setTargetAtTime(fq, c.currentTime, kind === 'ambu' ? 0.01 : 0.05); S.o2.frequency.setTargetAtTime(fq * 2, c.currentTime, kind === 'ambu' ? 0.01 : 0.05);
+      S.f.frequency.setTargetAtTime(900 + k * 2600, c.currentTime, 0.1);
+      S.g.gain.setTargetAtTime(0.012 + k * k * 0.075, c.currentTime, 0.08);
+    },
     /* distant sirens as a street event comes into view (soft, lowpassed so they sit behind the music) */
     siren: function (kind) {
       var f = { filter: 'lowpass', ff: 1800, attack: 0.05 };
