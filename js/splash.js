@@ -10,7 +10,7 @@
   var MIN = 4600;    // ms: boot.js keeps the splash at least this long so the toss and the first laughs are seen
   var HA = EN ? ['hahaha', 'hehehe', 'hahaha', 'hihihi', 'hahaha'] : ['هههههه', 'هاهاهاها', 'ههههه', 'هيهيهي', 'هههههه'];
   var LB = function (p) { var n = Math.round(p * 100); return EN ? 'Loading ' + n + '%' : 'جاري التحميل ' + n.toLocaleString('ar-EG') + '٪'; };
-  var gT = 0, unlocked = false;
+  var gT = 0;
   try {
     var holder = document.createElement('div');
     holder.innerHTML = `<svg class="sp-scene" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -61,7 +61,7 @@
  <!-- progress -->
  <g id="spx_pbar"><rect x="48" y="730" width="294" height="16" rx="8" fill="#12081f" opacity=".7" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
  <rect id="spx_pfill" x="51" y="733" width="10" height="10" rx="5" fill="#ffb21c"/><rect id="spx_pgloss" x="51" y="733" width="10" height="4" rx="2" fill="#fff" opacity=".4"/>
- <text class="ar" id="spx_ptxt" x="195" y="722" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe9c2" stroke="#2a1408" stroke-width="3" paint-order="stroke"></text><g id="spx_hint" style="cursor:pointer"><rect x="85" y="742" width="220" height="38" rx="19" fill="#ffd34d" stroke="#6b3a00" stroke-width="3"/><text class="ar" x="195" y="767" text-anchor="middle" font-size="16" font-weight="900" fill="#4a2400">${EN?'🔊 Tap for sound':'🔊 المس عشان تسمع'}</text></g></g>
+ <text class="ar" id="spx_ptxt" x="195" y="722" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe9c2" stroke="#2a1408" stroke-width="3" paint-order="stroke"></text></g>
 </g>
 
 <rect id="spx_flash" x="-1500" y="-1500" width="3390" height="3600" fill="#fff" opacity="0"/>
@@ -185,6 +185,7 @@ function pose(g){
  else if(t<3.2){const u=(t-2.45)/.75;const e=u*u;cx=50+(80-50)*sm(u*1.0);cy=apexY+(50-apexY)*e;rot=-540-180*u;front=true}
  else if(t<5.2){const u=t-3.2;cx=80+Math.sin(t*11)*.6;cy=50+Math.sin(t*26)*1.0+by*.5;rot=Math.sin(t*9)*7;front=true;const sk=Math.max(0,1-u/.35);sx=1+.22*sk*Math.sin(u*30);sy=1-.2*sk*Math.sin(u*30)}
  else{const u=(t-5.2)/.7;const e=sm(u);cx=80+(hm[0]-80)*e;cy=50+(hm[1]-50)*e-16*4*u*(1-u);rot=-360*0+(-30*Math.sin(u*Math.PI));front=u<.8}
+ const pp=window.__spPop?window.__spPop(g):0;sx*=1+.28*pp;sy*=1+.28*pp;if(pp>0)rot+=Math.sin(pp*6.3)*8;
  const sc=.5;
  CAT.setAttribute('transform',`translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${rot.toFixed(1)}) scale(${(sc*sx).toFixed(3)} ${(sc*sy).toFixed(3)}) translate(-50 -62)`);
  // layering: cat behind forearms while held, in front otherwise
@@ -216,7 +217,7 @@ function pose(g){
  rays.setAttribute('transform',`rotate(${t*4} 195 360)`);
  bk.forEach(b=>{const y=((b.y-t*b.s*3)%760+760)%760;b.e.setAttribute('cx',b.x+Math.sin(t*.8+b.p)*8);b.e.setAttribute('cy',y);b.e.setAttribute('opacity',.1+.18*Math.sin(t*1.5+b.p)**2)});
  $('#shine').setAttribute('x',((t%3)/3)*560-120);
- const ready=!unlocked&&gT>MIN/1000;const p=ready?1:.06+.9*Math.min(1,gT/(MIN/1000));const w=Math.max(10,288*p);$('#pfill').setAttribute('width',w);$('#pgloss').setAttribute('width',w-0);
+ const ready=false;const p=ready?1:.06+.9*Math.min(1,gT/(MIN/1000));const w=Math.max(10,288*p);$('#pfill').setAttribute('width',w);$('#pgloss').setAttribute('width',w-0);
  $('#ptxt').textContent=ready?(EN?'Ready!':'جاهز!'):LB(p);
 }
 
@@ -235,23 +236,30 @@ function pose(g){
     }
     try { if (window.Sfx && !MUTED) Sfx.init(); } catch (e) {}
     
-    window.__spHoldUntil = Date.now() + (MUTED ? MIN : 20000);   // audio locked (iPhone): wait for a touch, up to 20 s
-    function restart() {            // audio is allowed now: play the scene again from the start so the laugh and the toss are heard
-      if (unlocked) return; unlocked = true;
-      var h = $('#hint'); if (h) h.style.display = 'none';
-      t0 = performance.now(); prev = null; window.__spHoldUntil = Date.now() + MIN;
+    window.__spHoldUntil = Date.now() + MIN;
+    function unlock() { try { if (!MUTED && window.Sfx) { Sfx.init(); Sfx.resume(); } } catch (e) {} }
+    var note = null, lastTap = 0, noteGone = false;
+    if (!MUTED) {      // small notice on the side: touching the cat plays her meow (that touch is also what lets the iPhone play sound)
+      note = document.createElement('div'); note.className = 'sp-note';
+      note.innerHTML = '<span>🐱</span><b>' + (EN ? 'Tap the cat to hear her' : 'المس القطة عشان تسمع صوتها') + '</b>';
+      sp.appendChild(note);
     }
-    function unlock() {
-      if (MUTED || unlocked || !window.Sfx) return;
-      try {
-        Sfx.init(); Sfx.resume();
-        var n = 0, iv = setInterval(function () { n++; if (Sfx.ctx && Sfx.ctx.state === 'running') { clearInterval(iv); restart(); } else if (n > 15) clearInterval(iv); else { try { Sfx.resume(); } catch (e) {} } }, 60);
-      } catch (e) {}
+    var pop = -9;
+    function tap(e) {
+      var now = Date.now(); if (now - lastTap < 350) return; lastTap = now;
+      unlock();
+      var pt = (e.changedTouches && e.changedTouches[0]) || e, cat = $('#cat'); if (!cat || pt.clientX == null) return;
+      var r = cat.getBoundingClientRect(), pad = 26;
+      if (pt.clientX >= r.left - pad && pt.clientX <= r.right + pad && pt.clientY >= r.top - pad && pt.clientY <= r.bottom + pad) {
+        try { if (!MUTED) Sfx.catVoice(sv.skin || 'tabby'); } catch (er) {}
+        pop = (performance.now() - t0) / 1000;
+        window.__spHoldUntil = Math.max(window.__spHoldUntil, now + 2600);
+        if (note && !noteGone) { noteGone = true; note.className += ' out'; }
+      }
     }
-    ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) { sp.addEventListener(ev, unlock, { passive: true }); document.addEventListener(ev, unlock, { passive: true }); });
-    if (MUTED) { var hh = $('#hint'); if (hh) hh.style.display = 'none'; unlocked = true; }
-    else if (Sfx && Sfx.ctx && Sfx.ctx.state === 'running') { restart(); }
-    else { var hn = $('#hint'); if (hn) hn.style.animation = 'spPulse 1s ease-in-out infinite alternate'; }
+    window.__spPop = function (t) { var u = t - pop; return u >= 0 && u < .5 ? Math.sin(u / .5 * Math.PI) : 0; };
+    ['touchend', 'click'].forEach(function (ev) { sp.addEventListener(ev, tap, { passive: true }); });
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) { sp.addEventListener(ev, function () { if (ev !== 'keydown') return; unlock(); }, { passive: true }); });
     loop();
   } catch (err) { try { console.error("splash:", err && err.message); } catch (e2) {} var old = sp.querySelector('svg.sp-scene'); if (old) old.remove(); sp.className = sp.className.replace(/\bsp-new\b/, '').trim(); }
 })();
