@@ -2029,8 +2029,13 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  var MIN_SPEED = 20, MAX_SPEED = 42;          // top speed cap: hard but still readable (it used to climb past 40 m/s)
-  function baseSpeed() { return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * (1 - Math.exp(-G.dist / 1500)); }   // ~24 m/s at 1 km, ~31 at 3 km, then eases into the cap
+  var MIN_SPEED = 17, MAX_SPEED = 42;          // top speed cap
+  var SPEED_RAMP = [[0, 17], [500, 25], [1500, 32], [5000, 42]];   // metres run -> m/s: a gentle first 500 m to settle in, then a steady climb to the cap
+  function baseSpeed() {
+    var d = G.dist, r = SPEED_RAMP, i;
+    if (d <= 0) return r[0][1]; if (d >= r[r.length - 1][0]) return r[r.length - 1][1];
+    for (i = 1; i < r.length; i++) if (d < r[i][0]) return r[i - 1][1] + (r[i][1] - r[i - 1][1]) * (d - r[i - 1][0]) / (r[i][0] - r[i - 1][0]);
+  }
 
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1 + 0.25 * lvK() : 1;
     G.t += dt;
