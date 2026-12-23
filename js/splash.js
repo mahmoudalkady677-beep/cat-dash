@@ -46,7 +46,7 @@
   setTimeout(show, 6000);                       // very slow network: go on anyway
   function cue(n) {
     if (MUTED || !window.Sfx || !Sfx.ctx || Sfx.ctx.state !== 'running') return;
-    try { if (n === 'bark') Sfx.bark(false); else Sfx.splashCue(n, HID); } catch (e) {}
+    try { if (n === 'bark') Sfx.bark(false); } catch (e) {}
   }
   function loop() {
     if (!sp.parentNode) return;

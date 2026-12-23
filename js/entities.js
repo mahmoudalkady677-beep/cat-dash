@@ -887,17 +887,6 @@
     sph(0.045 * len, 0xffffff, 0.34 * len, 0.04 * len, -0.1 * len, g); sph(0.026 * len, 0x111111, 0.35 * len, 0.04 * len, -0.12 * len, g);
     g.userData.tail = tail; return g;
   };
-  Ent.createGroceryBag = function () {
-    var g = new T.Group(), paper = lam(0xc99a5b), fold = lam(0xb0844a);
-    box(0.42, 0.5, 0.28, paper, 0, 0.25, 0, g);
-    box(0.44, 0.06, 0.3, fold, 0, 0.5, 0, g);                                       // rolled rim
-    var f1 = Ent.createFish(0.42, 0x8fb4d6); f1.position.set(0.05, 0.62, 0.02); f1.rotation.set(0, 0.3, 1.2); g.add(f1);
-    var f2 = Ent.createFish(0.36, 0x7d9fc0); f2.position.set(-0.1, 0.58, -0.04); f2.rotation.set(0, -0.4, 1.35); g.add(f2);
-    sph(0.07, 0xd62839, 0.12, 0.56, 0.06, g); sph(0.06, 0xffc83d, -0.13, 0.55, 0.08, g, 1.3, 0.8, 1);   // a tomato and a lemon
-    box(0.03, 0.22, 0.03, 0x4f8a3a, 0.02, 0.62, -0.09, g).rotation.z = 0.3;          // leek
-    var sh = softShadow(0.32); g.add(sh);
-    return g;
-  };
   Ent.createStoryCat = function (skin) {
     var c = Ent.createCat(); Ent.applySkin(c, skin);
     var u = c.userData, legs = [];
@@ -1328,7 +1317,7 @@
       rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.98, bl: -0.43, lamp: 0.86, ax: [{ z: -1.6, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 0.3, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 2.2, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }] };
     } else if (type === 'pedestrian') {
       var pc = [0xc9302c, 0x2f6fd0, 0x58b368, 0xf2c94c, 0xeeeeee][vi % 5], sk = [0xd9a066, 0xb98050, 0x8d5a34][vi % 3];
-      var pj = lam(0x37474f), pskin = lam(sk), pcol = lam(pc), phair = lam([0x1b1310, 0x2a1a12, 0x3a2a1c][vi % 3]);
+      var phair = lam([0x1b1310, 0x2a1a12, 0x3a2a1c][vi % 3]);
       for (var pl = -1; pl <= 1; pl += 2) { cap(0.095, 0.55, 0x37474f, pl * 0.1, 0.45, 0, g); box(0.15, 0.08, 0.26, 0x2a2a2e, pl * 0.1, 0.04, 0.04, g); }
       var ptorso = cap(0.21, 0.34, pc, 0, 1.13, 0, g); ptorso.scale.set(1.14, 1, 0.8);
       var psh = cap(0.16, 0.12, pc, 0, 1.28, 0, g); psh.rotation.z = Math.PI / 2; psh.scale.set(0.9, 1.3, 0.85);
@@ -1692,7 +1681,7 @@
   var protoCache = {};
 
   /* ================= فرح: street wedding (the crowd that blocks one lane, plus the tent, the couple and the lights beside it) ================= */
-  var WED_DRESS = [0xd63a6a, 0x2f9d6a, 0xf2b630, 0x7a3fc4, 0x2a86d6, 0xe8603a, 0xc2185b], WED_GAL = [0xf2ead8, 0x9db3c9, 0xd9c8a4, 0x6f7f8f];
+  var WED_DRESS = [0xd63a6a, 0x2f9d6a, 0xf2b630, 0x7a3fc4, 0x2a86d6, 0xe8603a, 0xc2185b];
   function wPerson(parent, x, z, o) {                                   // a guest: the same jointed townsfolk in party clothes, posed for the dance that the shader plays
     var FK = Ent.folkKit(), look = FK.look, paintFolk = FK.paintFolk, folk = FK.folk, latM = FK.latM, psph = FK.psph, pcyl = FK.pcyl;
     var g = grp(x, 0, z, parent), k = o.kind, i = o.i || 0, fem = k === 'bride' || k === 'woman' || k === 'hijab', kid = k === 'kid', M = {}, R = Math.random;
@@ -1726,8 +1715,6 @@
     if (mode === 6) box(0.075, 0.15, 0.015, 0x14161c, 0, -0.34, 0.05, J.el[1]);                                                                             // filming on the phone
     return g;
   }
-  function wedList(root) { var L = []; root.traverse(function (n) { if (n.name === 'wp') L.push({ g: n, b: n.getObjectByName('wb'), l: n.getObjectByName('wl'), r: n.getObjectByName('wr'), ph: n.userData.ph, k: n.userData.k, i: n.userData.i }); }); return L; }
-  Ent.wedCollect = wedList;
   Ent.wedAnim = function (L, t, near) {                                   // dancing: hops, waving hands, clapping; the couple only sways
     for (var i = 0; i < L.length; i++) {
       var p = L[i], ph = t * 5.2 + p.ph; if (!p.b) continue;
@@ -3485,7 +3472,7 @@
       e.set(pitch, yaw, 0); q.setFromEuler(e); M.compose(pv.set(x, y, z), q, sv.set(1.3, 1.3, 1.3));
       C.pigeon.setMatrixAt(C.np, M); C.pigeon.setColorAt(C.np, tc.setHex(tint));
       for (var k = 0; k < 2; k++) {
-        var sgn = k ? -1 : 1, fold = 1.0 - flap;                     // folded: wing tucked down along the flank
+        var sgn = k ? -1 : 1;                     // folded: wing tucked down along the flank
         if (up) W.makeRotationZ(sgn * (flap * 1.7 - 0.7)); else { W.makeRotationY(sgn * 1.42); W.premultiply(H.makeRotationZ(-sgn * 1.05)); }
         W.premultiply(H.makeTranslation(sgn * 0.058, up ? 0.16 : 0.165, up ? 0 : 0.045)); W.scale(sv.set(sgn * (up ? 1 : 0.62), 1, 1));
         C.wing.setMatrixAt(C.np * 2 + k, W.premultiply(M)); C.wing.setColorAt(C.np * 2 + k, tc.setHex(tint));
@@ -3509,11 +3496,6 @@
 
   /* ---------- street life: pedestrians, couples, kiosks and ful carts on the sidewalks (never in the 3 lanes) ---------- */
   var SKINS_P = [0xf1c8a4, 0xe0ac84, 0xc98e62, 0xa86e48, 0x8a5634];
-  var SHIRTS = [0x3a7bd5, 0xd62839, 0x2a9d8f, 0xf4a261, 0x6d597a, 0xffffff, 0x264653, 0xe9c46a, 0x8ab17d, 0xb5838d];
-  var PANTS = [0x2f3e66, 0x3d3d45, 0x6b5a3a, 0x1f2a44, 0x7a7a82];
-  var ROBES = [0xe8e2d0, 0x8a7a5c, 0x5c6b7a, 0xd9cdb0, 0x4a5a3c];               // galabiya colours
-  var SCARVES = [0xb5838d, 0x2a9d8f, 0x6d597a, 0xe76f51, 0x264653, 0xf4a261, 0x8ab17d];
-  var HAIRS = [0x1b1310, 0x3a2418, 0x5a3a1c, 0x2b2b30, 0x8a8a8a];
   /* townspeople are small on screen and there are ~80 of them: build them from low-facet parts (about a quarter of the triangles) */
   function psph(r, c, x, y, z, parent, sx, sy, sz) { var w = r >= 0.17 ? 10 : r >= 0.1 ? 8 : 5, m = new T.Mesh(sphG(r, w, w >= 10 ? 7 : w > 5 ? 5 : 3), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m; }
   function pcap(r, len, c, x, y, z, parent) { var k = 'pl' + r + ',' + len, g = geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, 2, 6)); var m = new T.Mesh(g, mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
@@ -4445,7 +4427,6 @@
        They sit beyond the fog, so they are hazed by hand towards the horizon colour and fade in/out with the stage. */
     var giza = new T.Group(), gizaMats = [], gizaK = 0;
     (function () {
-      var sandT = PYR_MAT.map;
       function gm(hex, rep) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); gizaMats.push({ m: m, base: new T.Color(hex) }); return m; }
       function pyramid(r, x, z, hex) {
         var m = gm(hex), g = new T.Mesh(cylG(0, r, r * 0.9, 4), m); g.rotation.y = Math.PI / 4; g.position.set(x, r * 0.45, z); giza.add(g);

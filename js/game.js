@@ -28,7 +28,7 @@
   save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0); save.highCoins = Math.max(0, Math.floor(+save.highCoins) || 0);   // a damaged save never shows NaN or negative coins
   if (!save.heroRuns || typeof save.heroRuns !== 'object' || Array.isArray(save.heroRuns)) save.heroRuns = {};
   if (!Array.isArray(save.missions)) save.missions = null;
-  if (!Array.isArray(save.boardC)) save.boardC = []; save.boardC = save.boardC.filter(function (e) { return e && +e.s > 0; }).slice(0, 10); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
+  if (!Array.isArray(save.boardC)) save.boardC = []; save.boardC = save.boardC.filter(function (e) { return e && +e.s > 0; }).slice(0, 10).map(function (e) { return { n: String(e.n || '').slice(0, 30), s: Math.floor(+e.s), d: Math.floor(+e.d) || 0, st: Math.max(0, Math.floor(+e.st) || 0), t: +e.t || 0 }; }); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -540,24 +540,21 @@
   /* ---------- "Cat Rescue" cinematic (~3 s with the intro swing, every run): the cat is cornered at the curb by two
      barking street dogs and lets out a worried meow; the hero dashes in from the side, scoops her up, turns round
      with a grin and a shout, tosses her into the carrier and sprints off while the camera swings behind him ---------- */
-  var STORY_PRE = 0.3, STORY_T = STORY_PRE + 1.95, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, cap: -1, growled: false, barked: false, meowed: false, meowed2: false, barkN: 0, yaw: Math.PI };
+  var STORY_PRE = 0.3, STORY_T = STORY_PRE + 1.95, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, growled: false, barked: false, barkN: 0, yaw: Math.PI };
   var S_HX = 1.9, S_HX0 = -2.8, S_CAT = new T.Vector3(3.15, 0, 1.55), S_HOLD = new T.Vector3(S_HX, 1.02, 0.62);
   var S_DOG0 = [new T.Vector3(1.6, 0, 5.4), new T.Vector3(3.6, 0, 5.8)], S_DOG1 = [new T.Vector3(2.3, 0, 2.75), new T.Vector3(3.55, 0, 3.0)];
-  var sayStoryCat = null;
   function buildStory() {
     if (SC.built) return; SC.built = true;
     SC.root = new T.Group(); SC.root.visible = false; scene.add(SC.root);
     SC.cat = Ent.createStoryCat(skinById(save.skin)); SC.cat.rotation.order = 'YXZ'; SC.cat.scale.setScalar(1.1); SC.root.add(SC.cat);
     SC.sd = [Ent.createDog(0), Ent.createDog(1)];
     SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
-    sayStoryCat = makeSpeech('#e8590c'); sayStoryCat.life = 0.9; sayStoryCat.say = function () {};
   }
-  function storyCap() {}                                          // story captions are switched off
-  function hideStory() { storyCap(-1); runner.root.visible = true; if (SC.root) SC.root.visible = false; if (sayStoryCat) sayStoryCat.sprite.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
+  function hideStory() { runner.root.visible = true; if (SC.root) SC.root.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
     Ent.applySkin(SC.cat, skinById(curCat())); SC.cat.userData.fish.visible = false;
-    SC.root.visible = true; SC.t = 0; SC.cap = 0; SC.shout = false; SC.relief = false; SC.said = false; SC.growled = SC.barked = SC.meowed = SC.meowed2 = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
+    SC.root.visible = true; SC.t = 0; SC.shout = false; SC.relief = false; SC.said = false; SC.growled = SC.barked = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
     G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false; P.x = S_HX0; runner.root.visible = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     showScreen(null); $('hud').classList.add('hidden'); $('skipHint').classList.remove('hidden');
@@ -581,8 +578,6 @@
   function updateStory(dt) {
     SC.t += dt; var T0 = SC.t, t = Math.max(0, SC.t - STORY_PRE), u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
     runner.root.visible = true;                          // the camera starts on the hero standing ready (0.3 s), then he takes off
-    if (t < 0.85) storyCap(1, 'البطل شاف القطة محاصَرة وجري ليها!', 'The hero saw the trapped cat and dashed to her!');
-    else storyCap(2, 'مسكها وحطها في شنطته وجري!', 'He grabbed her, tucked her in his backpack and ran!');
     // the hero: sprints straight to the cat (0.85 s), grabs her and turns round to run away
     var k = Math.min(1, t / 0.85); P.x = S_HX0 + (S_HX - S_HX0) * (1 - Math.pow(1 - k, 2));
     SC.yaw = -Math.PI / 2 + Math.PI / 2 * smooth01((t - 1.15) / 0.3);    // turns to face the camera with the cat in his arms
@@ -608,11 +603,9 @@
     u.tail.rotation.z = Math.sin(T0 * 13) * 0.4;
     var BARKS = [0.08, 0.5, 0.95, 1.4];
     if (SC.barkN < BARKS.length && T0 >= BARKS[SC.barkN]) { Sfx.bark(true); if (!SC.barkN) { G.shake = 0.3; buzz(40); } SC.barkN++; }
-    if (!SC.meowed && T0 >= 0.15) { SC.meowed = true; sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
     if (!SC.growled && T0 >= 0.55) { SC.growled = true; Sfx.growl(); }
     if (!SC.shout && t >= 0.85) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); G.shake = 0.25; }
     if (!SC.said && t >= 1.35) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('إحنا في أمان! يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
-    if (!SC.meowed2 && t >= 1.75) { SC.meowed2 = true; sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
     // the dogs: already round the cat; they turn on the hero as he arrives and flinch back when he grabs her
     var hx = P.x, hz = 0.62;
     SC.sd.forEach(function (d, kk) {
@@ -632,9 +625,6 @@
     else bubble.visible = false;
     if (t > 0.5 && tt < 1.2) { var gs = 0.9 + 0.1 * Math.sin(t * 11); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x + 0.6, 1.9, d2.root.position.z); growlBubble.scale.set(1.5 * gs, 0.75 * gs, 1); }
     else growlBubble.visible = false;
-    var o = sayStoryCat;
-    if (o.t > 0) { o.t -= 1 / 60; var k = 1 - o.t / o.life; o.sprite.visible = true; o.sprite.position.set(S_CAT.x - 0.2, 1.3 + k * 0.3, S_CAT.z - 0.3); var sc = 0.6 + Math.min(0.25, k * 2); o.sprite.scale.set(2.2 * sc, 0.96 * sc, 1); }
-    else o.sprite.visible = false;
   }
   function poseStory() {
     var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = Math.max(0, SC.t - STORY_PRE);
@@ -1634,7 +1624,6 @@
     $('trialArt').innerHTML = kind === 'runner' ? runnerArt(it) : catArt(it);
     $('trialName').textContent = 'LIKED ' + it.name.toUpperCase() + '?';
     $('trialPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
-    $('trialCash').innerHTML = '<span class="cash-ic">EGP</span>' + fmt(it.egp); $('trialCash').classList.toggle('hidden', !ENABLE_DIRECT_CASH_PURCHASE);
     $('trialCoins').innerHTML = '<i class="coin-ic"></i>' + fmt(it.cost);
     $('trialCoins').classList.toggle('poor', save.coins < it.cost);
   }
@@ -1642,7 +1631,6 @@
     if (!G.trial) return;
     G.trial = null; Sfx.catId = save.skin; $('trialRow').classList.add('hidden'); refreshSkinUI();
   }
-  btn('trialCash', function () { if (G.trial) openPay(G.trial.kind + ':' + (G.trial.kind === 'runner' ? G.trial.runner : G.trial.cat)); });
   btn('trialCoins', function () {
     var it = trialItem(); if (!it) return;
     if (save.coins < it.cost) { Sfx.deny(); toast('NEED ' + fmt(it.cost) + ' COINS', true); return; }
@@ -1657,7 +1645,7 @@
   function shade(n, k) { var r = (n >> 16) & 255, g2 = (n >> 8) & 255, b2 = n & 255; function c(v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); } return '#' + ((1 << 24) + (c(r) << 16) + (c(g2) << 8) + c(b2)).toString(16).slice(1); }
   var artN = 0;
   function catArt(s) {                        // detailed SVG cat head: ears, shading, whiskers, nose and each cat's accessories
-    var id = 'c' + s.id + (++artN), b = hex(s.body), hiC = shade(s.body, 1.35), loC = shade(s.body, 0.62), l = hex(s.light || s.body), e = hex(s.eye);
+    var id = 'c' + s.id + (++artN), b = hex(s.body), hiC = shade(s.body, 1.35), loC = shade(s.body, 0.62), l = hex(s.light || s.body);
     var dark = s.body < 0x404040, wh = dark ? 'rgba(255,255,255,.75)' : 'rgba(60,40,30,.7)';
     var v = '<svg viewBox="-5 -5 110 110" class="art-svg"><defs><filter id="' + id + 'o" x="-8%" y="-8%" width="116%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#2b1608"/><feComposite in2="d" operator="in" result="ol"/><feMerge><feMergeNode in="ol"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="' + id + 'h" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="' + hiC + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + loC + '"/></radialGradient>' +
       '<radialGradient id="' + id + 'e" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="' + shade(s.eye, 1.4) + '"/><stop offset="1" stop-color="' + shade(s.eye, 0.7) + '"/></radialGradient></defs>';
@@ -1679,7 +1667,7 @@
     return v + '</svg>';
   }
   function runnerArt(d, expr) {                     // character portrait: head & shoulders with each hero's hair, outfit and gear
-    var id = 'r' + d.id + (++artN), sk = hex(d.skin), top = hex(d.top), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
+    var id = 'r' + d.id + (++artN), sk = hex(d.skin), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
     var neon = hex(d.neon || 0x35f2ff), girl = has('lashes');
     var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="' + shade(d.skin, 1.12) + '"/><stop offset="1" stop-color="' + shade(d.skin, 0.82) + '"/></radialGradient>' +
       '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(d.top, 1.15) + '"/><stop offset="1" stop-color="' + shade(d.top, 0.7) + '"/></linearGradient></defs><g filter="url(#' + id + 'o)">';
@@ -1780,38 +1768,8 @@
     return '<div class="scard r-' + it.rarity + (isPrev ? ' prev' : '') + (st.own ? '' : ' locked') + '" data-kind="' + kind + '" data-id="' + it.id + '">' +
       '<span class="rtag">' + RAR[it.rarity] + '</span>' + (kind === 'runner' && st.own && it.perk ? '<span class="lvtag">' + L('م', 'Lv') + heroLv(it.id) + '</span>' : '') + '<div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
       '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : '') + '</small>' +
-      '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button>' +
-      (st.own || !it.egp || !ENABLE_DIRECT_CASH_PURCHASE ? '' : '<button class="cbtn cash" data-cash="' + key + '"><span class="cash-ic">EGP</span>' + fmt(it.egp) + '</button>') + '</div>';
+      '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button>' + '</div>';
   }
-  /* ---------- cash purchase (EGP). Demo checkout for now; a real gateway / in-app purchase plugs in through window.CatDashPay ----------
-     window.CatDashPay = function (item, onPaid, onFail) { ... }  where item = { kind, id, name, egp } */
-  /* Store build: no real-money purchases. Every hero, cat and upgrade unlocks with Tuna Coins earned by playing.
-     Flip to true only after a real Google Play Billing / payment gateway is wired in through window.CatDashPay. */
-  var ENABLE_DIRECT_CASH_PURCHASE = false;
-  var payItem = null;
-  function openPay(key) {
-    if (!ENABLE_DIRECT_CASH_PURCHASE) return;
-    var p = key.split(':'), kind = p[0], id = p[1], it = kind === 'runner' ? runnerById(id) : skinById(id);
-    if (!it || itemState(kind, it).own) return;
-    payItem = { kind: kind, id: id, name: it.name, egp: it.egp };
-    if (typeof window.CatDashPay === 'function') { window.CatDashPay(payItem, function () { grantCash(payItem); }, function () { Sfx.deny(); toast('PAYMENT CANCELLED', true); }); return; }
-    $('payArt').innerHTML = kind === 'runner' ? runnerArt(it) : catArt(it);
-    $('payName').textContent = it.name; $('payRole').textContent = it.role || '';
-    $('payPrice').textContent = fmt(it.egp) + ' EGP'; $('payCoins').textContent = fmt(it.cost);
-    $('screen-pay').classList.remove('hidden'); Sfx.click();
-  }
-  function closePay() { $('screen-pay').classList.add('hidden'); payItem = null; }
-  function grantCash(pi) {
-    if (!pi) return;
-    var list = pi.kind === 'runner' ? save.ownedRunners : save.owned;
-    if (list.indexOf(pi.id) < 0) list.push(pi.id);
-    if (pi.kind === 'runner') { save.runner = pi.id; prev.runner = pi.id; } else { save.skin = pi.id; Sfx.catId = pi.id; prev.cat = pi.id; runner.react.meowT = 0.6; G.stretchT = 1.2; }
-    pendingBuy = null; persist(); Sfx.buy(); toast(pi.name.toUpperCase() + ' UNLOCKED!', true); closePay(); renderShop(true);
-    if (G.state === 'over') { showTrialOffer(); return; }
-    if (pi.kind === 'cat') setTimeout(function () { Sfx.catVoice(pi.id); }, 350); else dance(pi.id);
-  }
-  btn('payConfirm', function () { grantCash(payItem); });
-  btn('payCancel', function () { Sfx.click(); closePay(); });
   function upCardHTML(u) {
     var L = upLevel(u.k), max = L >= UP_MAX, cost = upCost(u.k), key = 'up:' + u.k, bars = '';
     for (var i = 1; i <= UP_MAX; i++) bars += '<i class="' + (i <= L ? 'on' : '') + '"></i>';
@@ -1870,8 +1828,6 @@
   }
   $('shopBody').addEventListener('click', function (e) {
     Sfx.init(); Sfx.resume();
-    var cb = e.target.closest('[data-cash]');
-    if (cb) { openPay(cb.getAttribute('data-cash')); return; }
     var bt = e.target.closest('[data-act]'), card = e.target.closest('.scard');
     if (bt) { buyOrSelect(bt.getAttribute('data-act')); return; }
     if (!card) return;
@@ -1913,11 +1869,9 @@
   btn('btnShop', function () { Sfx.click(); openShop(); });
   btn('btnShopBack', function () { Sfx.click(); closeShop(); });
   ['runners', 'cats', 'ups'].forEach(function (t) { btn('tab-' + t, function () { Sfx.click(); shopTab = t; pendingBuy = null; renderShop(); $('shopBody').scrollLeft = 0; }); });
-  /* leaderboard: "WORLD" tab reads the shared online board (only when js/config.js has an address), "MY RUNS" is the 10 best runs on this device.
-     Online we send only the nickname, score, distance, stage and a random device code; nothing else. */
   /* "RIVALS" tab: a local, offline ranking against made-up in-game rivals (not real players, nothing is sent anywhere).
      Your best run on this device takes its place among them, so you climb as you beat their numbers. */
-  var ONLINE = true, boardTab = 'world', wb = { state: 'ok', rows: [] };
+  var boardTab = 'world';
   var RIVAL_NAMES = ['كريم', 'منة', 'يوسف', 'ليلى', 'عمر', 'نور', 'حسن', 'سلمى', 'مصطفى', 'هنا', 'أحمد', 'مريم', 'محمود', 'جنى', 'خالد', 'فرح', 'إسلام', 'ملك', 'عبدالله', 'رودينا', 'طارق', 'ياسمين', 'زياد', 'دنيا', 'مازن', 'آية', 'سيف', 'روان', 'بلال', 'هبة', 'ياسر', 'شهد', 'أدهم', 'رنا', 'علي', 'جودي', 'هاني', 'سارة', 'تامر', 'لجين', 'ماجد', 'أسماء', 'رامي', 'نادين', 'وليد', 'إيمان', 'فادي', 'بسمة', 'شريف', 'ميار'];
   function rivalRows() {
     /* the rivals look alive: their numbers drift a little every day (same for everyone, no server) and slowly climb over the months, so the order keeps shuffling */
@@ -1931,7 +1885,6 @@
     if (mine) { rows.push(mine); rows.sort(function (a, b) { return b.s - a.s || (a.me ? -1 : 1); }); }
     return rows.slice(0, 50);
   }
-  function loadWorld() { wb.rows = rivalRows(); wb.state = 'ok'; }
   function boardAdd(sc) {
     if (!(sc > 0)) return; G.lastBoard = { n: save.nick || '', s: sc, d: Math.floor(G.dist || 0), st: Math.max(0, G.stageMax || 0), t: Date.now() };
     save.boardC.push(G.lastBoard); save.boardC.sort(function (a, b) { return b.s - a.s; }); save.boardC = save.boardC.slice(0, 10);
@@ -1943,12 +1896,10 @@
   function isMe(e) { return boardTab === 'mine' ? e === G.lastBoard : !!e.me; }
   var CI = '<i class="coin-ic mini"></i>';
   function paintBoard() {
-    if (boardTab === 'world') loadWorld();
-    var full = wb.rows, rows = boardTab === 'world' ? full.slice(0, 10) : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
+    var full = boardTab === 'world' ? rivalRows() : [], rows = boardTab === 'world' ? full.slice(0, 10) : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
     $('bTabWorld').classList.toggle('on', boardTab === 'world'); $('bTabMine').classList.toggle('on', boardTab === 'mine'); $('bTabWorld').textContent = L('المنافسون', 'RIVALS'); $('bTabMine').textContent = L('جولاتي', 'MY RUNS');
     pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = ''; $('boardCap').textContent = L('الترتيب بالعملات في جولة واحدة', 'Ranked by coins in one run'); $('boardNick').style.display = boardTab === 'world' ? 'none' : '';
     hint.textContent = boardTab === 'world' ? L('منافسون افتراضيين من اللعبة', 'Virtual in-game rivals') : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
-    if (boardTab === 'world' && wb.state !== 'ok') { el.innerHTML = '<div class="board-empty">' + (wb.state === 'err' ? L('مفيش اتصال بالإنترنت. جرّب تاني.', 'No connection. Try again.') : L('بنحمّل المتصدرين...', 'Loading...')) + '</div>'; return; }
     if (!rows.length) { el.innerHTML = '<div class="board-empty">' + L('لسه مفيش جولات. اجري وسجّل رقمك!', 'No runs yet. Go run and set a score!') + '</div>'; return; }
     var medal = ['👑', '🥈', '🥉'];
     pod.innerHTML = [1, 0, 2].map(function (i) {
@@ -1964,16 +1915,16 @@
     var mi = -1; rows.forEach(function (e, i) { if (mi < 0 && isMe(e)) mi = i; });
     if (boardTab === 'world') {
       /* only the top 10 are shown; you appear among them once your best run is good enough, and until then you see how far the 10th place is */
-      var t10 = full[Math.min(9, full.length - 1)] && !full[9].me ? full[9].s : (full[10] ? full[10].s : 0), bestS = save.boardC[0] ? save.boardC[0].s : 0;
+      var bestS = save.boardC[0] ? save.boardC[0].s : 0;
       me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + String(mi + 1) + '</b><span>' + String(rows[mi].s) + '</span>'
         : bestS > 0 ? '<span>' + L('أحسن جولة ليك', 'Your best') + '</span><b>' + String(bestS) + '</b>'
         : '<span>' + L('اجري وسجّل رقمك عشان تقرّب من أول 10', 'Run to start chasing the top 10') + '</span>';
     }
   }
-  function renderBoard() { var n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || ''; paintBoard(); if (boardTab === 'world' && wb.state !== 'ok') loadWorld(); }
+  function renderBoard() { var n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || ''; paintBoard(); }
   btn('btnPlay', function () { Sfx.click(); if (G.state === 'menu' && !ageGateOpen()) startRun(); });
   btn('btnBoard', function () { Sfx.click(); renderBoard(); showScreen('board'); });
-  btn('bTabWorld', function () { Sfx.click(); boardTab = 'world'; boardMore = false; wb.state = 'idle'; renderBoard(); });
+  btn('bTabWorld', function () { Sfx.click(); boardTab = 'world'; boardMore = false; renderBoard(); });
   btn('bTabMine', function () { Sfx.click(); boardTab = 'mine'; paintBoard(); });
   btn('boardMore', function () { Sfx.click(); boardMore = !boardMore; paintBoard(); });
   btn('btnBoardBack', function () { Sfx.click(); persist(); showScreen('start'); });
@@ -2011,13 +1962,13 @@
       ar: ['سياسة الخصوصية',
         ['المعلومات اللي بنحفظها', 'اللعبة بتحفظ تقدّمك (النقاط والعملات والشخصيات والإعدادات والسن اللي اخترته) على جهازك أنت بس، جوه المتصفح. مفيش حساب ولا إيميل ولا رقم تليفون، ومش بنجمع أي بيانات شخصية عنك.'],
         ['السن', 'بنسألك عن سنّك مرة واحدة عشان نظبط التجربة. السن بيتحفظ على جهازك ومبيتبعتش لأي سيرفر من عندنا.'],
-        ['الإعلانات والخدمات الخارجية', 'اللعبة مفيهاش أي إعلانات، ومش بنجمع معرّفات الجهاز. الخطوط بتتحمّل من Google Fonts.'],
+        ['الإعلانات والخدمات الخارجية', 'اللعبة مفيهاش أي إعلانات، ومش بنجمع معرّفات الجهاز. واللعبة مش بتتصل بأي موقع خارجي.'],
         ['مسح البيانات', 'تقدر تمسح كل اللي اتحفظ في أي وقت من إعدادات المتصفح (مسح بيانات الموقع)، وهيرجع تقدّمك من الأول.'],
         ['الأطفال', 'اللعبة مناسبة لكل الأعمار. ننصح الأطفال بأخذ إذن ولي الأمر قبل أي شراء.']],
       en: ['Privacy Policy',
         ['What we store', 'The game saves your progress (score, coins, characters, settings and the age you chose) only on your own device, inside your browser. There is no account, email or phone number, and we do not collect personal data about you.'],
         ['Age', 'We ask your age once to tune the experience. It is stored on your device and is not sent to any server of ours.'],
-        ['Ads and third parties', 'The game contains no ads and collects no device identifiers. Fonts are loaded from Google Fonts.'],
+        ['Ads and third parties', 'The game contains no ads and collects no device identifiers. The game does not contact any outside site.'],
         ['Deleting your data', 'You can erase everything the game saved at any time from your browser settings (clear site data). Your progress will start over.'],
         ['Children', 'The game is suitable for all ages. Children should ask a parent before any purchase.']]
     },
@@ -2086,7 +2037,6 @@
     if (!nm) { Sfx.deny(); el.focus(); $('ageErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'pulse .4s 2'; return; }
     $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); document.querySelector('.ag-hero').innerHTML = ''; HOME.waveIn = 0.2;
   });
-  window.__age = { show: showAgeGate };
 
   /* ---------- v2 gameplay: hover-scooter (double tap), M-E-O-W letters, first-run tutorial ---------- */
   var HV = { active: false, t: 0, max: 10, charges: 1, k: 0, grp: null, rim: null, flash: 0 };
@@ -2303,7 +2253,7 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  var MIN_SPEED = 17, MAX_SPEED = 42;          // top speed cap
+  var MAX_SPEED = 42;          // top speed cap
   var SPEED_RAMP = [[0, 17], [500, 25], [1500, 32], [5000, 42]];   // metres run -> m/s: a gentle first 500 m to settle in, then a steady climb to the cap
   function baseSpeed() {
     var d = G.dist, r = SPEED_RAMP, i;
@@ -2809,8 +2759,8 @@
   Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadChants('sfx'); Sfx.loadVoices('sfx');
   requestAnimationFrame(frame);
 
-  /* test / debug hook */
-  window.__cd = {
+  /* test hook, only on the developer's own computer: on the live site nobody can reach the coins, the save or the game state through it */
+  if (location.hostname === 'localhost') window.__cd = {
     scene: scene, camera: camera, renderer: renderer, world: world,
     G: G, P: P, SC: SC, runner: runner, save: save, act: act, step: step, startRun: startRun, goMenu: goMenu,
     obstacles: function () { return obstacles; }, pickups: function () { return pickups; },

@@ -24,6 +24,7 @@ The Oculus barks (CC BY 4.0) need credit; it is shown on the start screen. The p
 - Cleo's clip was re-filtered (lowpass 6 kHz) and turned down to remove clipping.
 
 ## Fonts and opening-screen art
+- Cairo - Copyright The Cairo Project Authors (https://github.com/Gue3bara/Cairo) - SIL Open Font License 1.1 (`fonts/`).
 - Lalezar - Copyright 2015 The Lalezar Project Authors (https://github.com/BornaIz/Lalezar) - SIL Open Font License 1.1 (`fonts/`).
 - Lilita One - Copyright 2011 Juan Montoreano - SIL Open Font License 1.1 (`fonts/`).
 - `img/*.webp` were rendered from the game's own 3D models and streets.

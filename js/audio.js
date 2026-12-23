@@ -144,42 +144,6 @@
       this.tone(2900, 0.5, { type: 'sine', vib: 38, vol: 0.09, attack: 0.01, delay: 0.36 });
     },
     /* ---------- opening scene (splash.js): hero laughs, the cat chirps lightly ---------- */
-    laugh: function (pitch, n, vol) {        // "ha-ha-ha-ha": voiced pulses through two vowel filters (an "a"), each a bit lower and softer, with a breath of noise
-      var c = this.ctx; if (!c || this.muted) return;
-      n = n || 6; vol = vol || 0.2; var t0 = c.currentTime + 0.02, i;
-      for (i = 0; i < n; i++) {
-        var t = t0 + i * 0.145 + (i > 3 ? 0.01 * i : 0), f = pitch * (1.16 - i * 0.03), d = 0.105, v = vol * (1 - i * 0.09);
-        var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), b1 = c.createBiquadFilter(), b2 = c.createBiquadFilter(), g1 = c.createGain(), g2 = c.createGain();
-        o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(f * 1.1, t); o.frequency.exponentialRampToValueAtTime(f * 0.88, t + d);
-        o2.frequency.setValueAtTime(f * 1.1 * 0.5, t); o2.frequency.exponentialRampToValueAtTime(f * 0.88 * 0.5, t + d);
-        b1.type = 'bandpass'; b1.frequency.value = 760; b1.Q.value = 5; b2.type = 'bandpass'; b2.frequency.value = 1220; b2.Q.value = 6;
-        g1.gain.value = 1; g2.gain.value = 0.55;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        o.connect(b1); o2.connect(b1); o.connect(b2); b1.connect(g1); b2.connect(g2); g1.connect(g); g2.connect(g); g.connect(this.master);
-        o.start(t); o2.start(t); o.stop(t + d + 0.03); o2.stop(t + d + 0.03);
-        this.noise(0.05, { type: 'highpass', f0: 3000, f1: 3000, vol: 0.05 * (1 - i * 0.1), attack: 0.005, delay: i * 0.145 + 0.02 });
-      }
-    },
-    catChirp: function (n, vol) {            // light cat giggle: quick rising "mi-mi-mi" chirps
-      var c = this.ctx; if (!c || this.muted) return; n = n || 3; vol = vol || 0.07;
-      for (var i = 0; i < n; i++) { var f = 820 + (i % 2) * 140 + Math.random() * 40; this.tone(f, 0.09, { to: f * 1.6, type: 'triangle', vol: vol, delay: i * 0.12, vib: 14, attack: 0.01 }); }
-    },
-    catMewSoft: function () {                // one soft meow: the real tabby recording turned down, or a quiet synthetic one
-      var c = this.ctx; if (!c || this.muted) return;
-      var buf = this.catBuf ? this.catBuf('tabby') : null;
-      if (buf) { var src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; g.gain.value = 0.3; src.connect(g); g.connect(this.master); src.start(c.currentTime + 0.005); try { src.stop(c.currentTime + 1.1); } catch (e) {} return; }
-      this.tone(560, 0.34, { to: 980, type: 'triangle', vol: 0.09, vib: 7, attack: 0.04 }); this.tone(980, 0.2, { to: 640, type: 'triangle', vol: 0.07, delay: 0.3, attack: 0.03 });
-    },
-    splashCue: function (name, hero) {       // called by js/splash.js at fixed moments of the 6-second scene
-      var pitch = { aria: 250, maya: 245, nova: 255 }[hero] || (hero === 'dash' ? 130 : hero === 'leo' ? 150 : 175);
-      if (name === 'giggle') this.catChirp(2, 0.05);
-      else if (name === 'toss') { this.whooshHigh(); this.tone(230, 0.14, { to: 360, type: 'triangle', vol: 0.12, delay: 0.02 }); }
-      else if (name === 'meow') this.catMewSoft();
-      else if (name === 'land') { this.land(); this.heart(); }
-      else if (name === 'laugh') this.laugh(pitch, 7, 0.2);
-      else if (name === 'chirps') this.catChirp(4, 0.06);
-      else if (name === 'leap') { this.whoosh(); this.catChirp(1, 0.06); }
-    },
     whooshHigh: function () { this.noise(0.32, { type: 'bandpass', f0: 380, f1: 3200, q: 0.8, vol: 0.22, attack: 0.07 }); },
     suspendHard: function () { try { if (this.ctx && this.ctx.state === 'running') { var p = this.ctx.suspend(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} },
     whisker: function (n) {                // near-miss: airy zip + a bright pip that climbs with the chain
@@ -293,7 +257,7 @@
       var seq = zam
         ? [['o', 0, 1.6, 2], ['a', 2, 0.5, 4, 'z'], ['a', 2.5, 0.5, 4, 'm'], ['a', 3, 0.5, 5, 'k'], ['i', 3.5, 0.5, 7, 'w'], ['a', 4, 0.5, 4, 'z'], ['a', 4.5, 0.5, 4, 'm'], ['a', 5, 0.5, 5, 'k'], ['i', 5.5, 0.5, 9, 'w']]
         : [['o', 0, 1.7, 0], ['a', 2, 0.5, 3, 'h'], ['a', 2.5, 0.5, 3, 'l'], ['i', 3, 1.0, 7, 'w'], ['a', 4, 0.5, 3, 'h'], ['a', 4.5, 0.5, 3, 'l'], ['i', 5, 0.9, 8, 'w']];
-      var self = this, nb = this.noiseBuf;
+      var nb = this.noiseBuf;
       function noise(t, dur, f, q, vol2) { if (!nb) return; var src = c.createBufferSource(); src.buffer = nb; var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; var g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(bp); bp.connect(g); g.connect(bus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05); }
       function kick(t) { var o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.14); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.25); }
       function syl(t, dur, vowel, semi, cons) {
@@ -328,7 +292,6 @@
       W.off = 0;
       var now = c.currentTime; if (W.next < now - 0.2) W.next = now + 0.05;
       var E = 0.17, out = W.g, self = this;
-      var D = [0, 1, 4, 0, 1, 0, 0, 0];                                                        // 1 = dum, 2 = tak
       var PAT = [1, 2, 0, 2, 1, 0, 2, 0];
       var MEL = [[440, 1], [466.16, 1], [440, 1], [392, 1], [369.99, 2], [392, 1], [440, 1], [587.33, 2], [523.25, 1], [466.16, 1], [440, 1], [392, 1], [369.99, 1], [293.66, 1]];
       if (!W.mel) { W.mel = []; var pos = 0; MEL.forEach(function (n) { W.mel[pos] = n; pos += n[1]; }); W.mlen = pos; }

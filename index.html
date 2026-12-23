@@ -21,8 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>MeowRun: Street Escape – Free 3D Cat Runner Game</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap">
+<link rel="preload" as="font" href="fonts/cairo-arabic.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="img/street-blur.webp" type="image/webp"><link rel="preload" as="image" href="img/street.webp" type="image/webp"><link rel="preload" as="image" href="img/logo.webp" type="image/webp"><link rel="preload" as="image" href="img/logo-ar.webp" type="image/webp"><link rel="preload" as="image" href="img/dog-0.webp" type="image/webp"><link rel="preload" as="image" href="img/dog-1.webp" type="image/webp">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -48,7 +47,6 @@
   <div id="stageBan"><small></small><b></b></div>
   <div id="countdown" class="hidden" aria-live="assertive"><span id="cdNum">3</span></div>
   <div id="heroSay" class="hero-say" style="display:none" dir="rtl" lang="ar" aria-live="polite"><b></b></div>
-  <div id="storyCap" class="story-cap" style="display:none" aria-live="polite"></div>
   <div id="skipHint" class="hidden">TAP TO SKIP &#9654;&#9654;</div>
 
   <!-- HUD -->
@@ -143,7 +141,7 @@
         <div id="trialRow" class="trialrow hidden">
           <div id="trialArt" class="trial-art"></div>
           <div class="trial-txt"><b id="trialName">LIKED HIM?</b><small id="trialPerk"></small></div>
-          <div class="trial-btns"><button id="trialCash" class="cbtn cash"></button><button id="trialCoins" class="cbtn buy"></button></div>
+          <div class="trial-btns"><button id="trialCoins" class="cbtn buy"></button></div>
         </div>
         <button id="btnAgain" class="ui-btn big go">PLAY AGAIN</button>
         <div class="res-icons">
@@ -194,19 +192,6 @@
     </div>
   </section>
 
-
-  <section id="screen-pay" class="screen hidden">
-      <div class="panel paybox">
-        <div class="pay-tag">SECURE CHECKOUT</div>
-        <div id="payArt" class="pay-art"></div>
-        <h2 id="payName">Cleo</h2><div id="payRole" class="pay-role"></div>
-        <div class="pay-price" id="payPrice">100 EGP</div>
-        <div class="pay-or">or <i class="coin-ic"></i> <span id="payCoins">200,000</span> coins</div>
-        <p class="pay-demo">Demo Purchase (Payment Gateway Ready)<br><small>No money is charged. Tap below to unlock instantly for testing.</small></p>
-        <button id="payConfirm" class="ui-btn big pay-go">UNLOCK NOW (DEMO)</button>
-        <button id="payCancel" class="ui-btn ghost">Cancel</button>
-      </div>
-    </section>
 
   <!-- first-run tutorial (hand + arrows) -->
   <div id="tut" class="hidden" aria-live="polite">
@@ -263,7 +248,6 @@
   <div id="banner"><small>MISSIONS COMPLETE!</small><b id="bannerMult">SCORE x2</b></div>
 </div>
 
-<script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/splash.js"></script>
