@@ -64,7 +64,7 @@
      0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
   var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
-  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec, 0xe0d6c2, 0xcfe6ee, 0xf0d8b0, 0xf2d9a2, 0xc7e0ee], stTint = new T.Color(HORIZON), stK = 0;
+  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec, 0xe0d6c2, 0xcfe6ee, 0xf0d8b0, 0xf2d9a2, 0xc7e0ee, 0xf3d6a0], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   /* Night is earned and comes in waves, by coins collected in the run: from NIGHT_ON coins the sky slowly dims (day -> golden -> sunset -> night, ~30 s),
      and when the coin count reaches CYCLE it brightens back to day (~7 s). It repeats every CYCLE coins (night 500-850, day 850-1350, night 1350-1700 ...).
@@ -1139,6 +1139,12 @@
     { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('loco', l[0], z); addObs('train', l[1], z - 4); coinLine(l[2], z, 9); return 5; } },
     { w: 3, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('crossing', 0, z); addObs('train', l[0], z - 14); coinLine(l[1], z, 8); coinLine(l[2], z - 10, 8); return 5; } },
     // ---- airport road: luggage trolleys left in the road, airport taxis ----
+    { w: 3, st: null, min: 200, f: function (z) { var l = shuffled(); addObs('pothole', l[0], z); coinArc(l[0], z + 3, 5, 1.2); coinLine(l[1], z, 7); return 3; } },
+    { w: 3, st: null, min: 260, f: function (z) { var l = shuffled(); addObs('licorice', l[0], z); coinLine(l[1], z, 8); return 3; } },
+    { w: 3, st: null, min: 320, f: function (z) { var l = shuffled(); addObs('sugarcane', l[0], z); coinLine(l[1], z + 2, 7); return 3; } },
+    { w: 6, st: 14, min: 0, f: function (z) { var l = shuffled(); addObs('licorice', l[0], z); addObs('sugarcane', l[1], z - 4); coinLine(l[2], z, 8); return 4; } },
+    { w: 5, st: 14, min: 0, f: function (z) { var l = shuffled(); addObs('pothole', l[0], z); addObs('pothole', l[1], z - 3); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
+    { w: 5, st: 14, min: 0, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 9 + Math.random() * 3); addObs('licorice', l[1], z - 6); coinLine(l[2], z, 8); return 4; } },
     { w: 6, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); coinArc(l[0], z + 4, 6, 1.4); drive('taxi', l[1], z - 10, 4 + Math.random() * 2); return 3; } },
     { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },
     // ---- warm-up set: always available ----
@@ -2507,7 +2513,7 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });

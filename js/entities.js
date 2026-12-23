@@ -1495,6 +1495,29 @@
       for (var bi = 0; bi < 9; bi++) { sph(0.2, bi % 3 === 1 ? 0xe9e9e9 : 0xffffff, -0.55 + (bi % 3) * 0.55, 0.62 + (bi > 5 ? 0.3 : 0), -0.22 + (bi % 2) * 0.38, g); sph(0.08, 0x222222, -0.55 + (bi % 3) * 0.55 + 0.1, 0.68 + (bi > 5 ? 0.3 : 0), -0.22 + (bi % 2) * 0.38 + 0.15, g); }
       cyl(0.0, 0.12, 0.3, 0xff7a1a, 0.55, 1.1, 0.2, g, 8);
       hit = { halfW: 1.0, halfD: 0.45, y0: 0, y1: 1.1, color: 0x3a7bd5 };
+    } else if (type === 'licorice') {                                    // عرقسوس: a street seller with a tall brass urn on his back and a belt of glasses (stands across the lane)
+      var rob = pick([0x2f6f5e, 0x8a4b2f, 0x2f5d7c]), brass = lam(0xd9a431);
+      cyl(0.2, 0.26, 1.0, rob, 0, 0.5, 0, g, 12); sph(0.19, pick([0xd9a27a, 0xc68a5e]), 0, 1.22, 0, g); cyl(0.16, 0.19, 0.1, 0xf2ece0, 0, 1.4, 0, g, 12);      // robe, head, white cap
+      box(0.5, 0.1, 0.34, 0xc4272d, 0, 0.78, 0, g);                                                                            // red sash
+      cyl(0.17, 0.12, 1.15, brass, 0, 1.25, -0.38, g, 14); cyl(0.2, 0.17, 0.12, brass, 0, 1.86, -0.38, g, 14); cyl(0.11, 0.2, 0.2, brass, 0, 1.98, -0.38, g, 14); sph(0.07, 0xc4272d, 0, 2.12, -0.38, g);  // the urn
+      var spout = cyl(0.03, 0.03, 0.55, brass, 0.22, 1.0, -0.12, g, 6); spout.rotation.z = -0.9;
+      for (var gl = 0; gl < 5; gl++) { var ga = -0.5 + gl * 0.25; cyl(0.05, 0.04, 0.12, 0xdfeff2, ga * 0.5, 0.88, 0.2, g, 8); }  // glasses on the belt
+      hit = { halfW: 0.5, halfD: 0.45, y0: 0, y1: 2.15, color: 0xd9a431, tall: true };
+    } else if (type === 'sugarcane') {                                   // عصير قصب: a juice cart with a bundle of green canes, a red-wheel press and a striped awning
+      var swh = lam(0x1c1c1c), cartM = lam(0xb9792f);
+      box(1.7, 0.14, 1.0, cartM, 0, 0.72, 0, g); box(1.7, 0.4, 0.06, cartM, 0, 0.95, 0.5, g); box(1.7, 0.4, 0.06, cartM, 0, 0.95, -0.5, g);
+      for (var cw = -1; cw <= 1; cw += 2) { var cwh = cyl(0.36, 0.36, 0.1, swh, cw * 0.88, 0.36, 0.1, g, 14); cwh.rotation.z = Math.PI / 2; }
+      for (var cn = 0; cn < 9; cn++) { var cane = cyl(0.04, 0.05, 1.7, pick([0x4f9a3c, 0x6bb04a, 0x3f8a32]), -0.55 + (cn % 5) * 0.12, 1.55, -0.28 + Math.floor(cn / 5) * 0.14, g, 6); cane.rotation.z = 0.22 - (cn % 3) * 0.05; }
+      box(0.5, 0.6, 0.45, 0x9aa3ae, 0.5, 1.2, 0.0, g); var rw = cyl(0.2, 0.2, 0.05, 0xd63031, 0.5, 1.35, 0.27, g, 12); rw.rotation.x = Math.PI / 2;
+      for (var aw = 0; aw < 6; aw++) box(0.3, 0.05, 1.3, aw % 2 ? 0xffffff : 0x2f9d4a, -0.75 + aw * 0.3, 2.1 + 0.0, 0, g);
+      for (var ap2 = -1; ap2 <= 1; ap2 += 2) box(0.05, 1.4, 0.05, 0x6b4a2a, ap2 * 0.8, 1.4, 0.55, g);
+      cyl(0.09, 0.07, 0.16, 0xdfeff2, -0.1, 0.87, 0.25, g, 8);
+      hit = { halfW: 0.95, halfD: 0.65, y0: 0, y1: 2.15, color: 0x6bb04a, tall: true };
+    } else if (type === 'pothole') {                                     // حفرة في الأسفلت: a dark broken hole with rubble and two cones, low enough to jump over
+      var hl = cyl(0.95, 0.95, 0.03, 0x111214, 0, 0.04, 0, g, 18); hl.scale.z = 0.75;
+      for (var rb = 0; rb < 10; rb++) { var ra = rb / 10 * 6.283; box(0.24, 0.14, 0.2, pick([0x55504a, 0x6a645c, 0x45413c]), Math.cos(ra) * 1.0, 0.08, Math.sin(ra) * 0.78, g).rotation.y = ra; }
+      for (var cc = -1; cc <= 1; cc += 2) { cyl(0.02, 0.17, 0.5, 0xff6a1a, cc * 0.95, 0.27, 0.9, g, 10); cyl(0.17, 0.17, 0.05, 0xff6a1a, cc * 0.95, 0.03, 0.9, g, 10); cyl(0.095, 0.115, 0.1, 0xffffff, cc * 0.95, 0.3, 0.9, g, 10); }
+      hit = { halfW: 0.95, halfD: 0.65, y0: 0, y1: 0.45, color: 0x222222 };
     } else if (type === 'train') {                                      // قطر ركاب كبير: locomotive + 1-2 carriages, or two carriages; tall, change lane to avoid it
       var nCar = vi === 0 ? 2 : 1, hasLoco = vi !== 2, tl = (hasLoco ? TR_LEN_LOCO : 0) + (vi === 2 ? 2 : nCar) * TR_LEN_CAR + ((hasLoco ? 1 : 0) + (vi === 2 ? 2 : nCar) - 1) * 0.35, tz0 = tl / 2;
       if (hasLoco) { trainLoco(g, tz0 - TR_LEN_LOCO / 2); tz0 -= TR_LEN_LOCO + 0.35; }
@@ -2115,7 +2138,9 @@
     ['#d4a03c', '#fff4dc', '#2f5d7c', '#b5533c'], ['#8f9a5a', '#f6f0d8', '#5a3a2a', '#e9c35c'],
     // village (13-18): mud plaster, whitewash with blue doors, sky-blue lime wash, raw red brick, pale green, ochre
     ['#c8a57a', '#e8dcc4', '#5a7f9e', '#8a5a3a'], ['#f1ece0', '#ffffff', '#2f6fa8', '#d9a441'], ['#9ec7d9', '#f4f0e6', '#7a4a2a', '#e0b44c'],
-    ['#a85a3e', '#d8c9b4', '#3d4a52', '#e0b44c'], ['#b9cf9a', '#f4f0e0', '#6b4a2a', '#d9694a'], ['#d6a85a', '#f7ecd6', '#2f5d7c', '#b5533c']
+    ['#a85a3e', '#d8c9b4', '#3d4a52', '#e0b44c'], ['#b9cf9a', '#f4f0e0', '#6b4a2a', '#d9694a'], ['#d6a85a', '#f7ecd6', '#2f5d7c', '#b5533c'],
+    // Nubian houses (19-23): turquoise, orange, sunny yellow, pink, sky blue — painted walls with white and brown trim
+    ['#2fb5c0', '#ffffff', '#6b3f1f', '#ffd23f'], ['#f08a3c', '#fff4e0', '#2f6fa8', '#ffffff'], ['#f5cf3a', '#ffffff', '#c4572f', '#2fb5c0'], ['#ec7fa5', '#fff2ec', '#2f5d7c', '#ffffff'], ['#6fb4e8', '#ffffff', '#8a4b2f', '#f2c14e']
   ];
   /* ---------- village stages: each has its own house colours, building mix, ground tint, shop signs and street names ---------- */
   var STAGES = [
@@ -2160,9 +2185,12 @@
       streets: ['شارع الكرنك', 'طريق الكباش', 'كورنيش الأقصر', 'شارع المعابد'] },
     { pals: [0, 1, 2, 5, 9, 11, 14], house: 0.05, shops: 0.35, field: 1, fieldSide: 1, flat: 0.2, tall: true, ground: 0x2d8fae, pad: 0xe9e2cf, crop: 'corniche',
       signs: ['مطعم أسماك', 'كافيه الكورنيش', 'آيس كريم جلاتي', 'ذرة مشوي', 'حلويات الإسكندرية', 'فندق البحر'],
-      streets: ['كورنيش الإسكندرية', 'شارع الجيش', 'ميدان سعد زغلول', 'سكة الصيادين'] }
+      streets: ['كورنيش الإسكندرية', 'شارع الجيش', 'ميدان سعد زغلول', 'سكة الصيادين'] },
+    { pals: [19, 20, 21, 22, 23], house: 0.6, shops: 0.35, field: 0.45, flat: 0.85, tall: false, ground: 0xd9b878, pad: 0xe9d9b0, crop: 'canal',
+      signs: ['بازار أسوان', 'كركديه وسوداني', 'قهوة النوبة', 'تحف نوبية', 'فلوكة أسوان', 'بهارات وتمر'],
+      streets: ['كورنيش أسوان', 'شارع السوق', 'طريق السد العالي', 'قرية النوبة'] }
   ];
-  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق قناة السويس', 'Suez Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche']];
+  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق قناة السويس', 'Suez Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche'], ['أسوان', 'Aswan']];
   /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
   var arTexList = [];
   function arTex(w, h, draw) {
@@ -2619,7 +2647,8 @@
       { k: 'paving', base: '#8c7d66', lane: 0.55 },                                                                                         // 10 qaitbay
       { k: 'asph', base: '#35373e', cracks: 1, patch: 0, man: 0, edge: '#e3b23c', lane: 0.95, fresh: true, gold: true },                 // 11 umm kulthum square
       { k: 'asph', base: '#5b5143', cracks: 4, patch: 1, man: 0, edge: '#f0e2b8', lane: 0.8, dust: '#d9b87a', dustA: 0.7, drift: true },  // 12 luxor
-      { k: 'asph', base: '#3a3f4a', cracks: 2, patch: 1, man: 0, edge: '#f4f4f4', lane: 1.0, salt: true }                                 // 13 alexandria corniche
+      { k: 'asph', base: '#3a3f4a', cracks: 2, patch: 1, man: 0, edge: '#f4f4f4', lane: 1.0, salt: true },                                // 13 alexandria corniche
+      { k: 'asph', base: '#4d4640', cracks: 3, patch: 1, man: 0, edge: '#ffd24a', lane: 0.85, dust: '#d9b87a', dustA: 0.55 }               // 14 aswan: warm dusty asphalt
     ];
     function makeRoadTex(st) {
       return canvasTex(512, 512, function (g, w, h) {
@@ -2706,7 +2735,7 @@
         var bg = g.createLinearGradient(w - 36, 0, w, 0); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = bg; g.fillRect(w - 36, 0, 36, h);   // wall shadow
       });
     }
-    var PAD_KINDS = ['pave', 'pave', 'dirt', 'dirt', 'pave', 'pave', 'pave', 'flag', 'pave', 'pave', 'flag', 'flag', 'pave', 'pave'], padTexes = {}, padTex = null;
+    var PAD_KINDS = ['pave', 'pave', 'dirt', 'dirt', 'pave', 'pave', 'pave', 'flag', 'pave', 'pave', 'flag', 'flag', 'pave', 'pave', 'pave'], padTexes = {}, padTex = null;
     function padTexFor(k) { if (!padTexes[k]) { var t = makePadTex(k); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, 220 / 3); padTexes[k] = t; } return padTexes[k]; }
     padTex = padTexFor('pave');
     var padMat = new T.MeshLambertMaterial({ map: padTex });
