@@ -6,24 +6,24 @@
   var sp = document.getElementById('splash'); if (!sp) return;
   var sv = {}; try { sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null') || {}; } catch (e) {}
   var EN = sv.lang === 'en', MUTED = !!sv.muted, $ = function (id) { return document.getElementById(id); };
-  var FW = { kid: 287, aria: 286, leo: 293, maya: 309, nova: 344, dash: 337 };          // width of one frame (every frame is 560 high, 4 x 4 frames in a sheet)
+  var FW = { kid: 277, aria: 275, leo: 284, maya: 298, nova: 332, dash: 325 };          // width of one frame (every frame is 540 high, 8 x 4 frames in a sheet)
   var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms the scene stays on screen, counted from the moment everything in it is visible
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; }
   var he = $('spHero'); he.style.setProperty('--fw', FW[HID]);
   /* builds a flipbook out of a picture sheet. seq = order of the frames; every frame gets the same animation, each one starting a slot later */
-  window.__flip = function (box, url, cols, rows, seq, dur, size) {
+  window.__flip = function (box, url, cols, rows, seq, dur, size, shift) {
     box.innerHTML = ''; box.classList.add('flip'); var N = seq.length, name = 'flip' + N;
     seq.forEach(function (f, k) {
       var i = document.createElement('i'), x = f % cols, y = Math.floor(f / cols), st = i.style;
       st.backgroundImage = 'url(' + url + ')';
       if (size) { st.backgroundSize = 'calc(' + size[0] + '*' + cols + ') calc(' + size[1] + '*' + rows + ')'; st.backgroundPosition = 'calc(' + size[0] + '*' + -x + ') calc(' + size[1] + '*' + -y + ')'; }
       else { st.backgroundSize = cols * 100 + '% ' + rows * 100 + '%'; st.backgroundPosition = x / (cols - 1) * 100 + '% ' + y / (rows - 1) * 100 + '%'; }
-      st.animation = name + ' ' + dur + 's linear ' + (k * dur / N - dur).toFixed(4) + 's infinite'; box.appendChild(i);
+      st.animation = name + ' ' + dur + 's linear ' + (k * dur / N - dur - (shift || 0)).toFixed(5) + 's infinite'; box.appendChild(i);
     });
   };
   function upTo(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
-  window.__flip(he, 'img/run-' + HID + '.webp', 4, 4, upTo(16), 0.56);
-  [0, 1].forEach(function (d) { window.__flip(sp.querySelector('.s-dog.d' + d), 'img/dog-' + d + '.webp', 4, 3, upTo(12), 0.46 + d * 0.03); });
+  window.__flip(he, 'img/run-' + HID + '.webp', 8, 4, upTo(32), 0.5333);
+  [0, 1].forEach(function (d) { window.__flip(sp.querySelector('.s-dog.d' + d), 'img/dog-' + d + '.webp', 6, 4, upTo(24), 0.4, null, d * 0.17); });
   var strip = '', n; for (n = 0; n <= 24; n++) strip += n * 4 + '%<br>'; $('spPct').firstChild.innerHTML = strip;   // the number is a moving strip, so it can never disagree with the bar
   window.__spHoldUntil = Date.now() + 20000;
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.

@@ -772,7 +772,7 @@
   }
   /* ---------- home stage: the start screen and the shop show the hero on a golden podium in front of a warm sunburst. The street is not drawn at all
      there (camera layer 1 holds only the stage), so the menu is light; it is still sent to the GPU with a 1x1-pixel draw so a run starts smoothly. ---------- */
-  var HOME = { on: false, id: 'kid', cat: null, warm: 3, frame: null, waveIn: 1.2, FOV: 30 };
+  var HOME = { on: false, id: 'kid', cat: null, warm: 3, frame: null, waveIn: 1.2, FOV: 30, splash: !!document.getElementById('splash'), drawn: 0, t0: performance.now() };
   function stageLayers(o) { o.traverse(function (c) { c.layers.enable(1); }); }
   var stageBack = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: 0 }, asp: { value: 1 }, cy: { value: 0 } },
     vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0.999, 1.0); }',
@@ -2638,6 +2638,16 @@
     if (G.state === 'playing' || G.state === 'paused') updateHud();
   }
   var last = performance.now();
+  function prebuildStep() {                                          // build the next street event / vehicle variant and send it to the GPU
+        var pm = null; if (G.wedBuilt) try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
+        if (!pm && !G.wedBuilt) { var ws2 = wedPool['1'].length ? '-1' : '1', wr = Ent.createWedding(+ws2); wedPool[ws2].push(wr); if (ws2 === '-1') G.wedBuilt = true; try { renderer.compile(wr, camera, scene); upTex(wr); preUpload(wr); } catch (e) {} }          // the two weddings (the heaviest) are built first, so the first one never hitches a run
+        else if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick
+          var sent = 0, all = Ent.allTex;
+          for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
+          G.texI = ti; if (ti >= all.length) G.prebuilt = true;
+        }
+  }
+  window.__gameBusy = true;
   function frame(now) {
     requestAnimationFrame(frame);
     var raw = (now - last) / 1000; last = now;
@@ -2657,16 +2667,13 @@
         else G.calm = 0;
       }
       step(dt);
-      if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
-        G.pbT = 0; G.pbSkip = true;
-        var pm = null; if (G.wedBuilt) try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
-        if (!pm && !G.wedBuilt) { var ws2 = wedPool['1'].length ? '-1' : '1', wr = Ent.createWedding(+ws2); wedPool[ws2].push(wr); if (ws2 === '-1') G.wedBuilt = true; try { renderer.compile(wr, camera, scene); upTex(wr); preUpload(wr); } catch (e) {} }          // the two weddings (the heaviest) are built first, so the first one never hitches a run
-        else if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick
-          var sent = 0, all = Ent.allTex;
-          for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
-          G.texI = ti; if (ti >= all.length) G.prebuilt = true;
-        }
+      if (!G.prebuilt) {
+        if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
+          var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
+          if (!G.prebuilt && performance.now() - HOME.t0 < 9000) return;
+        } else if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && (G.pbT = (G.pbT || 0) + raw) > 0.12) { G.pbT = 0; G.pbSkip = true; prebuildStep(); }
       }
+      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 9000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; }      // a few finished frames first, then the loading scene may leave
     }
     sky.material.uniforms.time.value += dt;
     drawFrame();

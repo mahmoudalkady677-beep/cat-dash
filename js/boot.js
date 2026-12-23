@@ -1,10 +1,13 @@
 /* Splash fade-out and service worker registration (kept out of the page so the CSP can forbid inline scripts). */
 (function () {
   var t0 = Date.now(), sp = document.getElementById('splash'), done = false;
-  function hide() { if (done || !sp) return; if (window.__spHoldUntil && Date.now() < window.__spHoldUntil && Date.now() - t0 < 22000) { setTimeout(hide, Math.min(250, window.__spHoldUntil - Date.now() + 20)); return; } done = true; sp.className += ' gone'; setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700); }
+  function hide(force) { if (done || !sp) return; if (force !== 1 && window.__gameBusy && Date.now() - t0 < 12000) { setTimeout(hide, 60); return; } if (window.__spHoldUntil && Date.now() < window.__spHoldUntil && Date.now() - t0 < 22000) { setTimeout(hide, Math.min(250, window.__spHoldUntil - Date.now() + 20)); return; } done = true;
+    var w = 0;                                                         // the bar, its paw and the number run to the end together, then the scene fades
+    try { ['#spPct i', '.s-bar u i', '.s-bar b'].forEach(function (q) { var el = sp.querySelector(q), an = el && el.getAnimations && el.getAnimations()[0]; if (!an) return; var left = an.effect.getComputedTiming().endTime - an.currentTime; if (left > 20) { an.playbackRate = Math.max(1, left / 350); w = 380; } }); } catch (e) {}
+    setTimeout(function () { sp.className += ' gone'; setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700); }, w); }
   function ready() { setTimeout(hide, Math.max(0, (window.__spHoldUntil ? 0 : 1600) - (Date.now() - t0))); }
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
-  setTimeout(hide, 24000);
+  setTimeout(function () { hide(1); }, 24000);
 })();
 // offline + "Add to Home Screen" support (skipped inside portal iframes / file://)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {

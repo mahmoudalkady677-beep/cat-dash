@@ -2557,7 +2557,7 @@
         g.add(new T.Mesh(ribbon(st.L, 1, function (s) { var h = hf(s); return [[sd * W2, h - 0.75], [sd * W2, h + 0.95], [sd * (W2 + 0.3), h + 0.95], [sd * (W2 + 0.3), h - 0.75]]; }), cm));   // deck edge + parapet wall
       });
       g.add(new T.Mesh(ribbon(st.L, 1, function (s) { var h = hf(s); return [[-W2, h - 0.75], [W2, h - 0.75]]; }), cm));                                         // underside of the deck
-      var dirt = new T.Mesh(new T.PlaneGeometry(ROAD_W + 0.6, st.L), lam(0x7a6a52)); dirt.rotation.x = -Math.PI / 2; dirt.position.set(0, 0.0, -st.L / 2); g.add(dirt);   // ground under the bridge
+      var dirt = new T.Mesh(new T.PlaneGeometry(ROAD_W + 0.6, st.L), lam(0x7a6a52)); dirt.rotation.x = -Math.PI / 2; dirt.position.set(0, -0.1, -st.L / 2); g.add(dirt);   // ground under the bridge (kept below the asphalt: at the same height it flickered through as a yellow line where the ramp starts)
       for (var s = 12; s < st.L - 10; s += 9) { var h = hf(s); if (h < 1.6) continue; [-2.3, 2.3].forEach(function (x) { box(0.8, h - 0.75, 0.8, cm, x, (h - 0.75) / 2, -s, g); }); box(ROAD_W, 0.5, 0.9, cm, 0, h - 1.0, -s, g); }   // piers + cross beams
       for (var r = -1; r <= 1; r += 2) box(60, 0.12, 0.12, 0x8a8a90, 0, 0.1, -st.L / 2 + r * 0.72, g);                                                 // the railway it crosses
       for (var sl = -29; sl <= 29; sl += 1.2) box(0.25, 0.08, 2.1, 0x5a4632, sl, 0.04, -st.L / 2, g);
