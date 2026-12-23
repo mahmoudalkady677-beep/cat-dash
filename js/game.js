@@ -1683,7 +1683,9 @@
     save.boardC.push(G.lastBoard); save.boardC.sort(function (a, b) { return b.s - a.s; }); save.boardC = save.boardC.slice(0, 10);
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function bSub(e) { var sn = Ent.STAGE_NAMES[Math.min(e.st | 0, Ent.STAGE_NAMES.length - 1)]; return L(sn[0], sn[1]) + ' · ' + arNum(e.d | 0) + L(' م', ' m'); }
+  function bSub(e) { var sn = Ent.STAGE_NAMES[Math.min(e.st | 0, Ent.STAGE_NAMES.length - 1)]; return L(sn[0], sn[1]) + ' · ' + (e.d | 0) + L(' م', ' m'); }
+  function ord(n) { var m = n % 100, r = n % 10; return n + (m >= 11 && m <= 13 ? 'th' : r === 1 ? 'st' : r === 2 ? 'nd' : r === 3 ? 'rd' : 'th'); }
+  var boardMore = false;
   function isMe(e) { return boardTab === 'mine' ? e === G.lastBoard : !!e.me; }
   var CI = '<i class="coin-ic mini"></i>';
   function paintBoard() {
@@ -1697,25 +1699,29 @@
     var medal = ['👑', '🥈', '🥉'];
     pod.innerHTML = [1, 0, 2].map(function (i) {
       var e = rows[i]; if (!e) return '<div class="pod p' + (i + 1) + ' empty"></div>';
-      return '<div class="pod p' + (i + 1) + (isMe(e) ? ' me' : '') + '"><span class="pm">' + medal[i] + '</span><b class="pn">' + esc(e.n || L('لاعب', 'Player')) + '</b><span class="ps">' + CI + arNum(e.s) + '</span><span class="pb">' + arNum(i + 1) + '</span></div>';
+      return '<div class="pod p' + (i + 1) + (isMe(e) ? ' me' : '') + '"><span class="pm">' + medal[i] + '</span><b class="pn">' + esc(e.n || L('لاعب', 'Player')) + '</b><span class="ps">' + CI + String(e.s) + '</span><span class="pb">' + ord(i + 1) + '</span></div>';
     }).join('');
-    el.innerHTML = rows.slice(3).map(function (e, k) {
-      return '<div class="brow' + (isMe(e) ? ' me' : '') + '"><span class="rk">' + arNum(k + 4) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + bSub(e) + '</small></span><span class="pt">' + CI + arNum(e.s) + '</span></div>';
+    var rest = rows.slice(3, 10);
+    el.parentNode.classList.toggle('open', boardMore);
+    el.innerHTML = rest.map(function (e, k) {
+      return '<div class="brow' + (k >= 4 && !boardMore ? ' extra' : '') + (isMe(e) ? ' me' : '') + '"><span class="rk">' + ord(k + 4) + '</span><span class="nm">' + esc(e.n || L('لاعب', 'Player')) + '<small>' + bSub(e) + '</small></span><span class="pt">' + CI + String(e.s) + '</span></div>';
     }).join('');
+    var mb = $('boardMore'); mb.style.display = rest.length > 4 ? '' : 'none'; mb.textContent = boardMore ? L('عرض أقل ▲', 'Show less ▲') : L('عرض المزيد ▼', 'Show more ▼');
     var mi = -1; rows.forEach(function (e, i) { if (mi < 0 && isMe(e)) mi = i; });
     if (boardTab === 'world') {
       /* only the top 10 are shown; you appear among them once your best run is good enough, and until then you see how far the 10th place is */
       var t10 = full[Math.min(9, full.length - 1)] && !full[9].me ? full[9].s : (full[10] ? full[10].s : 0), bestS = save.boardC[0] ? save.boardC[0].s : 0;
-      me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + arNum(mi + 1) + '</b><span>' + arNum(rows[mi].s) + '</span>'
-        : bestS > 0 ? '<span>' + L('أحسن جولة ليك', 'Your best') + '</span><b>' + arNum(bestS) + '</b>'
-        : '<span>' + L('اجري وسجّل رقمك عشان تقرّب من أول ١٠', 'Run to start chasing the top 10') + '</span>';
+      me.innerHTML = mi >= 0 ? '<span>' + L('ترتيبك', 'Your rank') + '</span><b>#' + String(mi + 1) + '</b><span>' + String(rows[mi].s) + '</span>'
+        : bestS > 0 ? '<span>' + L('أحسن جولة ليك', 'Your best') + '</span><b>' + String(bestS) + '</b>'
+        : '<span>' + L('اجري وسجّل رقمك عشان تقرّب من أول 10', 'Run to start chasing the top 10') + '</span>';
     }
   }
   function renderBoard() { var n = $('boardNick'); n.placeholder = L('اكتب اسمك', 'Your name'); n.value = save.nick || ''; paintBoard(); if (boardTab === 'world' && wb.state !== 'ok') loadWorld(); }
   btn('btnPlay', function () { Sfx.click(); if (G.state === 'menu' && !ageGateOpen()) startRun(); });
   btn('btnBoard', function () { Sfx.click(); renderBoard(); showScreen('board'); });
-  btn('bTabWorld', function () { Sfx.click(); boardTab = 'world'; wb.state = 'idle'; renderBoard(); });
+  btn('bTabWorld', function () { Sfx.click(); boardTab = 'world'; boardMore = false; wb.state = 'idle'; renderBoard(); });
   btn('bTabMine', function () { Sfx.click(); boardTab = 'mine'; paintBoard(); });
+  btn('boardMore', function () { Sfx.click(); boardMore = !boardMore; paintBoard(); });
   btn('btnBoardBack', function () { Sfx.click(); persist(); showScreen('start'); });
   if ($('boardNick')) $('boardNick').addEventListener('input', function () { save.nick = this.value.replace(/[<>&"]/g, '').slice(0, 30); persist(); paintBoard(); });
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
