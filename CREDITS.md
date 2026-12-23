@@ -22,3 +22,8 @@ The Oculus barks (CC BY 4.0) need credit; it is shown on the start screen. The p
 - The hero lines (`sfx/voice-*.mp3`) were generated with ElevenLabs text-to-speech on the project owner's account (a different Egyptian Arabic voice for each hero: "Ziad", "Farida", "Mostafa", "Ghozlan", "Nadia", "Gamal"; Eleven v3 model for the Arabic lines, English lines use "Sattar" and "Ghozlan"). If a clip can't load, the game falls back to the device's built-in speech voice (Web Speech API).
 - The signature sound effects (street whistle, pop sparkle, rope whoosh, ninja swish, cosmic sweep, brass fanfare) are synthesized live with Web Audio in `js/audio.js`.
 - Cleo's clip was re-filtered (lowpass 6 kHz) and turned down to remove clipping.
+
+## Fonts and opening-screen art
+- Lalezar - Copyright 2015 The Lalezar Project Authors (https://github.com/BornaIz/Lalezar) - SIL Open Font License 1.1 (`fonts/`).
+- Lilita One - Copyright 2011 Juan Montoreano - SIL Open Font License 1.1 (`fonts/`).
+- `img/*.webp` were rendered from the game's own 3D models and streets.

@@ -2244,6 +2244,7 @@
     var vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N), base = new Float32Array(N * 3), next = 0, tmp = new T.Color();
     for (var i = 0; i < N; i++) pos[i * 3 + 1] = -999;
     return {
+      points: pts,
       burst: function (x, y, z, color, n, speed, up) {
         tmp.setHex(color);
         for (var k = 0; k < n; k++) {

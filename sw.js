@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v168';
+var VERSION = 'catdash-v169';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/config.js', 'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
@@ -22,6 +22,9 @@ var CORE = [
   'sfx/voice-stumble_dash_ar.mp3', 'sfx/voice-stumble_kid_ar.mp3', 'sfx/voice-stumble_leo_ar.mp3', 'sfx/voice-stumble_maya_ar.mp3',
   'sfx/voice-stumble_nova_ar.mp3',
   'sfx/chant-ahly.mp3', 'sfx/chant-zamalek.mp3',
+  'img/street.webp', 'img/street-blur.webp', 'img/logo.webp', 'img/logo-ar.webp', 'img/dog-0.webp', 'img/dog-1.webp', 'img/wave-kid.webp',
+  'img/run-kid.webp', 'img/run-aria.webp', 'img/run-leo.webp', 'img/run-maya.webp', 'img/run-nova.webp', 'img/run-dash.webp',
+  'fonts/lalezar-arabic-400-normal.woff2', 'fonts/lilita-one-latin-400-normal.woff2',
   'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];

@@ -281,9 +281,9 @@
   // shop showcase pedestal (rises out of the street while the shop is open)
   var pedestal = new T.Group(), PED_H = 0.26;
   (function () {
-    var base = new T.Mesh(new T.CylinderGeometry(1.1, 1.22, PED_H, 40), new T.MeshStandardMaterial({ color: 0x2a3142, roughness: 0.55, metalness: 0.3 }));
+    var base = new T.Mesh(new T.CylinderGeometry(1.1, 1.22, PED_H, 40), new T.MeshStandardMaterial({ color: 0xd0761a, roughness: 0.5, metalness: 0.25 }));
     base.position.y = PED_H / 2; pedestal.add(base);
-    var top = new T.Mesh(new T.CircleGeometry(1.06, 40), new T.MeshStandardMaterial({ color: 0x3b4458, roughness: 0.4, metalness: 0.2 })); top.rotation.x = -Math.PI / 2; top.position.y = PED_H + 0.002; pedestal.add(top);
+    var top = new T.Mesh(new T.CircleGeometry(1.06, 40), new T.MeshStandardMaterial({ color: 0xffc94a, roughness: 0.42, metalness: 0.15 })); top.rotation.x = -Math.PI / 2; top.position.y = PED_H + 0.002; pedestal.add(top);
     var rim = new T.Mesh(new T.TorusGeometry(1.1, 0.035, 8, 48), new T.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.25, emissive: 0x3a2600 })); rim.rotation.x = Math.PI / 2; rim.position.y = PED_H; pedestal.add(rim);
     for (var i = 0; i < 4; i++) { var st = new T.Mesh(new T.BoxGeometry(1.7, 0.012, 0.09), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 })); st.position.y = PED_H + 0.006; st.rotation.y = i * Math.PI / 4; pedestal.add(st); }
   })();
@@ -369,8 +369,8 @@
     function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
   function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
     Ent.applySkin(runner.cat, skinById(save.skin)); Ent.applyRunner(runner, runnerById(save.runner));
-    if ($('bestScore')) $('bestScore').textContent = save.high;
-    $('totalCoins').textContent = save.coins; $('mScoreMult').textContent = 'x' + save.pm;
+    $('totalCoins').textContent = fmt(save.coins); $('bestScore').textContent = fmt(save.high); $('mScoreMult').textContent = 'x' + save.pm;
+    homeCat(); homeShow(save.runner); HOME.frame = null;
   }
 
 
@@ -500,6 +500,7 @@
     }
   }
   function resetRun() {
+    stageExit();
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
@@ -769,6 +770,75 @@
       if (P.y > 0) { var hp = P.y / 0.5; runner.hips[0].rotation.x = 0.7 * hp; runner.hips[1].rotation.x = 0.35 * hp; runner.knees[0].rotation.x = -1.1 * hp; runner.knees[1].rotation.x = -0.8 * hp; }
     }
   }
+  /* ---------- home stage: the start screen and the shop show the hero on a golden podium in front of a warm sunburst. The street is not drawn at all
+     there (camera layer 1 holds only the stage), so the menu is light; it is still sent to the GPU with a 1x1-pixel draw so a run starts smoothly. ---------- */
+  var HOME = { on: false, id: 'kid', cat: null, warm: 3, frame: null, waveIn: 1.2, FOV: 30 };
+  function stageLayers(o) { o.traverse(function (c) { c.layers.enable(1); }); }
+  var stageBack = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: 0 }, asp: { value: 1 }, cy: { value: 0 } },
+    vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0.999, 1.0); }',
+    fragmentShader: 'varying vec2 v; uniform float t, asp, cy; void main() { vec2 p = vec2(v.x * asp, v.y - cy); float r = length(p), a = atan(p.y, p.x) + t * 0.07;' +
+      ' vec3 c = mix(vec3(1.0, 0.76, 0.34), vec3(0.92, 0.41, 0.18), smoothstep(0.0, 0.6, r)); c = mix(c, vec3(0.42, 0.11, 0.33), smoothstep(0.42, 1.2, r));' +
+      ' float s = abs(fract(a * 3.18310) - 0.5) * 2.0; c += vec3(0.13, 0.11, 0.07) * smoothstep(0.44, 0.56, s) * (1.0 - smoothstep(0.15, 1.1, r)); gl_FragColor = vec4(c, 1.0); }' }));
+  stageBack.frustumCulled = false; stageBack.renderOrder = -1000; stageBack.layers.set(1); scene.add(stageBack);
+  [hemi, sun, rim].forEach(function (l) { l.layers.enable(1); }); [pedestal, runner.root].forEach(stageLayers); stageLayers(particles.points);
+  ['applyRunner', 'applySkin'].forEach(function (k) { var f = Ent[k]; Ent[k] = function (o, d) { var r = f.call(Ent, o, d); if (o === runner || o === runner.cat) stageLayers(runner.root); return r; }; });
+  function isHome() { return G.state === 'menu' && !G.shop; }
+  function loveCat() { return HOME.on && HOME.cat ? HOME.cat : runner.cat; }
+  function homeCat() {
+    if (!HOME.cat) { var c = HOME.cat = Ent.createStoryCat(skinById(save.skin)); c.position.set(0.74, PED_H + 0.37, 0.45); c.rotation.y = -0.18; c.visible = false; scene.add(c); }
+    Ent.applySkin(HOME.cat, skinById(save.skin)); HOME.cat.userData.fish.visible = false; stageLayers(HOME.cat);
+  }
+  function homeShow(id) {                                          // hero + name plate; a locked hero shows the price instead of the role
+    var it = runnerById(id), own = save.ownedRunners.indexOf(id) >= 0, el = $('homeTag'); HOME.id = id;
+    el.querySelector('b').textContent = it.name; el.classList.toggle('locked', !own);
+    el.querySelector('small').innerHTML = own ? it.role : '&#128274; <i class="coin-ic"></i>' + fmt(it.cost);
+  }
+  function homeStep(d) {
+    var l = Ent.RUNNERS, i = 0; for (var k = 0; k < l.length; k++) if (l[k].id === HOME.id) i = k;
+    var it = l[(i + d + l.length) % l.length]; homeShow(it.id); Ent.applyRunner(runner, it);
+    if (save.ownedRunners.indexOf(it.id) >= 0) { save.runner = it.id; persist(); }
+    prev.cat = save.skin; dance(it.id);
+  }
+  function homeLeave() {                                           // from the stage back to the street: one short fade hides the change of scene
+    if (HOME.cat) HOME.cat.visible = false;
+    if (HOME.on) { HOME.on = false; runner.cat.visible = true; runner.rimPaws.forEach(function (p) { p.visible = true; }); }
+  }
+  function stageExit() {
+    if (G.state !== 'menu') return;
+    if (!G.trial && HOME.id !== save.runner) setTimeout(function () { toast(L('بتجري بـ ' + runnerById(save.runner).ar, 'Running as ' + runnerById(save.runner).name), true); }, 500);
+    homeLeave(); camera.position.set(3.3, 2.9, -4.2); camLook.set(0.1, 2.25, 0); G.fov = G.baseFov; G.shopK = 0;
+    var f = $('stageFade'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  }
+  function homeMeasure() {                                         // where the hero has to stand on this screen: between the logo and the buttons
+    var W = window.innerWidth, H = window.innerHeight, lg = $('homeLogo'), bt = $('homeBottom'), land = W > H && H <= 520; if (!bt.offsetHeight) return HOME.frame;
+    var top = land ? $('homeTop').offsetTop + $('homeTop').offsetHeight + 4 : lg.offsetTop + lg.offsetHeight + 6, bot = land ? H - 14 : bt.offsetTop - 14;
+    var wpp = Math.max(3.55 / Math.max(120, bot - top), 2.45 / W);
+    HOME.frame = { x: land ? -(0.475 - 0.5) * W * wpp : 0, y: -0.3 + (bot - H / 2) * wpp, d: H * wpp / 2 / Math.tan(HOME.FOV * Math.PI / 360), cy: 1 - (bot - 1.75 / wpp) / H * 2 };
+    return HOME.frame;
+  }
+  function homeUpdate(dt, t) {
+    var on = isHome(), c = HOME.cat;
+    if (on !== HOME.on) { if (on) { HOME.on = true; HOME.waveIn = 0.9; } else homeLeave(); }
+    if (!on || !c) return;
+    c.visible = true; runner.cat.visible = false; runner.rimPaws.forEach(function (p) { p.visible = false; });
+    if (G.danceT <= 0 && G.waveT <= 0 && (HOME.waveIn -= dt) <= 0) { HOME.waveIn = 5.5 + Math.random() * 3; G.waveT = 1.8; }
+    var u = c.userData, R = runner.react, joy = (t % 7.5) < 6.7 || R.petT > 0, pet = R.petT > 0 ? 1 : 0, m = R.meow || 0;
+    u.head.rotation.z = Math.sin(t * (pet ? 9 : 1.7)) * (0.09 + pet * 0.05); u.head.rotation.x = -0.08 - m * 0.2; u.head.rotation.y = -0.12 + Math.sin(t * 0.9) * 0.16;
+    if (u.tail) u.tail.rotation.z = Math.sin(t * 2.6) * 0.35;
+    c.scale.y = 1 + Math.sin(t * 2.2) * 0.012;
+    for (var h = 0; h < u.happy.length; h++) { u.happy[h].visible = joy; u.eyes[h].visible = !joy; u.blush[h].visible = joy; }
+    if (u.blushM) u.blushM.opacity = 0.6;
+  }
+  function drawFrame() {
+    if (G.state === 'menu' && HOME.warm > 0) { HOME.warm--; tinyDraw(); }
+    renderer.render(scene, camera);
+  }
+  function tinyDraw() {                                            // draw the street into one pixel: uploads whatever changed in it
+    var ly = camera.layers.mask; camera.layers.set(0); renderer.getViewport(_pv); renderer.setViewport(0, 0, 1, 1);
+    try { renderer.render(scene, camera); } finally { renderer.setViewport(_pv); camera.layers.mask = ly; }
+  }
+  btn('homePrev', function () { homeStep(-1); }); btn('homeNext', function () { homeStep(1); });
+  btn('homeTag', function () { Sfx.click(); var id = HOME.id; openShop(); if (id !== prev.runner) { prev.runner = id; renderShop(true); scrollToCard('.scard[data-id="' + id + '"]'); } });
   /* ---------- love: floating hearts, the cat nuzzles / purrs / thanks the hero, and can be petted on the start screen & in the shop ---------- */
   var HEARTS = { pool: [], tex: null, v: new T.Vector3(), v2: new T.Vector3() };
   function heartTex() {
@@ -782,13 +852,13 @@
   }
   function spawnHearts(n, big) {
     if (G.shop) return;                                                    // no floating hearts over the shop title
-    var head = runner.cat.userData.head; head.getWorldPosition(HEARTS.v);
+    var head = loveCat().userData.head; head.getWorldPosition(HEARTS.v);
     for (var i = 0; i < n; i++) {
       var h = null;
       for (var k = 0; k < HEARTS.pool.length; k++) if (!HEARTS.pool[k].userData.alive) { h = HEARTS.pool[k]; break; }
       if (!h) {
         if (HEARTS.pool.length >= 40) return;
-        h = new T.Sprite(new T.SpriteMaterial({ map: heartTex(), transparent: true, depthTest: false, depthWrite: false })); h.renderOrder = 20; h.userData = {}; scene.add(h); HEARTS.pool.push(h);
+        h = new T.Sprite(new T.SpriteMaterial({ map: heartTex(), transparent: true, depthTest: false, depthWrite: false })); h.renderOrder = 20; h.layers.enable(1); h.userData = {}; scene.add(h); HEARTS.pool.push(h);
       }
       var d = h.userData; d.alive = true; d.t = -i * 0.09; d.life = 1.5 + Math.random() * 0.7; d.vx = (Math.random() - 0.5) * 0.7; d.vy = 0.8 + Math.random() * 0.6;
       d.sz = (0.2 + Math.random() * 0.14) * (big ? 1.35 : 1); d.ph = Math.random() * 6;
@@ -814,11 +884,12 @@
   function meowOk(gap) { if (G.t - (G.lastAnyMeow == null ? -99 : G.lastAnyMeow) < gap) return false; G.lastAnyMeow = G.t; return true; }
   function catHit(px, py) {                  // is the finger on (or near) the cat? projected head position + a generous radius
     var rect = renderer.domElement.getBoundingClientRect(), v = HEARTS.v2;
-    runner.cat.userData.head.getWorldPosition(v);
+    loveCat().userData.head.getWorldPosition(v);
+    if (HOME.on) v.y -= 0.3;                                                // on the stage the whole cat counts, not only her head
     var dist = Math.max(0.5, v.distanceTo(camera.position)); v.project(camera);
     var sx = rect.left + (v.x * 0.5 + 0.5) * rect.width, sy = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
     var ppu = rect.height / (2 * Math.tan(camera.fov * Math.PI / 360) * dist);
-    return Math.hypot(px - sx, py - sy) < Math.max(46, 0.6 * ppu);
+    return Math.hypot(px - sx, py - sy) < Math.max(46, (HOME.on ? 0.72 : 0.6) * ppu);
   }
   function petCat(quiet) {                   // quiet = the shop already played the cat's own voice
     var R = runner.react; R.petT = 1.7; R.loveT = Math.max(R.loveT || 0, 2.4); spawnHearts(9, true); Sfx.heart(); buzz(12);
@@ -835,7 +906,7 @@
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 600) return;
       if (e.target.closest && e.target.closest('button,.scard,.carousel,.panel,.ui-btn,a,input,select,label,.tabs,.stats')) return;
       var sc = document.querySelector('.screen:not(.hidden)'); if (sc && sc.id !== 'screen-start' && sc.id !== 'screen-shop') return;
-      if (catHit(e.clientX, e.clientY)) petCat(); else { Sfx.init(); Sfx.resume(); Sfx.click(); startRun(); }      // tap anywhere on the open screen = run
+      if (catHit(e.clientX, e.clientY)) petCat(); else { Sfx.init(); Sfx.resume(); prev.cat = save.skin; dance(HOME.id); }      // a tap on the stage makes the hero dance; only the big button starts a run (a miss next to an arrow used to start one)
     });
   }
   function updateLove(dt) {
@@ -860,7 +931,7 @@
     updateHearts(dt);
   }
   function goMenu() {
-    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; menuMusic(); G.speed = 8; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
+    clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; menuMusic(); G.speed = 0; HOME.warm = 3; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
     if (world.stage() !== 0) world.setStage(0, true); if ($('stageBan')) $('stageBan').classList.remove('show');
     refreshSkinUI(); showScreen('start');
@@ -1701,7 +1772,7 @@
   var DANCE_LEN = 2.5;
   function dance(id) { G.danceId = id; G.danceT = DANCE_LEN; G.danceBeat = -1; G.waveT = 0; Sfx.runnerVoice(id); heroSpeak(id, prev.cat || save.skin); }
   window.__dance = dance;
-  function closeShop() { G.shop = false; pendingBuy = null; showScreen('start'); refreshSkinUI(); }
+  function closeShop() { G.shop = false; if (shopTab === 'cats') G.shopK = 0; pendingBuy = null; showScreen('start'); refreshSkinUI(); }
   function buyOrSelect(key) {
     var p = key.split(':'), kind = p[0], id = p[1];
     if (kind === 'up') {
@@ -1910,20 +1981,29 @@
   btn('setTut', function () { Sfx.click(); save.tutDone = false; persist(); try { localStorage.removeItem('tutorialCompleted'); } catch (e) {} ov('screen-settings', false); if (G.state === 'menu') startRun(false); });
   function ageGateOpen() { return !$('screen-age').classList.contains('hidden'); }
   function showAgeGate() {
-    var h = ''; ['kid', 'aria', 'leo'].forEach(function (id) { h += runnerArt(runnerById(id)); });
-    $('ageHeroes').innerHTML = h;
-    $('ageTitle').textContent = L('اكتب اسمك وسنّك', 'Please enter your name and age'); $('ageOk').textContent = L('تأكيد', 'Confirm');
-    $('nameIn').placeholder = L('اسمك', 'Your name'); $('nameIn').value = save.nick || '';
-    if (save.age > 0) { $('ageRange').value = save.age; $('ageVal').textContent = ageText(save.age); }
-    ov('screen-age', true);
+    $('ageTitle').textContent = L('أهلاً يا بطل!', 'Hey, champ!'); $('ageOk').textContent = L('يلا نلعب', "Let's play");
+    $('nameLbl').textContent = L('اسمك إيه؟', "What's your name?"); $('ageLbl').textContent = L('عندك كام سنة؟', 'How old are you?');
+    $('nameIn').placeholder = L('اكتب اسمك هنا', 'Type your name'); $('nameIn').value = save.nick || '';
+    setAge(save.age > 0 ? save.age : 18); ov('screen-age', true);
   }
-  function ageText(n) { return (n < 10 ? '0' : '') + n; }
-  $('ageRange').addEventListener('input', function () { $('ageVal').textContent = ageText(+$('ageRange').value); });
+  function setAge(n) { n = Math.max(1, Math.min(99, n)); $('ageRange').value = n; $('ageVal').textContent = n; }
+  [['ageMinus', -1], ['agePlus', 1]].forEach(function (p) {          // tap = one year, press and hold = keeps counting, faster and faster
+    var el = $(p[0]), tm = 0, n = 0;
+    function tick() { setAge(+$('ageRange').value + p[1]); n++; tm = setTimeout(tick, n < 2 ? 380 : n < 8 ? 130 : 55); }
+    function stop() { clearTimeout(tm); tm = 0; }
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); stop(); n = 0; Sfx.init(); Sfx.resume(); Sfx.click(); tick(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, stop); });
+    el.addEventListener('click', function (e) { if (e.detail === 0) setAge(+$('ageRange').value + p[1]); });          // keyboard
+  });
+  var typT = 0;                                                      // while the keyboard is up the card moves to the top so it never covers the name
+  $('nameIn').addEventListener('focus', function () { clearTimeout(typT); $('screen-age').classList.add('typing'); $('ageErr').textContent = ''; });
+  $('nameIn').addEventListener('input', function () { $('ageErr').textContent = ''; });
+  $('nameIn').addEventListener('blur', function () { typT = setTimeout(function () { $('screen-age').classList.remove('typing'); window.scrollTo(0, 0); }, 260); });
+  $('nameIn').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') $('nameIn').blur(); });
   btn('ageOk', function () {
-    var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30);
-    if (!nm) { Sfx.deny(); $('ageErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); $('nameIn').focus(); $('nameIn').style.animation = 'none'; void $('nameIn').offsetWidth; $('nameIn').style.animation = 'pulse .4s 2'; return; }
-    if (n < 1) { Sfx.deny(); $('ageErr').textContent = L('اختار سنّك', 'Please choose your age'); $('ageVal').style.animation = 'none'; void $('ageVal').offsetWidth; $('ageVal').style.animation = 'pulse .4s 2'; return; }
-    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); Sfx.power(); ov('screen-age', false);
+    var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30), el = $('nameIn');
+    if (!nm) { Sfx.deny(); el.focus(); $('ageErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'pulse .4s 2'; return; }
+    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); HOME.waveIn = 0.2;
   });
   window.__age = { show: showAgeGate };
 
@@ -2296,6 +2376,7 @@
   /* ---------- visuals ---------- */
   var introLook = new T.Vector3(), camPos = new T.Vector3(), camLook = new T.Vector3(), menuPos = new T.Vector3(), menuLook = new T.Vector3(), gamePos = new T.Vector3(), gameLook = new T.Vector3();
   function layoutCamera(dt) {
+    camera.layers.set(G.state === 'menu' ? 1 : 0);
     if (window.__camHold) return;                // test hook: lets automated screenshots frame the scene
     var aspect = camera.aspect, tanV = Math.tan(G.baseFov * Math.PI / 360);
     var dist = Math.max(7.6, Math.min(13, 4.0 / (tanV * aspect)));   // closer chase camera: the runner reads bigger on phones
@@ -2314,9 +2395,11 @@
     G.camC = (G.camC || 0) + (wantC - (G.camC || 0)) * Math.min(1, dt * (wantC < G.camC ? 5 : 2.2));
     gamePos.y += G.camC; gamePos.z += G.camC * 0.35;
     var portrait = aspect < 1;
-    menuPos.set(portrait ? 3.3 : 2.6, portrait ? 2.9 : 1.9, portrait ? -4.2 : -5.6);          // front three-quarter: faces, expressions and the cat's hearts
-    menuLook.set(portrait ? 0.1 : -0.9, portrait ? 2.25 : 1.3, 0);
-    menuPos.x += Math.sin(G.t * 0.5) * 0.25; menuPos.y += Math.sin(G.t * 0.37) * 0.07;   // slow hero-shot sway on the menu
+    if (G.shop && G.shopK < 0.02 && shopTab === 'cats') G.shopK = 1;                       // the cats tab looks from the other side: cut instead of flying through the hero
+    var hf = HOME.frame || homeMeasure() || { x: 0, y: 1.6, d: 11, cy: 0 };
+    menuPos.set(hf.x + Math.sin(G.t * 0.5) * 0.1, hf.y + 0.35, hf.d); menuLook.set(hf.x, hf.y, 0);       // home stage: the hero between the logo and the buttons, with a very slow sway
+    stageBack.material.uniforms.t.value = G.t; stageBack.material.uniforms.asp.value = aspect;
+    stageBack.material.uniforms.cy.value = hf.cy + (0.3 - hf.cy) * G.shopK;
     G.shopK += ((G.shop && G.state === 'menu' ? 1 : 0) - G.shopK) * Math.min(1, dt * 4);
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
       var sk3 = G.shopK * G.shopK * (3 - 2 * G.shopK);
@@ -2327,7 +2410,7 @@
       menuLook.lerp(tmpV, sf);
     }
     var target = (G.state === 'menu') ? 0 : 1;
-    G.camBlend += (target - G.camBlend) * Math.min(1, dt * 3.2);
+    G.camBlend = target ? G.camBlend + (target - G.camBlend) * Math.min(1, dt * 3.2) : 0;          // back to the stage: cut, no swing through the street
     var b = G.camBlend; b = b * b * (3 - 2 * b);
     camPos.lerpVectors(menuPos, gamePos, b); camLook.lerpVectors(menuLook, gameLook, b);
     if (G.state === 'story') {
@@ -2359,7 +2442,7 @@
     // dynamic FOV: widens as the run gets faster (and a bit more with Super Sneakers)
     var sp01 = G.state === 'playing' ? Math.max(0, Math.min(1, (G.speed - 14) / 18)) : 0;
     var fovT = G.baseFov + (sp01 * 9 + (P.sneakers > 0 && G.state === 'playing' ? 3 : 0)) * b;
-    G.fov += (fovT - G.fov) * Math.min(1, dt * 3);
+    if (G.state === 'menu') { var hk = G.shopK * G.shopK * (3 - 2 * G.shopK); G.fov = HOME.FOV + (G.baseFov - HOME.FOV) * hk; } else G.fov += (fovT - G.fov) * Math.min(1, dt * 3);
     if (Math.abs(camera.fov - G.fov) > 0.01) { camera.fov = G.fov; camera.updateProjectionMatrix(); }
     sky.position.copy(camera.position);
   }
@@ -2369,7 +2452,7 @@
     if (G.state === 'intro') mode = IN.t < 1.4 ? 'stand' : 'run';
     else if (G.state === 'story') mode = SC.t < STORY_PRE ? 'stand' : 'run';
     else if (G.state === 'dying' || G.state === 'over') mode = 'dead';
-    else if (G.state === 'menu') mode = G.shopK > 0.5 ? 'stand' : 'idle';
+    else if (G.state === 'menu') mode = 'stand';
     else if (P.slideT > 0 && P.grounded) mode = 'slide';
     else if (!P.grounded) mode = 'jump';
     var t = performance.now() / 1000, R = runner.react;
@@ -2384,8 +2467,6 @@
     var cT = HV.k > 0.5 ? ((P.slideT > 0 && P.grounded) ? 1 : (!P.grounded ? 0.45 : 0) + 0.7 * (HV.sq || 0)) : 0;      // deep crouch for ducks, a tuck in the air, a bend on landing
     runner.crouch = (runner.crouch || 0) + (Math.min(1.2, cT) - (runner.crouch || 0)) * Math.min(1, dt * 14);
         Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
-    G.mf = (G.mf || 0) + (((G.state === 'menu' && !G.shop) ? 1 : 0) - (G.mf || 0)) * Math.min(1, dt * 9);      // on the start screen she turns round to face the front camera
-    if (runner.cat.userData.inCarrier) { runner.cat.rotation.y = Math.PI * G.mf; runner.cat.position.x = 0.3 * G.mf; for (var rp = 0; rp < 2; rp++) runner.rimPaws[rp].position.z *= 1 - 2 * G.mf; }
     if (G.state === 'intro') poseIntro(t); else if (G.state === 'story') poseStory();
     if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
@@ -2399,21 +2480,21 @@
     runner.root.position.set(P.x, G0 + P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(performance.now() / 1000 * 6.5) * 0.035 * HV.k : 0), 0);
     runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? ((HV.bank || 0) * 0.8 + (HV.roll || 0)) * HV.k : 0);
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
-    if (G.state === 'menu') { runner.root.rotation.y = Math.sin(t * 0.8) * 0.25; }
-    pedestal.visible = G.shopK > 0.01;
+    pedestal.visible = G.state === 'menu'; homeUpdate(dt, t);
     if (pedestal.visible) {
-      var pk = G.shopK * G.shopK * (3 - 2 * G.shopK);
-      if (G.shop && G.danceT > 0) { var tgtSpin = Math.round(G.spin / (Math.PI * 2)) * Math.PI * 2; G.spin += (tgtSpin - G.spin) * Math.min(1, dt * 7); G.spinV = 0; }   // dance faces the camera
-      else if (G.shop) { G.spin += (0.45 + G.spinV) * dt; G.spinV *= Math.exp(-dt * 2.5); }
+      var pk = 1, hm = 1 - G.shopK;                                                       // hm: 1 on the home stage, 0 in the shop
+      if (!G.shop || G.danceT > 0) { var tgtSpin = Math.round(G.spin / (Math.PI * 2)) * Math.PI * 2; G.spin += (tgtSpin - G.spin) * Math.min(1, dt * 7); G.spinV = 0; }   // dance faces the camera
+      else { G.spin += (0.45 + G.spinV) * dt; G.spinV *= Math.exp(-dt * 2.5); }
       pedestal.position.set(0, 0, 0); pedestal.scale.set(1, Math.max(0.01, pk), 1); pedestal.rotation.y = G.spin;
-      runner.root.position.y = PED_H * pk; runner.blob.visible = false;
-      runner.root.rotation.y = runner.root.rotation.y * (1 - pk) + (G.spin + Math.PI) * pk;   // start facing the camera
+      runner.root.position.y = PED_H * pk; runner.root.position.x -= 0.2 * hm; runner.blob.visible = false;
+      runner.root.rotation.y = runner.root.rotation.y * (1 - pk) + (G.spin + Math.PI + Math.sin(t * 0.8) * 0.14 * hm) * pk;   // start facing the camera
       G.danceT = Math.max(0, G.danceT - dt);
       if (G.danceT > 0) runner.root.rotation.y += poseDance(G.danceId, DANCE_LEN - G.danceT, Math.min(1, G.danceT * 4, (DANCE_LEN - G.danceT) * 6)) * pk;
       else { runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
       var beat = G.danceT > 0 ? Math.pow(Math.max(0, Math.cos((DANCE_LEN - G.danceT) * Math.PI * 2 * 2.2)), 4) : 0;
-      shopGlow.material.opacity = (0.35 + Math.sin(t * 3) * 0.12 + beat * 0.5) * pk;
-      if (G.danceT > 0 && G.shop) {                // confetti and sparkles in the hero's colours on the beat
+      if (hm > 0.5) shopGlow.material.color.setHex(0xffc83d);
+      shopGlow.material.opacity = (0.16 + Math.sin(t * 3) * 0.05 + beat * 0.2) * pk;
+      if (G.danceT > 0) {                // confetti and sparkles in the hero's colours on the beat
         var dd = runnerById(G.danceId), bi = Math.floor((DANCE_LEN - G.danceT) / 0.45);
         if (bi !== G.danceBeat) { G.danceBeat = bi; var cols = [dd.trail || dd.topDk, dd.top, dd.shoe, 0xffffff];
           for (var cf = 0; cf < 4; cf++) particles.burst((Math.random() - 0.5) * 1.6, PED_H + 1.6 + Math.random() * 1.2, (Math.random() - 0.5) * 1.0, cols[cf], 3, 2.2, 1.5); }
@@ -2514,6 +2595,7 @@
 
   /* ---------- main loop ---------- */
   function resize() {
+    HOME.frame = null;
     var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
     G.prMax = Math.min(window.devicePixelRatio || 1, 2); G.pr = Math.min(G.pr || G.prMax, G.prMax);
     renderer.setPixelRatio(G.pr);
@@ -2526,7 +2608,7 @@
   resize();
 
   function step(dt) {
-    var menuSpeed = 8;
+    var menuSpeed = 0;
     if (G.state === 'playing') updatePlaying(dt);
     else if (G.state === 'intro') updateIntro(dt);
     else if (G.state === 'story') updateStory(dt);
@@ -2586,7 +2668,7 @@
       }
     }
     sky.material.uniforms.time.value += dt;
-    renderer.render(scene, camera);
+    drawFrame();
   }
 
   /* send a freshly built model's vertex buffers to the GPU now (one 1x1-pixel draw while the menu idles) instead of on the frame it first
@@ -2595,8 +2677,7 @@
   function preUpload(pm) {
     var p0 = pm.position.clone(), q0 = pm.quaternion.clone();
     camera.getWorldDirection(_pd); pm.position.copy(camera.position).addScaledVector(_pd, 12); scene.add(pm); pm.updateMatrixWorld(true);
-    renderer.getViewport(_pv); renderer.setViewport(0, 0, 1, 1);
-    try { renderer.render(scene, camera); } finally { renderer.setViewport(_pv); scene.remove(pm); pm.position.copy(p0); pm.quaternion.copy(q0); pm.updateMatrixWorld(true); }
+    try { tinyDraw(); } finally { scene.remove(pm); pm.position.copy(p0); pm.quaternion.copy(q0); pm.updateMatrixWorld(true); }
   }
   /* compile every shader up front (hidden storm, scooter, night and effect materials too), so nothing stalls the first time it shows up mid-run */
   var upDone = new Set();
