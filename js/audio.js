@@ -214,7 +214,7 @@
             var n = 0, o = 0; bufs.forEach(function (b) { n += b.byteLength; });
             var all = new Uint8Array(n); bufs.forEach(function (b) { all.set(new Uint8Array(b), o); o += b.byteLength; });
             self._raw = all.buffer; self._decode();
-          }).catch(function () {});
+          }).catch(function () { self.packFail = true; });
       } catch (e) {}
     },
     _decode: function () {
@@ -230,7 +230,7 @@
         self.packDelay = Math.max(0, Math.min(0.2, i / sr - self.LEAD));
         self.pack = buf; self._decoding = false;
       };
-      var bad = function () { self._decoding = false; };
+      var bad = function () { self._decoding = false; self.packFail = true; };
       try { var pr = c.decodeAudioData(ab.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
     },
     has: function () { return !!this.pack; },
@@ -637,7 +637,7 @@
   function hit(p, b) { return p.charCodeAt(b) === 120; }
   var Music = {
     on: false, muted: false, gain: null, step: 0, nextT: 0, timer: null, mode: 'run',
-    vol: function () { return (Sfx.has() ? 0.36 : 0.42) * (this.mode === 'menu' ? 0.55 : 1); },   // the menu gets a softer, drum-light version of the tune
+    vol: function () { return (Sfx.has() ? 0.36 : 0.42) * (this.mode === 'menu' ? 0.8 : 1); },   // the opening and the menu play the very same tune as the run, a little quieter
     _ensure: function () {
       var c = Sfx.ctx; if (!c) return null;
       if (!this.gain) { this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(Sfx.master); }
@@ -647,6 +647,7 @@
     start: function (mode) {
       var c = this._ensure(); if (!c) return;
       mode = mode || 'run';
+      if (!Sfx.has()) Sfx._decode();
       if (this.on) { if (this.mode !== mode) { this.mode = mode; this.gain.gain.cancelScheduledValues(c.currentTime); this.gain.gain.setTargetAtTime(this.muted ? 0 : this.vol(), c.currentTime, 0.4); } return; }
       this.mode = mode;
       this.on = true; this.step = 0; this.nextT = c.currentTime + 0.06;
@@ -663,6 +664,7 @@
       var c = Sfx.ctx; if (!c || !this.on) return;
       if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.02;   // fell behind (tab was throttled)
       var real = Sfx.has();
+      if (!real && !Sfx.packFail) { this.step = 0; this.nextT = c.currentTime + 0.06; return; }   // wait for the recorded instruments instead of starting with buzzy computer tones
       var ahead = c.currentTime + (global.__gameBusy ? 0.7 : 0.15);              // while the game is still building behind the loading scene, queue further ahead so the tune never stutters
       while (this.nextT < ahead) {
         if (real) this._mar(this.step, this.nextT); else this._note(this.step, this.nextT);
@@ -690,14 +692,13 @@
       var s = st % 64, bar = (s / 16) | 0, b = s % 16, pass = (st / 64) | 0, g = this.gain, sw = (b % 2) ? MSTEP * 0.12 : 0;
       var tt = t + sw;                                          // a touch of swing on the off 16ths
       // percussion
-      var calm = this.mode === 'menu';
-      if (!calm && (hit(P_KICK, b) || (pass % 2 && b === 14 && bar === 3))) Sfx.play('kick', { at: t, vol: 0.95, dest: g });
+      if ((hit(P_KICK, b) || (pass % 2 && b === 14 && bar === 3))) Sfx.play('kick', { at: t, vol: 0.95, dest: g });
       if (hit(P_BONGH, b)) Sfx.play('bongoH', { at: tt, vol: 0.5, dest: g, rate: 1.02 });
       if (hit(P_BONGL, b)) Sfx.play('bongoL', { at: tt, vol: 0.55, dest: g });
       if (hit(P_BONGM, b)) Sfx.play('bongoM', { at: tt, vol: 0.45, dest: g });
-      if (!calm && hit(P_TAMB, b)) Sfx.play('tamb', { at: t, vol: 0.42, dest: g });
-      if (!calm && hit(P_WOOD, b) && bar % 2) Sfx.play('wood', { at: t, vol: 0.38, dest: g });
-      if (!calm || b % 4 === 2) Sfx.play(b % 2 ? 'shakeU' : 'shakeD', { at: tt, vol: b % 4 === 2 ? 0.34 : 0.2, dest: g });
+      if (hit(P_TAMB, b)) Sfx.play('tamb', { at: t, vol: 0.42, dest: g });
+      if (hit(P_WOOD, b) && bar % 2) Sfx.play('wood', { at: t, vol: 0.38, dest: g });
+      Sfx.play(b % 2 ? 'shakeU' : 'shakeD', { at: tt, vol: b % 4 === 2 ? 0.34 : 0.2, dest: g });
       // bass marimba: root on 1, octave bounce on the off-beats
       var r = MROOT[bar];
       if (b === 0 || b === 10) this._marNote(r, t, 0.95, 0.9);
@@ -711,9 +712,8 @@
     _note: function (st, t) {
       var s = st % 64, bar = (s / 16) | 0, b = s % 16, pass = (st / 64) | 0;
       // drums: four-on-the-floor kick, snare on 2 & 4, off-beat hats
-      var calm = this.mode === 'menu';
-      if (!calm && b % 4 === 0) this._osc('sine', 150, t, 0.16, 0.9, 42);
-      if (!calm && (b === 4 || b === 12)) { this._noise(t, 0.14, 0.42, 'bandpass', 1800); this._osc('triangle', 220, t, 0.07, 0.25, 140); }
+      if (b % 4 === 0) this._osc('sine', 150, t, 0.16, 0.9, 42);
+      if (b === 4 || b === 12) { this._noise(t, 0.14, 0.42, 'bandpass', 1800); this._osc('triangle', 220, t, 0.07, 0.25, 140); }
       if (b % 4 === 2) this._noise(t, 0.05, 0.22, 'highpass', 7000);
       else if (b % 2 === 1) this._noise(t, 0.025, 0.08, 'highpass', 8000);
       // bass: bouncing root / octave on 8ths

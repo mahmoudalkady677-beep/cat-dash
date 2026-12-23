@@ -531,7 +531,8 @@
     G.state = 'playing'; setCatHeld(false);
     P.y = 0; P.vy = 0; P.grounded = true; G.speed = 14; G.camBlend = 1;
     G.dogTimer = 4; G.barkT = skipped ? 0.25 : 0.7; G.sayT = 22;
-    if (skipped) { G.dogZ = 3; Sfx.meow(false); runner.react.meowT = 0.5; }
+    if (skipped) G.dogZ = 3;
+    G.lastAnyMeow = G.t;                                              // no meow in the first seconds of a run
     showScreen(null); $('skipHint').classList.add('hidden'); G.peekCd = 9 + Math.random() * 3; catLove(2.4, 7, false); Sfx.heart();
     if (!save.tutDone && !G.trial) { tutStart(); G.dogTimer = 0; }
   }
@@ -607,11 +608,11 @@
     u.tail.rotation.z = Math.sin(T0 * 13) * 0.4;
     var BARKS = [0.08, 0.5, 0.95, 1.4];
     if (SC.barkN < BARKS.length && T0 >= BARKS[SC.barkN]) { Sfx.bark(true); if (!SC.barkN) { G.shake = 0.3; buzz(40); } SC.barkN++; }
-    if (!SC.meowed && T0 >= 0.15) { SC.meowed = true; Sfx.meow(false); sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
+    if (!SC.meowed && T0 >= 0.15) { SC.meowed = true; sayStoryCat.say(L('مياو؟!', 'MEOW?!')); }
     if (!SC.growled && T0 >= 0.55) { SC.growled = true; Sfx.growl(); }
     if (!SC.shout && t >= 0.85) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); G.shake = 0.25; }
     if (!SC.said && t >= 1.35) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('إحنا في أمان! يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
-    if (!SC.meowed2 && t >= 1.75) { SC.meowed2 = true; Sfx.meow(false); sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
+    if (!SC.meowed2 && t >= 1.75) { SC.meowed2 = true; sayStoryCat.say(L('مياااو!', 'MEEOW!')); }
     // the dogs: already round the cat; they turn on the hero as he arrives and flinch back when he grabs her
     var hx = P.x, hz = 0.62;
     SC.sd.forEach(function (d, kk) {
@@ -656,7 +657,7 @@
       IN.barked = true; Sfx.bark(true); G.bubbleT = 0.5; G.barkDog = 0; dogs[0].barkT = dogs[1].barkT = 0.55;
       runner.react.hurtT = 0.35; G.shake = 0.35;
     }
-    if (!IN.meowed && t >= 1.05) { IN.meowed = true; Sfx.meow(false); runner.react.meowT = 0.55; }
+    if (!IN.meowed && t >= 1.05) { IN.meowed = true; runner.react.meowT = 0.55; }
     // surprised hop
     P.y = (t > 0.92 && t < 1.27) ? Math.sin((t - 0.92) / 0.35 * Math.PI) * 0.5 : 0;
     // sprint off
@@ -770,17 +771,24 @@
       if (P.y > 0) { var hp = P.y / 0.5; runner.hips[0].rotation.x = 0.7 * hp; runner.hips[1].rotation.x = 0.35 * hp; runner.knees[0].rotation.x = -1.1 * hp; runner.knees[1].rotation.x = -0.8 * hp; }
     }
   }
-  /* ---------- home stage: the start screen and the shop show the hero on a golden podium in front of a warm sunburst. The street is not drawn at all
+  /* ---------- home stage: the start screen and the shop show the hero in the same sunny street as the loading scene (img/street.webp). The street is not drawn at all
      there (camera layer 1 holds only the stage), so the menu is light; it is still sent to the GPU with a 1x1-pixel draw so a run starts smoothly. ---------- */
   var HOME = { on: false, id: 'kid', cat: null, warm: 3, frame: null, waveIn: 1.2, FOV: 30, splash: !!document.getElementById('splash'), drawn: 0, t0: performance.now() };
   function stageLayers(o) { o.traverse(function (c) { c.layers.enable(1); }); }
-  var stageBack = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: 0 }, asp: { value: 1 }, cy: { value: 0 } },
+  var stageBack = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { map: { value: null }, asp: { value: 1 }, py: { value: 0.4 } },
     vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0.999, 1.0); }',
-    fragmentShader: 'varying vec2 v; uniform float t, asp, cy; void main() { vec2 p = vec2(v.x * asp, v.y - cy); float r = length(p), a = atan(p.y, p.x) + t * 0.07;' +
-      ' vec3 c = mix(vec3(1.0, 0.76, 0.34), vec3(0.92, 0.41, 0.18), smoothstep(0.0, 0.6, r)); c = mix(c, vec3(0.42, 0.11, 0.33), smoothstep(0.42, 1.2, r));' +
-      ' float s = abs(fract(a * 3.18310) - 0.5) * 2.0; c += vec3(0.13, 0.11, 0.07) * smoothstep(0.44, 0.56, s) * (1.0 - smoothstep(0.15, 1.1, r)); gl_FragColor = vec4(c, 1.0); }' }));
+    /* the picture covers the screen exactly like the CSS background of the loading scene (cover, 50% / 40%), with the same shade at the top and bottom */
+    fragmentShader: 'varying vec2 v; uniform sampler2D map; uniform float asp, py; void main() { vec2 im = vec2(860.0, 1864.0), p = vec2(v.x * 0.5 + 0.5, 0.5 - v.y * 0.5);' +
+      ' vec2 sz = im * max(asp / im.x, 1.0 / im.y), q = (p * vec2(asp, 1.0) - (vec2(asp, 1.0) - sz) * vec2(0.5, py)) / sz;' +
+      ' vec3 c = texture2D(map, vec2(q.x, 1.0 - q.y)).rgb; c *= 1.0 - 0.32 * clamp(1.0 - p.y / 0.24, 0.0, 1.0) - 0.72 * clamp((p.y - 0.62) / 0.38, 0.0, 1.0); gl_FragColor = vec4(c, 1.0); }' }));
+  (function () {
+    function set(im) { var x = new T.Texture(im); x.generateMipmaps = false; x.minFilter = x.magFilter = T.LinearFilter; x.needsUpdate = true; stageBack.material.uniforms.map.value = x; }
+    var im = window.__street; if (im && im.complete && im.naturalWidth) { set(im); return; }
+    im = new Image(); im.onload = function () { set(im); }; im.src = 'img/street.webp';
+  })();
+  var homeShade = new T.Group(); [[-0.2, 0, 0.5], [0.74, 0.45, 0.4]].forEach(function (a) { var s = Ent.softShadow(a[2]); s.position.set(a[0], PED_H + 0.004, a[1]); s.scale.set(1.25, 0.8, 1); s.material.opacity = 0.4; homeShade.add(s); }); scene.add(homeShade);   // they stand on the asphalt
   stageBack.frustumCulled = false; stageBack.renderOrder = -1000; stageBack.layers.set(1); scene.add(stageBack);
-  [hemi, sun, rim].forEach(function (l) { l.layers.enable(1); }); [pedestal, runner.root].forEach(stageLayers); stageLayers(particles.points);
+  [hemi, sun, rim].forEach(function (l) { l.layers.enable(1); }); [pedestal, homeShade, runner.root].forEach(stageLayers); stageLayers(particles.points);
   ['applyRunner', 'applySkin'].forEach(function (k) { var f = Ent[k]; Ent[k] = function (o, d) { var r = f.call(Ent, o, d); if (o === runner || o === runner.cat) stageLayers(runner.root); return r; }; });
   function isHome() { return G.state === 'menu' && !G.shop; }
   function loveCat() { return HOME.on && HOME.cat ? HOME.cat : runner.cat; }
@@ -894,7 +902,7 @@
   function petCat(quiet) {                   // quiet = the shop already played the cat's own voice
     var R = runner.react; R.petT = 1.7; R.loveT = Math.max(R.loveT || 0, 2.4); spawnHearts(9, true); Sfx.heart(); buzz(12);
     if (G.t - (G.lastPurr || -9) > 1.2) { G.lastPurr = G.t; Sfx.purr(1.6); }
-    if (!quiet && meowOk(5)) { Sfx.meow(false); R.meowT = 0.35; }
+    if (!quiet && !HOME.on && meowOk(5)) { Sfx.meow(false); R.meowT = 0.35; }
   }
   var petDown = null;
   stage_hook();
@@ -2052,7 +2060,11 @@
     $('nameLbl').textContent = L('اسمك إيه؟', "What's your name?"); $('ageLbl').textContent = L('عندك كام سنة؟', 'How old are you?');
     $('nameIn').placeholder = L('اكتب اسمك هنا', 'Type your name'); $('nameIn').value = save.nick || '';
     setAge(save.age > 0 ? save.age : 18); ov('screen-age', true);
-    if (window.__flip) window.__flip(document.querySelector('.ag-hero'), 'img/wave-kid.webp', 4, 4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 0.5333, ['var(--ah)*388/600', 'var(--ah)'], 0, true);
+    if (window.__flip) waveHero(function (im) { window.__flip(document.querySelector('.ag-hero'), im, 4, 4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 0.5333, ['var(--ah)*388/600', 'var(--ah)'], 0, true); });
+  }
+  function waveHero(f) {
+    var im = window.__wave; window.__wave = null; if (!im) { im = new Image(); im.src = 'img/wave-kid.webp'; }
+    function go() { if (ageGateOpen()) f(im); } if (im.complete && im.naturalWidth) go(); else im.onload = go;
   }
   function setAge(n) { n = Math.max(1, Math.min(99, n)); $('ageRange').value = n; $('ageVal').textContent = n; }
   [['ageMinus', -1], ['agePlus', 1]].forEach(function (p) {          // tap = one year, press and hold = keeps counting, faster and faster
@@ -2468,8 +2480,7 @@
     if (G.shop && G.shopK < 0.02 && shopTab === 'cats') G.shopK = 1;                       // the cats tab looks from the other side: cut instead of flying through the hero
     var hf = HOME.frame || homeMeasure() || { x: 0, y: 1.6, d: 11, cy: 0 };
     menuPos.set(hf.x + Math.sin(G.t * 0.5) * 0.1, hf.y + 0.35, hf.d); menuLook.set(hf.x, hf.y, 0);       // home stage: the hero between the logo and the buttons, with a very slow sway
-    stageBack.material.uniforms.t.value = G.t; stageBack.material.uniforms.asp.value = aspect;
-    stageBack.material.uniforms.cy.value = hf.cy + (0.3 - hf.cy) * G.shopK;
+    stageBack.material.uniforms.asp.value = aspect; stageBack.material.uniforms.py.value = aspect > 1 && window.innerHeight <= 520 ? 0.66 : 0.4;
     G.shopK += ((G.shop && G.state === 'menu' ? 1 : 0) - G.shopK) * Math.min(1, dt * 4);
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
       var sk3 = G.shopK * G.shopK * (3 - 2 * G.shopK);
@@ -2550,8 +2561,8 @@
     runner.root.position.set(P.x, G0 + P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(performance.now() / 1000 * 6.5) * 0.035 * HV.k : 0), 0);
     runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? ((HV.bank || 0) * 0.8 + (HV.roll || 0)) * HV.k : 0);
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
-    pedestal.visible = G.state === 'menu'; homeUpdate(dt, t);
-    if (pedestal.visible) {
+    pedestal.visible = G.state === 'menu' && !!G.shop; homeShade.visible = G.state === 'menu' && !G.shop; homeUpdate(dt, t);
+    if (G.state === 'menu') {
       var pk = 1, hm = 1 - G.shopK;                                                       // hm: 1 on the home stage, 0 in the shop
       if (!G.shop || G.danceT > 0) { var tgtSpin = Math.round(G.spin / (Math.PI * 2)) * Math.PI * 2; G.spin += (tgtSpin - G.spin) * Math.min(1, dt * 7); G.spinV = 0; }   // dance faces the camera
       else { G.spin += (0.45 + G.spinV) * dt; G.spinV *= Math.exp(-dt * 2.5); }
