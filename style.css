@@ -547,7 +547,7 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 .board-empty{text-align:center;color:#9fb3d6;padding:14px 6px;font-weight:700}
 
 /* leaderboard */
-.board-panel{width:min(94vw,420px);gap:8px;padding:14px 14px 14px}.board-panel h3{font-size:clamp(26px,7.5vw,34px)}
+.board-panel{width:min(94vw,420px);gap:8px;padding:14px 14px 14px}#boardHint{display:block!important;font-size:12px;opacity:.75;margin:0}.board-panel h3{font-size:clamp(26px,7.5vw,34px)}
 .b-tabs{display:flex;gap:6px;width:100%;background:rgba(0,0,0,.22);padding:4px;border-radius:14px}
 .b-tab{flex:1;border:0;border-radius:11px;padding:8px 4px;background:transparent;color:#9fb3d6;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .b-tab.on{background:linear-gradient(#ffd45a,#ff9f1c);color:#4a2a00;box-shadow:0 3px 0 #7a4a00}
@@ -563,7 +563,7 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 .pod .ps{font-size:17px;font-weight:900}
 .pod .pb{margin-top:auto;font-size:13px;opacity:.8;padding-bottom:4px}
 .pod.me{outline:2px solid #fff}
-.b-scroll{width:100%;max-height:min(20vh,150px);overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:start}
+.b-scroll{width:100%;max-height:min(36vh,300px);overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:start}
 .b-scroll:empty{display:none}
 .b-me{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:9px 14px;border-radius:14px;background:rgba(255,212,90,.16);border:2px solid var(--gold);color:#fff;font-weight:800}
 .b-me:empty{display:none}.b-me b{color:var(--gold);font-size:20px}

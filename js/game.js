@@ -1690,8 +1690,8 @@
     if (boardTab === 'world') loadWorld();
     var full = wb.rows, rows = boardTab === 'world' ? full.slice(0, 10) : save.boardC, pod = $('boardPodium'), el = $('boardList'), me = $('boardMe'), hint = $('boardHint');
     $('bTabWorld').classList.toggle('on', boardTab === 'world'); $('bTabMine').classList.toggle('on', boardTab === 'mine'); $('bTabWorld').textContent = L('المنافسون', 'RIVALS'); $('bTabMine').textContent = L('جولاتي', 'MY RUNS');
-    pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = ''; $('boardCap').textContent = L('الترتيب بالعملات في جولة واحدة', 'Ranked by coins in one run');
-    hint.textContent = boardTab === 'world' ? L('أول ١٠ منافسين افتراضيين من اللعبة، مش لاعبين حقيقيين. اكسر رقم المركز العاشر وهتدخل بينهم.', 'Top 10 virtual in-game rivals, not real players. Beat the 10th place and you join them.') : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
+    pod.innerHTML = ''; el.innerHTML = ''; me.innerHTML = ''; $('boardCap').textContent = L('الترتيب بالعملات في جولة واحدة', 'Ranked by coins in one run'); $('boardNick').style.display = boardTab === 'world' ? 'none' : '';
+    hint.textContent = boardTab === 'world' ? L('منافسون افتراضيين من اللعبة', 'Virtual in-game rivals') : L('أكتر عملات لمّيتها في جولة واحدة على الجهاز ده.', 'Your most coins in a single run, on this device.');
     if (boardTab === 'world' && wb.state !== 'ok') { el.innerHTML = '<div class="board-empty">' + (wb.state === 'err' ? L('مفيش اتصال بالإنترنت. جرّب تاني.', 'No connection. Try again.') : L('بنحمّل المتصدرين...', 'Loading...')) + '</div>'; return; }
     if (!rows.length) { el.innerHTML = '<div class="board-empty">' + L('لسه مفيش جولات. اجري وسجّل رقمك!', 'No runs yet. Go run and set a score!') + '</div>'; return; }
     var medal = ['👑', '🥈', '🥉'];
