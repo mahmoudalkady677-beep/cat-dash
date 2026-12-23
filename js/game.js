@@ -1985,6 +1985,7 @@
     $('nameLbl').textContent = L('اسمك إيه؟', "What's your name?"); $('ageLbl').textContent = L('عندك كام سنة؟', 'How old are you?');
     $('nameIn').placeholder = L('اكتب اسمك هنا', 'Type your name'); $('nameIn').value = save.nick || '';
     setAge(save.age > 0 ? save.age : 18); ov('screen-age', true);
+    if (window.__flip) window.__flip(document.querySelector('.ag-hero'), 'img/wave-kid.webp', 4, 2, [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1], 0.9, ['var(--ah)*388/600', 'var(--ah)']);
   }
   function setAge(n) { n = Math.max(1, Math.min(99, n)); $('ageRange').value = n; $('ageVal').textContent = n; }
   [['ageMinus', -1], ['agePlus', 1]].forEach(function (p) {          // tap = one year, press and hold = keeps counting, faster and faster
@@ -2003,7 +2004,7 @@
   btn('ageOk', function () {
     var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30), el = $('nameIn');
     if (!nm) { Sfx.deny(); el.focus(); $('ageErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'pulse .4s 2'; return; }
-    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); HOME.waveIn = 0.2;
+    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); document.querySelector('.ag-hero').innerHTML = ''; HOME.waveIn = 0.2;
   });
   window.__age = { show: showAgeGate };
 

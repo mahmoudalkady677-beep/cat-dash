@@ -646,23 +646,23 @@ html[data-lang=en] .lg-ar,#splash.en .lg-ar{display:none}
 /* every loop below is a plain transform between keyframe pairs (no steps()): Safari then runs it outside the page's main thread, so it keeps moving while the game loads */
 .s-bg{inset:0;background:url(img/street.webp) 50% 40%/cover;transform-origin:50% 44%}
 .go .s-bg{animation:sBack 6s linear both}
-@keyframes sBack{from{transform:scale(1.28)}to{transform:scale(1)}}
+@keyframes sBack{from{transform:scale(1.17)}to{transform:scale(1)}}
 .s-shade{inset:0;background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 62%,rgba(0,0,0,.72))}
 .s-hero{left:50%;bottom:var(--foot);height:var(--hh);width:calc(var(--hh)*var(--fw,287)/560);margin-left:calc(var(--hh)*var(--fw,287)/-1120 - 8px);overflow:hidden}
-.s-hero i,.s-dog i{position:absolute;left:0;top:0;width:400%;background:0 0/100% 100% no-repeat;will-change:transform}
-.s-hero i{height:400%}.go .s-hero i{animation:sRun .56s linear infinite}
+/* flipbook: every frame is its own small layer that never moves, and they take turns being visible. (Sliding one big picture sheet made iPhones drop
+   parts of it: the hero vanished.) */
+.flip i{position:absolute;inset:0;background-repeat:no-repeat;opacity:0;will-change:opacity}
+@keyframes flip16{0%,6.4%{opacity:1}6.41%,99.99%{opacity:0}100%{opacity:1}}
+@keyframes flip12{0%,8.5%{opacity:1}8.51%,99.99%{opacity:0}100%{opacity:1}}
+@keyframes flip14{0%,7.3%{opacity:1}7.31%,99.99%{opacity:0}100%{opacity:1}}
 /* the dogs run on the asphalt, one step behind the hero */
 .s-dog{--dh:calc(var(--hh)*.4);height:var(--dh);width:calc(var(--dh)*.732);margin-left:calc(var(--dh)*-.366);bottom:calc(var(--foot) + var(--hh)*.045);overflow:hidden}
 .s-dog.d0,.s-dsh.d0{left:calc(50% - var(--hh)*.34)}.s-dog.d1,.s-dsh.d1{left:calc(50% + var(--hh)*.34)}
-.s-dog i{height:300%}.go .s-dog i{animation:sDog .46s linear infinite}
-.s-dog.d0 i{background-image:url(img/dog-0.webp)}.s-dog.d1 i{background-image:url(img/dog-1.webp);animation-delay:-.2s!important}
 .s-dsh,.s-sh{border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),rgba(0,0,0,0) 70%)}
 .s-dsh{width:calc(var(--hh)*.32);height:calc(var(--hh)*.07);margin-left:calc(var(--hh)*-.16);bottom:calc(var(--foot) + var(--hh)*.03)}
 .s-sh{left:50%;bottom:calc(var(--foot) - var(--hh)*.03);width:calc(var(--hh)*.62);height:calc(var(--hh)*.1);margin-left:calc(var(--hh)*-.31)}
 .go .s-sh{animation:sSh .28s ease-in-out infinite alternate}
 @keyframes sSh{to{transform:scale(.86)}}
-@keyframes sRun{0%,6.24%{transform:translate(-0%,-0.0000%)}6.25%,12.49%{transform:translate(-25%,-0.0000%)}12.5%,18.74%{transform:translate(-50%,-0.0000%)}18.75%,24.99%{transform:translate(-75%,-0.0000%)}25%,31.24%{transform:translate(-0%,-25.0000%)}31.25%,37.49%{transform:translate(-25%,-25.0000%)}37.5%,43.74%{transform:translate(-50%,-25.0000%)}43.75%,49.99%{transform:translate(-75%,-25.0000%)}50%,56.24%{transform:translate(-0%,-50.0000%)}56.25%,62.49%{transform:translate(-25%,-50.0000%)}62.5%,68.74%{transform:translate(-50%,-50.0000%)}68.75%,74.99%{transform:translate(-75%,-50.0000%)}75%,81.24%{transform:translate(-0%,-75.0000%)}81.25%,87.49%{transform:translate(-25%,-75.0000%)}87.5%,93.74%{transform:translate(-50%,-75.0000%)}93.75%,100%{transform:translate(-75%,-75.0000%)}}
-@keyframes sDog{0%,8.323%{transform:translate(-0%,-0.0000%)}8.333%,16.66%{transform:translate(-25%,-0.0000%)}16.67%,24.99%{transform:translate(-50%,-0.0000%)}25%,33.32%{transform:translate(-75%,-0.0000%)}33.33%,41.66%{transform:translate(-0%,-33.3333%)}41.67%,49.99%{transform:translate(-25%,-33.3333%)}50%,58.32%{transform:translate(-50%,-33.3333%)}58.33%,66.66%{transform:translate(-75%,-33.3333%)}66.67%,74.99%{transform:translate(-0%,-66.6667%)}75%,83.32%{transform:translate(-25%,-66.6667%)}83.33%,91.66%{transform:translate(-50%,-66.6667%)}91.67%,100%{transform:translate(-75%,-66.6667%)}}
 @keyframes sPct{0%,3.99%{transform:translateY(0%)}4%,7.99%{transform:translateY(-4%)}8%,11.99%{transform:translateY(-8%)}12%,15.99%{transform:translateY(-12%)}16%,19.99%{transform:translateY(-16%)}20%,23.99%{transform:translateY(-20%)}24%,27.99%{transform:translateY(-24%)}28%,31.99%{transform:translateY(-28%)}32%,35.99%{transform:translateY(-32%)}36%,39.99%{transform:translateY(-36%)}40%,43.99%{transform:translateY(-40%)}44%,47.99%{transform:translateY(-44%)}48%,51.99%{transform:translateY(-48%)}52%,55.99%{transform:translateY(-52%)}56%,59.99%{transform:translateY(-56%)}60%,63.99%{transform:translateY(-60%)}64%,67.99%{transform:translateY(-64%)}68%,71.99%{transform:translateY(-68%)}72%,75.99%{transform:translateY(-72%)}76%,79.99%{transform:translateY(-76%)}80%,83.99%{transform:translateY(-80%)}84%,87.99%{transform:translateY(-84%)}88%,91.99%{transform:translateY(-88%)}92%,95.99%{transform:translateY(-92%)}96%,100%{transform:translateY(-96%)}}
 .s-logo{left:0;right:0;top:calc(7% + var(--sat));text-align:center}
 .s-logo img,.home-logo img{display:block;height:auto;margin:0 auto}
@@ -690,8 +690,6 @@ html[data-lang=ar] .ag-card{direction:rtl}html[data-lang=en] .ag-card{direction:
 .ag-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:calc(10px + var(--sat)) 18px calc(16px + var(--sab))}
 .ag-logo{position:relative;width:min(62vw,270px,34svh);height:auto;flex:none}
 .ag-hero{--ah:min(74svh,150vw,640px);position:relative;flex:1 1 0;min-height:0;width:calc(var(--ah)*388/600);margin:6px 0 -14px;overflow:hidden}
-.ag-hero i{position:absolute;left:0;top:0;width:400%;height:calc(var(--ah)*2);background:url(img/wave-kid.webp) 0 0/100% 100% no-repeat;will-change:transform;animation:agWave .46s linear infinite alternate}
-@keyframes agWave{0%,12.49%{transform:translate(-0%,-0.0000%)}12.5%,24.99%{transform:translate(-25%,-0.0000%)}25%,37.49%{transform:translate(-50%,-0.0000%)}37.5%,49.99%{transform:translate(-75%,-0.0000%)}50%,62.49%{transform:translate(-0%,-50.0000%)}62.5%,74.99%{transform:translate(-25%,-50.0000%)}75%,87.49%{transform:translate(-50%,-50.0000%)}87.5%,100%{transform:translate(-75%,-50.0000%)}}
 .ag-card{position:relative;width:100%;max-width:390px;flex:none;padding:14px 20px 10px;border-radius:28px;background:#fffaf0;color:#3a2415;box-shadow:0 7px 0 #d9a441,0 16px 30px rgba(0,0,0,.45);animation:fadeUp .4s ease both}
 .ag-card h3{margin:0;text-align:center;color:#d6341f;font:400 32px/1.15 Lalezar,Lilita,Cairo,sans-serif!important}
 .ag-card label{display:block;margin:6px 4px 3px;font-size:15px;font-weight:900;line-height:1.5}

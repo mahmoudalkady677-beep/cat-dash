@@ -9,22 +9,37 @@
   var FW = { kid: 287, aria: 286, leo: 293, maya: 309, nova: 344, dash: 337 };          // width of one frame (every frame is 560 high, 4 x 4 frames in a sheet)
   var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms the scene stays on screen, counted from the moment everything in it is visible
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; }
-  var he = $('spHero'); he.style.setProperty('--fw', FW[HID]); he.firstChild.style.backgroundImage = 'url(img/run-' + HID + '.webp)';
+  var he = $('spHero'); he.style.setProperty('--fw', FW[HID]);
+  /* builds a flipbook out of a picture sheet. seq = order of the frames; every frame gets the same animation, each one starting a slot later */
+  window.__flip = function (box, url, cols, rows, seq, dur, size) {
+    box.innerHTML = ''; box.classList.add('flip'); var N = seq.length, name = 'flip' + N;
+    seq.forEach(function (f, k) {
+      var i = document.createElement('i'), x = f % cols, y = Math.floor(f / cols), st = i.style;
+      st.backgroundImage = 'url(' + url + ')';
+      if (size) { st.backgroundSize = 'calc(' + size[0] + '*' + cols + ') calc(' + size[1] + '*' + rows + ')'; st.backgroundPosition = 'calc(' + size[0] + '*' + -x + ') calc(' + size[1] + '*' + -y + ')'; }
+      else { st.backgroundSize = cols * 100 + '% ' + rows * 100 + '%'; st.backgroundPosition = x / (cols - 1) * 100 + '% ' + y / (rows - 1) * 100 + '%'; }
+      st.animation = name + ' ' + dur + 's linear ' + (k * dur / N - dur).toFixed(4) + 's infinite'; box.appendChild(i);
+    });
+  };
+  function upTo(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+  window.__flip(he, 'img/run-' + HID + '.webp', 4, 4, upTo(16), 0.56);
+  [0, 1].forEach(function (d) { window.__flip(sp.querySelector('.s-dog.d' + d), 'img/dog-' + d + '.webp', 4, 3, upTo(12), 0.46 + d * 0.03); });
   var strip = '', n; for (n = 0; n <= 24; n++) strip += n * 4 + '%<br>'; $('spPct').firstChild.innerHTML = strip;   // the number is a moving strip, so it can never disagree with the bar
   window.__spHoldUntil = Date.now() + 20000;
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[0.3, 'bark'], [0.9, 'meow'], [1.9, 'bark'], [2.6, 'chirps']];
   function show() {
-    if (on) return; on = true; sp.className += ' go'; t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
+    if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) { var wv = new Image(); wv.src = 'img/wave-kid.webp'; window.__spPics.push(wv); } t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
     setTimeout(function () {
       ['lib/three.min.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js'].forEach(function (u) { var e = document.createElement('script'); e.src = u; e.async = false; document.body.appendChild(e); });
     }, 350);
   }
+  window.__spPics = [];                          // keeps the decoded pictures alive while the scene is on
   var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length;
   pics.forEach(function (p) {
-    var im = new Image(), done = false;
-    function ok() { if (done) return; done = true; if (!--left) requestAnimationFrame(show); }
+    var im = new Image(), done = false; window.__spPics.push(im);
+    function ok() { if (done) return; done = true; if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
     im.onerror = ok; im.onload = function () { if (im.decode) im.decode().then(ok, ok); else ok(); }; im.src = 'img/' + p + '.webp';
   });
   setTimeout(show, 6000);                       // very slow network: go on anyway
