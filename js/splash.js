@@ -6,20 +6,35 @@
   var sp = document.getElementById('splash'); if (!sp) return;
   var sv = {}; try { sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null') || {}; } catch (e) {}
   var EN = sv.lang === 'en', MUTED = !!sv.muted, $ = function (id) { return document.getElementById(id); };
-  var FW = { kid: 309, aria: 306, leo: 316, maya: 332, nova: 371, dash: 363 };          // width of one frame (every frame is 600 high)
-  var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms: boot.js keeps the scene at least this long
+  var FW = { kid: 287, aria: 286, leo: 293, maya: 309, nova: 344, dash: 337 };          // width of one frame (every frame is 560 high, 4 x 4 frames in a sheet)
+  var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms the scene stays on screen, counted from the moment everything in it is visible
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; }
   var he = $('spHero'); he.style.setProperty('--fw', FW[HID]); he.firstChild.style.backgroundImage = 'url(img/run-' + HID + '.webp)';
-  window.__spMin = MIN; window.__spHoldUntil = Date.now() + MIN;
-  var t0 = performance.now(), prev = -1, CUES = [[0.3, 'bark'], [0.9, 'meow'], [1.9, 'bark'], [2.6, 'chirps']];
+  var strip = '', n; for (n = 0; n <= 24; n++) strip += n * 4 + '%<br>'; $('spPct').firstChild.innerHTML = strip;   // the number is a moving strip, so it can never disagree with the bar
+  window.__spHoldUntil = Date.now() + 20000;
+  /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
+     The heavy game scripts start only after that. */
+  var t0 = 0, prev = -1, on = false, CUES = [[0.3, 'bark'], [0.9, 'meow'], [1.9, 'bark'], [2.6, 'chirps']];
+  function show() {
+    if (on) return; on = true; sp.className += ' go'; t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
+    setTimeout(function () {
+      ['lib/three.min.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js'].forEach(function (u) { var e = document.createElement('script'); e.src = u; e.async = false; document.body.appendChild(e); });
+    }, 350);
+  }
+  var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length;
+  pics.forEach(function (p) {
+    var im = new Image(), done = false;
+    function ok() { if (done) return; done = true; if (!--left) requestAnimationFrame(show); }
+    im.onerror = ok; im.onload = function () { if (im.decode) im.decode().then(ok, ok); else ok(); }; im.src = 'img/' + p + '.webp';
+  });
+  setTimeout(show, 6000);                       // very slow network: go on anyway
   function cue(n) {
     if (MUTED || !window.Sfx || !Sfx.ctx || Sfx.ctx.state !== 'running') return;
     try { if (n === 'bark') Sfx.bark(false); else Sfx.splashCue(n, HID); } catch (e) {}
   }
   function loop() {
     if (!sp.parentNode) return;
-    var e = (performance.now() - t0) / 1000, k = Math.min(1, e / (MIN / 1000)), p = 0.96 * (1 - (1 - k) * (1 - k));
-    $('spPct').textContent = Math.round(p * 100) + '%';
+    var e = (performance.now() - t0) / 1000;
     CUES.forEach(function (c) { if (prev < c[0] && e >= c[0]) cue(c[1]); });
     prev = e; requestAnimationFrame(loop);
   }
@@ -36,5 +51,4 @@
     if (!sp.parentNode || ++tries > 120) { clearInterval(mt); return; }
     try { if (MUTED || !window.Sfx) return; if (!Sfx.ctx) Sfx.init(); else if (Sfx.ctx.state !== 'running') Sfx.resume(); if (Sfx.ctx && Sfx.ctx.state === 'running' && window.Music && !Music.on) Music.start('menu'); } catch (e) {}
   }, 150);
-  loop();
 })();

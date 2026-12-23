@@ -23,18 +23,19 @@
 <title>MeowRun: Street Escape – Free 3D Cat Runner Game</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap">
-<link rel="preload" as="image" href="img/street.webp" type="image/webp"><link rel="preload" as="image" href="img/logo.webp" type="image/webp">
+<link rel="preload" as="image" href="img/street-blur.webp" type="image/webp"><link rel="preload" as="image" href="img/street.webp" type="image/webp"><link rel="preload" as="image" href="img/logo.webp" type="image/webp"><link rel="preload" as="image" href="img/logo-ar.webp" type="image/webp"><link rel="preload" as="image" href="img/dog-0.webp" type="image/webp"><link rel="preload" as="image" href="img/dog-1.webp" type="image/webp">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="splash" dir="rtl">
   <div class="s-bg"></div>
+  <div class="s-dsh d0"></div><div class="s-dsh d1"></div>
   <div class="s-dog d0"><i></i></div><div class="s-dog d1"><i></i></div>
   <div class="s-sh"></div>
   <div class="s-hero" id="spHero"><i></i></div>
   <div class="s-shade"></div>
   <div class="s-logo"><img src="img/logo.webp" width="956" height="230" alt="MEOW RUN"><img class="lg-ar" src="img/logo-ar.webp" width="330" height="120" alt="مياو رن"></div>
-  <div class="s-load"><div class="s-txt"><span id="spTxt">جاري التحميل</span><span id="spPct" dir="ltr">0%</span></div><div class="s-bar"><u><i></i></u><b><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.5" ry="4.6"/><ellipse cx="4.7" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="19.3" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="9" cy="6" rx="2.2" ry="3"/><ellipse cx="15" cy="6" rx="2.2" ry="3"/></svg></b></div></div>
+  <div class="s-load"><div class="s-txt"><span id="spTxt">جاري التحميل</span><span id="spPct" dir="ltr"><i></i></span></div><div class="s-bar"><u><i></i></u><b><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.5" ry="4.6"/><ellipse cx="4.7" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="19.3" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="9" cy="6" rx="2.2" ry="3"/><ellipse cx="15" cy="6" rx="2.2" ry="3"/></svg></b></div></div>
 </div>
 <div id="app">
   <canvas id="view"></canvas>
@@ -262,14 +263,10 @@
   <div id="banner"><small>MISSIONS COMPLETE!</small><b id="bannerMult">SCORE x2</b></div>
 </div>
 
-<script src="lib/three.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/splash.js"></script>
-<script src="js/flora.js"></script>
-<script src="js/entities.js"></script>
-<script src="js/game.js"></script>
-<script src="js/boot.js"></script>
+<!-- flora, entities, game and boot are started by splash.js once the opening scene is on screen -->
 </body>
 </html>
