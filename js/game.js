@@ -503,7 +503,7 @@
     stageExit();
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
-    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
+    G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.nextCrate = 120 + Math.random() * 120; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
     G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
@@ -1186,7 +1186,7 @@
     G.evUsed[type] = true; G.evCount++;
     G.nextEvent = G.dist + 800 + Math.random() * 400;                          // the next surprise is far away
     coinLine(0, z, 10);
-    if (G.dist > 600 && Math.random() < 0.5) addObs(lowType(), -lane, z - 6);
+    if (G.dist > 600 && Math.random() < 0.5) addLow(-lane, z - 6);
     else coinLine(-lane, z - 4, 6);
     return true;
   }
@@ -1285,7 +1285,12 @@
   }
   var LANES = [-1, 0, 1];
   function shuffled() { var a = LANES.slice(); for (var i = 2; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function lowType() { return Math.random() < 0.5 ? 'crate' : 'barrier'; }
+  /* a low thing to hop over. Wooden crates are rare (one every ~450-650 m, never two in sight); most of the time it is a barrier, a pothole or simply a clear lane */
+  function addLow(lane, z) {
+    if (Math.random() < 0.5) { addObs('barrier', lane, z); return; }
+    if (G.dist >= G.nextCrate) { if (!addObs('crate', lane, z).skipped) G.nextCrate = G.dist + 450 + Math.random() * 200; return; }
+    var r = Math.random(); if (r < 0.25) addObs('barrier', lane, z); else if (r < 0.65) addObs('pothole', lane, z);
+  }
 
   // distance (m) the runner covers in t seconds at the current speed, so row spacing scales with the speed ramp
   function sec(t) { return Math.max(16, G.speed) * t; }
@@ -1337,8 +1342,8 @@
     var f = Ent.createStructure(kind, nm); f.z = z; f.mesh.position.z = z; scene.add(f.mesh); FEAT.push(f);
     var l = shuffled(), mid = f.L / 2;
     coinLine(l[0], z - 4, 8); coinArc(l[1], z - mid + 6, 6, 1.3);
-    if (kind === 'bridge') { addObs('barrier', l[1], z - mid); addObs(lowType(), l[2], z - mid - 16); coinLine(l[0], z - mid - 10, 6); }
-    else { addObs('van', l[2], z - f.c0 - 12); addObs(lowType(), l[1], z - f.c0 - 30); coinLine(l[0], z - f.c0 - 22, 7); }
+    if (kind === 'bridge') { addObs('barrier', l[1], z - mid); addLow(l[2], z - mid - 16); coinLine(l[0], z - mid - 10, 6); }
+    else { addObs('van', l[2], z - f.c0 - 12); addLow(l[1], z - f.c0 - 30); coinLine(l[0], z - f.c0 - 22, 7); }
     G.featEnd = z - f.L; G.nextFeat = G.dist + 650 + Math.random() * 350;
     return f.L;
   }
@@ -1354,14 +1359,14 @@
     // ---- the planted island: right or left, coins on both sides. Only twice in a run: once near the start, once in the very last stage ----
     { w: function () { return G.dist >= G.nextIsl && ASPH[world.stage()] && ASPH[stageAt(G.dist + 150)] && !roadBusy(SPAWN_Z - 14, 32) ? 45 : 0; }, min: 260, f: function (z) {
       var o = Ent.createObstacle('island'), c = z - o.hit.halfD, s = Math.random() < 0.5 ? -1 : 1; o.lane = 0; o.x = 0; if (!laneClear(o, c)) return 3; o.mesh.position.set(0, 0, c); scene.add(o.mesh); obstacles.push(o);
-      coinLine(s, z - 2, 9); coinLine(-s, z - 14, 7); if (G.dist > 700) addObs(lowType(), -s, z - 9); G.nextIsl = G.dist < 9000 ? (Ent.STAGE_NAMES.length - 1) * STAGE_LEN + 150 + Math.random() * 150 : Infinity; return 36; } },
+      coinLine(s, z - 2, 9); coinLine(-s, z - 14, 7); if (G.dist > 700) addLow(-s, z - 9); G.nextIsl = G.dist < 9000 ? (Ent.STAGE_NAMES.length - 1) * STAGE_LEN + 150 + Math.random() * 150 : Infinity; return 36; } },
     // ---- the delivery bike, between the lanes, behind an easy row ----
     { w: function () { return G.dist >= G.nextMoto ? 35 : 0; }, min: 170, f: function (z) {
-      var o = moto(z); if (!o.skipped) G.nextMoto = G.dist + 230 + Math.random() * 200; var l = shuffled(); addObs(lowType(), l[0], z - 7); coinLine(l[1], z, 8); return 8; } },
+      var o = moto(z); if (!o.skipped) G.nextMoto = G.dist + 230 + Math.random() * 200; var l = shuffled(); addLow(l[0], z - 7); coinLine(l[1], z, 8); return 8; } },
     { w: function () { return G.dist >= G.nextFeat && !roadBusy(SPAWN_Z - 60, 66) ? 40 : 0; }, min: 300, f: function (z) { return feature(z); } },
     // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
     { w: 6, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); coinLine(l[1], z, 8); return 4; } },
-    { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addObs(lowType(), l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
+    { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addLow(l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
     { w: 6, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
     { w: 4, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
     { w: 6, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 3); coinLine(l[1], z, 8); return 4; } },
@@ -1386,9 +1391,9 @@
     { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },
     // ---- warm-up set: always available ----
     { w: function () { return Math.max(0.12, 1.6 - G.dist / 200); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
-    { w: 4, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
-    { w: 3, min: 0, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); coinArc(l[0], z + 4, 6, 1.1); return 3; } },
-    { w: 3, min: 40, f: function (z) { var l = shuffled(); addObs(lowType(), l[0], z); addObs(lowType(), l[1], z); coinLine(l[2], z + 3, 7); return 3; } },
+    { w: 4, min: 0, f: function (z) { var l = shuffled(); addLow(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
+    { w: 3, min: 0, f: function (z) { var l = shuffled(); addLow(l[0], z); coinArc(l[0], z + 4, 6, 1.1); return 3; } },
+    { w: 3, min: 40, f: function (z) { var l = shuffled(); addLow(l[0], z); addLow(l[1], z); coinLine(l[2], z + 3, 7); return 3; } },
     { w: 3, min: 90, f: function (z) { var l = shuffled(); addObs('van', l[0], z); coinLine(l[1], z + 4, 8); return 5; } },
     { w: 3, min: 110, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); coinLine(l[1], z + 5, 6); return 3; } },
     { w: 3, min: 140, f: function (z) { var l = shuffled(); addObs('van', l[0], z); addObs('cart', l[1], z); coinLine(l[2], z + 4, 9); return 5; } },
@@ -1396,22 +1401,22 @@
     { w: 4, min: 60, f: function (z) { var l = shuffled(); drive(trafficType(), l[0], z, 8 + Math.random() * 5); coinLine(l[1], z, 8); return 3; } },
     { w: 3, min: 70, f: function (z) { var l = shuffled(); drive(Math.random() < 0.5 ? 'ambu' : 'cop', l[0], z, 13 + Math.random() * 3); drive(Math.random() < 0.5 ? 'taxi' : 'tuktuk', l[1], z - 9, 9 + Math.random() * 3); coinLine(l[2], z, 9); return 3; } },
     { w: 3, min: 100, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 9 + Math.random() * 4); drive('taxi', l[1], z - 8, 10 + Math.random() * 4); coinLine(l[2], z, 8); return 3; } },
-    { w: 3, min: 150, f: function (z) { var l = shuffled(); drive('truck', l[0], z, 7 + Math.random() * 3); addObs(lowType(), l[1], z + 2); coinArc(l[2], z + 3, 6, 1.1); return 5; } },
+    { w: 3, min: 150, f: function (z) { var l = shuffled(); drive('truck', l[0], z, 7 + Math.random() * 3); addLow(l[1], z + 2); coinArc(l[2], z + 3, 6, 1.1); return 5; } },
     { w: 3, min: 180, f: function (z) { var l = shuffled(); drive('taxi', l[0], z, 11); drive('truck', l[1], z - 5, 8); coinLine(l[2], z, 9); return 5; } },
     { w: 2, min: 260, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 12); drive('tuktuk', l[1], z - 11, 10); drive('taxi', l[0], z - 24, 13); coinLine(l[2], z, 9); return 6; } },
     // ---- funny street life: a Bedouin hauling a stubborn camel while his sheep and goats wander across the zebra crossing ----
     { w: 2, min: 150, f: function (z) { return herd(z); } },
-    { w: 2, min: 60, f: function (z) { crossing(z); var l = shuffled(); addObs(lowType(), l[0], z - 4); coinLine(l[1], z + 2, 9); return 4; } },
+    { w: 2, min: 60, f: function (z) { crossing(z); var l = shuffled(); addLow(l[0], z - 4); coinLine(l[1], z + 2, 9); return 4; } },
     // ---- mid game ----
     { w: 3, min: 190, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); addObs('sign', l[1], z); coinLine(l[2], z + 4, 6); return 3; } },
     { w: 2, min: 230, f: function (z) { addObs('barrier', -1, z); addObs('barrier', 0, z); addObs('barrier', 1, z); coinArc(0, z + 3, 6, 1.4); return 3; } },
-    { w: 2, min: 250, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); addObs('van', l[1], z); addObs('crate', l[2], z); return 5; } },
+    { w: 2, min: 250, f: function (z) { var l = shuffled(); addObs('sign', l[0], z); addObs('van', l[1], z); addLow(l[2], z); return 5; } },
     { w: 2, min: 220, f: function (z) { var l = shuffled(); addObs('van', l[0], z); coinLine(l[0], z + 1.5, 4, 3.6); coinLine(l[1], z + 8, 5); return 6; } },
     // slalom: three rows, the free lane drifts by one lane each row (coins mark the way)
     { w: 3, min: 120, f: function (z) {
       var free = LANES[(Math.random() * 3) | 0], d = sec(0.8), k, l;
       for (k = 0; k < 3; k++) {
-        for (l = -1; l <= 1; l++) if (l !== free) addObs(G.dist > 350 && Math.random() < 0.5 ? 'van' : lowType(), l, z - k * d);
+        for (l = -1; l <= 1; l++) if (l !== free) { if (G.dist > 350 && Math.random() < 0.5) addObs('van', l, z - k * d); else addLow(l, z - k * d); }
         newPickup('coin', lx(free), 0.85, z - k * d); newPickup('coin', lx(free), 0.85, z - k * d - 1.6);
         free = free === 0 ? (Math.random() < 0.5 ? -1 : 1) : 0;   // always one lane step away, so it can be reached in time
       }
@@ -1422,7 +1427,7 @@
       coinArc(0, z + 2, 5, 1.3); return 3; } },
     // two vans block the street and the only free lane has a low crate to hop
     { w: 2, min: 280, f: function (z) {
-      var l = shuffled(); addObs('van', l[0], z); addObs('van', l[1], z); addObs(lowType(), l[2], z + 1.5); coinArc(l[2], z + 4, 5, 1.2); return 6; } },
+      var l = shuffled(); addObs('van', l[0], z); addObs('van', l[1], z); addLow(l[2], z + 1.5); coinArc(l[2], z + 4, 5, 1.2); return 6; } },
     // a delivery cart rushing at you faster than the street scrolls
     { w: 3, min: 160, f: function (z) {
       var l = shuffled(); drive(Math.random() < 0.5 ? 'cart' : 'van', l[0], z, 9 + Math.random() * 4); coinLine(l[1], z, 8); return 3; } },
@@ -1430,11 +1435,11 @@
       var l = shuffled(); drive('van', l[0], z, 11); drive('cart', l[1], z - 6, 8); coinLine(l[2], z, 9); return 3; } },
     // freight: two vans back to back in one lane, a crate in the next one
     { w: 2, min: 300, f: function (z) {
-      var l = shuffled(); addObs('van', l[0], z); addObs('van', l[0], z - 7.5); addObs(lowType(), l[1], z - 3.5); coinLine(l[2], z, 10); return 5; } },
+      var l = shuffled(); addObs('van', l[0], z); addObs('van', l[0], z - 7.5); addLow(l[1], z - 3.5); coinLine(l[2], z, 10); return 5; } },
     // stutter: low, tall, slide in the same lane one after another
     { w: 2, min: 420, f: function (z) {
       var lane = LANES[(Math.random() * 3) | 0], d = sec(0.75);
-      addObs(lowType(), lane, z); addObs('sign', lane, z - d); addObs('barrier', clampLane(lane + (lane === 1 ? -1 : 1)), z - 2 * d);
+      addLow(lane, z); addObs('sign', lane, z - d); addObs('barrier', clampLane(lane + (lane === 1 ? -1 : 1)), z - 2 * d);
       coinArc(lane, z - 0.5 * d, 4, 1.1); return 3; } }
   ];
   /* a vehicle must never swallow a coin: any coin that a moving vehicle in its lane would reach (or that spawned inside a solid object) is removed when the row is placed */
