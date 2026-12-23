@@ -284,11 +284,11 @@
   function makeBubble(word, color) {
     var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; var g = cv.getContext('2d');
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(10, 8); g.lineTo(118, 8); g.lineTo(118, 44); g.lineTo(70, 44); g.lineTo(60, 60); g.lineTo(54, 44); g.lineTo(10, 44); g.fill();
-    g.fillStyle = color || '#d62839'; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.fillText(word, 64, 38);
+    g.fillStyle = color || '#d62839'; g.font = '900 28px Cairo, Tahoma, Arial'; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText(word, 64, 36);
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
     var s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(2.2, 1.1, 1); s.visible = false; s.renderOrder = 10; scene.add(s); return s;
   }
-  var bubble = makeBubble('WOOF!'), growlBubble = makeBubble('GRRR!', '#7a1010');
+  var bubble = makeBubble('هَوْ هَوْ!'), growlBubble = makeBubble('جررر!', '#7a1010');
 
   // comic speech bubbles for the moment the dogs catch him (the boy yells, the cat meows)
   function makeSpeech(fg) {
@@ -2535,7 +2535,7 @@
     Ent.updateVehicles(performance.now() / 1000, (G.state === 'paused' || G.state === 'ad') ? 0 : dt * (TUT.on ? TUT.fz : 1), obstacles, Math.max(0, Math.min(1, atmN)));
     if (G.state === 'menu') G.dogTimer = 0;
     particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws);
-    lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.5, (G.speed - 20) / 14 * 0.5)) : 0);
+    lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.22, (G.speed - 20) / 14 * 0.22)) : 0);
     updateVisuals(dt);
     if (G.state === 'story') storyBubble();
     updateHeroSay(dt);

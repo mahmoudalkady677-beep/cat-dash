@@ -7,8 +7,9 @@
   /* ---------- helpers ---------- */
   var geoCache = {}, matCache = {};
   function boxG(w, h, d) { var k = 'b' + w + ',' + h + ',' + d; return geoCache[k] || (geoCache[k] = new T.BoxGeometry(w, h, d)); }
-  function sphG(r, ws, hs) { var k = 's' + r + ',' + ws + ',' + hs; return geoCache[k] || (geoCache[k] = new T.SphereGeometry(r, ws || 12, hs || 9)); }
-  function cylG(rt, rb, h, s) { var k = 'c' + rt + ',' + rb + ',' + h + ',' + s; return geoCache[k] || (geoCache[k] = new T.CylinderGeometry(rt, rb, h, s || 12)); }
+  var LOWP = false;                                 // crowds of small distant people are built from coarser spheres and capsules
+  function sphG(r, ws, hs) { if (LOWP) { ws = Math.min(ws || 12, r < 0.09 ? 5 : r < 0.3 ? 8 : 12); hs = Math.min(hs || 9, r < 0.09 ? 3 : r < 0.3 ? 6 : 9); } var k = 's' + r + ',' + ws + ',' + hs; return geoCache[k] || (geoCache[k] = new T.SphereGeometry(r, ws || 12, hs || 9)); }
+  function cylG(rt, rb, h, s) { if (LOWP && rt < 0.3) s = Math.min(s || 12, 7); var k = 'c' + rt + ',' + rb + ',' + h + ',' + s; return geoCache[k] || (geoCache[k] = new T.CylinderGeometry(rt, rb, h, s || 12)); }
   function std(c, extra) {                         // smoother, slightly glossy shading for the characters
     var k = 'S' + c + JSON.stringify(extra || {});
     return matCache[k] || (matCache[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.62, metalness: 0 }, extra || {})));
@@ -124,7 +125,7 @@
     group.add(new T.Mesh(geo, vcMat));
     return group;
   }
-  function capG(r, len, cs, rs) { var k = 'p' + r + ',' + len; return geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, cs || 4, rs || 10)); }
+  function capG(r, len, cs, rs) { if (LOWP) { cs = 2; rs = r > 0.12 ? 8 : 6; } var k = 'p' + r + ',' + len + (LOWP ? 'L' : ''); return geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, cs || 4, rs || 10)); }
   function cap(r, len, c, x, y, z, parent) { var m = new T.Mesh(capG(r, len), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
   function grp(x, y, z, parent) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(g); return g; }
 
@@ -930,15 +931,15 @@
       g.fillStyle = '#ff8fb0'; g.beginPath(); g.ellipse(64, 72, 10, 8, 0, 0, 7); g.fill();
       [[51, 58], [59, 53], [69, 53], [77, 58]].forEach(function (p) { g.beginPath(); g.ellipse(p[0], p[1], 4, 5, 0, 0, 7); g.fill(); });
     });
-    T_VAN = canvasTex(256, 96, function (g, w, h) {
+    T_VAN = arTex(256, 96, function (g, w, h) {
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#e63946'; g.fillRect(0, h - 18, w, 18);
       g.fillStyle = '#c98a3a'; g.fillRect(14, 18, 52, 44); g.fillStyle = '#a8692a'; g.fillRect(14, 18, 52, 8); g.fillStyle = '#e9c98f'; g.fillRect(36, 18, 8, 44);
-      g.fillStyle = '#1d2b4a'; g.font = 'bold 34px Arial'; g.textAlign = 'left'; g.fillText('FAST', 78, 44); g.font = 'bold 22px Arial'; g.fillText('DELIVERY', 80, 68);
+      g.fillStyle = '#1d2b4a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'توصيل سريع', 172, 40, '900'); g.fillText('توصيل سريع', 162, 42);
     });
-    T_FOOD = canvasTex(256, 96, function (g, w, h) {
+    T_FOOD = arTex(256, 96, function (g, w, h) {
       g.fillStyle = '#7a1f1f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffc83d'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
-      g.fillStyle = '#ffc83d'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.fillText('STREET', w / 2, 44); g.fillStyle = '#ffffff'; g.font = 'bold 32px Arial'; g.fillText('FOOD', w / 2, 80);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillStyle = '#ffc83d'; fitText(g, 'أكلات بلدي', w - 34, 46, '900'); g.fillText('أكلات بلدي', w / 2, 38); g.fillStyle = '#ffffff'; fitText(g, 'طازة كل يوم', w - 60, 24, '700'); g.fillText('طازة كل يوم', w / 2, 74);
     });
     T_CRATE = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#b87a3d'; g.fillRect(0, 0, w, h);
@@ -952,11 +953,11 @@
     T_AWN = canvasTex(128, 32, function (g, w, h) {
       for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff7b29'; g.fillRect(i * 16, 0, 16, h); }
     });
-    T_SLIDE = canvasTex(256, 180, function (g, w, h) {
+    T_SLIDE = arTex(256, 180, function (g, w, h) {
       g.fillStyle = '#ffc83d'; g.fillRect(0, 0, w, h);
       for (var i = -2; i < 16; i++) { g.fillStyle = '#1d1d1d'; g.beginPath(); g.moveTo(i * 24, 0); g.lineTo(i * 24 + 12, 0); g.lineTo(i * 24 + 24, 18); g.lineTo(i * 24 + 12, 18); g.fill(); }
       g.fillRect(0, h - 6, w, 6);
-      g.fillStyle = '#1d1d1d'; g.font = 'bold 54px Arial'; g.textAlign = 'center'; g.fillText('SLIDE', w / 2, 84);
+      g.fillStyle = '#1d1d1d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'انزلق', w - 30, 66, '900'); g.fillText('انزلق', w / 2, 58);
       for (var a = 0; a < 3; a++) { var x = 58 + a * 70; g.beginPath(); g.moveTo(x - 26, 104); g.lineTo(x + 26, 104); g.lineTo(x, 150); g.closePath(); g.fill(); }
     });
     T_HAZ = canvasTex(32, 128, function (g, w, h) {
@@ -995,7 +996,7 @@
      Built into a group named 'drv' and added AFTER the vehicle's merge so head + arm can be animated per clone. Faces +z like the vehicle. ---------- */
   var DRV_SKIN = [0xf1c8a4, 0xd9a066, 0xb98050, 0x8d5a34], DRV_SHIRT = [0xf4f4f0, 0x2f6fd0, 0xc9302c, 0x58b368, 0xf2c94c, 0x7a5cbf, 0xe07b39, 0x37474f];
   var GLASS_M = null;
-  function glassMat() { return GLASS_M || (GLASS_M = lam(0xa6d8ff, { transparent: true, opacity: 0.18, depthWrite: false })); }
+  function glassMat() { return GLASS_M || (GLASS_M = lam(0xa6d8ff, { transparent: true, opacity: 0.32, depthWrite: false, emissive: 0x16283a })); }
   function addDriver(g, sx, sy, sz, sc, di) {
     var skin = DRV_SKIN[di % 4], shirt = DRV_SHIRT[(di * 3 + 1) % DRV_SHIRT.length], hair = [0x17100c, 0x2a1a12, 0x0e0e0e, 0x3a2a1c][di % 4], dr = new T.Group();
     dr.name = 'drv'; dr.position.set(sx, sy, sz); dr.scale.setScalar(sc);
@@ -1029,11 +1030,50 @@
   /* ---------- vehicle lighting + moving parts (added after the merge so each clone can animate its own copy) ----------
      body group (bounces / rolls on its springs), spinning axles, amber blinkers (+x side / -x side), red tail lights + a red pool on the road behind,
      and two hidden high-beam flare sprites. Per-clone materials are created in Ent.createObstacle. */
+  /* car-body helpers: a side outline [z, y] extruded across the car with softened edges, slanted glass, round lamps */
+  function profG(pts, W, bev, holes) {
+    var sh = new T.Shape(); pts.forEach(function (p, i) { if (i) { if (p.length > 2) sh.absarc(p[0], p[1], p[2], p[3], p[4], p[5]); else sh.lineTo(p[0], p[1]); } else sh.moveTo(p[0], p[1]); });
+    var g = new T.ExtrudeGeometry(sh, { depth: W - bev * 2, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: 2, curveSegments: 7 });
+    g.translate(0, 0, -(W - bev * 2) / 2); g.rotateY(-Math.PI / 2); var n = g.attributes.position.count, ix = []; for (var i = 0; i < n; i++) ix.push(i); g.setIndex(ix); return g;
+  }
+  function prof(pts, W, bev, c, p) { var m = new T.Mesh(profG(pts, W, bev), mat(c)); p.add(m); return m; }
+  function bar(x, z0, y0, z1, y1, w, c, p) { var dz = z1 - z0, dy = y1 - y0, m = box(w, Math.sqrt(dz * dz + dy * dy), w, c, x, (y0 + y1) / 2, (z0 + z1) / 2, p); m.rotation.x = Math.atan2(dz, dy); return m; }
+  function lampF(x, y, z, r, p) { cyl(r * 1.22, r * 1.22, 0.05, 0xd5dae0, x, y, z, p, 14).rotation.x = Math.PI / 2; cyl(r, r, 0.08, 0xfff2b8, x, y, z + 0.01, p, 14).rotation.x = Math.PI / 2; }
+  function shine(x, y, z, w, h, rx, p) { var m = new T.Mesh(new T.PlaneGeometry(w, h), lam(0xffffff, { transparent: true, opacity: 0.34, depthWrite: false, emissive: 0x666666 })); m.position.set(x, y, z); m.rotation.set(rx, 0, 0); p.add(m); }
+  /* a proper three-box saloon: rounded wings with wheel arches, sloping bonnet, slanted windscreen, real glass all round (faces +z) */
+  function saloon(g, paint, lower) {
+    var P = Math.PI, gl = glassMat(), DK = 0x23262d, CH = 0xc9ced6;
+    prof([[-2.02, 0.4], [-1.76, 0.4], [-1.3, 0.4, 0.46, P, 0, true], [0.84, 0.4], [1.3, 0.4, 0.46, P, 0, true], [2.04, 0.4], [2.12, 0.55], [2.1, 0.84], [1.96, 0.98], [1.0, 1.13], [-1.5, 1.13], [-2.04, 1.04], [-2.12, 0.85], [-2.1, 0.5]], 1.9, 0.07, paint, g);
+    box(1.62, 0.5, 3.0, 0x15171b, 0, 0.62, 0, g);                                                       // dark underbody seen through the arches
+    prof([[-1.5, 1.1], [0.98, 1.1], [0.56, 1.98], [-1.12, 1.98]], 1.56, 0, gl, g);                      // the glasshouse
+    prof([[-1.26, 1.96], [0.66, 1.96], [0.5, 2.09], [-1.08, 2.09]], 1.68, 0.05, paint, g);              // roof
+    [-0.79, 0.79].forEach(function (x) { bar(x, 1.02, 1.08, 0.58, 2.0, 0.085, paint, g); bar(x, -1.56, 1.08, -1.16, 2.0, 0.15, paint, g); bar(x, -0.3, 1.08, -0.3, 2.0, 0.07, DK, g);
+      box(0.02, 0.025, 1.0, DK, x * 1.205, 1.0, 0.24, g); box(0.02, 0.56, 0.025, DK, x * 1.205, 0.8, 0.72, g); box(0.02, 0.6, 0.025, DK, x * 1.205, 0.82, -0.32, g);   // door gaps
+      box(0.05, 0.045, 0.2, CH, x * 1.21, 0.95, -0.1, g); box(0.05, 0.045, 0.2, CH, x * 1.21, 0.95, -0.78, g);       // door handles
+      box(0.2, 0.15, 0.1, paint, x * 1.32, 1.22, 0.86, g); lampF(x * 0.76, 0.8, 2.1, 0.13, g); });
+    box(0.78, 0.2, 0.05, DK, 0, 0.8, 2.1, g); for (var i = 0; i < 3; i++) box(0.76, 0.02, 0.06, CH, 0, 0.74 + i * 0.06, 2.11, g);   // grille
+    [2.13, -2.13].forEach(function (z) { prof([[z - 0.08, 0.38], [z + 0.08, 0.38], [z + 0.08, 0.55], [z - 0.08, 0.55]], 1.94, 0.03, lower || CH, g); box(0.46, 0.13, 0.03, 0xf6f6f0, 0, 0.47, z + (z > 0 ? 0.1 : -0.1), g); });
+    box(1.5, 0.12, 0.34, DK, 0, 1.14, 0.8, g); box(1.44, 0.42, 0.22, 0x4a3a2e, 0, 1.32, -0.98, g);       // dashboard, rear seat
+    shine(-0.34, 1.56, 0.8, 0.2, 0.74, -0.46, g); shine(-0.06, 1.56, 0.8, 0.07, 0.74, -0.46, g);
+  }
+  /* the cab of a van / ambulance: short sloping nose, big slanted windscreen */
+  function vanCab(g, paint) {
+    var gl = glassMat(), DK = 0x23262d, P = Math.PI;
+    prof([[0.4, 0.5], [1.22, 0.5], [1.7, 0.46, 0.5, P, 0, true], [2.3, 0.5], [2.38, 0.66], [2.36, 1.0], [2.12, 1.3], [0.4, 1.34]], 1.94, 0.07, paint, g);
+    prof([[0.5, 1.32], [2.08, 1.3], [1.72, 2.3], [0.5, 2.3]], 1.72, 0, gl, g);
+    prof([[0.4, 2.28], [1.82, 2.28], [1.6, 2.44], [0.4, 2.46]], 1.86, 0.05, paint, g);
+    [-0.87, 0.87].forEach(function (x) { bar(x, 2.11, 1.28, 1.74, 2.32, 0.1, paint, g); bar(x, 0.52, 1.28, 0.52, 2.32, 0.14, paint, g);
+      box(0.02, 0.72, 0.025, DK, x * 1.12, 0.96, 0.62, g); box(0.05, 0.05, 0.2, 0xc9ced6, x * 1.125, 1.16, 0.8, g);
+      box(0.1, 0.3, 0.16, DK, x * 1.22, 1.62, 1.98, g); lampF(x * 0.74, 0.92, 2.36, 0.14, g); });
+    box(0.86, 0.22, 0.05, DK, 0, 0.92, 2.35, g); box(1.6, 0.1, 0.4, DK, 0, 1.36, 1.8, g);
+    prof([[2.26, 0.44], [2.46, 0.44], [2.46, 0.64], [2.26, 0.64]], 1.98, 0.03, 0x3a3f49, g); box(0.5, 0.14, 0.03, 0xf6f6f0, 0, 0.54, 2.47, g);
+    shine(-0.36, 1.8, 1.94, 0.22, 0.84, -0.35, g); shine(-0.05, 1.8, 1.94, 0.08, 0.84, -0.35, g);
+  }
   function addVehicleFX(g, rig, hit, czShift) {
     var body = new T.Group(); body.name = 'vbody';
     g.children.slice().forEach(function (c) { body.add(c); });
     g.add(body);
-    var hz = hit.halfD, lx = rig.lamp, ly = rig.ly + 0.32;
+    var hz = hit.halfD, lx = rig.lamp, ly = rig.ly + (rig.bl == null ? 0.32 : rig.bl);
     var amber = new T.MeshBasicMaterial({ color: 0x4a3000 });
     function lampSet(sign, name) {
       var grp = new T.Group();
@@ -1055,7 +1095,9 @@
       var ag = new T.Group(); ag.name = 'axle'; ag.userData.r = a.r; ag.position.set(0, a.r, a.z + czShift);
       a.xs.forEach(function (x) {
         var w = cyl(a.r, a.r, a.w, tireM, x, 0, 0, ag, 14); w.rotation.z = Math.PI / 2;
-        box(a.w + 0.05, a.r * 1.25, a.r * 0.2, hubM, x, 0, 0, ag); box(a.w + 0.05, a.r * 0.2, a.r * 1.25, hubM, x, 0, 0, ag);   // a "+" hub so the spin reads
+        var rm = cyl(a.r * 0.66, a.r * 0.66, a.w + 0.02, 0x3a3e47, x, 0, 0, ag, 14); rm.rotation.z = Math.PI / 2;
+        for (var sp5 = 0; sp5 < 5; sp5++) { var an5 = sp5 / 5 * Math.PI * 2, sk5 = box(a.w + 0.05, a.r * 0.62, a.r * 0.2, hubM, x, Math.cos(an5) * a.r * 0.32, Math.sin(an5) * a.r * 0.32, ag); sk5.rotation.x = an5; }   // five-spoke rims, so the spin reads
+        var hc = cyl(a.r * 0.17, a.r * 0.17, a.w + 0.09, hubM, x, 0, 0, ag, 8); hc.rotation.z = Math.PI / 2;
       });
       mergeByMaterial(ag); g.add(ag);
     });
@@ -1162,109 +1204,75 @@
       slideDecal(g, 2.0);
       hit = { halfW: 1.05, halfD: 0.3, y0: 1.38, y1: 3.4, color: 0xffc83d, slide: true };
     } else if (type === 'van') {
-      var c = VAN_COLORS[vi], bm = lam(c), gl = glassMat();
-      box(2.0, 2.0, 2.7, bm, 0, 1.45, -0.85, g);                                 // cargo box
-      box(1.9, 0.9, 1.9, bm, 0, 0.9, 1.35, g);                                   // hood + door sills
-      box(1.8, 0.95, 0.06, gl, 0, 1.8, 2.27, g);                                 // transparent windscreen
-      box(0.05, 0.9, 1.6, gl, 0.95, 1.8, 1.4, g); box(0.05, 0.9, 1.6, gl, -0.95, 1.8, 1.4, g);   // transparent side windows
-      box(0.1, 0.95, 0.1, 0x2b2f38, -0.9, 1.8, 2.25, g); box(0.1, 0.95, 0.1, 0x2b2f38, 0.9, 1.8, 2.25, g);
-      box(2.0, 0.1, 1.95, bm, 0, 2.3, 1.3, g);                                   // cab roof
-      box(1.7, 0.24, 0.5, 0x30343f, 0, 1.28, 1.95, g);                            // dashboard
-      box(0.4, 0.2, 0.06, 0xffee99, -0.65, 0.95, 2.31, g); box(0.4, 0.2, 0.06, 0xffee99, 0.65, 0.95, 2.31, g);
-      box(2.04, 0.12, 2.8, 0xffffff, 0, 2.47, -0.85, g).material = lam(0xe9edf2);
-      box(2.04, 0.3, 4.6, 0x333a46, 0, 0.62, 0.1, g);
-      box(1.1, 0.5, 0.05, 0xffffff, 0, 1.7, -2.22, g);
+      var c = VAN_COLORS[vi], bm = lam(c); vanCab(g, bm);
+      prof([[-2.2, 0.5], [-1.6, 0.5], [-1.1, 0.46, 0.5, Math.PI, 0, true], [0.5, 0.5], [0.5, 2.48], [-2.1, 2.48], [-2.2, 2.36]], 2.0, 0.08, bm, g);   // rounded cargo body
+      box(1.7, 0.4, 4.2, 0x1b1e24, 0, 0.6, 0, g);
+      box(0.03, 1.75, 0.03, 0x23262d, 0, 1.45, -2.21, g); box(0.62, 0.5, 0.03, 0x22384f, -0.45, 1.9, -2.21, g); box(0.62, 0.5, 0.03, 0x22384f, 0.45, 1.9, -2.21, g);   // rear doors with windows
+      prof([[-2.32, 0.42], [-2.16, 0.42], [-2.16, 0.62], [-2.32, 0.62]], 1.98, 0.03, 0x3a3f49, g);
       var decal = new T.MeshLambertMaterial({ map: T_VAN });
-      box(0.02, 0.9, 2.2, decal, 1.01, 1.6, -0.85, g); box(0.02, 0.9, 2.2, decal, -1.01, 1.6, -0.85, g);
-      box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 2.3, g);                                  // front bumper
-      box(0.5, 0.16, 0.03, 0xffffff, 0, 0.55, 2.37, g);                                  // plate
-      box(0.08, 0.16, 0.22, 0x222a33, -1.05, 1.75, 2.15, g); box(0.08, 0.16, 0.22, 0x222a33, 1.05, 1.75, 2.15, g); // mirrors
-      box(1.2, 0.12, 0.3, 0xff8a00, 0, 2.55, -0.4, g);                                   // roof beacon bar
+      box(0.02, 0.9, 2.3, decal, 1.01, 1.62, -0.85, g); box(0.02, 0.9, 2.3, decal, -1.01, 1.62, -0.85, g);
+      box(1.2, 0.1, 0.24, 0xff8a00, 0, 2.52, 0.9, g);                                    // roof beacon bar
       hit = { halfW: 1.02, halfD: 2.5, y0: 0, y1: 2.5, color: c, tall: true };
-      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.1, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }, { z: 1.7, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }] };
+      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.92, bl: 0.02, lamp: 0.8, ax: [{ z: -1.1, r: 0.43, xs: [-0.88, 0.88], w: 0.26 }, { z: 1.7, r: 0.43, xs: [-0.88, 0.88], w: 0.26 }] };
       g.position.z = 0;
     } else if (type === 'tuktuk') {
       var tc = [0x2e8b57, 0xf2c94c, 0x2f6fd0][vi % 3], tm = lam(tc), tg = glassMat();
-      box(1.3, 0.6, 2.0, tm, 0, 0.75, 0, g);
-      box(1.3, 0.9, 0.06, tg, 0, 1.5, 0.78, g);                                          // transparent windscreen
-      box(1.4, 0.1, 1.9, lam(0x1f2a24), 0, 2.05, -0.15, g);
-      for (var tx = -1; tx <= 1; tx += 2) box(0.07, 0.95, 0.07, 0x333333, tx * 0.62, 1.55, -0.9, g);
-      for (var tx2 = -1; tx2 <= 1; tx2 += 2) box(0.07, 0.95, 0.07, 0x333333, tx2 * 0.64, 1.55, 0.78, g);   // front posts: the cabin is open at the sides
-      box(1.1, 0.5, 0.1, lam(0x3a2e24), 0, 1.3, -0.95, g);                               // back seat rest
-      box(0.5, 0.55, 0.9, tm, 0, 0.6, 1.25, g);
-      box(0.3, 0.14, 0.05, 0xffee99, 0, 0.8, 1.72, g);
-      box(0.5, 0.14, 0.04, 0xffffff, 0, 1.9, 0.9, g);
+      prof([[-1.02, 0.42], [-0.95, 0.42], [-0.6, 0.38, 0.38, Math.PI, 0, true], [0.78, 0.42], [0.92, 0.6], [0.8, 0.72], [-0.35, 0.72], [-0.5, 1.22], [-1.04, 1.26], [-1.1, 0.9]], 1.36, 0.06, tm, g);   // tub with rear wheel arches
+      prof([[0.6, 0.5], [0.96, 0.5], [1.18, 0.68], [1.5, 0.74], [1.58, 0.9], [1.2, 1.12], [0.84, 1.3], [0.6, 1.3]], 0.86, 0.09, tm, g);   // rounded front shield
+      box(1.16, 0.5, 0.16, 0x3a2e24, 0, 1.36, -0.82, g); box(1.16, 0.14, 0.5, 0x3a2e24, 0, 0.95, -0.58, g);
+      prof([[0.78, 1.26], [0.82, 1.26], [0.6, 2.0], [0.56, 2.0]], 1.2, 0, tg, g); shine(-0.2, 1.62, 0.74, 0.16, 0.6, -0.28, g);
+      prof([[-1.12, 1.98], [0.74, 1.98], [0.8, 2.04], [0.5, 2.14], [-0.95, 2.14], [-1.12, 2.08]], 1.42, 0.05, 0x1f2a24, g);
+      [-0.62, 0.62].forEach(function (x) { bar(x, 0.82, 1.22, 0.58, 2.02, 0.065, 0xc9ced6, g); bar(x, -1.0, 1.2, -1.0, 2.02, 0.065, 0xc9ced6, g); box(0.16, 0.11, 0.05, 0x23262d, x * 1.22, 1.6, 0.74, g); });
+      [-0.55, -0.33, -0.11, 0.11, 0.33, 0.55].forEach(function (x, i) { box(0.18, 0.12, 0.03, i % 2 ? 0xf2c14e : 0xd62839, x, 1.93, 0.72, g); });   // fringe over the windscreen
+      lampF(0, 0.98, 1.44, 0.13, g); box(0.34, 0.1, 0.03, 0xf6f6f0, 0, 0.76, 1.58, g);
       hit = { halfW: 0.8, halfD: 1.1, y0: 0, y1: 2.1, color: tc, tall: true };
-      rig = { sx: 0, sy: 0.85, sz: 0.3, sc: 0.78, lights: [0], ly: 0.8, lamp: 0.55, ax: [{ z: 1.3, r: 0.33, xs: [0], w: 0.2 }, { z: -0.6, r: 0.33, xs: [-0.7, 0.7], w: 0.2 }] };
+      rig = { sx: 0, sy: 0.85, sz: 0.3, sc: 0.78, lights: [0], ly: 0.8, bl: 0.02, lamp: 0.3, ax: [{ z: 1.3, r: 0.33, xs: [0], w: 0.2 }, { z: -0.6, r: 0.33, xs: [-0.7, 0.7], w: 0.2 }] };
     } else if (type === 'taxi') {
-      var xm = lam(0x111111), yl = lam(0xf5c518), xg = glassMat();
-      box(1.9, 0.8, 4.2, yl, 0, 0.8, 0, g);
-      box(1.9, 0.12, 4.22, 0x111111, 0, 0.62, 0, g);
-      box(1.74, 0.08, 2.2, yl, 0, 2.12, -0.2, g);                                        // roof
-      for (var pxx = -1; pxx <= 1; pxx += 2) for (var pzz = -1; pzz <= 1; pzz += 2) box(0.08, 0.85, 0.08, xm, pxx * 0.84, 1.62, -0.2 + pzz * 1.05, g);   // pillars
-      box(1.62, 0.78, 0.04, xg, 0, 1.6, 0.9, g);                                         // transparent windscreen
-      box(1.62, 0.7, 0.04, xg, 0, 1.6, -1.3, g);                                         // rear window
-      box(0.04, 0.78, 1.95, xg, 0.86, 1.6, -0.2, g); box(0.04, 0.78, 1.95, xg, -0.86, 1.6, -0.2, g);   // side windows
-      box(1.6, 0.4, 0.5, 0x2a2d36, 0, 1.2, 1.0, g);                                      // dashboard
-      box(1.5, 0.5, 0.25, 0x3a2e24, 0, 1.45, -1.05, g);                                  // rear seat back
-      box(0.6, 0.18, 0.2, 0xffffff, 0, 2.24, -0.2, g);                                   // TAXI sign
-      box(0.4, 0.16, 0.05, 0xffee99, -0.6, 0.85, 2.12, g); box(0.4, 0.16, 0.05, 0xffee99, 0.6, 0.85, 2.12, g);
+      var yl = lam(0xf5c518); saloon(g, yl);
+      var chk = new T.MeshLambertMaterial({ map: canvasTex(256, 16, function (c, w, h) { for (var i = 0; i < 32; i++) for (var j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#15171c' : '#ffffff'; c.fillRect(i * 8, j * 8, 8, 8); } }) });
+      box(0.02, 0.15, 3.3, chk, 0.955, 0.98, -0.2, g).scale.z = 0.62; box(0.02, 0.15, 3.3, chk, -0.955, 0.98, -0.2, g).scale.z = 0.62;   // chequered band along the doors
+      box(0.74, 0.24, 0.22, 0xffffff, 0, 2.24, -0.2, g); var tsn = new T.MeshLambertMaterial({ map: textTex(128, 40, '#fff8d8', '#15171c', 'تاكسي', 34), emissive: 0x2a2612 }); box(0.72, 0.22, 0.235, tsn, 0, 2.24, -0.2, g);
       hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0xf5c518, tall: true };
-      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85, lamp: 0.8, ax: [{ z: -1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }, { z: 1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }] };
+      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.8, bl: 0, lamp: 0.76, ax: [{ z: -1.3, r: 0.4, xs: [-0.86, 0.86], w: 0.24 }, { z: 1.3, r: 0.4, xs: [-0.86, 0.86], w: 0.24 }] };
     } else if (type === 'ambu') {                                            // سيارة إسعاف تمشي في الشارع، بسرينة وكشاف أحمر وأزرق
-      var aw = lam(0xf4f6f8), ar = lam(0xd62839), ag2 = glassMat();
-      box(2.0, 2.0, 2.9, aw, 0, 1.45, -0.85, g);                                 // patient box
-      box(1.9, 0.9, 1.9, aw, 0, 0.9, 1.35, g);                                   // hood + door sills
-      box(1.8, 0.95, 0.06, ag2, 0, 1.8, 2.27, g);
-      box(0.05, 0.9, 1.6, ag2, 0.95, 1.8, 1.4, g); box(0.05, 0.9, 1.6, ag2, -0.95, 1.8, 1.4, g);
-      box(0.1, 0.95, 0.1, 0x2b2f38, -0.9, 1.8, 2.25, g); box(0.1, 0.95, 0.1, 0x2b2f38, 0.9, 1.8, 2.25, g);
-      box(2.0, 0.1, 1.95, aw, 0, 2.3, 1.3, g);
-      box(1.7, 0.24, 0.5, 0x30343f, 0, 1.28, 1.95, g);
-      box(0.4, 0.2, 0.06, 0xfff3c0, -0.65, 0.95, 2.31, g); box(0.4, 0.2, 0.06, 0xfff3c0, 0.65, 0.95, 2.31, g);
-      box(2.04, 0.12, 3.0, aw, 0, 2.47, -0.85, g);
-      box(2.04, 0.3, 4.8, 0x333a46, 0, 0.62, 0.1, g);
-      box(2.05, 0.22, 4.9, ar, 0, 1.0, 0.0, g);                                  // red belt line
+      var aw = lam(0xf4f6f8), ar = lam(0xd62839); vanCab(g, aw);
+      prof([[-2.32, 0.5], [-1.7, 0.5], [-1.2, 0.46, 0.5, Math.PI, 0, true], [0.5, 0.5], [0.5, 2.48], [-2.22, 2.48], [-2.32, 2.36]], 2.0, 0.08, aw, g);
+      box(1.7, 0.4, 4.3, 0x1b1e24, 0, 0.6, 0, g);
+      [1, -1].forEach(function (q) { box(0.025, 0.2, 2.7, ar, q * 1.0, 1.06, -0.9, g); box(0.025, 0.2, 1.5, ar, q * 0.975, 1.06, 1.2, g); box(0.025, 0.06, 2.7, 0xf2a01e, q * 1.0, 0.88, -0.9, g); });
       var acr = new T.MeshLambertMaterial({ map: canvasTex(128, 128, function (cg) { cg.fillStyle = '#f4f6f8'; cg.fillRect(0, 0, 128, 128); cg.fillStyle = '#d62839'; cg.fillRect(48, 16, 32, 96); cg.fillRect(16, 48, 96, 32); }) });
-      box(0.02, 1.0, 1.0, acr, 1.02, 1.8, -0.9, g); box(0.02, 1.0, 1.0, acr, -1.02, 1.8, -0.9, g); box(1.0, 1.0, 0.02, acr, 0, 1.8, -2.32, g);
-      box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 2.3, g);
-      box(0.08, 0.16, 0.22, 0x222a33, -1.05, 1.75, 2.15, g); box(0.08, 0.16, 0.22, 0x222a33, 1.05, 1.75, 2.15, g);
-      lightbar(g, [0xff2a3a, 0x2a6bff], 1.3, 2.68, 9);
+      box(0.02, 0.8, 0.8, acr, 1.01, 1.82, -1.6, g); box(0.02, 0.8, 0.8, acr, -1.01, 1.82, -1.6, g); box(0.8, 0.8, 0.02, acr, 0, 1.8, -2.34, g);
+      var atx = new T.MeshLambertMaterial({ map: textTex(256, 84, '#f4f6f8', '#d62839', 'إسعاف', 66) }); box(0.02, 0.56, 1.5, atx, 1.01, 1.82, -0.35, g); box(0.02, 0.56, 1.5, atx, -1.01, 1.82, -0.35, g);
+      prof([[-2.44, 0.42], [-2.28, 0.42], [-2.28, 0.62], [-2.44, 0.62]], 1.98, 0.03, 0x3a3f49, g);
+      lightbar(g, [0xff2a3a, 0x2a6bff], 1.1, 2.6, 9);
       [[-0.85, -2.34], [0.85, -2.34]].forEach(function (q, i) { box(0.16, 0.16, 0.06, flashM(0xff2a3a, 0x4a0a10, 9, i * Math.PI), q[0], 2.2, q[1], g); });
       hit = { halfW: 1.02, halfD: 2.6, y0: 0, y1: 2.5, color: 0xd62839, tall: true };
-      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.2, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }, { z: 1.7, r: 0.42, xs: [-1.0, 1.0], w: 0.3 }] };
+      rig = { sx: 0.45, sy: 0.7, sz: 1.5, sc: 0.9, lights: [-0.65, 0.65], ly: 0.92, bl: 0.02, lamp: 0.8, ax: [{ z: -1.2, r: 0.43, xs: [-0.88, 0.88], w: 0.26 }, { z: 1.7, r: 0.43, xs: [-0.88, 0.88], w: 0.26 }] };
     } else if (type === 'cop') {                                              // عربية شرطة بيضا وكحلي، بسرينة وكشاف
-      var pw = lam(0xf2f4f6), pn = lam(0x1c2b4a), pg = glassMat();
-      box(1.9, 0.8, 4.2, pw, 0, 0.8, 0, g);
-      box(1.92, 0.34, 4.22, pn, 0, 0.66, 0, g);                                  // dark-blue lower band
-      box(1.74, 0.08, 2.2, pw, 0, 2.12, -0.2, g);
-      for (var qx = -1; qx <= 1; qx += 2) for (var qz = -1; qz <= 1; qz += 2) box(0.08, 0.85, 0.08, 0x111111, qx * 0.84, 1.62, -0.2 + qz * 1.05, g);
-      box(1.62, 0.78, 0.04, pg, 0, 1.6, 0.9, g); box(1.62, 0.7, 0.04, pg, 0, 1.6, -1.3, g);
-      box(0.04, 0.78, 1.95, pg, 0.86, 1.6, -0.2, g); box(0.04, 0.78, 1.95, pg, -0.86, 1.6, -0.2, g);
-      box(1.6, 0.4, 0.5, 0x2a2d36, 0, 1.2, 1.0, g);
-      box(1.5, 0.5, 0.25, 0x3a2e24, 0, 1.45, -1.05, g);
-      box(0.4, 0.16, 0.05, 0xfff3c0, -0.6, 0.85, 2.12, g); box(0.4, 0.16, 0.05, 0xfff3c0, 0.6, 0.85, 2.12, g);
-      var ptx = new T.MeshLambertMaterial({ map: textTex(256, 48, '#1c2b4a', '#ffffff', 'POLICE', 40) });
-      box(0.02, 0.26, 1.5, ptx, 0.96, 0.95, -0.1, g); box(0.02, 0.26, 1.5, ptx, -0.96, 0.95, -0.1, g).rotation.y = Math.PI;
+      var pw = lam(0xf2f4f6), pn = lam(0x1c2b4a); saloon(g, pw, pn);
+      [0.95, -0.95].forEach(function (x) { box(0.03, 0.3, 1.62, pn, x, 0.78, 0, g); });
+      var ptx = new T.MeshLambertMaterial({ map: textTex(256, 48, '#1c2b4a', '#ffffff', 'شرطة', 42) });
+      box(0.02, 0.27, 1.5, ptx, 0.97, 0.79, 0, g); box(0.02, 0.27, 1.5, ptx, -0.97, 0.79, 0, g).rotation.y = Math.PI;
+      prof([[1.05, 1.13], [1.95, 0.99], [1.95, 1.0], [1.05, 1.145]], 0.7, 0, pn, g);                         // dark-blue bonnet stripe
       lightbar(g, [0xff2a3a, 0x2a6bff], -0.2, 2.2, 8);
       hit = { halfW: 1.0, halfD: 2.1, y0: 0, y1: 1.9, color: 0x1c2b4a, tall: true };
-      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.85, lamp: 0.8, ax: [{ z: -1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }, { z: 1.3, r: 0.38, xs: [-0.95, 0.95], w: 0.26 }] };
+      rig = { sx: 0.42, sy: 0.72, sz: 0.25, sc: 0.75, lights: [-0.6, 0.6], ly: 0.8, bl: 0, lamp: 0.76, ax: [{ z: -1.3, r: 0.4, xs: [-0.86, 0.86], w: 0.24 }, { z: 1.3, r: 0.4, xs: [-0.86, 0.86], w: 0.24 }] };
     } else if (type === 'truck') {
-      var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rg = glassMat();
-      box(2.1, 2.6, 5.4, lam(0xd9d2c0), 0, 2.0, -1.0, g);                                // cargo box
-      box(2.15, 0.14, 5.5, 0x7a7266, 0, 3.35, -1.0, g);
-      box(2.0, 0.95, 1.5, rm, 0, 1.075, 2.55, g);                                        // cab lower body
-      box(1.8, 0.95, 0.06, rg, 0, 2.05, 3.3, g);                                         // transparent windscreen
-      box(0.05, 0.95, 1.2, rg, 0.99, 2.05, 2.65, g); box(0.05, 0.95, 1.2, rg, -0.99, 2.05, 2.65, g);   // side windows
-      box(0.1, 0.95, 0.1, 0x2b2f38, -0.95, 2.05, 3.28, g); box(0.1, 0.95, 0.1, 0x2b2f38, 0.95, 2.05, 3.28, g);
-      box(2.0, 0.12, 1.6, rm, 0, 2.58, 2.5, g);                                          // cab roof
-      box(1.8, 0.26, 0.5, 0x30343f, 0, 1.55, 2.95, g);                                    // dashboard
-      box(0.4, 0.18, 0.06, 0xffee99, -0.65, 0.95, 3.32, g); box(0.4, 0.18, 0.06, 0xffee99, 0.65, 0.95, 3.32, g);
-      box(2.1, 0.3, 7.4, 0x333a46, 0, 0.7, 0.2, g);
-      box(2.1, 0.18, 0.12, 0x9aa3ae, 0, 0.55, 3.35, g);
-      box(1.6, 0.4, 0.05, 0xffffff, 0, 2.4, -3.72, g);
-      box(0.9, 0.3, 0.1, 0xe63946, 0, 1.2, -3.72, g);
+      var rc = [0x8a5a2b, 0x4f6d7a, 0xb04a3a][vi % 3], rm = lam(rc), rg = glassMat(), cw = 0xe6dcc2;
+      prof([[-3.68, 0.95], [1.66, 0.95], [1.66, 3.34], [-3.68, 3.34]], 2.1, 0.06, cw, g);                 // cargo body
+      box(2.16, 0.16, 5.4, rm, 0, 3.3, -1.0, g); box(2.16, 0.2, 5.4, rm, 0, 1.06, -1.0, g);
+      for (var tr = 0; tr < 7; tr++) [1.07, -1.07].forEach(function (x) { box(0.05, 2.1, 0.1, rm, x, 2.18, -3.5 + tr * 0.83, g); });     // ribs
+      [1.075, -1.075].forEach(function (x) { for (var d = 0; d < 6; d++) { var dm = box(0.03, 0.36, 0.36, [0xd62839, 0xf2c14e, 0x2e7d4f][d % 3], x, 2.18, -3.08 + d * 0.83, g); dm.rotation.x = Math.PI / 4; } });   // painted diamonds, as on Egyptian lorries
+      box(1.96, 1.9, 0.04, 0xcfc4a6, 0, 2.2, -3.7, g); box(0.04, 1.9, 0.05, 0x5a5448, 0, 2.2, -3.72, g);
+      prof([[1.74, 0.62], [3.32, 0.62], [3.38, 0.8], [3.36, 1.3], [3.26, 1.64], [1.74, 1.64]], 2.0, 0.07, rm, g);     // cab
+      prof([[1.84, 1.62], [3.2, 1.62], [2.98, 2.56], [1.84, 2.56]], 1.78, 0, rg, g);
+      prof([[1.72, 2.54], [3.14, 2.54], [2.96, 2.72], [1.72, 2.74]], 1.94, 0.05, rm, g);
+      [-0.9, 0.9].forEach(function (x) { bar(x, 3.23, 1.6, 3.0, 2.58, 0.1, rm, g); bar(x, 1.84, 1.6, 1.84, 2.58, 0.14, rm, g); box(0.1, 0.4, 0.16, 0x23262d, x * 1.2, 2.05, 3.2, g); lampF(x * 0.74, 0.98, 3.36, 0.15, g); });
+      box(1.0, 0.36, 0.05, 0x23262d, 0, 1.1, 3.37, g); for (var gb = 0; gb < 3; gb++) box(0.98, 0.03, 0.06, 0xc9ced6, 0, 1.0 + gb * 0.1, 3.38, g);
+      box(1.7, 0.1, 0.4, 0x23262d, 0, 1.66, 2.95, g); shine(-0.36, 2.09, 3.13, 0.22, 0.8, -0.23, g); shine(-0.05, 2.09, 3.13, 0.08, 0.8, -0.23, g);
+      box(1.7, 0.3, 7.0, 0x1b1e24, 0, 0.78, -0.2, g);
+      prof([[3.26, 0.44], [3.48, 0.44], [3.48, 0.66], [3.26, 0.66]], 2.06, 0.03, 0xdfe3e8, g); box(0.5, 0.14, 0.03, 0xf6f6f0, 0, 0.55, 3.49, g);
       hit = { halfW: 1.1, halfD: 3.5, y0: 0, y1: 3.4, color: rc, tall: true };
-      rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.95, lamp: 0.85, ax: [{ z: -1.6, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 0.3, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 2.2, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }] };
+      rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.98, bl: 0.24, lamp: 0.8, ax: [{ z: -1.6, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 0.3, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 2.2, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }] };
     } else if (type === 'pedestrian') {
       var pc = [0xc9302c, 0x2f6fd0, 0x58b368, 0xf2c94c, 0xeeeeee][vi % 5], sk = [0xd9a066, 0xb98050, 0x8d5a34][vi % 3];
       var pj = lam(0x37474f), pskin = lam(sk), pcol = lam(pc), phair = lam([0x1b1310, 0x2a1a12, 0x3a2a1c][vi % 3]);
@@ -1762,7 +1770,8 @@
     var shl = cap(0.16, 0.12, o.top, 0, 1.27, 0, up); shl.rotation.z = Math.PI / 2; shl.scale.set(0.9, 1.3, 0.85);                      // broad shoulders
     if (o.badge) { box(0.17, 0.17, 0.02, o.badge[0], -0.08, 1.2, 0.17, up); box(0.13, 0.13, 0.03, o.badge[1], -0.08, 1.2, 0.17, up); box(0.065, 0.065, 0.035, o.badge[2], -0.08, 1.2, 0.17, up); }   // club badge on the chest
     if (o.pose !== 'lie' && !o.noBelt) { box(0.4, 0.055, 0.25, 0x241a14, 0, 0.92, 0, up); }                                              // belt
-    var sleeveShort = o.sleeves == null ? (o.pose === 'run' || o.pose === 'cheer' || o.pose === 'one') : o.sleeves;
+    var sleeveShort = o.sleeves == null ? (o.pose === 'run' || o.pose === 'cheer' || o.pose === 'one' || o.pose === 'clap' || o.pose === 'wave' || o.pose === 'vee' || o.pose === 'hips') : o.sleeves;
+    if (o.neck) { var nk = cyl(0.13, 0.19, 0.1, o.neck[0], 0, 1.41, 0, up, 10); nk.scale.z = 0.9; box(0.09, 0.34, 0.03, o.neck[0], 0.09, 1.24, 0.17, up); box(0.095, 0.08, 0.035, o.neck[1], 0.09, 1.2, 0.17, up); box(0.095, 0.05, 0.035, o.neck[1], 0.09, 1.09, 0.17, up); }   // club scarf round the neck
     if (o.vest) { var v = cap(0.185, 0.2, o.vest, 0, 1.18, 0, up); v.scale.set(1.07, 1, 0.76); }
     cyl(0.07, 0.08, 0.14, skin, 0, 1.46, 0, up, 8);
     sph(0.17, skin, 0, 1.63, 0, up, 1, 1.08, 1);
@@ -1776,7 +1785,7 @@
     sph(0.018, o.hair || 0x2a1a12, -0.062, 1.72, 0.15, up, 3.3, 0.5, 0.5); sph(0.018, o.hair || 0x2a1a12, 0.062, 1.72, 0.15, up, 3.3, 0.5, 0.5);   // eyebrows
     // arms: [left, right] pitch (negative = raised forward) and roll
     var A = { stand: [[0.08, 0.06], [0.08, -0.06]], point: [[0.08, 0.06], [-1.45, -0.1]], phone: [[0.08, 0.06], [-2.5, 0.35]], film: [[-1.3, 0.25], [-1.3, -0.25]],
-      hose: [[-1.15, 0.3], [-1.2, -0.05]], stop: [[0.08, 0.06], [-2.9, -0.2]], fold: [[-0.9, 0.9], [-0.9, -0.9]], help: [[-0.9, 0.1], [-0.9, -0.1]], cheer: [[-2.9, 0.35], [-2.9, -0.35]], run: [[-0.8, 0.12], [0.8, -0.12]], one: [[0.08, 0.06], [-2.9, -0.2]] }[o.pose] || [[0.08, 0.06], [0.08, -0.06]];
+      hose: [[-1.15, 0.3], [-1.2, -0.05]], stop: [[0.08, 0.06], [-2.9, -0.2]], fold: [[-0.9, 0.9], [-0.9, -0.9]], help: [[-0.9, 0.1], [-0.9, -0.1]], cheer: [[-2.9, -0.42], [-2.9, 0.42]], clap: [[-1.45, 0.42], [-1.45, -0.42]], wave: [[-2.75, -0.3], [0.08, -0.06]], vee: [[-2.6, -0.85], [-2.6, 0.85]], hips: [[0.35, -0.75], [0.35, 0.75]], run: [[-0.8, 0.12], [0.8, -0.12]], one: [[0.08, 0.06], [-2.9, -0.2]] }[o.pose] || [[0.08, 0.06], [0.08, -0.06]];
     for (var a = 0; a < 2; a++) {
       var sd = a ? 1 : -1, pv = grp(sd * 0.25, 1.36, 0, up); pv.rotation.x = A[a][0]; pv.rotation.z = A[a][1];
       if (sleeveShort && !o.armCol) { cap(0.072, 0.2, o.top, 0, -0.16, 0, pv); cap(0.055, 0.26, skin, 0, -0.4, 0, pv); } else cap(0.065, 0.44, o.armCol || o.top, 0, -0.26, 0, pv);
@@ -1793,7 +1802,7 @@
   }
   function wheels(p, xs, zs, r) { xs.forEach(function (x) { zs.forEach(function (z) { var w = cyl(r, r, 0.26, 0x1a1a1f, x, r, z, p, 14); w.rotation.z = Math.PI / 2; cyl(r * 0.5, r * 0.5, 0.27, 0xc9ced6, x, r, z, p, 10).rotation.z = Math.PI / 2; }); }); }
   var GLASS = 0x22384f;
-  function textTex(w, h, bg, fg, txt, sz) { return canvasTex(w, h, function (g) { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = 'bold ' + sz + 'px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2); }); }
+  function textTex(w, h, bg, fg, txt, sz) { return arTex(w, h, function (g) { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, txt, w - 14, sz, '900'); g.fillText(txt, w / 2, h / 2 + 2); }); }
   function sedan(p, body, roof, opts) {                                // faces +z (towards the runner)
     box(1.82, 0.6, 4.3, body, 0, 0.62, 0, p);
     box(1.6, 0.52, 2.1, GLASS, 0, 1.17, -0.25, p);
@@ -1838,7 +1847,7 @@
       box(2.13, 0.26, 5.4, R, 0, 0.95, 0.05, amb); box(2.13, 0.08, 3.84, R, 0, 2.55, -0.7, amb);
       var cross = new T.MeshLambertMaterial({ map: canvasTex(128, 128, function (g) { g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#d62839'; g.fillRect(48, 16, 32, 96); g.fillRect(16, 48, 96, 32); }) });
       box(0.02, 1.0, 1.0, cross, 1.06, 1.75, -0.8, amb); box(0.02, 1.0, 1.0, cross, -1.06, 1.75, -0.8, amb); box(1.0, 1.0, 0.02, cross, 0, 1.75, -2.61, amb);
-      box(1.7, 0.36, 0.03, new T.MeshLambertMaterial({ map: textTex(256, 52, '#f4f6f8', '#d62839', 'AMBULANCE', 40) }), 0, 1.0, 2.79, amb);
+      box(1.7, 0.36, 0.03, new T.MeshLambertMaterial({ map: textTex(256, 52, '#f4f6f8', '#d62839', 'إسعاف', 44) }), 0, 1.0, 2.79, amb);
       box(1.96, 0.18, 0.12, 0x9aa3ae, 0, 0.45, 2.8, amb); box(0.34, 0.16, 0.05, 0xfff3c0, -0.62, 0.72, 2.79, amb); box(0.34, 0.16, 0.05, 0xfff3c0, 0.62, 0.72, 2.79, amb);
       wheels(amb, [-0.95, 0.95], [-1.7, 1.8], 0.4);
       lightbar(amb, [0xff2a3a, 0x2a6bff], 1.85, 1.95, 9);
@@ -1863,7 +1872,7 @@
       box(2.17, 0.14, 6.4, 0xf4f1e8, 0, 0.9, -0.2, ft);                             // white stripe
       for (var cpi = 0; cpi < 3; cpi++) { box(0.03, 1.0, 1.2, CH, 1.09, 1.45, -2.9 + cpi * 1.35, ft); box(0.03, 1.0, 1.2, CH, -1.09, 1.45, -2.9 + cpi * 1.35, ft); }
       box(2.1, 0.24, 0.16, CH, 0, 0.5, 3.03, ft); box(0.36, 0.18, 0.05, 0xfff3c0, -0.66, 0.85, 3.02, ft); box(0.36, 0.18, 0.05, 0xfff3c0, 0.66, 0.85, 3.02, ft);
-      box(1.6, 0.32, 0.03, new T.MeshLambertMaterial({ map: textTex(256, 52, '#c8141e', '#ffffff', 'FIRE', 42) }), 0, 1.15, 3.02, ft);
+      box(1.6, 0.32, 0.03, new T.MeshLambertMaterial({ map: textTex(256, 52, '#c8141e', '#ffffff', 'مطافي', 44) }), 0, 1.15, 3.02, ft);
       for (var rl = -1; rl <= 1; rl += 2) box(0.07, 0.07, 6.0, CH, rl * 0.45, 2.42, -0.5, ft);      // ladder on the roof
       for (var rg = 0; rg < 13; rg++) box(0.9, 0.05, 0.05, CH, 0, 2.42, -3.4 + rg * 0.48, ft);
       cyl(0.32, 0.32, 1.7, 0xf4f1e8, 0, 2.5, -2.2, ft, 12).rotation.z = Math.PI / 2;               // hose reel
@@ -1895,12 +1904,12 @@
       var pc = grp(side * 0.1, 0, -0.6, root), BK = 0x15171c, WT = 0xf4f6f8; pc.rotation.y = side * 0.12;
       sedan(pc, BK, WT);
       box(1.84, 0.42, 1.9, WT, 0, 0.66, -0.25, pc);                                                    // white doors
-      box(0.02, 0.22, 1.2, new T.MeshLambertMaterial({ map: textTex(256, 48, '#f4f6f8', '#15171c', 'POLICE', 40) }), 0.93, 0.68, -0.25, pc);
-      box(0.02, 0.22, 1.2, new T.MeshLambertMaterial({ map: textTex(256, 48, '#f4f6f8', '#15171c', 'POLICE', 40) }), -0.93, 0.68, -0.25, pc).rotation.y = Math.PI;
+      box(0.02, 0.22, 1.2, new T.MeshLambertMaterial({ map: textTex(256, 48, '#f4f6f8', '#15171c', 'شرطة', 42) }), 0.93, 0.68, -0.25, pc);
+      box(0.02, 0.22, 1.2, new T.MeshLambertMaterial({ map: textTex(256, 48, '#f4f6f8', '#15171c', 'شرطة', 42) }), -0.93, 0.68, -0.25, pc).rotation.y = Math.PI;
       lightbar(pc, [0xff2a3a, 0x2a6bff], -0.3, 1.58, 8);
       for (var ci = 0; ci < 4; ci++) cone(root, -0.85 + ci * 0.57, 2.6 + ci * 0.28 * side);              // a diagonal line of cones
       var sign = grp(-side * 0.3, 0, -3.1, root); box(0.06, 1.0, 0.06, 0x8a8a8a, 0, 0.5, 0, sign);
-      box(0.7, 0.5, 0.04, new T.MeshLambertMaterial({ map: textTex(128, 92, '#d62839', '#ffffff', 'STOP', 44) }), 0, 1.2, 0, sign);
+      box(0.7, 0.5, 0.04, new T.MeshLambertMaterial({ map: textTex(128, 92, '#d62839', '#ffffff', 'قف', 56) }), 0, 1.2, 0, sign);
       var NV = 0x1f2a44;
       figure(root, SW(0.25), 1.4, face(SW(0.25), 1.4, 0, 6), { top: NV, legs: NV, pose: 'stop', y: onW, vest: 0xd8ff3a, hat: 'cap', hatCol: NV, band: 0xffffff });
       figure(root, SW(0.55), -1.4, face(SW(0.55), -1.4, 0, -0.6), { top: NV, legs: NV, pose: 'point', y: onW, hat: 'cap', hatCol: NV, band: 0xffffff });
@@ -2198,8 +2207,8 @@
     var obj = new T.LineSegments(geo, m); obj.frustumCulled = false; scene.add(obj);
     function reset(i, far) {
       // keep the streaks out of the centre of the view (near the vanishing point they read as a white beam)
-      var sx = Math.random() < 0.5 ? -1 : 1, x = sx * (2.8 + Math.random() * 4.5);
-      ln[i] = { x: x, y: 0.6 + Math.random() * 5.5, z: far ? -45 - Math.random() * 15 : -55 + Math.random() * 65, len: 2 + Math.random() * 4 };
+      var sx = Math.random() < 0.5 ? -1 : 1, x = sx * (3.3 + Math.random() * 2.2);
+      ln[i] = { x: x, y: 0.15 + Math.random() * 1.1, z: far ? -45 - Math.random() * 15 : -55 + Math.random() * 65, len: 1.2 + Math.random() * 1.8 };
     }
     for (var i = 0; i < N; i++) reset(i, false);
     return {
@@ -2534,8 +2543,8 @@
         fitText(q, 'مطار البلد الدولي ✈', w - 50, 54, '900'); q.fillText('مطار البلد الدولي ✈', w / 2, h / 2 + 3); });
       return new T.MeshBasicMaterial({ map: t });
     })());
-    sign.position.set(-s * 3.2, 7.0, 0); sign.rotation.y = -s * Math.PI / 2; g.add(sign);
-    box(0.2, 1.0, 0.2, FR, -s * 3.2, 6.3, -3.5, g); box(0.2, 1.0, 0.2, FR, -s * 3.2, 6.3, 3.5, g);
+    sign.position.set(-s * 6.22, 7.05, 0); sign.rotation.y = -s * Math.PI / 2; g.add(sign);
+    box(0.14, 1.66, 9.2, 0x0d2b50, -s * 6.12, 7.05, 0, g); for (var sb = -1; sb <= 1; sb++) box(1.2, 0.12, 0.12, FR, -s * 5.5, 6.7, sb * 3.6, g);   // the board stands on the front edge of the canopy, clear of the roof
     mergeVC(mergeByMaterial(g)); return g;
   }
   function runwayTex() {
@@ -2620,7 +2629,7 @@
     var em = new T.Mesh(new T.PlaneGeometry(1.5, 1.7), new T.MeshLambertMaterial({ map: arTex(150, 170, function (c, w, h) {
       c.fillStyle = '#d4a437'; c.beginPath(); c.moveTo(w / 2, 4); c.lineTo(w - 6, 24); c.lineTo(w - 12, h * 0.62); c.quadraticCurveTo(w / 2, h - 2, w / 2, h - 2); c.quadraticCurveTo(w / 2, h - 2, 12, h * 0.62); c.lineTo(6, 24); c.closePath(); c.fill();
       c.fillStyle = '#1d3f8f'; c.beginPath(); c.moveTo(w / 2, 16); c.lineTo(w - 20, 32); c.lineTo(w - 25, h * 0.58); c.lineTo(w / 2, h - 18); c.lineTo(25, h * 0.58); c.lineTo(20, 32); c.closePath(); c.fill();
-      c.fillStyle = '#f3d27a'; c.beginPath(); for (var i = 0; i < 10; i++) { var rr2 = i % 2 ? 14 : 34, aa = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(w / 2 + Math.cos(aa) * rr2, h * 0.42 + Math.sin(aa) * rr2); } c.closePath(); c.fill(); }) }));
+      c.fillStyle = '#f3d27a'; c.beginPath(); for (var i = 0; i < 10; i++) { var rr2 = i % 2 ? 14 : 34, aa = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(w / 2 + Math.cos(aa) * rr2, h * 0.42 + Math.sin(aa) * rr2); } c.closePath(); c.fill(); }), transparent: true, alphaTest: 0.4 }));
     em.position.set(fx - s * 0.1, 5.3, 0); em.rotation.y = -s * Math.PI / 2; g.add(em);
     var pl = new T.Mesh(new T.PlaneGeometry(1.9, 0.9), new T.MeshLambertMaterial({ map: arTex(190, 90, function (c, w, h) {
       c.fillStyle = '#1d3f8f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
@@ -2631,14 +2640,27 @@
 
   /* Cairo Stadium stage: a stadium wall with a gate and sign, a small football pitch with players and a crowd of fans outside (local x = world x, mirrored by s) */
   var PITCH_MAT = null;
+  var SQM = null;
+  function squadMesh(list) {
+    var P = [], N = [], C = [], A = [], H = [], R = [], I = [], n = 0, v = new T.Vector3(), c = new T.Color(), nm = new T.Matrix3();
+    list.forEach(function (q) { q.g.children.forEach(function (m) {
+      m.updateMatrix(); nm.getNormalMatrix(m.matrix); c.copy(m.material.color); var g = m.geometry, p = g.attributes.position, na = g.attributes.normal;
+      for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); P.push(v.x + q.h[0], v.y + q.h[1], v.z + q.h[2]); v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); A.push(m.userData.l || 0, m.userData.p || 0, q.ball || 0); H.push(q.h[0], q.h[1], q.h[2]); R.push(q.r[0], q.r[1], q.r[2], q.r[3]); }
+      for (i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + n); n += p.count; }); });
+    var G = new T.BufferGeometry(); [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aL', A, 3], ['aH', H, 3], ['aR', R, 4]].forEach(function (q) { G.setAttribute(q[0], new T.Float32BufferAttribute(q[1], q[2])); }); G.setIndex(I);
+    if (!SQM) { SQM = new T.MeshLambertMaterial({ vertexColors: true }); SQM.userData.keep = true; SQM.onBeforeCompile = function (k) { k.uniforms.uT = Flora.time; k.vertexShader = 'attribute vec3 aL, aH; attribute vec4 aR; uniform float uT;\n' + k.vertexShader
+      .replace('#include <beginnormal_vertex>', 'float th = uT * aR.w + aR.z, gait = uT * 11.0 + aR.z * 3.0; vec2 vel = vec2(-sin(th) * aR.x, cos(th) * aR.y) * sign(aR.w); float hd = atan(vel.x, vel.y), ch = cos(hd), sh = sin(hd), la = sin(gait) * 0.85 * aL.x, cl = cos(la), sl = sin(la);\n vec3 nn = vec3(normal.x, normal.y * cl - normal.z * sl, normal.y * sl + normal.z * cl); vec3 objectNormal = vec3(nn.x * ch + nn.z * sh, nn.y, -nn.x * sh + nn.z * ch);')
+      .replace('#include <begin_vertex>', 'vec3 lp = position - aH; if (aL.x != 0.0) { float yy = lp.y - aL.y; lp = vec3(lp.x, aL.y + yy * cl - lp.z * sl, yy * sl + lp.z * cl); }\n lp.y += aL.z > 0.5 ? abs(sin(uT * 4.2)) * 0.32 : abs(sin(gait)) * 0.06;\n vec3 transformed = vec3(lp.x * ch + lp.z * sh, lp.y, -lp.x * sh + lp.z * ch) + aH + vec3(cos(th) * aR.x, 0.0, sin(th) * aR.y);'); }; }
+    var me = new T.Mesh(G, SQM); G.computeBoundingSphere(); G.boundingSphere.radius += 4; return me;
+  }
   function buildStadium(s, club) {
     var FC = ROAD_W / 2 + 2.5, OUT = s * Math.PI / 2, TOWARD = -s * Math.PI / 2, RED = 0xd62839, WH = 0xf4f4f4, JEANS = 0x2b3a55;
     var AHLY = club !== 'zamalek', SHIRT = AHLY ? RED : WH, ALT = AHLY ? WH : RED, BADGE = AHLY ? [0xe8c258, 0xb3121f, 0xffffff] : [0xd62839, 0xffffff, 0xd62839];   // Al Ahly fans wear red, Zamalek fans wear white; a small club badge on the chest
-    var FAN_POSES = ['cheer', 'cheer', 'cheer', 'one', 'one', 'film', 'phone', 'point', 'stand'], FAN_LEGS = [JEANS, 0x1c1c20, 0x3a4a6a, 0x5a5448, 0x24304a];
+    var FAN_POSES = ['cheer', 'vee', 'clap', 'one', 'wave', 'clap', 'vee', 'film', 'point', 'wave', 'phone', 'hips', 'stand'], FAN_LEGS = [JEANS, 0x1c1c20, 0x3a4a6a, 0x5a5448, 0x24304a];
     function fan(p, x, z, ry, pose) {
-      var hat = Math.random(), r2 = Math.random(), top = r2 < 0.7 ? SHIRT : r2 < 0.82 ? ALT : r2 < 0.92 ? 0x1c1c20 : 0x2f6f4f;   // mostly club shirts, some in white / black / green
-      var f = figure(p, x, z, ry, { top: top, legs: pick(FAN_LEGS), pose: pose || pick(FAN_POSES), hat: hat < 0.3 ? 'cap' : hat < 0.55 ? 'scarf' : null, hatCol: top === SHIRT ? SHIRT : ALT, band: ALT, badge: top === SHIRT ? BADGE : null, y: 0 });
-      f.scale.setScalar(0.9 + Math.random() * 0.22);
+      var hat = Math.random(), r2 = Math.random(), top = r2 < 0.56 ? SHIRT : r2 < 0.74 ? ALT : r2 < 0.84 ? 0x1c1c20 : r2 < 0.92 ? 0x3a6fb0 : 0xb9a98a;   // mostly club shirts, some in white / black / green
+      var f = figure(p, x, z, ry, { top: top, legs: pick(FAN_LEGS), pose: pose || pick(FAN_POSES), hat: hat < 0.3 ? 'cap' : hat < 0.55 ? 'scarf' : null, hatCol: top === WH ? RED : top === RED ? (hat < 0.42 ? WH : 0x9c1420) : pick([RED, WH]), band: top === WH ? WH : RED, badge: top === SHIRT ? BADGE : null, y: 0, neck: Math.random() < 0.45 ? (top === SHIRT ? [ALT, SHIRT] : [SHIRT, ALT]) : null });
+      f.scale.setScalar(Math.random() < 0.14 ? 0.62 : 0.88 + Math.random() * 0.24);                              // some children among them
       return f;
     }
     function scarfUp(p, x, z, ry) {                                  // two fans hold a long club scarf above their heads
@@ -2662,19 +2684,43 @@
       g.beginPath(); g.moveTo(w / 2, 36); g.lineTo(w / 2 + 34, 60); g.lineTo(w / 2 + 12, 58); g.lineTo(w / 2 + 20, 88); g.lineTo(w / 2, 76); g.lineTo(w / 2 - 20, 88); g.lineTo(w / 2 - 12, 58); g.lineTo(w / 2 - 34, 60); g.closePath(); g.fill();   // spread-wing bird
       g.beginPath(); g.arc(w / 2, 46, 8, 0, 7); g.fill();
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, nm, w - 40, 38, '900'); g.fillText(nm, w / 2, 140); }), side: T.DoubleSide });
-    function crestFlag(p, x, y, z, w, ry) { var m = new T.Mesh(new T.PlaneGeometry(w, w * 0.66), CREST); m.position.set(x, y, z); m.rotation.y = ry; p.add(m); return m; }
-    function flag(p, x, z, col, h) { cyl(0.03, 0.03, h, 0xc9ced6, x, h / 2, z, p, 5); box(0.04, 0.55, 0.95, col, x, h - 0.3, z + 0.5, p); }
+    var CREST_W = clothM(CREST.clone(), 0.2);
+    function crestFlag(p, x, y, z, w, ry, wave) { var m = new T.Mesh(new T.PlaneGeometry(w, w * 0.66, wave ? 10 : 1, 1), wave ? CREST_W : CREST); m.position.set(x, y, z); m.rotation.y = ry; p.add(m); return m; }
+    function clothM(m, amp) { m.side = T.DoubleSide; m.userData.keep = true; m.customProgramCacheKey = function () { return 'cloth' + amp; }; m.onBeforeCompile = function (k) { k.uniforms.uT = Flora.time; k.vertexShader = 'uniform float uT;\n' + k.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * sin(uT * 7.0 - uv.x * 7.5 + position.z * 1.7) * uv.x * ' + amp.toFixed(2) + ';'); }; return m; }
+    var CL = {}, flagG = new T.PlaneGeometry(1.05, 0.62, 7, 1);
+    function flag(p, x, z, col, h) {                                 // cloth ripples in the wind (fixed edge at the pole)
+      cyl(0.03, 0.03, h, 0xc9ced6, x, h / 2, z, p, 5); var m = new T.Mesh(flagG, CL[col] || (CL[col] = clothM(new T.MeshLambertMaterial({ color: col }), 0.16)));
+      m.rotation.y = -Math.PI / 2; m.position.set(x, h - 0.33, z + 0.54); p.add(m);
+    }
     /* --- stand: the stadium's outer wall --- */
-    var stand = new T.Group(), cream = lam(0xe8dfc8);
-    box(5, 13, SEG + 0.04, cream, s * (FC + 4.5), 6.5, 0, stand);
-    box(3.4, 0.5, SEG + 0.04, 0x8f2a2a, s * (FC + 2.2), 13.1, 0, stand);
-    for (var bs = 0; bs < 8; bs++) box(0.12, 1.0, 2.02, bs % 2 ? ALT : SHIRT, s * (FC + 1.94), 10.4, -7 + bs * 2, stand);
-    for (var wr = 0; wr < 2; wr++) for (var wc = -2; wc <= 2; wc++) { box(0.1, 1.7, 1.2, 0x3a3430, s * (FC + 1.95), 3.4 + wr * 3.2, wc * 3, stand); sph(0.6, 0x3a3430, s * (FC + 1.95), 4.25 + wr * 3.2, wc * 3, stand, 0.1, 1, 1); }
-    box(0.14, 3.8, 4.4, 0x2a2420, s * (FC + 1.93), 1.9, 0, stand); box(0.2, 0.3, 4.9, 0xd4a437, s * (FC + 1.9), 3.9, 0, stand);   // main gate with a gold lintel
+    var stand = new T.Group(), cream = lam(0xe8dfc8), crestSide = [];
+    var HB = SEG / 2 + 0.02, SAND = 0xd2c4a0, GLS = 0x24384e, FRM = 0xfaf4e2;
+    box(9, 13, SEG + 0.04, cream, s * (FC + 6.5), 6.5, 0, stand);
+    function band(y, h, col, out) { box(9 + out * 2, h, SEG + 0.04 + out * 2, col, s * (FC + 6.5), y, 0, stand); }
+    band(0.55, 1.1, SAND, 0.06); band(5.35, 0.22, SAND, 0.09); band(9.35, 0.3, FRM, 0.12); band(13.1, 0.5, 0x8f2a2a, 0.3); band(12.76, 0.18, FRM, 0.18);
+    function arch(put, u, y, w, h) {                                  // framed arched window with glass, bars and a sill
+      put(0.05, h + 0.16, w + 0.34, FRM, u, y + 0.05, 0.03); put.disc((w + 0.34) / 2, FRM, u, y + h / 2 + 0.1, 0.03); put(0.05, h, w, GLS, u, y, 0.07); put.disc(w / 2, GLS, u, y + h / 2, 0.07);
+      put(0.05, h + w * 0.42, 0.06, FRM, u, y + w * 0.2, 0.1); put(0.05, 0.06, w, FRM, u, y + h / 2 - 0.1, 0.1); put(0.2, 0.12, w + 0.5, SAND, u, y - h / 2 - 0.1, 0.12);
+    }
+    function road(t, h, w, c, u, y, o) { box(t, h, w, c, s * (FC + 2 - o), y, u, stand); }                       // on the road front
+    road.disc = function (rd, c, u, y, o) { cyl(rd, rd, 0.05, c, s * (FC + 2 - o), y, u, stand, 18).rotation.z = Math.PI / 2; };
+    [-6.4, -3.7, 3.7, 6.4].forEach(function (u) { arch(road, u, 3.1, 1.3, 1.9); }); [-6.4, -3.2, 0, 3.2, 6.4].forEach(function (u) { arch(road, u, 7.0, 1.3, 1.7); });
+    [-7.75, -5.05, -2.45, 2.45, 5.05, 7.75].forEach(function (u) { road(0.16, 11.6, 0.42, 0xf1e9d2, u, 6.9, 0.08); });   // pilasters
+    [-1, 1].forEach(function (e) {                                                                                   // the two side walls, finished like the front
+      function side(t, h, w, c, u, y, o) { box(w, h, t, c, s * (FC + 6.5 + u), y, e * (HB + o), stand); }
+      side.disc = function (rd, c, u, y, o) { cyl(rd, rd, 0.05, c, s * (FC + 6.5 + u), y, e * (HB + o), stand, 18).rotation.x = Math.PI / 2; };
+      [-2.8, 0, 2.8].forEach(function (u) { arch(side, u, 3.1, 1.3, 1.9); arch(side, u, 7.0, 1.3, 1.7); }); [-4.25, -1.4, 1.4, 4.25].forEach(function (u) { side(0.16, 11.6, 0.42, 0xf1e9d2, u, 6.9, 0.08); });
+      for (var k = 0; k < 4; k++) side(0.08, 1.0, 2.2, k % 2 ? ALT : SHIRT, -3.3 + k * 2.2, 10.7, 0.1);
+      var cr = new T.Mesh(new T.PlaneGeometry(3.4, 2.2), CREST); cr.position.set(s * (FC + 6.5), 11.0, e * (HB + 0.2)); cr.rotation.y = e > 0 ? 0 : Math.PI; crestSide.push(cr);
+    });
+    [-6, 6].forEach(function (z) { cyl(0.14, 0.2, 7, 0x9aa3ae, s * (FC + 8.5), 16.6, z, stand, 8); box(0.3, 1.7, 3.0, 0x6d7884, s * (FC + 8.4), 20.4, z, stand); for (var l = 0; l < 8; l++) sph(0.26, 0xfff6d8, s * (FC + 8.2), 20.0 + (l >> 2) * 0.75, z - 1.05 + (l % 4) * 0.7, stand, 0.4, 1, 1); });   // floodlights
+    for (var bs = 0; bs < 8; bs++) box(0.12, 1.0, 2.02, bs % 2 ? ALT : SHIRT, s * (FC + 1.9), 10.4, -7 + bs * 2, stand);
+    box(0.14, 3.8, 4.2, 0x6a4326, s * (FC + 1.93), 1.9, 0, stand); box(0.2, 0.34, 4.9, 0xd4a437, s * (FC + 1.86), 3.95, 0, stand);   // main gate: carved wooden leaves, gold lintel and studs
+    for (var gd = 0; gd < 4; gd++) { box(0.06, 3.3, 0.86, 0x7f5430, s * (FC + 1.84), 1.8, -1.56 + gd * 1.04, stand); for (var gs = 0; gs < 4; gs++) sph(0.07, 0xe8c258, s * (FC + 1.8), 0.7 + gs * 0.75, -1.56 + gd * 1.04, stand, 0.6, 1, 1); }
     for (var fp = 0; fp < 4; fp++) flag(stand, s * (FC + 1.6), -6 + fp * 4, fp % 2 ? ALT : SHIRT, 3.6);
     scarfUp(stand, s * (FC + 1.0), -3.2, OUT); scarfUp(stand, s * (FC + 1.4), 3.4, OUT); flare(stand, s * (FC + 0.9), 0.2);
-    bake(stand); mergeVC(stand);
-    crowdRows(stand, 4, function (row, q) { for (var sf = q; sf < 16; sf += 4) fan(row, s * (FC + 0.5 + Math.random() * 1.6), -7.2 + sf * 0.95 + Math.random() * 0.4, TOWARD + (Math.random() - 0.5) * 0.7, 'cheer'); });
+    bake(stand); mergeVC(stand); crestSide.forEach(function (c) { stand.add(c); });
+    crowdRows(stand, 4, function (row, q) { for (var sf = q; sf < 16; sf += 4) fan(row, s * (FC + 0.5 + Math.random() * 1.6), -7.2 + sf * 0.95 + Math.random() * 0.4, TOWARD + (Math.random() - 0.5) * 0.9, null); });
     var sgn = new T.Mesh(new T.PlaneGeometry(9, 1.5), new T.MeshLambertMaterial({ map: arTex(640, 106, function (g, w, h) {
       g.fillStyle = '#1d6b3f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c258'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
       g.fillStyle = '#fff6dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'استاد القاهرة الدولي', w - 70, 64, '900'); g.fillText('استاد القاهرة الدولي', w / 2, h / 2 + 3); }) }));
@@ -2692,12 +2738,37 @@
     for (var fq = 0; fq < 5; fq++) cyl(0.05, 0.05, 1.9, 0x8a9099, s * (FC + 1.4), 0.95, -7 + fq * 3.5, pitch, 5);
     box(0.05, 0.06, SEG, 0x8a9099, s * (FC + 1.4), 1.9, 0, pitch); box(0.03, 0.03, SEG, 0x8a9099, s * (FC + 1.4), 1.2, 0, pitch); box(0.03, 0.03, SEG, 0x8a9099, s * (FC + 1.4), 0.5, 0, pitch);
     var TA = [[-3, -3.5], [2, -4.5], [-1, -1.2], [3.5, -0.4], [-4, 1.6], [0.5, 3.2]], TB = [[3, -2.8], [-2.5, -0.6], [1.5, 0.9], [-3.8, 3.4], [4, 4.2], [-0.5, 5.8]];
-    TA.forEach(function (q, i) { figure(pitch, s * (PX + q[0]), q[1], Math.random() * 6.28, { top: RED, legs: WH, pose: i % 3 === 0 ? 'one' : 'run', hat: null, y: 0.02 }); });
-    TB.forEach(function (q, i) { figure(pitch, s * (PX + q[0]), q[1], Math.random() * 6.28, { top: WH, legs: 0x2a4a9a, pose: i % 3 === 1 ? 'one' : 'run', hat: null, y: 0.02 }); });
-    figure(pitch, s * PX, -6.6, 0, { top: 0xf2c14e, legs: 0x1c1c20, pose: 'cheer', y: 0.02 });             // goalkeeper
-    sph(0.17, 0xffffff, s * (PX + 0.4), 0.2, -0.4, pitch); sph(0.07, 0x222222, s * (PX + 0.45), 0.3, -0.3, pitch);
-    bake(pitch); mergeVC(pitch);
-    crowdRows(pitch, 3, function (row, q) { for (var sp = q; sp < 12; sp += 3) fan(row, s * (FC + 0.5 + Math.random() * 1.2), -6.8 + sp * 1.2 + Math.random() * 0.4, OUT + (Math.random() - 0.5) * 0.6, 'cheer'); });
+    /* the far tribune: stepped rows full of supporters, a roof and a club banner */
+    var TX = FC + 18.1, trib = [new T.Group(), new T.Group(), new T.Group()];
+    for (var st = 0; st < 6; st++) box(0.9, 0.9 + st * 0.62, SEG - 0.3, st % 2 ? 0xd9d3c4 : 0xe6e0d0, s * (TX + st * 0.9), (0.9 + st * 0.62) / 2, 0, pitch);
+    for (var bn2 = 0; bn2 < 8; bn2++) box(0.08, 0.8, 1.96, bn2 % 2 ? ALT : SHIRT, s * (TX - 0.5), 0.45, -6.85 + bn2 * 1.96, pitch);
+    box(6.4, 0.22, SEG - 0.2, 0x8f2a2a, s * (TX + 2.7), 7.7, 0, pitch); box(0.2, 0.6, SEG - 0.2, ALT, s * (TX - 0.45), 7.6, 0, pitch); box(0.3, 7.6, SEG - 0.2, 0xcfc5ae, s * (TX + 5.2), 3.8, 0, pitch);
+    for (var cl = -1; cl <= 1; cl++) cyl(0.1, 0.1, 7.2, 0x9aa3ae, s * (TX - 0.3), 4.0, cl * 7.2, pitch, 6);
+    for (var rw = 0; rw < 6; rw++) for (var sc2 = 0; sc2 < 21; sc2++) {
+      if (Math.random() < 0.07) continue; var bx = s * (TX + rw * 0.9), by = 0.9 + rw * 0.62, bz = -7.3 + sc2 * 0.73 + rnd(-0.1, 0.1), r3 = Math.random(), cc = r3 < 0.62 ? SHIRT : r3 < 0.85 ? ALT : r3 < 0.93 ? 0x23262d : 0x3a6fb0, sk = pick(EV_SKIN), tg3 = trib[(sc2 + rw) % 3], arm = Math.random();
+      function lo(geo, c, x, y, z, rx) { var m = new T.Mesh(geo, mat(c)); m.position.set(x, y, z); if (rx) m.rotation.x = rx; tg3.add(m); }
+      lo(cylG(0.17, 0.2, 0.62, 6), cc, bx, by + 0.42, bz); lo(sphG(0.145, 7, 5), sk, bx, by + 0.88, bz); lo(sphG(0.15, 7, 4), Math.random() < 0.3 ? ALT : 0x2a1a12, bx + s * 0.03, by + 0.94, bz);
+      if (arm < 0.6) { lo(boxG(0.08, 0.46, 0.08), cc, bx, by + 0.95, bz - 0.26, -0.35); lo(boxG(0.08, 0.46, 0.08), cc, bx, by + 0.95, bz + 0.26, 0.35); } else if (arm < 0.75) lo(boxG(0.05, 0.2, 0.7), rw % 2 ? SHIRT : ALT, bx - s * 0.12, by + 1.25, bz);
+    }
+    /* both teams really play: legs and arms swing, each player runs his own loop and looks where he goes, and the ball is chased (all in one draw call) */
+    var squad = [];
+    function player(q, top, legs, i, keeper) {
+      var g = new T.Group(), sk = pick(EV_SKIN), hr = pick([0x17100c, 0x2a1a12, 0x3a2a1c]);
+      function lb(geo, c, x, y, z, l, pv) { var m = new T.Mesh(geo, mat(c)); m.position.set(x, y, z); m.userData.l = l || 0; m.userData.p = pv || 0; g.add(m); return m; }
+      lb(capG(0.19, 0.34), top, 0, 1.12, 0).scale.set(1.1, 1, 0.78); lb(boxG(0.14, 0.2, 0.02), top === WH ? 0x2a4a9a : WH, 0, 1.18, -0.16); lb(cylG(0.2, 0.23, 0.24, 8), legs, 0, 0.84, 0);
+      lb(sphG(0.17, 10, 8), sk, 0, 1.62, 0); lb(sphG(0.18, 9, 6), hr, 0, 1.68, -0.035); lb(cylG(0.07, 0.08, 0.14, 6), sk, 0, 1.45, 0);
+      [-1, 1].forEach(function (e) { lb(capG(0.085, 0.2), legs, e * 0.1, 0.7, 0, e, 0.84); lb(capG(0.065, 0.2), sk, e * 0.1, 0.48, 0, e, 0.84); lb(capG(0.07, 0.22), top, e * 0.1, 0.24, 0, e, 0.84); lb(boxG(0.12, 0.08, 0.24), 0x1b1b1f, e * 0.1, 0.05, 0.04, e, 0.84);
+        lb(capG(0.065, 0.16), top, e * 0.26, 1.22, 0, -e * 0.8, 1.32); lb(capG(0.052, 0.24), keeper ? top : sk, e * 0.27, 0.99, 0.03, -e * 0.8, 1.32); });
+      squad.push({ g: g, h: [s * (PX + q[0]), 0.03, q[1]], r: keeper ? [1.1, 0.25, i, 0.9] : [rnd(0.7, 1.5), rnd(0.8, 1.6), i * 1.9, rnd(0.9, 1.35) * (i % 2 ? 1 : -1)] });
+    }
+    TA.forEach(function (q, i) { player(q, RED, WH, i); }); TB.forEach(function (q, i) { player(q, WH, 0x2a4a9a, i + 6); });
+    player([0, -6.6], 0xf2c14e, 0x1c1c20, 0, true); player([0, 6.7], 0x2e9a5a, 0x1c1c20, 2, true);
+    player([0, 0], RED, WH, 0); squad[squad.length - 1].r = [2.7, 3.2, 0, 0.95];                             // the one on the ball
+    (function () { var g = new T.Group(), b = new T.Mesh(sphG(0.17, 12, 9), mat(0xffffff)); b.position.y = 0.17; g.add(b); for (var k = 0; k < 5; k++) { var d = new T.Mesh(sphG(0.06, 5, 4), mat(0x222222)); d.position.set(Math.cos(k * 1.256) * 0.13, 0.22, Math.sin(k * 1.256) * 0.13); g.add(d); } squad.push({ g: g, h: [s * PX, 0.03, 0], r: [2.7, 3.2, 0.24, 0.95], ball: 1 }); })();
+    pitch.userData.squad = squadMesh(squad);
+    bake(pitch); mergeVC(pitch); pitch.add(pitch.userData.squad); delete pitch.userData.squad;
+    trib.forEach(function (g, q) { mergeVC(mergeByMaterial(g)); g.userData.bob = q; pitch.add(g); });
+    crowdRows(pitch, 3, function (row, q) { for (var sp = q; sp < 12; sp += 3) fan(row, s * (FC + 0.5 + Math.random() * 1.2), -6.8 + sp * 1.2 + Math.random() * 0.4, OUT + (Math.random() - 0.5) * 0.6, null); });
     /* --- fans outside: a big crowd with flags, balloons and a banner --- */
     var fans = new T.Group();
     for (var fl = 0; fl < 9; fl++) flag(fans, s * (FC + 1.5 + Math.random() * 6), -6.8 + fl * 1.7, fl % 2 ? ALT : SHIRT, 2.4 + Math.random() * 0.9);
@@ -2707,10 +2778,10 @@
     for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [SHIRT, ALT, SHIRT, ALT, 0xf2c14e][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
     cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, -3.2, fans, 6); cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, 3.2, fans, 6);
     bake(fans); mergeVC(fans);
-    crowdRows(fans, 6, function (row, q) { for (var fn2 = 0; fn2 < 10; fn2++) fan(row, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.7 ? TOWARD + (Math.random() - 0.5) * 1.2 : Math.random() * 6.28, Math.random() < 0.55 ? 'cheer' : null); });
+    crowdRows(fans, 6, function (row, q) { for (var fn2 = 0; fn2 < 10; fn2++) fan(row, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.7 ? TOWARD + (Math.random() - 0.5) * 1.2 : Math.random() * 6.28, null); });
     [[-4.5, 3.0], [4.8, 4.8], [0.5, 6.4]].forEach(function (q) {
       var px = s * (FC + 1.6 + (q[0] > 0 ? 1.2 : 0)); cyl(0.04, 0.04, 5.0, 0xc9ced6, px, 2.5, q[0], fans, 6);
-      crestFlag(fans, px, 4.3, q[0], q[1] * 0.55, -s * Math.PI / 2);
+      crestFlag(fans, px, 4.3, q[0] + s * q[1] * 0.275, q[1] * 0.55, -s * Math.PI / 2, true);
     });
     var bnTxt = AHLY ? 'الأهلي' : 'الزمالك';
     var bn = new T.Mesh(new T.PlaneGeometry(6.2, 1.1), new T.MeshLambertMaterial({ map: arTex(512, 90, function (g, w, h) {
@@ -2948,6 +3019,16 @@
     var RR_GEO = {};
     [-1, 1].forEach(function (sg) { var gg = new T.PlaneGeometry(ROAD_W / 2, SEG), uv = gg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setX(u, (sg > 0 ? 0.5 : 0) + uv.getX(u) * 0.5); RR_GEO[sg] = gg; });
     var fieldMats = {}; ['crop', 'wheat', 'canal', 'suez', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    ['sea', 'corniche'].forEach(function (k) {                       // living water: rollers coming in, foam on the crests and along the shore, sun glints; deeper blue further out
+      var m = fieldMats[k], calm = k === 'corniche'; m.customProgramCacheKey = function () { return 'water' + k; }; m.onBeforeCompile = function (o) {
+        o.uniforms.uT = Flora.time; o.uniforms.uG = { value: groundMat.color }; o.vertexShader = 'varying vec2 vS;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = vec2(abs((modelMatrix * vec4(position, 1.0)).x) - ' + (FACE + 2.2).toFixed(2) + ', position.y);');
+        o.fragmentShader = 'varying vec2 vS; uniform float uT; uniform vec3 uG;\n' + o.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float K = 6.2831853 / ' + SEG.toFixed(1) + ', a = vS.y * K, x = max(vS.x, 0.0);\n' +
+          ' vec3 sh = ' + (calm ? 'vec3(0.10, 0.42, 0.45), dp = vec3(0.03, 0.20, 0.32)' : 'vec3(0.10, 0.58, 0.60), dp = vec3(0.02, 0.20, 0.42)') + '; diffuseColor.rgb = mix(diffuseColor.rgb, mix(sh, dp, smoothstep(1.0, 16.0, x)), 0.86);\n' +
+          ' float p = x * 1.55 + uT * ' + (calm ? '0.7' : '1.25') + ' + sin(a * 2.0 + uT * 0.4) * 0.8 + sin(a * 5.0 - uT * 0.3) * 0.35; float w = sin(p); diffuseColor.rgb *= 0.9 + 0.16 * w;\n' +
+          ' float br = 0.5 + 0.5 * sin(a * 3.0 + floor((p + 1.5708) / 6.2831853) * 2.4); float foam = smoothstep(0.9, 0.985, w) * smoothstep(' + (calm ? '0.72, 0.98' : '0.35, 0.8') + ', br);\n' +
+          ' float ed = x - 0.45 - 0.3 * sin(a * 4.0 + uT * 1.1) - 0.25 * sin(uT * 0.9); foam = max(foam, (1.0 - smoothstep(0.0, 0.35, abs(ed))) * ' + (calm ? '0.35' : '0.85') + ');\n' +
+          ' float gl = sin(x * 9.0 + sin(a * 7.0) * 2.0 + uT * 2.0) * sin(a * 23.0 + uT * 1.6); foam = max(foam, smoothstep(0.95, 1.0, gl) * (0.5 + 0.5 * sin(a * 6.0 + x * 1.3)) * 0.4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.98, 1.0), foam * 0.85); diffuseColor.rgb = mix(diffuseColor.rgb, uG, smoothstep(17.0, 25.5, x));'); };
+    });
     var waterTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
       for (var i = 0; i < 60; i++) { g.strokeStyle = 'rgba(220,245,240,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')'; g.lineWidth = 1.5; var x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 14, y); g.stroke(); }
@@ -2963,13 +3044,18 @@
     var suezWaterMat = new T.MeshLambertMaterial({ map: suezTex, emissive: 0x0a3a44 });
     var fieldG = new T.PlaneGeometry(26, SEG + 0.04), waterG = new T.PlaneGeometry(5, SEG + 0.04), suezWaterG = new T.PlaneGeometry(15, SEG + 0.04);
     var palmProtos = [0, 1, 2].map(function (i) { return Flora.mesh(Flora.palm(i)); });
+    var SAIL_M = new T.MeshLambertMaterial({ color: 0xfdf8ea, side: T.DoubleSide, emissive: 0x3a372e }); SAIL_M.userData.keep = true;
     function makeBoat(s) {                                           // a little wooden felucca moored in the canal, sail furled
-      var b = new T.Group();
-      box(1.0, 0.35, 3.2, 0x7a4a26, 0, 0.18, 0, b); box(0.8, 0.12, 3.0, 0x2f6fa8, 0, 0.38, 0, b); box(0.75, 0.1, 2.6, 0x5a3a1e, 0, 0.3, 0, b);
-      box(0.5, 0.3, 0.5, 0x7a4a26, 0, 0.3, 1.6, b).rotation.y = Math.PI / 4;
-      cyl(0.05, 0.06, 3.4, 0x6b4a2a, 0, 1.9, 0.4, b, 6);
-      var sail = cyl(0.12, 0.12, 2.6, 0xf2ece0, 0, 2.2, 0.0, b, 8); sail.rotation.x = 0.9;
-      mergeVC(mergeByMaterial(b)); return b;
+      var b = new T.Group(), sh = new T.Shape(); sh.moveTo(0, 1.9); sh.quadraticCurveTo(0.62, 1.0, 0.6, -0.4); sh.quadraticCurveTo(0.56, -1.4, 0.34, -1.6); sh.lineTo(-0.34, -1.6); sh.quadraticCurveTo(-0.56, -1.4, -0.6, -0.4); sh.quadraticCurveTo(-0.62, 1.0, 0, 1.9);
+      function slab(k, d, y, c) { var g = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 6 }), ix = []; for (var i = 0; i < g.attributes.position.count; i++) ix.push(i); g.setIndex(ix); g.scale(k, k, 1); g.rotateX(-Math.PI / 2); g.scale(1, 1, -1); for (i = 0; i < ix.length; i += 3) { var q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } g.setIndex(ix); g.computeVertexNormals(); var m = new T.Mesh(g, mat(c)); m.position.y = y; b.add(m); }
+      slab(0.86, 0.2, 0, 0x5a3418); slab(1, 0.2, 0.18, 0x8a5428); slab(1.05, 0.07, 0.37, 0xf4efe2); slab(0.92, 0.04, 0.42, 0x3f86b8);   // pointed hull: dark keel, planks, white rail, blue deck
+      box(0.9, 0.06, 0.24, 0xa8713e, 0, 0.5, -0.7, b); cyl(0.045, 0.06, 2.5, 0x6b4a2a, 0, 1.6, 0.6, b, 7);
+      var yd = cyl(0.03, 0.04, 4.5, 0x7a5630, 0, 2.95, 0.12, b, 6); yd.rotation.x = -0.62;                                          // the long slanting yard of a felucca
+      var sv = [], si = [], NS = 8; for (var u = 0; u <= NS; u++) for (var v = 0; v <= NS; v++) { var U = u / NS, V = v / NS, y0 = 1.12 + U * 3.6, z0 = 1.42 - U * 2.6, y1 = 1.0, z1 = -1.5; var yy = y0 + (y1 - y0) * V * (1 - 0) , zz = z0 + (z1 - z0) * V; sv.push(s * -0.42 * Math.sin(Math.PI * Math.min(1, V * 1.05)) * Math.sin(Math.PI * (0.15 + U * 0.8)), yy, zz); }
+      for (u = 0; u < NS; u++) for (v = 0; v < NS; v++) { var k0 = u * (NS + 1) + v; si.push(k0, k0 + 1, k0 + NS + 1, k0 + 1, k0 + NS + 2, k0 + NS + 1); }
+      var sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sv, 3)); sg.setIndex(si); sg.computeVertexNormals();
+      b.userData.sail = new T.Mesh(sg, SAIL_M); figure(b, 0, -1.0, 0, { top: 0xf4f1e8, legs: 0xe8e2d2, pose: 'stand', hat: 'cap', hatCol: 0xffffff, y: 0.42 }).scale.setScalar(0.62);
+      bake(b); mergeVC(b); b.add(b.userData.sail); delete b.userData.sail; return b;
     }
     var SHIP_LEN = SEG - 0.6;
     function hullPrism(W, L, h, col, y, b, grow) {                   // plan-view hull: pointed bow, square stern, extruded up
@@ -3062,7 +3148,7 @@
     }
     var stackProto = makeStack();
     var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) };
-    var STAD_P = { '-1': { ahly: buildStadium(-1, 'ahly'), zamalek: buildStadium(-1, 'zamalek') }, '1': { ahly: buildStadium(1, 'ahly'), zamalek: buildStadium(1, 'zamalek') } };
+    LOWP = true; var STAD_P = { '-1': { ahly: buildStadium(-1, 'ahly'), zamalek: buildStadium(-1, 'zamalek') }, '1': { ahly: buildStadium(1, 'ahly'), zamalek: buildStadium(1, 'zamalek') } }; LOWP = false;
     var PLAT_P = { '-1': buildPlatform(-1), '1': buildPlatform(1) };
     var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
     var AIR = { plane: makePlane(false), tower: makeTower(), term: { '-1': makeTerminal(-1), '1': makeTerminal(1) }, last: { '-1': '', '1': '' },
@@ -3140,15 +3226,20 @@
     var C = {};
     // pigeon (faces +z, ~0.3 m long): plump grey body, darker head with a green-violet sheen on the neck, beak, tail
     C.pigeon = critterMesh(vcMerge([
-      [sphG(0.09, 8, 5), 0x9aa0ab, TRS(0, 0.1, 0, 0, 0, 0, 0.95, 0.82, 1.45)],
-      [sphG(0.055, 7, 5), 0x6f7480, TRS(0, 0.19, 0.11)],
-      [sphG(0.05, 6, 4), 0x5f8a7a, TRS(0, 0.15, 0.085, 0, 0, 0, 1, 1.1, 0.8)],
-      [cylG(0.004, 0.012, 0.04, 6), 0xd8a868, TRS(0, 0.19, 0.17, Math.PI / 2)],
-      [sphG(0.012, 4, 3), 0x201010, TRS(0.04, 0.205, 0.135)], [sphG(0.012, 4, 3), 0x201010, TRS(-0.04, 0.205, 0.135)],
-      [boxG(0.07, 0.015, 0.11), 0x50545e, TRS(0, 0.1, -0.15, -0.25)],
-      [cylG(0.008, 0.008, 0.06, 5), 0xd06a5a, TRS(0.03, 0.03, 0.01)], [cylG(0.008, 0.008, 0.06, 5), 0xd06a5a, TRS(-0.03, 0.03, 0.01)]
+      [sphG(0.08, 10, 7), 0xb4bcc8, TRS(0, 0.115, -0.005, -0.18, 0, 0, 0.92, 0.86, 1.6)],                      // slim body, chest up
+      [sphG(0.062, 8, 6), 0x9aa6b8, TRS(0, 0.135, 0.07, 0, 0, 0, 0.95, 1.05, 0.95)],
+      [sphG(0.04, 8, 6), 0x4f9a80, TRS(0, 0.18, 0.1, 0.35, 0, 0, 0.92, 1.25, 0.9)], [sphG(0.034, 7, 5), 0x8a6fb0, TRS(0, 0.155, 0.112, 0, 0, 0, 1, 0.7, 0.8)],   // green and violet neck
+      [sphG(0.038, 8, 6), 0x7d8899, TRS(0, 0.225, 0.125, 0, 0, 0, 0.92, 0.95, 1.1)],
+      [cylG(0.003, 0.01, 0.04, 6), 0x3a3230, TRS(0, 0.22, 0.178, Math.PI / 2 + 0.2)], [sphG(0.009, 5, 4), 0xf4f0e8, TRS(0, 0.23, 0.163)],
+      [sphG(0.009, 5, 4), 0xe8641e, TRS(0.031, 0.232, 0.138)], [sphG(0.009, 5, 4), 0xe8641e, TRS(-0.031, 0.232, 0.138)],
+      [boxG(0.05, 0.012, 0.15), 0x8b95a5, TRS(0, 0.095, -0.17, -0.12)], [boxG(0.085, 0.01, 0.05), 0x3c424e, TRS(0, 0.086, -0.25, -0.12)],                          // tail with its dark band
+      [cylG(0.007, 0.007, 0.07, 5), 0xd9563f, TRS(0.028, 0.035, 0.01)], [cylG(0.007, 0.007, 0.07, 5), 0xd9563f, TRS(-0.028, 0.035, 0.01)]
     ]), 160);
-    C.wing = critterMesh(vcMerge([[boxG(0.17, 0.012, 0.11), 0x8a909b, TRS(0.085, 0, 0)], [boxG(0.06, 0.013, 0.1), 0x3a3e46, TRS(0.15, 0, -0.01)]]), 320, T.DoubleSide);
+    C.wing = critterMesh((function () {                                 // a real wing outline: broad at the shoulder, swept to a dark tip
+      var P = [[0, 0, 0.07], [0, 0, -0.075], [0.13, 0.008, 0.085], [0.14, 0.008, -0.08], [0.24, 0.004, 0.045], [0.23, 0.004, -0.085], [0.33, -0.004, -0.05]], K = [0xc3cad5, 0xc3cad5, 0xb4bcc8, 0x9aa3b0, 0x6b7382, 0x5a6170, 0x343a46], p = [], c = [], n = [], q = new T.Color();
+      P.forEach(function (v, i) { p.push(v[0], v[1], v[2]); n.push(0, 1, 0); q.setHex(K[i]); c.push(q.r, q.g, q.b); });
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5]); return g;
+    })(), 320, T.DoubleSide);
     // street cat sitting up (faces +z): body, haunches, front legs, curled tail; the head is its own instance so it can turn
     C.cat = critterMesh(vcMerge([
       [sphG(0.12, 10, 8), 0xffffff, TRS(0, 0.17, -0.02, -0.35, 0, 0, 0.85, 1.25, 0.95)],
@@ -3170,13 +3261,14 @@
     [C.pigeon, C.wing, C.cat, C.head].forEach(function (m) { scene.add(m); });
     var M = new T.Matrix4(), W = new T.Matrix4(), H = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), pv = new T.Vector3(), sv = new T.Vector3(), tc = new T.Color();
     C.begin = function () { C.np = 0; C.nc = 0; };
-    C.bird = function (x, y, z, yaw, pitch, flap, tint) {           // flap: wing angle (0 = folded along the body)
+    C.bird = function (x, y, z, yaw, pitch, flap, tint, up) {           // flap: wing angle (0 = folded along the body)
       if (C.np >= 160) return;
-      e.set(pitch, yaw, 0); q.setFromEuler(e); M.compose(pv.set(x, y, z), q, sv.set(1, 1, 1));
+      e.set(pitch, yaw, 0); q.setFromEuler(e); M.compose(pv.set(x, y, z), q, sv.set(1.3, 1.3, 1.3));
       C.pigeon.setMatrixAt(C.np, M); C.pigeon.setColorAt(C.np, tc.setHex(tint));
       for (var k = 0; k < 2; k++) {
         var sgn = k ? -1 : 1, fold = 1.0 - flap;                     // folded: wing tucked down along the flank
-        W.makeRotationZ(sgn * (flap * 0.9 - fold * 1.35)); W.premultiply(H.makeTranslation(sgn * 0.06, 0.15, -0.01)); W.scale(sv.set(sgn, 1, 1));
+        if (up) W.makeRotationZ(sgn * (flap * 1.7 - 0.7)); else { W.makeRotationY(sgn * 1.42); W.premultiply(H.makeRotationZ(-sgn * 1.05)); }
+        W.premultiply(H.makeTranslation(sgn * 0.058, up ? 0.16 : 0.165, up ? 0 : 0.045)); W.scale(sv.set(sgn * (up ? 1 : 0.62), 1, 1));
         C.wing.setMatrixAt(C.np * 2 + k, W.premultiply(M)); C.wing.setColorAt(C.np * 2 + k, tc.setHex(tint));
       }
       C.np++;
@@ -3479,15 +3571,20 @@
       nb(g, cylG(3.9, 4.1, 0.35, 20), 0xcdbf9a, 0, 0.17, 0); nb(g, cylG(3.1, 3.3, 0.35, 20), 0xdacdaa, 0, 0.5, 0);
       nb(g, boxG(2.3, 2.5, 2.3), 0xe8dfc4, 0, 1.95, 0); nb(g, boxG(2.5, 0.22, 2.5), NXC.gold, 0, 3.3, 0); nb(g, boxG(2.5, 0.22, 2.5), NXC.gold, 0, 0.78, 0);
       var st = new T.Group(); st.position.y = 3.4; st.scale.setScalar(1.35); g.add(st);
-      nb(st, cylG(0.46, 0.8, 1.9, 14), B, 0, 0.95, 0); nb(st, cylG(0.82, 0.84, 0.12, 14), NXC.gold, 0, 0.06, 0);
-      nb(st, cylG(0.34, 0.46, 0.8, 12), B, 0, 2.3, 0); nb(st, cylG(0.4, 0.4, 0.1, 12), NXC.gold, 0, 1.92, 0);
-      nb(st, sphG(0.36), B, 0, 2.72, 0).scale.set(1.25, 0.5, 0.75);
-      nb(st, cylG(0.1, 0.12, 0.22, 8), F, 0, 2.95, 0); nb(st, sphG(0.3), F, 0, 3.2, 0.02).scale.set(0.9, 1.1, 0.95);
-      nb(st, sphG(0.33), HR, 0, 3.34, -0.05).scale.set(1.02, 0.72, 1.05); nb(st, sphG(0.17), HR, 0, 3.52, -0.16);
-      nb(st, boxG(0.5, 0.13, 0.1), 0x0e0e0e, 0, 3.2, 0.29);                           // the famous dark glasses
-      nb(st, cylG(0.085, 0.075, 0.95, 8), B, -0.5, 2.3, 0, 0, 0, 0.1); nb(st, sphG(0.09), F, -0.55, 1.8, 0);
-      nb(st, cylG(0.085, 0.075, 0.7, 8), B, 0.56, 2.5, 0.05, 0, 0, -0.55); nb(st, cylG(0.07, 0.065, 0.65, 8), F, 0.86, 2.62, 0.4, -1.1, 0, -0.15); nb(st, sphG(0.09), F, 0.9, 2.78, 0.72);
-      nb(st, boxG(0.55, 0.03, 0.42), 0xf7f2e4, 1.0, 2.5, 0.8, 0, 0.3, 0.5); nb(st, boxG(0.3, 0.03, 0.2), 0xf7f2e4, 0.95, 2.3, 0.78, 0, 0.5, 0.9);   // the handkerchief
+      function lt(pts, c, sg) { var m = nb(st, new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), sg || 20), c, 0, 0, 0); return m; }
+      function limb(a, b, r0, r1, c) { var A = new T.Vector3(a[0], a[1], a[2]), D = new T.Vector3(b[0], b[1], b[2]).sub(A), m = nb(st, cylG(r1, r0, D.length(), 10), c, 0, 0, 0); m.position.copy(A).addScaledVector(D, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), D.normalize()); nb(st, sphG(r1 * 1.04), c, b[0], b[1], b[2]); }
+      lt([[0, 0], [0.8, 0], [0.82, 0.08], [0.74, 0.3], [0.62, 0.85], [0.5, 1.45], [0.41, 1.85], [0.4, 1.95]], B); lt([[0.79, 0.02], [0.86, 0.05], [0.84, 0.17], [0.77, 0.2]], NXC.gold);     // long evening dress with a gold hem
+      for (var fd = 0; fd < 10; fd++) { var fa = fd / 10 * 6.283; limb([Math.sin(fa) * 0.77, 0.14, Math.cos(fa) * 0.77], [Math.sin(fa) * 0.43, 1.75, Math.cos(fa) * 0.43], 0.045, 0.02, 0x7a5426); }   // folds of the skirt
+      lt([[0.4, 1.9], [0.43, 2.1], [0.46, 2.4], [0.44, 2.6], [0.3, 2.78], [0.13, 2.86]], B).scale.z = 0.72; lt([[0.4, 1.86], [0.44, 1.9], [0.44, 1.98], [0.4, 2.02]], NXC.gold).scale.z = 0.86;
+      nb(st, sphG(0.17), B, -0.4, 2.62, 0).scale.set(1, 0.85, 0.9); nb(st, sphG(0.17), B, 0.4, 2.62, 0).scale.set(1, 0.85, 0.9);
+      limb([0, 2.78, 0], [0, 3.02, 0.02], 0.12, 0.105, F); for (var pn2 = 0; pn2 < 9; pn2++) { var pa2 = -1.25 + pn2 * 0.3125; nb(st, sphG(0.028, 6, 5), 0xf4ecd6, Math.sin(pa2) * 0.17, 2.8 - Math.cos(pa2) * 0.05, 0.05 + Math.cos(pa2) * 0.17); }   // pearl necklace
+      nb(st, sphG(0.27), F, 0, 3.24, 0.02).scale.set(0.9, 1.12, 0.94); nb(st, sphG(0.15), F, 0, 3.06, 0.09).scale.set(1.15, 0.75, 0.95);                                                                // face and chin
+      nb(st, sphG(0.29), HR, 0, 3.36, -0.075).scale.set(1.02, 0.92, 0.98); nb(st, sphG(0.17), HR, 0, 3.34, -0.36).scale.set(1.1, 1, 0.9); [-1, 1].forEach(function (e) { nb(st, sphG(0.1), HR, e * 0.22, 3.36, 0.06).scale.set(0.6, 1.5, 1.2);            // swept-back hair and a chignon
+        nb(st, cylG(0.095, 0.095, 0.03, 14), 0x101012, e * 0.105, 3.25, 0.268, Math.PI / 2, 0, -e * 0.12).scale.set(1.08, 1, 0.82); nb(st, boxG(0.02, 0.025, 0.24), 0x101012, e * 0.225, 3.27, 0.15); nb(st, sphG(0.035, 7, 5), NXC.gold, e * 0.245, 3.11, 0.04); });   // her famous dark glasses, and earrings
+      nb(st, boxG(0.06, 0.022, 0.025), 0x101012, 0, 3.27, 0.285); nb(st, sphG(0.036), F, 0, 3.165, 0.29).scale.set(0.8, 1.2, 0.9); nb(st, sphG(0.05), 0x8a4a34, 0, 3.055, 0.225).scale.set(1.35, 0.42, 0.5);
+      limb([-0.44, 2.6, 0], [-0.62, 2.12, 0.1], 0.115, 0.085, B); limb([-0.62, 2.12, 0.1], [-0.42, 1.86, 0.4], 0.085, 0.06, B); nb(st, sphG(0.085), F, -0.38, 1.84, 0.46).scale.set(1.1, 0.8, 1.2);
+      limb([0.44, 2.6, 0], [0.74, 2.28, 0.2], 0.115, 0.085, B); limb([0.74, 2.28, 0.2], [0.7, 2.62, 0.58], 0.085, 0.06, B); nb(st, sphG(0.085), F, 0.7, 2.69, 0.63).scale.set(0.9, 1.15, 0.9);                                                           // right hand raised, holding...
+      [[0, 0.62, 0.17, 0], [0.09, 0.5, 0.12, 0.22], [-0.08, 0.54, 0.12, -0.18]].forEach(function (h) { nb(st, cylG(0.03, h[2], h[1], 7), 0xf9f5ea, 0.7 + h[0], 2.62 - h[1] / 2, 0.7, 0, 0, h[3]).scale.z = 0.35; });                                           // ...the handkerchief, hanging in folds
       mergeVC(g);
       var pl = new T.Mesh(new T.PlaneGeometry(2.0, 1.1), nxBoard('أم كلثوم', 'كوكب الشرق', 2.0, 1.1, '#1d4f3a', '#fff6dc', '#e0b44c'));
       pl.position.set(0, 1.95, 1.17); g.add(pl);
@@ -3546,7 +3643,7 @@
     /* ---- Alexandria Corniche / sea edge ---- */
     function nxSeaWall(s, rail) {
       var g = new T.Group(), i;
-      nb(g, boxG(2.4, 0.9, SEG + 0.04), 0xcdbf9a, s * (FACE + 1.0), -0.45, 0); nb(g, boxG(0.5, 0.12, SEG + 0.04), 0xe8dfc4, s * (FACE + 2.0), 0.04, 0);
+      nb(g, boxG(2.4, 0.9, SEG + 0.04), 0xcdbf9a, s * (FACE + 1.0), -0.42, 0); nb(g, boxG(0.5, 0.12, SEG + 0.04), 0xe8dfc4, s * (FACE + 2.0), 0.04, 0);
       if (rail) { for (i = 0; i < 4; i++) nb(g, cylG(0.05, 0.05, 1.0, 6), 0x2e3238, s * (FACE + 2.0), 0.5, -SEG / 2 + 2 + i * 4); nb(g, boxG(0.07, 0.07, SEG + 0.04), 0x2e3238, s * (FACE + 2.0), 1.02, 0); nb(g, boxG(0.05, 0.05, SEG + 0.04), 0x2e3238, s * (FACE + 2.0), 0.55, 0); }
       mergeVC(g); return g;
     }
@@ -3587,10 +3684,10 @@
       nx.ring = nxFloat.clone(); nx.ring.visible = false; R.add(nx.ring);
       return nx;
     }
-    var SEAY = -0.55, NXF = { cool: 0 };
+    var SEAY = -0.55, BOATY = -0.2, NXF = { cool: 0 };
     function nxApply(sd, kind) {
       var nx = sd.nx, s = sd.s, k, i, sea = kind === 'sea', cor = kind === 'corniche', plz = kind === 'plaza', snd = kind === 'sand';
-      sd.fPlane.position.y = (sea || cor) ? SEAY : 0;
+      sd.fPlane.position.y = 0; sd.fPlane.position.x = s * (ROAD_W / 2 + 15.4 + ((sea || cor) ? 2.2 : 0));   // (it used to sit below the flat ground sheet, which hid every wave)
       nx.wall.visible = sea || cor; nx.rocks.visible = sea;
       if (nx.fort) { if (sea) { if (NXF.cool <= 0) { nx.fort.visible = true; NXF.cool = 3; } else { nx.fort.visible = false; NXF.cool--; } } else nx.fort.visible = false; }
       var sdw = plz && Math.random() < 0.85; nx.statue.visible = sdw; nx.garden.visible = plz && !sdw;
@@ -3604,9 +3701,9 @@
         var ns = 3 + ((Math.random() * 2) | 0);
         for (i = 0; i < nx.swim.length; i++) { var w = nx.swim[i]; w.g.visible = i < ns; w.g.scale.setScalar(1.7); w.g.position.set(s * (FACE + 3.8 + rnd(0, 5)), SEAY + 0.1, -6.5 + i * 3.6 + rnd(-0.8, 0.8)); w.g.rotation.y = s > 0 ? rnd(-0.5, 0.5) : Math.PI + rnd(-0.5, 0.5); w.ph = Math.random() * 6.28; }
         nx.ring.visible = Math.random() < 0.5; nx.ring.position.set(s * (FACE + rnd(4, 8)), SEAY + 0.05, rnd(-6, 6));
-        nx.boat.visible = Math.random() < 0.5; nx.boat.position.set(s * (FACE + rnd(14, 20)), SEAY, rnd(-5, 5)); nx.boat.rotation.y = rnd(-0.3, 0.3);
+        nx.boat.visible = Math.random() < 0.5; nx.boat.scale.setScalar(1.7); nx.boat.position.set(s * (FACE + rnd(12, 18)), BOATY, rnd(-5, 5)); nx.boat.rotation.y = rnd(-0.3, 0.3);
       } else if (sea) {
-        nx.boat.visible = Math.random() < 0.45; nx.boat.position.set(s * (FACE + rnd(5, 8)), SEAY, rnd(-5, 5)); nx.boat.rotation.y = rnd(-0.2, 0.2);
+        nx.boat.visible = Math.random() < 0.45; nx.boat.scale.setScalar(1.45); nx.boat.position.set(s * (FACE + rnd(5.5, 9)), BOATY, rnd(-5, 5)); nx.boat.rotation.y = rnd(-0.2, 0.2);
         var f0 = nx.people[5]; f0.visible = Math.random() < 0.6; f0.position.set(s * (FACE + 1.5), 0, rnd(-5, 5)); f0.rotation.y = s * Math.PI / 2;
       }
       if (sea || cor || (plz && sdw)) sd.palms.forEach(function (p) { p.visible = false; });
@@ -3615,7 +3712,7 @@
     var VINES = [[0xd92a7a, 0xf04a94, 0xc21d68], [0xe8482c, 0xf27a3a], [0xb23ad0, 0x8f2fb4]].map(function (c, i) { return Flora.climber(c, [4.6, 5.4, 4.2][i]); });
     var BED_G = [[0xe8344a, 0xff7a8a], [0xffc21a, 0xffe25a], [0xff6fb0, 0xffb4d6], [0xffffff, 0xfff3c4], [0xa066e0, 0xc9a2f0]].map(Flora.flowerBed), POT_G = [[0xff5d8f], [0xffc83d], [0xffffff, 0xff8fb0]].map(Flora.pot);
     var VERGE_G = {}; ['grass', 'dry', 'wheat', 'maize'].forEach(function (k) { VERGE_G[k] = Flora.verge(k, SEG); });
-    var VERGE_OF = { crop: 'maize', wheat: 'wheat', canal: 'grass', stadium: 'grass', airport: 'grass', rail: 'dry', desert: 'dry', suez: 'dry' };
+    var VERGE_OF = { crop: 'maize', wheat: 'wheat', canal: 'grass', airport: 'grass', rail: 'dry', desert: 'dry', suez: 'dry' };
     var lampHalo = new T.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.02, depthWrite: false, blending: T.AdditiveBlending });
     var WALL_G = (function () {                                             // unit box whose walls darken towards the pavement and under the cornice (soft contact shading)
       var g = new T.BoxGeometry(1, 1, 1, 1, 8, 1), p = g.attributes.position, c = []; for (var i = 0; i < p.count; i++) { var y = p.getY(i) + 0.5, k = Math.min(1, 0.6 + y * 1.5) * (y > 0.99 ? 0.8 : 1); c.push(k * 1.04, k, k * (0.93 + 0.07 * k)); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; })();
@@ -3989,11 +4086,12 @@
         var alive = false;
         for (var k = 0; k < f.birds.length; k++) {
           var b = f.birds[k];
-          if (f.up && b.fly === 0) { b.delay -= dt; if (b.delay <= 0) { b.fly = 0.001; var out = sd.s * rnd(0.6, 1.4); b.vx = out; b.vy = rnd(3.2, 4.6); b.vz = rnd(-2.5, 1.0); b.yaw = Math.atan2(b.vx, b.vz); } }
+          if (f.up && b.fly === 0) { b.delay -= dt; if (b.delay <= 0) { b.fly = 0.001; b.vx = -sd.s * rnd(0.15, 0.5); b.vy = rnd(5.2, 6.8); b.vz = rnd(-2.2, -0.6); b.yaw = Math.atan2(b.vx, b.vz); } }
           if (b.fly > 0) {
-            b.fly += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy = Math.max(1.6, b.vy - dt * 1.2); b.vx += sd.s * dt * 0.8;
+            b.fly += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy = Math.max(1.8, b.vy - dt * 2.2); if (b.y > 2.9) { b.vx += sd.s * dt * 3.2; b.yaw = Math.atan2(b.vx, b.vz); }   // straight up over the kerb first, and only then over people's heads towards the roofs
+            
             if (b.y > 14) continue;
-            alive = true; CR.bird(b.x, b.y, gz + b.z, b.yaw, -0.35, 0.5 + 0.5 * Math.sin(b.fly * 34 + b.ph), b.tint);
+            alive = true; CR.bird(b.x, b.y, gz + b.z, b.yaw, -0.45, 0.55 + 0.55 * Math.sin(b.fly * 30 + b.ph), b.tint, true);
           } else {
             alive = true; b.ph += dt;
             var peck = Math.max(0, Math.sin(b.ph * 5.5 + k)) * 0.55;                                    // head-down pecks
@@ -4164,7 +4262,7 @@
         waterTex.offset.y = (waterTex.offset.y + dt * 0.05) % 1;
         if (curStage === 10 || curStage === 13) { fieldMats.sea.map.offset.y = (fieldMats.sea.map.offset.y + dt * 0.03) % 1; fieldMats.corniche.map.offset.y = fieldMats.sea.map.offset.y; }
         if (FLY.on) {                                          // approach: from far ahead, high, descending over the right-hand side and passing overhead
-          FLY.k += dt / 7.5; var u = FLY.k; flyer.position.set(FLY.x, 46 - 34 * u, -340 + 400 * u); flyer.rotation.x = 0.06; flyer.rotation.z = Math.sin(u * 3) * 0.03;
+          FLY.k += dt / 7.5; var u = FLY.k; flyer.position.set(FLY.x, 66 - 34 * u, -340 + 400 * u); flyer.rotation.x = 0.06; flyer.rotation.z = Math.sin(u * 3) * 0.03;
           flyGlow.material.opacity = 0.35 + nightNow * 0.65;
           if (u >= 1) { FLY.on = false; flyer.visible = false; }
         } else if (curStage === 8) { FLY.t -= dt; if (FLY.t <= 0) { FLY.t = rnd(10, 16); FLY.on = true; FLY.k = 0; FLY.x = (Math.random() < 0.5 ? -1 : 1) * rnd(9, 13); flyer.visible = true; } }
@@ -4203,7 +4301,8 @@
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
           lifeCritters(sd, gz, dt, t);
-          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { var bu = bg.userData.bob; bg.position.y = Math.abs(Math.sin(t * (3.0 + bu * 0.25) + bu * 2.1)) * (bu % 2 ? 0.09 : 0.05); } }   // the fans jump up and down, each row out of step
+          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { var bu = bg.userData.bob; var bw = t * 5.4 - bu * 0.95; bg.position.y = Math.pow(Math.abs(Math.sin(bw * 0.5)), 1.3) * (bu % 2 ? 0.26 : 0.17); bg.position.z = Math.sin(t * 1.9 + bu * 1.7) * 0.07; } }   // the fans jump up and down, each row out of step
+          if (sd.nx && sd.nx.boat.visible) { sd.nx.boat.position.y = BOATY + Math.sin(t * 1.1 + sd.grp.id) * 0.07; sd.nx.boat.rotation.z = Math.sin(t * 0.9 + sd.grp.id) * 0.05; }   // boats ride the swell
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
             for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.rotation.z = Math.sin(t * 3 + sw.ph) * 0.35; sw.g.rotation.x = Math.sin(t * 2.2 + sw.ph) * 0.12; }
           }
@@ -4238,20 +4337,21 @@
     var m = new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
       uniforms: { top: { value: new T.Color(0x1f63c9) }, mid: { value: new T.Color(0x6fb8ee) }, hor: { value: new T.Color(horizon) }, sun: { value: new T.Color(0xffe6b0) }, time: { value: 0 }, night: { value: 0 } },
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 top, mid, hor, sun; uniform float time, night; varying vec3 vD;\n' +
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 top, mid, hor, sun; uniform float time, night; varying vec3 vD; vec3 dN;\n' +
         'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
         'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
         'float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }\n' +
-        'void main(){ float h = vD.y; vec3 c = mix(hor, mid, smoothstep(0.0, 0.2, h)); c = mix(c, top, smoothstep(0.16, 0.7, h));\n' +
-        ' float sd = max(0.0, dot(vD, normalize(vec3(-0.35, 0.22, -1.0))));\n' +
-        ' c += sun * (pow(sd, 120.0) * 1.1 + pow(sd, 10.0) * 0.16);\n' +
-        ' if (h > 0.02) { vec2 uv = vD.xz / (h + 0.28) * 1.4 + vec2(time * 0.012, time * 0.004); float n = fbm(uv * 1.4);\n' +
+        'void main(){ dN = normalize(vD); float h = dN.y; vec3 c = mix(hor, mid, smoothstep(0.0, 0.2, h)); c = mix(c, top, smoothstep(0.16, 0.7, h));\n' +
+        ' float sd = max(0.0, dot(dN, normalize(vec3(-0.35, 0.22, -1.0))));\n' +
+        ' c += sun * (pow(sd, 90.0) * 0.3 + pow(sd, 9.0) * 0.13);\n' +
+        ' if (h > 0.02) { vec2 uv = dN.xz / (h + 0.28) * 1.4 + vec2(time * 0.012, time * 0.004); float n = fbm(uv * 1.4);\n' +
         '   float cl = smoothstep(0.52, 0.8, n) * smoothstep(0.03, 0.2, h) * (1.0 - smoothstep(0.6, 0.95, h));\n' +
         '   float shade = smoothstep(0.5, 0.9, fbm(uv * 1.4 + vec2(0.15, 0.22)));\n' +
         '   vec3 cc = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.8, 0.62), pow(sd, 2.0)); cc = mix(cc, mid * 0.95, shade * 0.35);\n' +
         '   c = mix(c, cc, cl * 0.88); }\n' +
-        ' if (night > 0.01 && h > 0.05) { vec2 sq = vD.xz / (h + 0.3) * 46.0, sp = floor(sq); float hs = hash(sp); vec2 so = fract(sq) - 0.3 - 0.4 * vec2(hash(sp + 7.0), hash(sp + 13.0)); float st = step(0.94, hs) * smoothstep(0.1 + 0.14 * fract(hs * 91.0), 0.02, length(so)); float tw = 0.6 + 0.4 * sin(time * 3.0 + hash(sp) * 40.0); c += vec3(1.0, 0.95, 0.85) * st * tw * night * smoothstep(0.05, 0.3, h); }\n' +
+        ' float disc = smoothstep(0.99835, 0.99885, sd); c = mix(c, mix(sun, vec3(1.0, 0.99, 0.93), 0.72), disc * 0.96); c += sun * smoothstep(0.985, 0.9984, sd) * 0.2 * (1.0 - disc);\n' +   // a round sun (the moon at night) with a soft halo
+        ' if (night > 0.01 && h > 0.05) { vec2 sq = dN.xz / (h + 0.3) * 46.0, sp = floor(sq); float hs = hash(sp); vec2 so = fract(sq) - 0.3 - 0.4 * vec2(hash(sp + 7.0), hash(sp + 13.0)); float st = step(0.94, hs) * smoothstep(0.1 + 0.14 * fract(hs * 91.0), 0.02, length(so)); float tw = 0.6 + 0.4 * sin(time * 3.0 + hash(sp) * 40.0); c += vec3(1.0, 0.95, 0.85) * st * tw * night * smoothstep(0.05, 0.3, h); }\n' +
         ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}'
     });
     var dome = new T.Mesh(new T.SphereGeometry(150, 32, 18), m); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);

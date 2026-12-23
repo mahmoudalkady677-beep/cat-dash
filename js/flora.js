@@ -214,7 +214,8 @@
     bg.setIndex([0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7, 8, 9, 10, 9, 11, 10]);
     var bm = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, fog: false }); bm.onBeforeCompile = function (s) { s.uniforms.uT = F.time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float fl = sin(uT * 9.0 + float(gl_InstanceID) * 1.7) * (0.55 + 0.45 * sin(uT * 0.7 + float(gl_InstanceID))); transformed.y += abs(position.x) * abs(position.x) * 0.55 * fl;'); };
     var birds = new T.InstancedMesh(bg, bm, NB); birds.frustumCulled = false; scene.add(birds);
-    var pg = new T.PlaneGeometry(0.13, 0.085), pm = new T.MeshLambertMaterial({ side: T.DoubleSide }), pet = new T.InstancedMesh(pg, pm, NP); pet.frustumCulled = false; scene.add(pet);
+    var pg = (function () { var v = [0, 0, -0.055, 0.026, 0.008, -0.022, 0.03, 0.012, 0.012, 0.012, 0.006, 0.042, -0.012, 0.006, 0.042, -0.03, 0.012, 0.012, -0.026, 0.008, -0.022], n = [], g = new T.BufferGeometry(); for (var i = 0; i < 7; i++) n.push(0, 1, 0); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex([0, 6, 1, 6, 5, 1, 1, 5, 2, 5, 4, 2, 2, 4, 3]); return g; })(),   // a curved petal, not a paper square
+      pm = new T.MeshLambertMaterial({ side: T.DoubleSide }), pet = new T.InstancedMesh(pg, pm, NP); pet.frustumCulled = false; scene.add(pet);
     var P = [], o = new T.Object3D(), cols = [0xff7ab0, 0xf0482c, 0xa884ec, 0x9cc856, 0xffd86a, 0xffffff];
     for (var i = 0; i < NP; i++) { P.push({ x: rnd(-7, 7), y: rnd(0.4, 6), z: rnd(-34, 6), a: Math.random() * 6.28, v: rnd(0.35, 0.8) }); pet.setColorAt(i, new T.Color(cols[i % cols.length])); }
     var flock = { a: 0, r: 24, y: 19 };
@@ -223,7 +224,7 @@
       flock.a += dt * 0.16;
       for (var i = 0; i < NB; i++) { var row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, a = flock.a - row * 0.075, r = flock.r + sd * row * 1.3; o.position.set(Math.cos(a) * r, flock.y + Math.sin(a * 2.0) * 2.5 + Math.sin(t * 0.9 + i) * 0.4, -62 + Math.sin(a) * r * 0.55); o.rotation.set(0, -a + Math.PI, 0); o.rotation.z = 0.25; o.scale.setScalar(1.15); o.updateMatrix(); birds.setMatrixAt(i, o.matrix); }
       birds.instanceMatrix.needsUpdate = true;
-      for (i = 0; i < NP; i++) { var p = P[i]; p.y -= p.v * dt; p.x += (0.5 + Math.sin(t * 1.3 + p.a) * 0.9) * dt; p.z += speed * dt; if (p.y < 0.1 || p.z > 7) { p.y = p.z > 7 ? rnd(0.8, 6) : rnd(3, 6); p.z = p.z > 7 ? rnd(-36, -22) : p.z; p.x = rnd(-7, 6); } o.position.set(p.x, p.y, p.z); o.rotation.set(t * 1.8 + p.a, p.a, t * 1.1 + p.a * 2); o.scale.setScalar(1); o.updateMatrix(); pet.setMatrixAt(i, o.matrix); }
+      for (i = 0; i < NP; i++) { var p = P[i]; p.y -= p.v * dt; p.x += (0.5 + Math.sin(t * 1.3 + p.a) * 0.9) * dt; p.z += speed * dt; if (p.y < 0.1 || p.z > 7) { p.y = p.z > 7 ? rnd(0.8, 6) : rnd(3, 6); p.z = p.z > 7 ? rnd(-36, -22) : p.z; p.x = rnd(-7, 6); } o.position.set(p.x, p.y, p.z); o.rotation.set(t * 1.8 + p.a, p.a, t * 1.1 + p.a * 2); o.scale.setScalar(Math.max(0, Math.min(1, (-0.5 - p.z) / 6))); o.updateMatrix(); pet.setMatrixAt(i, o.matrix); }
       pet.instanceMatrix.needsUpdate = true;
     };
   };

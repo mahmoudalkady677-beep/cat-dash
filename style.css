@@ -523,12 +523,13 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 }
 
 /* village stage banner: a painted wooden board that drops in under the HUD */
-#stageBan{position:absolute;left:50%;top:calc(10% + var(--sat));transform:translate(-50%,-30px);opacity:0;pointer-events:none;z-index:6;text-align:center;
-  padding:4px 18px 6px;border-radius:12px;background:linear-gradient(rgba(46,125,79,.86),rgba(31,95,58,.86));border:3px solid #f2c14e;box-shadow:0 6px 0 #133d26,0 10px 22px rgba(0,0,0,.35);white-space:nowrap}
-#stageBan small{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:800;font-size:clamp(13px,3.6vw,17px);color:#f2e6c4;letter-spacing:.5px}
-#stageBan b{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:900;font-size:clamp(20px,5.6vw,28px);color:#ffe27a;text-shadow:0 2px 0 #133d26;line-height:1.15}
+#stageBan{position:absolute;right:calc(12px + var(--sar, 0px));top:calc(120px + var(--sat));max-width:calc(100% - 176px);box-sizing:border-box;transform:translateY(-20px);opacity:0;pointer-events:none;z-index:6;text-align:center;
+  padding:3px 14px 5px;border-radius:12px;background:linear-gradient(rgba(46,125,79,.86),rgba(31,95,58,.86));border:3px solid #f2c14e;box-shadow:0 6px 0 #133d26,0 10px 22px rgba(0,0,0,.35);white-space:nowrap}
+#stageBan small{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:800;font-size:clamp(11px,3vw,14px);line-height:1.2;color:#f2e6c4;letter-spacing:.5px}
+#stageBan b{display:block;font-family:'Cairo',system-ui,sans-serif;font-weight:900;font-size:clamp(15px,4.3vw,22px);color:#ffe27a;text-shadow:0 2px 0 #133d26;line-height:1.15}
 #stageBan.show{animation:stageBan 2.4s ease-out forwards}
-@keyframes stageBan{0%{opacity:0;transform:translate(-50%,-30px) rotate(-3deg)}12%{opacity:1;transform:translate(-50%,4px) rotate(1deg)}20%{transform:translate(-50%,0) rotate(0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
+@keyframes stageBan{0%{opacity:0;transform:translateX(60px)}12%{opacity:1;transform:translateX(-4px)}20%{transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}
+#stageBan.show~#toast,#app:has(#stageBan.show) #toast{top:calc(max(19%,186px) + var(--sat))}
 
 /* richer colours in the 3D view: a little more saturation and contrast so the world pops (Subway-style) */
 #view{filter:saturate(1.28) contrast(1.07) brightness(1.02)}
@@ -570,7 +571,7 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 .name-in{width:100%;box-sizing:border-box;margin:10px 0 0;padding:11px 14px;border-radius:16px;border:3px solid #c77a00;background:#fff8e1;color:#5a2c00;font:inherit;font-weight:800;font-size:clamp(18px,5.4vw,24px);text-align:center;outline:none}
 .name-in::placeholder{color:#b58a4a}.name-in:focus{border-color:#7a4a00;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
 
-@media (orientation:landscape) and (max-height:520px) { #stageBan { top: calc(19% + var(--sat)); } }
+@media (orientation:landscape) and (max-height:520px) { #stageBan { top: calc(66px + var(--sat)); } }
 
 /* landscape phones: every panel / result screen must fit in ~390px of height */
 @media (orientation:landscape) and (max-height:520px){
