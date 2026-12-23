@@ -633,3 +633,19 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 .pod.p2 .pm,.pod.p3 .pm{font-size:30px}
 .b-scroll.open{max-height:none;overflow:visible}
 .b-more{display:block;width:100%;margin-top:0;padding:10px;border:2px solid var(--gold);border-radius:12px;background:rgba(255,212,90,.12);color:var(--gold);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+
+/* wedding warning v164 */
+#wedWarn{position:fixed;inset:0;pointer-events:none;z-index:40;display:none}
+#wedWarn.show{display:block}
+#wedWarn .ww-glow{position:absolute;top:0;bottom:0;width:38%;opacity:0;animation:wwGlow .5s ease-in-out 7 alternate}
+#wedWarn.r .ww-glow{right:0;background:linear-gradient(270deg,rgba(255,200,40,.75),rgba(255,200,40,0))}
+#wedWarn.l .ww-glow{left:0;background:linear-gradient(90deg,rgba(255,200,40,.75),rgba(255,200,40,0))}
+#wedWarn .ww-box{position:absolute;top:19%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:14px 22px;border-radius:20px;background:linear-gradient(180deg,#d63a4a,#9b1b30);border:4px solid #ffd86b;box-shadow:0 8px 28px rgba(0,0,0,.45);color:#fff;font-weight:900;font-size:clamp(22px,6.4vw,34px);white-space:nowrap;animation:wwPop .35s cubic-bezier(.2,1.6,.4,1) both,wwPulse .6s ease-in-out .35s 6 alternate}
+#wedWarn .ww-ar{font-size:1.5em;line-height:1;color:#ffd86b}
+#wedWarn .ww-box{direction:ltr}
+#wedWarn .ww-tx{direction:rtl;unicode-bidi:plaintext}
+#wedWarn.r .ww-box{flex-direction:row-reverse}
+#wedWarn.l .ww-box{flex-direction:row}
+@keyframes wwGlow{from{opacity:.15}to{opacity:1}}
+@keyframes wwPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@keyframes wwPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.08)}}

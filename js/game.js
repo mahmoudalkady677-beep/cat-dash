@@ -1153,13 +1153,22 @@
     WEDS.push({ root: r, z: z, side: side, wl: r.userData.wl, warned: false });
   }
   function clearWeds() { while (WEDS.length) { var w = WEDS.pop(); scene.remove(w.root); wedPool[w.side].push(w.root); } }
+  var wedWarnT = 0;
+  function wedWarn(side) {
+    var el = $('wedWarn'); if (!el) return;
+    el.className = ''; void el.offsetWidth; el.classList.add('show', side > 0 ? 'r' : 'l');
+    el.querySelector('.ww-ar').textContent = side > 0 ? '➡' : '⬅';
+    el.querySelector('.ww-tx').textContent = side > 0 ? L('🎉 فرح على يمينك!', '🎉 Wedding on your right!') : L('🎉 فرح على شمالك!', '🎉 Wedding on your left!');
+    clearTimeout(wedWarnT); wedWarnT = setTimeout(function () { el.className = ''; }, 4200);
+    Sfx.tone(988, 0.16, { type: 'triangle', vol: 0.25 }); Sfx.tone(1319, 0.16, { type: 'triangle', vol: 0.25, delay: 0.16 }); Sfx.tone(1568, 0.3, { type: 'triangle', vol: 0.25, delay: 0.32 });
+  }
   function updateWeds(dt, step) {
     var near = 0;
     for (var i = WEDS.length - 1; i >= 0; i--) {
       var w = WEDS[i]; w.z += step; w.root.position.z = w.z;
       if (w.z > 40) { scene.remove(w.root); wedPool[w.side].push(w.root); WEDS.splice(i, 1); continue; }
       if (w.z > -80 && w.z < 12) Ent.wedAnim(w.wl, G.t, 1);
-      if (!w.warned && G.state === 'playing') { w.warned = true; toast(w.side > 0 ? L('🎉 فرح جاي على يمينك!', '🎉 Wedding coming up on your right!') : L('🎉 فرح جاي على شمالك!', '🎉 Wedding coming up on your left!'), true); Sfx.tone(988, 0.16, { type: 'triangle', vol: 0.2 }); Sfx.tone(1319, 0.3, { type: 'triangle', vol: 0.2, delay: 0.14 }); }
+      if (!w.warned && G.state === 'playing') { w.warned = true; wedWarn(w.side); }
       near = Math.max(near, Math.pow(Math.max(0, 1 - Math.abs(w.z + 2) / 75), 1.4));
     }
     Sfx.wedLoop(G.state === 'playing' ? near : 0);
