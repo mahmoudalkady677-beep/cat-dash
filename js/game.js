@@ -356,7 +356,7 @@
     trial: null, shop: false, shopK: 0, spin: 0, spinV: 0, waveT: 0, stretchT: 0, danceT: 0, danceId: 'kid',
     state: 'menu', t: 0, speed: 8, dist: 0, score: 0, runCoins: 0, mult: 1, speedMul: 1,
     spawnGap: 0, nextPower: 180, powerCount: 0, revived: false, shake: 0, camBlend: 0, deadT: 0, manual: false,
-    dogTimer: 0, dogZ: 16, barkT: 0, bubbleT: 0, biteT: 0, yellT: 0, yellK: 0, biteDog: 0, sadDone: false, hits: 0, stumbles: 0, near: 0, whisk: 0, whiskT: 0, whiskBest: 0, roll: 0, baseFov: 60, fov: 0
+    dogTimer: 0, dogZ: 16, barkT: 0, bubbleT: 0, biteT: 0, yellT: 0, yellK: 0, biteDog: 0, sadDone: false, hits: 0, stumbles: 0, near: 0, whisk: 0, whiskT: 0, whiskBest: 0, camX: 0, camV: 0, baseFov: 60, fov: 0
   };
   var P = { lane: 0, x: 0, y: 0, vy: 0, grounded: true, slideT: 0, wantSlide: false, invuln: 0, magnet: 0, sneakers: 0, dbl: 0, dblMax: 8, magnetMax: 8, sneakersMax: 8, shieldT: 0, shieldMax: 10, shield: false, stumbleT: 0, lastGround: true };
   var obstacles = [], pickups = [], coinPool = [], tunaPool = [];
@@ -2418,8 +2418,12 @@
     var dogNear = (G.state === 'playing' || G.state === 'paused' || G.state === 'dying') ? Math.max(0, Math.min(1, (12 - G.dogZ) / 8)) : 0;
     G.camDog = (G.camDog || 0) + (dogNear - (G.camDog || 0)) * Math.min(1, dt * 2.5);
     var cd = G.camDog * (aspect >= 1 ? 0.45 : 1);   // wide screens have room: keep the dogs in frame so their snarl shows
-    gamePos.set(P.x * 0.45, 1.3 + dist * 0.45 + cd * 1.5, dist * 0.92 + 0.5 - cd * dist * 0.16);
-    gameLook.set(P.x * 0.3, 1.0 + cd * 0.15, -9.5 - (aspect < 1 ? 2 : 0) - cd * 2.5);
+    // lane changes: the camera glides after the runner (soft start, soft stop) and never tilts or turns, so the street stays steady
+    if (G.state === 'playing' || G.state === 'paused' || G.state === 'dying' || G.state === 'over') {
+      for (var cl = Math.min(dt, 0.1); cl > 0; cl -= 1 / 120) { var ch = Math.min(cl, 1 / 120); G.camV += ((P.x - G.camX) * 81 - G.camV * 18) * ch; G.camX += G.camV * ch; }
+    } else { G.camX = P.x; G.camV = 0; }
+    gamePos.set(G.camX * 0.45, 1.3 + dist * 0.45 + cd * 1.5, dist * 0.92 + 0.5 - cd * dist * 0.16);
+    gameLook.set(G.camX * 0.45, 1.0 + cd * 0.15, -9.5 - (aspect < 1 ? 2 : 0) - cd * 2.5);
     // bridges / tunnels: the camera rides the road height, and ducks under a tunnel roof (looking a little ahead so it never pops)
     G.camG = (G.camG || 0) + ((G.ground || 0) - (G.camG || 0)) * Math.min(1, dt * 8);
     gamePos.y += G.camG; gameLook.y += G.camG * 0.6 + (FEAT.length ? gh(gameLook.z) : 0) * 0.4;
@@ -2467,10 +2471,6 @@
 
     if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.2); var s = G.shake * 0.35; camPos.x += (Math.random() - 0.5) * s; camPos.y += (Math.random() - 0.5) * s; camPos.z += (Math.random() - 0.5) * s * 0.6; }
     camera.position.copy(camPos); camera.lookAt(camLook);
-    // subtle roll towards the lane we are moving into
-    var laneD = lx(P.lane) - P.x;
-    G.roll += (laneD * -0.03 - G.roll) * Math.min(1, dt * 10);
-    camera.rotation.z += G.roll * b;
     // dynamic FOV: widens as the run gets faster (and a bit more with Super Sneakers)
     var sp01 = G.state === 'playing' ? Math.max(0, Math.min(1, (G.speed - 14) / 18)) : 0;
     var fovT = G.baseFov + (sp01 * 9 + (P.sneakers > 0 && G.state === 'playing' ? 3 : 0)) * b;
@@ -2595,7 +2595,7 @@
     });
     if (G.state === 'playing' && closeNow) {
       G.barkT -= dt;
-      if (G.barkT <= 0) { G.barkT = 0.75 + Math.random() * 0.4; Sfx.barkOne(); if (Math.random() < 0.4) Sfx.growl(); G.shake = Math.max(G.shake, 0.16); G.bubbleT = 0.45; G.barkDog = 1 - (G.barkDog || 0); dogs[G.barkDog].barkT = 0.4; }
+      if (G.barkT <= 0) { G.barkT = 0.75 + Math.random() * 0.4; Sfx.barkOne(); if (Math.random() < 0.4) Sfx.growl(); G.bubbleT = 0.45; G.barkDog = 1 - (G.barkDog || 0); dogs[G.barkDog].barkT = 0.4; }
     }
     [[sayBoy, -0.7, 2.7], [sayCat, 0.75, 2.45]].forEach(function (b) {
       var o = b[0]; if (o.t > 0) { o.t -= dt; var u = 1 - o.t / o.life; o.sprite.visible = true; o.sprite.position.set(P.x + b[1], b[2] + u * 0.5, 0.4);
