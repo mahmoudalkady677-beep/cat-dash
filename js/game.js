@@ -112,7 +112,7 @@
 
   /* ---------- storm: every 420 s of real gameplay a rain + lightning + thunder spell (60-90 s), then it clears up smoothly ---------- */
   var WX = { cd: 110, heavy: true, on: false, left: 0, k: 0, nextBolt: 6, flashT: -1, flash: 0, thunderT: -1, bolt: null, rainSnd: 0 };
-  var RAIN_N = 900, rainPos = new Float32Array(RAIN_N * 6), rainLoc = [], rainGeo = new T.BufferGeometry();
+  var RAIN_N = 420, rainPos = new Float32Array(RAIN_N * 6), rainLoc = [], rainGeo = new T.BufferGeometry();
   for (var ri = 0; ri < RAIN_N; ri++) rainLoc.push({ x: (Math.random() - 0.5) * 22, y: Math.random() * 13, z: 4 - Math.random() * 46, v: 22 + Math.random() * 9 });
   rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
   var rain = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0, depthWrite: false }));
@@ -162,17 +162,17 @@
     var show = k > 0.05; rainCv.style.opacity = show ? Math.min(1, k * 1.3) : 0; if (!show && !drops.length) return;
     var W = 270, H = Math.max(200, Math.round(W * (window.innerHeight || 700) / Math.max(1, window.innerWidth || 390)));
     if (rainCv.width !== W || rainCv.height !== H) { rainCv.width = W; rainCv.height = H; drops.length = 0; }
-    if (show && drops.length < 26 && Math.random() < k * dt * 22) drops.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: 1.5 + Math.random() * 3.2, v: 0, life: 1.6 + Math.random() * 2.4, t: 0, tr: [] });
+    if (show && drops.length < 9 && Math.random() < k * dt * 5) drops.push({ x: (Math.random() < 0.5 ? Math.random() * 0.22 : 1 - Math.random() * 0.22) * W, y: Math.random() * H * 0.55, r: 1.2 + Math.random() * 2, v: 0, life: 1.6 + Math.random() * 2.4, t: 0, tr: [] });
     rainCx.clearRect(0, 0, W, H);
     for (var i = drops.length - 1; i >= 0; i--) {
       var d = drops[i]; d.t += dt; if (d.t > d.life * 0.55) d.v += dt * 34; d.y += d.v * dt; if (d.v > 6) { d.tr.push(d.x, d.y); if (d.tr.length > 16) d.tr.splice(0, 2); }
       var a = Math.max(0, 1 - Math.max(0, d.t - d.life * 0.7) / (d.life * 0.3 + 0.01));
       if (d.t > d.life || d.y > H + 10) { drops.splice(i, 1); continue; }
-      rainCx.globalAlpha = 0.5 * a; rainCx.strokeStyle = 'rgba(210,228,250,.8)'; rainCx.lineWidth = d.r * 0.7; rainCx.lineCap = 'round';
+      rainCx.globalAlpha = 0.3 * a; rainCx.strokeStyle = 'rgba(210,228,250,.8)'; rainCx.lineWidth = d.r * 0.7; rainCx.lineCap = 'round';
       if (d.tr.length > 3) { rainCx.beginPath(); rainCx.moveTo(d.tr[0], d.tr[1]); for (var q = 2; q < d.tr.length; q += 2) rainCx.lineTo(d.tr[q], d.tr[q + 1]); rainCx.stroke(); }
       var gr = rainCx.createRadialGradient(d.x - d.r * 0.3, d.y - d.r * 0.3, 0.2, d.x, d.y, d.r);
       gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.6, 'rgba(170,200,235,.45)'); gr.addColorStop(1, 'rgba(120,150,190,.05)');
-      rainCx.globalAlpha = 0.85 * a; rainCx.fillStyle = gr; rainCx.beginPath(); rainCx.ellipse(d.x, d.y, d.r, d.r * 1.25, 0, 0, 6.3); rainCx.fill();
+      rainCx.globalAlpha = 0.55 * a; rainCx.fillStyle = gr; rainCx.beginPath(); rainCx.ellipse(d.x, d.y, d.r, d.r * 1.25, 0, 0, 6.3); rainCx.fill();
     }
     rainCx.globalAlpha = 1;
   }
@@ -180,7 +180,7 @@
     for (var i = 0; i < PUD_N; i++) {
       var pm = puds[i], u = pm.userData; u.z += sp * dt; if (u.z > 8) placePud(pm, true);
       pm.visible = k > 0.08; if (!pm.visible) continue;
-      pm.position.set(u.x, 0.035, u.z); pm.material.opacity = Math.min(0.85, k * 0.95) * Math.max(0, Math.min(1, (u.z + 80) / 25));
+      pm.position.set(u.x, 0.035, u.z); pm.material.opacity = Math.min(0.5, k * 0.55) * Math.max(0, Math.min(1, (u.z + 80) / 25));
     }
   }
   function splashAt(x, z) { for (var i = 0; i < SPL_N; i++) if (spl[i].a >= 0.45) { spl[i].x = x; spl[i].z = z; spl[i].a = 0; return; } }
@@ -206,7 +206,7 @@
     lensRain(dt, k); updatePuddles(dt, k, G.state === 'playing' ? G.speed : 0);
     rain.visible = splash.visible = k > 0.01;
     if (!rain.visible) return;
-    rain.material.opacity = 0.62 * Math.min(1, k * 1.2);
+    rain.material.opacity = 0.3 * k;
     var cp = camera.position, n = Math.floor(RAIN_N * Math.min(1, k * 1.5)), sp = G.state === 'playing' ? G.speed : 0;
     for (var i = 0; i < n; i++) {
       var r = rainLoc[i]; r.y -= r.v * dt; r.x -= 3.2 * dt;
@@ -215,7 +215,7 @@
         r.y = 12 + Math.random() * 2; r.x = (Math.random() - 0.5) * 22; r.z = 4 - Math.random() * 46;
       }
       var hx = cp.x + r.x, hz = cp.z + r.z, o = i * 6;
-      rainPos[o] = hx; rainPos[o + 1] = r.y; rainPos[o + 2] = hz; rainPos[o + 3] = hx + 0.5; rainPos[o + 4] = r.y + 1.45; rainPos[o + 5] = hz;
+      rainPos[o] = hx; rainPos[o + 1] = r.y; rainPos[o + 2] = hz; rainPos[o + 3] = hx + 0.38; rainPos[o + 4] = r.y + 0.95; rainPos[o + 5] = hz;
     }
     rainGeo.setDrawRange(0, n * 2); rainGeo.attributes.position.needsUpdate = true;
     for (var j = 0; j < SPL_N; j++) {
@@ -238,9 +238,9 @@
     renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
     var su = sky.material.uniforms; su.top.value.lerp(stormTop, 0.7 * k); su.mid.value.lerp(stormMid, 0.65 * k);
     if (f > 0) { su.top.value.lerp(whiteC, 0.35 * f); su.mid.value.lerp(whiteC, 0.5 * f); }
-    hemi.intensity = hemi.intensity * (1 - 0.26 * k) + 4.4 * f; sun.intensity *= (1 - 0.5 * k);
-    scene.fog.far = 94 - 38 * k;
-    world.roadMat.roughness = 0.95 - 0.7 * k; world.roadMat.color.setScalar(1 - 0.4 * k);
+    hemi.intensity = hemi.intensity * (1 - 0.14 * k) + 4.4 * f; sun.intensity *= (1 - 0.3 * k);
+    scene.fog.far = 94 - 18 * k;
+    world.roadMat.roughness = 0.95 - 0.7 * k; world.roadMat.color.setScalar(1 - 0.22 * k);
   }
   var particles = Ent.createParticles(scene, 360);
   var dust = Ent.createParticles(scene, 140, { normal: true, size: 0.55, grav: -0.6 });
