@@ -75,7 +75,7 @@
       if (sd.lamp.visible) SHD.add(0, sd.lamp.position.x, 0.293, gz, 0.9, 0.9);
     }
     for (i = 0; i < WEDS.length; i++) for (j = -4; j <= 4; j += 2) SHD.add(0, WEDS[i].side * 4.15, 0.296, WEDS[i].z + j, 1.7, 3.2);
-    if (flat) for (i = 0; i < obstacles.length; i++) { var o = obstacles[i]; z = o.mesh.position.z; if (o.dead || !o.mesh.visible || z < -80 || z > 8 || o.hit.wide || o.hit.slide) continue; SHD.add(0, o.mesh.position.x, 0.018, z, o.hit.halfW * 2.9 + 0.3, o.hit.halfD * 2.6 + 0.5); }
+    if (flat) for (i = 0; i < obstacles.length; i++) { var o = obstacles[i]; z = o.mesh.position.z; if (o.dead || !o.mesh.visible || z < -80 || z > 8 || o.hit.wide || o.hit.slide || o.hit.isl) continue; SHD.add(0, o.mesh.position.x, 0.018, z, o.hit.halfW * 2.9 + 0.3, o.hit.halfD * 2.6 + 0.5); }
     SHD.end();
   }
   /* ---------- bridges and tunnels: FEAT holds the structures on the road; gh(z) is the road height at z ---------- */
@@ -466,7 +466,7 @@
   function barW(el, key, f) { setStyle(el.querySelector('i'), key, 'width', (Math.round(Math.max(0, Math.min(1, f)) * 200) / 2) + '%'); }
 
   /* ---------- run lifecycle ---------- */
-  function clearEntities() { clearWeds();
+  function clearEntities() { clearWeds(); clearRoads();
     obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles.length = 0;
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear();
@@ -504,7 +504,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
-    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); Sfx.wedLoop(0); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
+    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; Sfx.wedLoop(0); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -1083,7 +1083,10 @@
   function lx(l) { return l * LANE; }
   /* ---- anti-overlap: nothing may spawn (or drive) into another object in its lane. Wide objects (laundry lines) block every lane. ---- */
   var MIN_GAP_Z = 2.0, MIN_GAP_MOVING = 1.2;
-  function sameLane(a, b) { return a.hit.wide || b.hit.wide || a.lane === b.lane; }
+  function sameLane(a, b) {                                            // (the delivery bike rides on the line between two lanes, lane = ±0.5: only something wide enough to reach that line is in its way)
+    if (a.hit.wide || b.hit.wide || a.lane === b.lane) return true;
+    return (a.type === 'moto' || b.type === 'moto') && Math.abs(a.lane - b.lane) < 0.9 && a.hit.halfW + b.hit.halfW > 1.12;
+  }
   /* would the mover m (further back, at zm) run into the obstacle s (nearer the runner, at zs) in the same lane before - or just after - s reaches the runner?
      If so the mover would brake right behind s and park, deadly, just past it (jump a crate, land in a taxi). */
   function catchesUp(m, zm, s, zs) {
@@ -1136,7 +1139,7 @@
       var q = obstacles[j]; if (q === o || q.dead) continue;
       var dz = Math.abs(q.mesh.position.z - z), w = q.hit.halfD + o.hit.halfD;
       if (dz < w + 9) return false;                                                  // keep rows intact: only isolated vehicles move
-      if ((q.hit.wide || q.lane === nl) && dz < w + 20) return false;                // room in the target lane, front and back
+      if ((q.hit.wide || q.lane === nl || (q.type === 'moto' && Math.abs(q.lane - nl) < 0.9)) && dz < w + 20) return false;                // room in the target lane, front and back
     }
     for (var pj = 0; pj < pickups.length; pj++) { var pc = pickups[pj]; if (pc.taken || (pc.kind !== 'coin' && pc.kind !== 'tuna')) continue; if (Math.abs(pc.x - lx(nl)) < 1.2 && pc.z > z - 4 && catchesUp(o, z, { hit: { halfD: 0.3 } }, pc.z)) return false; }   // never into a lane whose coins it would overtake
 
@@ -1204,6 +1207,62 @@
       if (x.light === 0 && !x.passed && z > 0.5) { x.passed = true; G.score += 50 * sm(); toast(L('عدّيت في الأحمر! 🚦 +٥٠', 'RAN THE RED LIGHT! 🚦 +50'), true); }
       if (z > -60 && z < 14) Ent.animCop(x, t);
     }
+  }
+  /* ---------- road furniture: painted words, arrows, zebra crossings with people waiting, and the green sign that names the next stage ---------- */
+  var ROADS = [], RD_Z = -99, ASPH = { 0: 1, 1: 1, 2: 1, 4: 1, 5: 1, 6: 1, 8: 1, 11: 1, 12: 1, 13: 1, 14: 1 };
+  function clearRoads() { while (ROADS.length) scene.remove(ROADS.pop().mesh); G.rdQ = []; }
+  function stageAt(d) { return Math.floor(d / STAGE_LEN) % Ent.STAGE_NAMES.length; }
+  function roadFree(z, half) {                                         // nothing on a bridge, in a tunnel, under an island, on another crossing or across a wedding
+    var i; for (i = 0; i < FEAT.length; i++) if (z - half < FEAT[i].z + 8 && z + half > FEAT[i].z - FEAT[i].L - 8) return false;
+    for (i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if (!o.dead && (o.hit.isl || o.event) && Math.abs(o.mesh.position.z - z) < o.hit.halfD + half + 8) return false; }
+    for (i = 0; i < xings.length; i++) if (Math.abs(xings[i].mesh.position.z - z) < half + 12) return false;
+    for (i = 0; i < WEDS.length; i++) if (Math.abs(WEDS[i].z - z) < half + 12) return false;
+    for (i = 0; i < ROADS.length; i++) if (Math.abs(ROADS[i].z - z) < half + ROADS[i].half + 1) return false;
+    return true;
+  }
+  function roadBusy(z, half) { for (var i = 0; i < ROADS.length; i++) if (Math.abs(ROADS[i].z - z) < half + ROADS[i].half) return true; return !!(G.rdQ && G.rdQ.length); }
+  function putRoad(kind, z, half) {
+    var m = Ent.createRoad(kind); if (m.parent) return null; m.position.set(0, 0, z); scene.add(m); var r = { k: kind, mesh: m, z: z, half: half }; ROADS.push(r);
+    if (kind.indexOf('zebra') === 0) { world.clearSide(-1, z, 1); world.clearSide(1, z, 1); } return r;
+  }
+  function updateRoads(step) {
+    var i, q; for (i = ROADS.length - 1; i >= 0; i--) { var r = ROADS[i]; r.z += step; r.mesh.position.z = r.z; if (r.z > (r.k === 'gantry' ? 1 : 16)) { scene.remove(r.mesh); ROADS.splice(i, 1); } }
+    if (TUT.on) return;
+    var at = G.dist - RD_Z, left = STAGE_LEN - at % STAGE_LEN, si = Math.floor(at / STAGE_LEN);           // the green sign: one per stage, at the first clear spot from 500 m before the next one (always a true round distance)
+    if (G.sgnS !== si && left <= 500 && left >= 148 && left % 50 > 48 - step && roadFree(RD_Z, 1)) {
+      G.sgnS = si; var nm = Ent.STAGE_NAMES[(si + 1) % Ent.STAGE_NAMES.length], gm = Ent.createRoad('gantry'); if (!gm.parent) { gm.userData.set(nm[0], nm[1], Math.round(left / 50) * 50); putRoad('gantry', RD_Z, 1); }
+    }
+    if (!G.rdQ.length) {
+      if (G.dist < G.nextRoad) return;
+      var n = G.rdN++ % 4, zk = 'zebra' + (G.rdN % 2);
+      G.rdQ = n === 0 ? [['slow', 5], [zk, 3]] : n === 1 ? [['arrows', 3]] : n === 2 ? [['school', 4], ['zebra2', 3]] : [[zk, 3]]; G.rdAt = G.dist; G.rdTry = G.dist + 90;
+    }
+    if (G.dist < G.rdAt) return; q = G.rdQ[0];
+    if (G.dist > G.rdTry) { G.rdQ = []; G.nextRoad = G.dist + 60; return; }
+    if (!ASPH[world.stage()] || !ASPH[stageAt(at)] || !ASPH[stageAt(at + 30)]) return;                      // no paint on the farm track, cobbles, paving or the railway road
+    if (!roadFree(RD_Z, q[1]) || (q[0].indexOf('zebra') === 0 && (world.stationNear(-1, RD_Z, 2) || world.stationNear(1, RD_Z, 2)))) return;
+    putRoad(q[0], RD_Z, q[1]); G.rdQ.shift(); G.rdAt = G.dist + 17; G.rdTry = G.dist + 70;
+    if (!G.rdQ.length) G.nextRoad = G.dist + 170 + Math.random() * 130;
+  }
+  /* the delivery bike: beeps far away and again just before it slips past between two lanes */
+  function moto(z) {
+    var l = Math.random() < 0.5 ? -0.5 : 0.5, o = addObs('moto', l, z); if (!o.skipped) launch(o, 8 + Math.random() * 2); return o;
+  }
+  function updateMotos() {
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i]; if (o.type !== 'moto' || o.dead) continue; var z = o.mesh.position.z;
+      o.mesh.rotation.z = Math.sin(G.t * 3.1 + o.lane) * 0.05; if (G.state !== 'playing') continue;
+      if (!o.b1 && z > -66) { o.b1 = 1; Sfx.horn('moto'); if (!G.motoSaid) { G.motoSaid = true; toast(L('موتوسيكل دليفري! 🛵', 'DELIVERY BIKE! 🛵'), true); } }
+      else if (!o.b2 && z > -30) { o.b2 = 1; Sfx.horn('moto'); }
+    }
+  }
+  /* the planted island fills the centre lane: the runner takes its right or its left side and cannot step onto it */
+  function islandAt(ahead) { for (var i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if (o.hit.isl && !o.dead && o.mesh.position.z + o.hit.halfD > -ahead && o.mesh.position.z - o.hit.halfD < 0.4) return o; } return null; }
+  function hitIsland(o) {
+    if (P.lane !== 0) return;                                          // already stepping off it
+    var room = function (l) { for (var i = 0; i < obstacles.length; i++) { var q = obstacles[i]; if (q !== o && !q.dead && q.lane === l && q.mesh.position.z > -16 && q.mesh.position.z < q.hit.halfD + 1) return false; } return true; };
+    var s = P.x < 0 ? -1 : P.x > 0 ? 1 : Math.random() < 0.5 ? -1 : 1; if (!room(s) && room(-s)) s = -s;
+    P.lx0 = P.x; P.lt = 0; P.lane = s; hitObstacle(o); if (G.state === 'playing') o.dead = false;
   }
   function herd(z) {
     var s = Math.random() < 0.5 ? -1 : 1, camLane = -s;          // the herd comes from side s; the camel has dug in on the far lane
@@ -1293,7 +1352,14 @@
       var side = Math.random() < 0.5 ? -1 : 1; if (world.stationNear(side, z, 8)) side = -side; var l = shuffled().filter(function (x) { return x !== side; }); addObs('zaffa', side, z); spawnWedding(side, z); coinLine(l[0], z + 2, 8); coinArc(l[1], z - 2, 6, 1.2);
       G.nextWed = G.dist + 2000 + Math.random() * 700; return 7; } },
     // ---- a bridge to climb or a tunnel to dive into, every 650-1000 m ----
-    { w: function () { return G.dist >= G.nextFeat ? 40 : 0; }, min: 300, f: function (z) { return feature(z); } },
+    // ---- the planted island: right or left, coins on both sides ----
+    { w: function () { return G.dist >= G.nextIsl && ASPH[world.stage()] && ASPH[stageAt(G.dist + 150)] && !roadBusy(SPAWN_Z - 14, 32) ? 45 : 0; }, min: 260, f: function (z) {
+      var o = Ent.createObstacle('island'), c = z - o.hit.halfD, s = Math.random() < 0.5 ? -1 : 1; o.lane = 0; o.x = 0; if (!laneClear(o, c)) return 3; o.mesh.position.set(0, 0, c); scene.add(o.mesh); obstacles.push(o);
+      coinLine(s, z - 2, 9); coinLine(-s, z - 14, 7); if (G.dist > 700) addObs(lowType(), -s, z - 9); G.nextIsl = G.dist + 620 + Math.random() * 380; return 36; } },
+    // ---- the delivery bike, between the lanes, behind an easy row ----
+    { w: function () { return G.dist >= G.nextMoto ? 35 : 0; }, min: 170, f: function (z) {
+      var o = moto(z); if (!o.skipped) G.nextMoto = G.dist + 230 + Math.random() * 200; var l = shuffled(); addObs(lowType(), l[0], z - 7); coinLine(l[1], z, 8); return 8; } },
+    { w: function () { return G.dist >= G.nextFeat && !roadBusy(SPAWN_Z - 60, 66) ? 40 : 0; }, min: 300, f: function (z) { return feature(z); } },
     // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
     { w: 6, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addObs(lowType(), l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
@@ -1376,7 +1442,7 @@
   function coinUnsafe(pk) {
     var cz = pk.z, ghost = { hit: { halfD: 0.3 } };
     for (var i = 0; i < obstacles.length; i++) {
-      var q = obstacles[i]; if (q.dead || q.hit.wide || q.hit.slide) continue;
+      var q = obstacles[i]; if (q.dead || q.hit.wide || q.hit.slide || q.type === 'moto') continue;
       if (Math.abs(pk.x - q.x) > q.hit.halfW + 1.0) continue;
       var qz = q.mesh.position.z;
       if (Math.abs(cz - qz) < q.hit.halfD + 0.5 && pk.y > q.hit.y0 - 0.2 && pk.y < q.hit.y1 + 0.15) return true;   // inside it
@@ -1427,6 +1493,7 @@
   function moveLane(d) {
     if (G.state !== 'playing') return;
     var n = Math.max(-1, Math.min(1, P.lane + d));
+    if (n === 0 && P.lane !== 0 && islandAt(Math.max(4, G.speed * 0.22))) { if (G.t - (G.islT || -9) > 0.25) { G.islT = G.t; Sfx.tone(190, 0.09, { type: 'triangle', vol: 0.16, to: 150 }); } return; }   // the kerb of the island: stay on your side
     if (n !== P.lane) { P.lx0 = P.x; P.lt = 0; P.lane = n; Sfx.whoosh(); tutAction('lr'); }
   }
   var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1, tractor: 1 };
@@ -2278,7 +2345,7 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.lift = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; }
       if (o.vx) { o.x += o.vx * dt; o.mesh.position.x = o.x; if (Math.abs(o.x) > 7 && o.x * o.vx > 0) o.vx = 0; } }
     updateXings(dt, step, G.t); Ent.updateHerd(G.t, obstacles); Ent.updateRural(G.t, dt, obstacles);
-    updateWeds(dt, step);
+    updateWeds(dt, step); updateRoads(step); updateMotos();
     for (i = FEAT.length - 1; i >= 0; i--) { var ft = FEAT[i]; ft.z += step; ft.mesh.position.z = ft.z; if (ft.z - ft.L > 34) { scene.remove(ft.mesh); FEAT.splice(i, 1); } }
     world.setGround(FEAT.length ? gh : null); G.ground = gh(0);
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
@@ -2305,7 +2372,9 @@
       if (hi < -(lim + ext) || lo > lim) continue;                              // not near the runner yet (or already behind)
       var gapX = Math.abs(P.x - o.x) - (h.halfW + 0.3), blocksY = !(y1 <= h.y0 + 0.05 || y0 >= h.y1 - 0.15);
       if (!blocksY) continue;
-      if (gapX <= 0 && hi >= -lim) { hitObstacle(o); o.minGap = 99; continue; }   // swept test: fast obstacles can't tunnel through the runner
+      if (h.isl) { if (gapX <= 0 && hi >= -lim) hitIsland(o); continue; }
+      if (o.ghost) continue;
+      if (gapX <= 0 && hi >= -lim) { hitObstacle(o); if (o.type === 'moto' && G.state === 'playing') { o.dead = false; o.ghost = true; } o.minGap = 99; continue; }   // swept test: fast obstacles can't tunnel through the runner
       if (o.minGap == null || o.minGap < 90) o.minGap = Math.min(o.minGap == null ? 9 : o.minGap, gapX);   // dodged: how late (the last ~0.1 s count)
     }
     // (the WHISKER / near-miss bonus was removed on request: it popped up too often and cluttered the screen)
@@ -2318,7 +2387,7 @@
         if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type); break; }
       }
     }
-    obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > 18) { scene.remove(ob.mesh); return false; } return true; });
+    obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > (ob.hit.isl ? 18 + ob.hit.halfD : 18)) { scene.remove(ob.mesh); return false; } return true; });
 
     // pickups
     var magnet = P.magnet > 0;
@@ -2546,10 +2615,12 @@
     var dogActive = (G.state === 'intro' || G.state === 'playing' || G.state === 'dying' || G.state === 'over' || G.state === 'paused' || G.state === 'ad');
     var closeNow = G.dogTimer > 0, lungeK = (closeNow && G.state === 'playing') ? Math.pow(Math.max(0, Math.sin(t * 4.2)), 3) : 0, tz = closeNow ? (G.state === 'dying' || G.state === 'over' ? 0.15 : (camera.aspect < 1 ? 2.9 : 1.9) - lungeK * 0.9) : 16;
     if (G.state !== 'intro') G.dogZ += (tz - G.dogZ) * Math.min(1, dt * (closeNow ? 5 : 1.6));
+    var dIsl = P.lane !== 0 && obstacles.some(function (o) { return o.hit.isl && o.mesh.position.z + o.hit.halfD > -1 && o.mesh.position.z - o.hit.halfD < G.dogZ + 2; });
     dogs.forEach(function (d, i) {
       d.root.visible = dogActive && G.dogZ < 13;
       var caught = G.state === 'dying' || G.state === 'over';
       var dx = caught ? P.x + (i ? 0.62 : -0.62) : P.x * 0.7 + (i ? 0.95 : -0.95) * (G.state === 'intro' ? 1.0 + 0.5 * (1 - smooth01((IN.t - 1.4) / 0.6)) : 1);
+      if (dIsl && Math.abs(dx) < 1.35 || dIsl && dx * P.x < 0) dx = P.x < 0 ? -1.35 : 1.35;                              // beside the planted island both dogs keep to his side of it
       d.root.position.x += (dx - d.root.position.x) * Math.min(1, dt * 6);
       d.root.position.z = G.dogZ + (i ? (caught ? 0.45 : 0.7) : 0);
       d.bite = caught ? 1 : 0;
@@ -2642,6 +2713,7 @@
         var pm = null; if (G.wedBuilt) try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
         if (!pm && !G.wedBuilt) { var ws2 = wedPool['1'].length ? '-1' : '1', wr = Ent.createWedding(+ws2); wedPool[ws2].push(wr); if (ws2 === '-1') G.wedBuilt = true; try { renderer.compile(wr, camera, scene); upTex(wr); preUpload(wr); } catch (e) {} }          // the two weddings (the heaviest) are built first, so the first one never hitches a run
         else if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick
+          if (!G.linesUp) { G.linesUp = true; var lv = [lines.obj, rain, splash], lw = lv.map(function (o) { return o.visible; }); lv.forEach(function (o) { o.visible = true; }); try { tinyDraw(); } finally { lv.forEach(function (o, i) { o.visible = lw[i]; }); } }      // speed streaks and rain are line drawings: draw them once now, not first in the middle of a run
           var sent = 0, all = Ent.allTex;
           for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
           G.texI = ti; if (ti >= all.length) G.prebuilt = true;
@@ -2685,7 +2757,8 @@
   function preUpload(pm) {
     var p0 = pm.position.clone(), q0 = pm.quaternion.clone();
     camera.getWorldDirection(_pd); pm.position.copy(camera.position).addScaledVector(_pd, 12); scene.add(pm); pm.updateMatrixWorld(true);
-    try { tinyDraw(); } finally { scene.remove(pm); pm.position.copy(p0); pm.quaternion.copy(q0); pm.updateMatrixWorld(true); }
+    var fc = []; pm.traverse(function (o) { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } });      // long models (the planted island) reach behind the camera: send every part to the GPU, not only the visible ones
+    try { tinyDraw(); } finally { fc.forEach(function (o) { o.frustumCulled = true; }); scene.remove(pm); pm.position.copy(p0); pm.quaternion.copy(q0); pm.updateMatrixWorld(true); }
   }
   /* compile every shader up front (hidden storm, scooter, night and effect materials too), so nothing stalls the first time it shows up mid-run */
   var upDone = new Set();
@@ -2705,7 +2778,7 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
@@ -2735,6 +2808,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); }, drive: function (type, lane, z, v) { return drive(type, lane, z, v); }, buffalo: function (l, z) { return buffalo(l, z); }, stageTick: stageTick, patterns: PATTERNS, feature: function (z) { return feature(z); }, FEAT: FEAT, gh: gh,
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    wedding: function (side, z) { return spawnWedding(side, z); }, WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
+    wedding: function (side, z) { return spawnWedding(side, z); }, putRoad: putRoad, ROADS: ROADS, moto: moto, WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
   };
 })();

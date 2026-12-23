@@ -105,7 +105,7 @@
     },
     horn: function (kind) {                // friendly cartoon "beep-beep": squeaky for tuk-tuks, rounder for cars, deeper for trucks
       if (!this.ctx || this.muted) return;
-      var f = kind === 'tuktuk' ? 780 : kind === 'truck' ? 300 : kind === 'taxi' ? 470 : 400;
+      var f = kind === 'moto' ? 930 : kind === 'tuktuk' ? 780 : kind === 'truck' ? 300 : kind === 'taxi' ? 470 : 400;
       for (var i = 0; i < 2; i++) {
         this.tone(f, 0.11, { type: 'square', vol: 0.05, delay: i * 0.17, filter: 'lowpass', ff: 1700, to: f * 0.98 });
         this.tone(f * 1.26, 0.11, { type: 'square', vol: 0.035, delay: i * 0.17, filter: 'lowpass', ff: 1700 });
