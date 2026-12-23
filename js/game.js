@@ -1167,7 +1167,7 @@
   /* weddings (فرح): a tent, the couple and a crowd beside the road, with a dancing crowd filling one lane; two or more thousand metres apart */
   var WEDS = [], wedPool = { '-1': [], '1': [] };
   function spawnWedding(side, z) {
-    var r = wedPool[side].pop(); if (!r) { r = Ent.createWedding(side); } r.position.set(0, 0, z); r.visible = true; scene.add(r);
+    var r = wedPool[side].pop(); if (!r) { r = Ent.createWedding(side); } r.position.set(0, 0, z); r.visible = true; scene.add(r); world.clearSide(side, z, 6);
     WEDS.push({ root: r, z: z, side: side, wl: r.userData.wl, warned: false });
   }
   function clearWeds() { while (WEDS.length) { var w = WEDS.pop(); scene.remove(w.root); wedPool[w.side].push(w.root); } }
@@ -1207,7 +1207,7 @@
 
   var PATTERNS = [
     { w: function () { return G.dist >= G.nextWed ? 70 : 0; }, min: 450, f: function (z) {
-      var side = Math.random() < 0.5 ? -1 : 1, l = shuffled().filter(function (x) { return x !== side; }); addObs('zaffa', side, z); spawnWedding(side, z); coinLine(l[0], z + 2, 8); coinArc(l[1], z - 2, 6, 1.2);
+      var side = Math.random() < 0.5 ? -1 : 1; if (world.stationNear(side, z, 8)) side = -side; var l = shuffled().filter(function (x) { return x !== side; }); addObs('zaffa', side, z); spawnWedding(side, z); coinLine(l[0], z + 2, 8); coinArc(l[1], z - 2, 6, 1.2);
       G.nextWed = G.dist + 2000 + Math.random() * 700; return 7; } },
     // ---- a bridge to climb or a tunnel to dive into, every 650-1000 m ----
     { w: function () { return G.dist >= G.nextFeat ? 40 : 0; }, min: 300, f: function (z) { return feature(z); } },

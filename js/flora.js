@@ -232,26 +232,31 @@
   /* ---------- a dancing crowd in one draw call: hops, swaying, waving and clapping arms are done on the graphics chip ---------- */
   F.crowdMat = function () {
     if (F.cm) return F.cm; var m = new T.MeshLambertMaterial({ vertexColors: true }); m.userData.keep = true;
-    m.onBeforeCompile = function (s) { s.uniforms.uT = F.time; s.vertexShader = 'attribute vec4 aD; attribute vec3 aP; attribute vec2 aX; uniform float uT;\n vec3 rot(vec3 v, vec3 k, float a){ return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }\n' + s.vertexShader.replace('#include <begin_vertex>',
+    m.onBeforeCompile = function (s) { s.uniforms.uT = F.time; s.vertexShader = 'attribute vec4 aD; attribute vec3 aP; attribute vec2 aX; attribute vec2 aO; uniform float uT;\n vec3 rot(vec3 v, vec3 k, float a){ return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }\n' + s.vertexShader.replace('#include <begin_vertex>',
       'vec3 transformed = position; vec3 R = vec3(aX.x, 0.0, -aX.y), Fw = vec3(aX.y, 0.0, aX.x); float ph = uT * 5.2 + aD.x;\n' +
-      ' if (aD.y != 0.0) { float ax = 0.0, az = 0.0; if (aD.z < 0.5) ax = -0.6; else if (aD.z < 1.5) ax = -1.3 + aD.y * sin(ph * 2.0) * 0.35; else if (aD.z < 2.5) az = aD.y * (2.4 + sin(ph + aD.y) * 0.4); else { ax = -1.35 + aD.y * sin(ph * 2.0) * 0.35; az = aD.y * 0.25; }\n' +
+      ' float bt = sin(ph), q = aD.z < 0.5 ? 0.0 : 1.0, D = aD.z;\n' +
+      ' if (aD.y != 0.0) { float ax = 0.0, az = 0.0, s2 = sin(ph * 2.0); if (D < 0.5) { ax = -0.35; az = aD.y * (aD.y > 0.0 ? 0.1 : 0.05); } else if (D < 1.5) ax = -0.75 + aD.y * s2 * 0.4; else if (D < 2.5) az = aD.y * (2.15 + sin(ph + aD.y) * 0.3); else if (D < 4.5) { ax = -1.0; az = -aD.y * (0.12 + 0.24 * s2); } else if (D < 5.5) { if (aD.y > 0.0) { ax = -2.3 + bt * 0.55; az = 0.25 + cos(ph) * 0.3; } else { ax = -0.2; az = -1.1 + bt * 0.2; } } else ax = aD.y > 0.0 ? -1.15 : -0.35;\n' +
       '  transformed = aP + rot(rot(position - aP, Fw, az), R, ax); }\n' +
-      ' float q = aD.z < 0.5 ? 0.0 : 1.0; transformed.y += abs(sin(ph * mix(0.5, 1.0, q))) * mix(0.025, 0.1, q); transformed += R * sin(ph * mix(0.5, 1.0, q)) * 0.055 * (position.y - aD.w);'); };
+      ' vec3 C = vec3(aO.x, 0.0, aO.y); float dance = D > 1.5 && D < 5.5 ? 1.0 : 0.0, lat = dot(position - C, R), up = position.y - aD.w;\n' +
+      ' if (aD.y == 0.0 && up < 0.8 && D > 1.5 && D < 2.5) { float st = max(0.0, lat > 0.0 ? bt : -bt); transformed.y += st * 0.13 * (1.0 - up / 0.8 * 0.6); }\n' +                                                   // stepping from foot to foot
+      ' transformed += R * sin(ph * 0.5) * 0.05 * dance * smoothstep(0.5, 0.95, up) * (1.0 - smoothstep(0.95, 1.4, up));\n' +                                                                                          // hips
+      ' transformed.y += abs(sin(ph * mix(0.5, 1.0, q))) * mix(0.02, 0.085, q * dance); transformed += R * sin(ph * mix(0.5, 1.0, q)) * 0.05 * up * mix(0.5, 1.0, dance);\n' +
+      ' float tw = sin(ph * 0.5 + 1.0) * 0.42 * dance; transformed = C + rot(transformed - C, vec3(0.0, 1.0, 0.0), tw);'); };
     return (F.cm = m);
   };
   F.bakeCrowd = function (root) {
-    root.updateMatrixWorld(true); var inv = root.matrixWorld.clone().invert(), P = [], N = [], C2 = [], A = [], V = [], XX = [], I = [], n = 0, kill = [];
+    root.updateMatrixWorld(true); var inv = root.matrixWorld.clone().invert(), P = [], N = [], C2 = [], A = [], V = [], XX = [], O = [], I = [], n = 0, kill = [];
     root.traverse(function (w) {
-      if (w.name !== 'wp') return; kill.push(w); var u = w.userData, mode = u.k === 'bride' || u.k === 'groom' ? 0 : u.k === 'drummer' ? 1 : u.i % 2 === 0 ? 2 : 3, M0 = new T.Matrix4().multiplyMatrices(inv, w.matrixWorld), ry = w.rotation.y, by = w.position.y;
+      if (w.name !== 'wp') return; kill.push(w); var u = w.userData, mode = u.d || 0, OX = 0, OZ = 0, M0 = new T.Matrix4().multiplyMatrices(inv, w.matrixWorld), ry = w.rotation.y, by = w.position.y; OX = M0.elements[12]; OZ = M0.elements[14];
       w.traverse(function (m) {
         if (!m.isMesh) return; var arm = 0, pv = new T.Vector3(), q = m; while (q !== w) { if (q.name === 'wl' || q.name === 'wr') { arm = q.name === 'wl' ? -1 : 1; pv.setFromMatrixPosition(new T.Matrix4().multiplyMatrices(inv, q.matrixWorld)); } q = q.parent; }
         var g = m.geometry, M = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), NM = new T.Matrix3().getNormalMatrix(M), a = new T.Vector3(), ca = g.attributes.color, mc = m.material.color;
-        for (var i = 0; i < g.attributes.position.count; i++) { a.fromBufferAttribute(g.attributes.position, i).applyMatrix4(M); P.push(a.x, a.y, a.z); a.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(NM).normalize(); N.push(a.x, a.y, a.z); if (ca && m.material.vertexColors) C2.push(ca.getX(i), ca.getY(i), ca.getZ(i)); else C2.push(mc.r, mc.g, mc.b); A.push(u.ph, arm, mode, by); V.push(pv.x, pv.y, pv.z); XX.push(Math.cos(ry), Math.sin(ry)); }
+        for (var i = 0; i < g.attributes.position.count; i++) { a.fromBufferAttribute(g.attributes.position, i).applyMatrix4(M); P.push(a.x, a.y, a.z); a.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(NM).normalize(); N.push(a.x, a.y, a.z); if (ca && m.material.vertexColors) C2.push(ca.getX(i), ca.getY(i), ca.getZ(i)); else C2.push(mc.r, mc.g, mc.b); A.push(u.ph, arm, mode, by); V.push(pv.x, pv.y, pv.z); XX.push(Math.cos(ry), Math.sin(ry)); O.push(OX, OZ); }
         if (g.index) for (i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + n); else for (i = 0; i < g.attributes.position.count; i++) I.push(i + n); n += g.attributes.position.count;
       });
     });
     kill.forEach(function (w) { w.parent.remove(w); }); if (!n) return null;
-    var G = new T.BufferGeometry(); [['position', P, 3], ['normal', N, 3], ['color', C2, 3], ['aD', A, 4], ['aP', V, 3], ['aX', XX, 2]].forEach(function (q) { G.setAttribute(q[0], new T.Float32BufferAttribute(q[1], q[2])); }); G.setIndex(I);
+    var G = new T.BufferGeometry(); [['position', P, 3], ['normal', N, 3], ['color', C2, 3], ['aD', A, 4], ['aP', V, 3], ['aX', XX, 2], ['aO', O, 2]].forEach(function (q) { G.setAttribute(q[0], new T.Float32BufferAttribute(q[1], q[2])); }); G.setIndex(I);
     var me = new T.Mesh(G, F.crowdMat()); root.add(me); return me;
   };
   global.Flora = F;
