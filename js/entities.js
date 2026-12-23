@@ -18,6 +18,7 @@
     return matCache[k] || (matCache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, extra || {})));
   }
   function mat(c) { return (c && c.isMaterial) ? c : lam(c); }
+  var glowCache = {}; function glow(c) { return glowCache[c] || (glowCache[c] = new T.MeshBasicMaterial({ color: c })); }        // shared self-lit colours (bulbs, lanterns)
   function box(w, h, d, c, x, y, z, parent) {
     var m = new T.Mesh(boxG(w, h, d), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m;
   }
@@ -42,7 +43,7 @@
   /* merge direct child meshes that share a material into one mesh (fewer draw calls) */
   function mergeByMaterial(group, skip) {
     var buckets = new Map(), list = [], v = new T.Vector3();
-    group.children.forEach(function (ch) { if (ch.isMesh && ch.visible && !(skip && skip.indexOf(ch) >= 0) && !Array.isArray(ch.material)) list.push(ch); });
+    group.children.forEach(function (ch) { if (ch.isMesh && ch.visible && !(skip && skip.indexOf(ch) >= 0) && !Array.isArray(ch.material) && !ch.geometry.attributes.aD && !ch.geometry.attributes.sway) list.push(ch); });   // plants and crowds carry extra wind / dance data: never re-merged
     list.forEach(function (ch) {
       ch.updateMatrix();
       var g = ch.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, m = ch.matrix, nm = new T.Matrix3().getNormalMatrix(m);
@@ -490,7 +491,7 @@
     aura.position.set(0, 1.05, -0.4); aura.scale.set(3.2, 3.6, 1); aura.visible = false; root.add(aura);
     var groundGlow = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({ map: GLOW_TEX, color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
     groundGlow.rotation.x = -Math.PI / 2; groundGlow.position.y = 0.05; groundGlow.visible = false;
-    var blob = new T.Mesh(new T.CircleGeometry(0.55, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+    var blob = new T.Mesh(new T.PlaneGeometry(1.75, 1.6), new T.MeshBasicMaterial({ color: 0x0c1024, map: Flora.blobTex(), transparent: true, opacity: 0.35, depthWrite: false }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03;
 
     return {
@@ -1520,7 +1521,8 @@
       hit = { halfW: 0.95, halfD: 0.65, y0: 0, y1: 0.45, color: 0x222222 };
     } else if (type === 'zaffa') {                                       // زفّة: a lane full of dancing guests, a drummer and a man with a mizmar (tall: change lane)
       [[-0.55, -0.55, 'man'], [0.0, -0.6, 'man'], [0.55, -0.5, 'woman'], [-0.5, 0.15, 'woman'], [0.1, 0.1, 'drummer'], [0.6, 0.2, 'man'], [-0.2, 0.75, 'man'], [0.35, 0.8, 'woman']].forEach(function (d, ix) { wPerson(g, d[0], d[1], { kind: d[2], ry: Math.PI + (ix % 3 - 1) * 0.4, i: ix }); });
-      for (var zc = 0; zc < 8; zc++) sph(0.05, new T.MeshBasicMaterial({ color: pick([0xff5d8f, 0xffd23f, 0x6fd16f, 0x9be8ff]) }), -0.7 + zc * 0.2, 2.1 + (zc % 2) * 0.12, -0.9 + (zc % 3) * 0.5, g);
+      for (var zc = 0; zc < 8; zc++) sph(0.05, glow(pick([0xff5d8f, 0xffd23f, 0x6fd16f, 0x9be8ff])), -0.7 + zc * 0.2, 2.1 + (zc % 2) * 0.12, -0.9 + (zc % 3) * 0.5, g);
+      Flora.bakeCrowd(g);
       hit = { halfW: 1.0, halfD: 1.05, y0: 0, y1: 1.9, color: 0xf2b630, tall: true };
     } else if (type === 'train') {                                      // قطر ركاب كبير: locomotive + 1-2 carriages, or two carriages; tall, change lane to avoid it
       var nCar = vi === 0 ? 2 : 1, hasLoco = vi !== 2, tl = (hasLoco ? TR_LEN_LOCO : 0) + (vi === 2 ? 2 : nCar) * TR_LEN_CAR + ((hasLoco ? 1 : 0) + (vi === 2 ? 2 : nCar) - 1) * 0.35, tz0 = tl / 2;
@@ -1600,23 +1602,27 @@
     var suit = k === 'groom' ? 0x16161a : pick([0x1d2230, 0x2b2b30, 0x3a2f28, 0x2a3a52]);
     if (fem) {
       var dc = k === 'bride' ? 0xfaf6ee : pick(WED_DRESS);
-      cyl(0.12, k === 'bride' ? 0.46 : 0.3, k === 'bride' ? 1.02 : 0.86, dc, 0, k === 'bride' ? 0.52 : 0.46, 0, b, 12); cyl(0.13, 0.11, 0.42, dc, 0, 1.12, 0, b, 10);
+      cyl(0.12, k === 'bride' ? 0.46 : 0.3, k === 'bride' ? 1.02 : 0.86, dc, 0, k === 'bride' ? 0.52 : 0.46, 0, b, 12); cyl(0.17, 0.125, 0.4, dc, 0, 1.1, 0, b, 12); sph(0.17, dc, 0, 1.3, 0, b, 1.15, 0.38, 0.85); cyl(0.055, 0.065, 0.16, skin, 0, 1.38, 0, b, 8);
       sph(0.14, skin, 0, 1.52, 0, b);
-      if (k === 'bride' || Math.random() < 0.45) { sph(0.165, k === 'bride' ? 0xfaf6ee : pick([0xffffff, 0x1d2230, 0xd63a6a, 0x2f9d6a]), 0, 1.56, -0.02, b, 1, 1.05, 1.0); sph(0.12, skin, 0, 1.5, 0.05, b, 1, 1, 0.6); }
+      if (k === 'bride' || Math.random() < 0.45) { sph(0.165, k === 'bride' ? 0xfaf6ee : pick([0xffffff, 0x1d2230, 0xd63a6a, 0x2f9d6a]), 0, 1.56, -0.02, b, 1, 1.05, 1.0); sph(0.125, skin, 0, 1.51, 0.085, b, 1, 1.05, 0.65); }
       else { sph(0.155, pick([0x1a1410, 0x2a1c10, 0x3a2a1a]), 0, 1.56, -0.03, b, 1, 0.95, 1.0); }
-      if (k === 'bride') { var vl = box(0.5, 0.95, 0.02, 0xffffff, 0, 1.05, -0.2, b); vl.material = new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: T.DoubleSide }); sph(0.1, 0xff5d8f, 0, 0.98, 0.3, b); sph(0.07, 0xffffff, 0.08, 1.02, 0.32, b); sph(0.07, 0xffd23f, -0.08, 1.0, 0.31, b); }
+      if (k === 'bride') { var vl = box(0.5, 0.95, 0.02, 0xffffff, 0, 1.05, -0.2, b); vl.scale.set(1, 1, 1); sph(0.1, 0xff5d8f, 0, 0.98, 0.3, b); sph(0.07, 0xffffff, 0.08, 1.02, 0.32, b); sph(0.07, 0xffd23f, -0.08, 1.0, 0.31, b); }
     } else {
       var gal = k === 'man' && o.i % 3 === 2;                           // some wear a galabeya
       if (gal) { cyl(0.15, 0.27, 1.12, pick(WED_GAL), 0, 0.56, 0, b, 12); } else { box(0.13, 0.78, 0.17, 0x1a1a22, -0.1, 0.4, 0, b); box(0.13, 0.78, 0.17, 0x1a1a22, 0.1, 0.4, 0, b); }
-      box(0.44, 0.62, 0.26, gal ? pick(WED_GAL) : suit, 0, 1.12, 0, b);
+      var tc = gal ? pick(WED_GAL) : suit, ts = cyl(0.21, 0.17, 0.6, tc, 0, 1.08, 0, b, 12); ts.scale.set(1.05, 1, 0.68); sph(0.215, tc, 0, 1.37, 0, b, 1.05, 0.36, 0.68); cyl(0.06, 0.07, 0.14, skin, 0, 1.45, 0, b, 8);
       if (!gal) box(0.14, 0.5, 0.02, 0xf4f4f4, 0, 1.15, 0.135, b);
       if (k === 'groom') { box(0.15, 0.06, 0.03, 0xc4272d, 0, 1.36, 0.15, b); sph(0.04, 0xff5d8f, 0.14, 1.28, 0.15, b); }
       sph(0.14, skin, 0, 1.58, 0, b); sph(0.15, pick([0x111111, 0x2a1c10, 0x3a2a1a]), 0, 1.63, -0.02, b, 1, 0.8, 1.0);
       if (k === 'drummer') { var dr = cyl(0.3, 0.3, 0.26, 0x7a4a2a, 0, 0.92, 0.34, b, 14); dr.rotation.x = Math.PI / 2; cyl(0.28, 0.28, 0.27, 0xf2ead8, 0, 0.92, 0.34, b, 14).rotation.x = Math.PI / 2; box(0.04, 0.5, 0.04, 0xd9a431, 0.2, 1.25, 0.3, b); }
     }
+    var fy = fem ? 1.53 : 1.6, fz = fem ? 0.15 : 0.132;                                    // eyes, rosy cheeks and a big smile
+    [-1, 1].forEach(function (e) { sph(0.026, 0xffffff, e * 0.05, fy, fz, b, 1, 1.2, 0.5); sph(0.016, 0x1b1310, e * 0.05, fy, fz + 0.012, b, 1, 1.2, 0.5); sph(0.028, 0xe8857c, e * 0.082, fy - 0.05, fz - 0.018, b, 1, 0.7, 0.4); });
+    box(0.075, 0.022, 0.02, 0xffffff, 0, fy - 0.075, fz - 0.002, b); box(0.085, 0.01, 0.02, 0xa83a40, 0, fy - 0.09, fz - 0.004, b);
+    if (!fem && o.i % 2) box(0.1, 0.02, 0.025, 0x1b1310, 0, fy - 0.05, fz + 0.004, b);
     mergeVC(b);
-    var armC = fem ? skin : (k === 'groom' || k === 'drummer' || o.i % 3 !== 2 ? suit : 0xe8e0cc);
-    [-1, 1].forEach(function (sd) { var a = grp(sd * 0.27, 1.34, 0, b); a.name = sd < 0 ? 'wl' : 'wr'; box(0.1, 0.56, 0.1, armC, 0, -0.27, 0, a); sph(0.055, skin, 0, -0.58, 0, a); });
+    var armC = fem ? skin : (k === 'groom' || k === 'drummer' || o.i % 3 !== 2 ? suit : 0xe8e0cc), slv = fem ? dc : armC;
+    [-1, 1].forEach(function (sd) { var a = grp(sd * (fem ? 0.2 : 0.24), 1.32, 0, b); a.name = sd < 0 ? 'wl' : 'wr'; sph(0.07, slv, 0, 0, 0, a); cyl(0.062, 0.052, 0.28, slv, 0, -0.14, 0, a, 8); sph(0.05, armC, 0, -0.28, 0, a); cyl(0.05, 0.038, 0.26, armC, 0, -0.41, 0, a, 8); sph(0.052, skin, 0, -0.57, 0, a); });
     return g;
   }
   function wedList(root) { var L = []; root.traverse(function (n) { if (n.name === 'wp') L.push({ g: n, b: n.getObjectByName('wb'), l: n.getObjectByName('wl'), r: n.getObjectByName('wr'), ph: n.userData.ph, k: n.userData.k, i: n.userData.i }); }); return L; }
@@ -1638,6 +1644,7 @@
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
   }
   var wedBannerTex = null;
+  var glowDC = {}; function glowD(c) { return glowDC[c] || (glowDC[c] = new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); }
   Ent.createWedding = function (side) {                                    // tent + kosha + couple + crowd + string lights over the road; the road side is -side
     var R = new T.Group(), S = side, face = -S * Math.PI / 2, i;
     var PX = S * 5.3;
@@ -1645,8 +1652,8 @@
     for (i = 0; i < 5; i++) box(0.3, 0.1, 11, [0xc4272d, 0x1f7a4a, 0xf2c14e][i % 3], S * (5.0 + i * 0.28), 3.6, 0, R);
     for (i = 0; i < 14; i++) box(0.05, 0.45, 0.7, [0xc4272d, 0x1f7a4a, 0xf2c14e][i % 3], S * 4.85, 3.35, -4.9 + i * 0.75, R);          // scalloped valance along the front edge
     [-5.2, -1.7, 1.7, 5.2].forEach(function (zz) { cyl(0.06, 0.06, 3.6, 0x5a3a1a, S * 4.85, 1.8, zz, R, 6); });
-    for (i = 0; i < 8; i++) { var lc = [0xe63946, 0x2f9d4a, 0xffc83d][i % 3]; var ln = cyl(0.14, 0.18, 0.34, new T.MeshBasicMaterial({ color: lc }), S * 4.8, 2.95, -4.6 + i * 1.3, R, 8); cyl(0.0, 0.14, 0.14, 0xd9a431, S * 4.8, 3.2, -4.6 + i * 1.3, R, 8); }
-    for (i = 0; i < 14; i++) sph(0.07, new T.MeshBasicMaterial({ color: 0xfff0b0 }), S * 4.8, 3.2, -5.2 + i * 0.8, R);
+    for (i = 0; i < 8; i++) { var lc = [0xe63946, 0x2f9d4a, 0xffc83d][i % 3]; var ln = cyl(0.14, 0.18, 0.34, glow(lc), S * 4.8, 2.95, -4.6 + i * 1.3, R, 8); cyl(0.0, 0.14, 0.14, 0xd9a431, S * 4.8, 3.2, -4.6 + i * 1.3, R, 8); }
+    for (i = 0; i < 14; i++) sph(0.07, glow(0xfff0b0), S * 4.8, 3.2, -5.2 + i * 0.8, R);
     // kosha: raised stage with gilded chairs, flower arch, a flowery backdrop
     box(1.5, 0.5, 3.2, 0x7a1e2b, PX, 0.25, 0, R); box(1.56, 0.06, 3.3, 0xd9a431, PX, 0.52, 0, R);
     box(0.12, 2.8, 3.0, 0xc2185b, PX + S * 0.7, 1.9, 0, R);
@@ -1660,15 +1667,15 @@
     var bn = new T.Mesh(new T.PlaneGeometry(3.4, 0.85), new T.MeshBasicMaterial({ map: wedBannerTex, side: T.DoubleSide })); bn.position.set(S * 4.8, 4.05, 0); bn.rotation.y = S > 0 ? -Math.PI / 2 : Math.PI / 2; R.add(bn);
     // the crowd: dancing, clapping, filling the pavement in front of the stage
     var kinds = ['woman', 'man', 'man', 'woman', 'man', 'woman', 'man', 'woman', 'man', 'woman', 'man', 'woman', 'man', 'woman'];
-    for (i = 0; i < 14; i++) { var row = i % 2, zz2 = -4.4 + (i / 14) * 8.8 + (Math.random() - 0.5) * 0.4, xx = S * (row ? 3.95 + Math.random() * 0.15 : 4.25 + Math.random() * 0.15); wPerson(R, xx, zz2, { kind: kinds[i], ry: row ? face + (Math.random() - 0.5) * 0.8 : face + (Math.random() - 0.5) * 1.2, i: i }); }
+    for (i = 0; i < 14; i++) { var row = i % 2, zz2 = (i < 7 ? -1 : 1) * (1.55 + (i % 7) * 0.5 + Math.random() * 0.15), xx = S * (row ? 3.95 + Math.random() * 0.15 : 4.25 + Math.random() * 0.15); wPerson(R, xx, zz2, { kind: kinds[i], ry: row ? face + (Math.random() - 0.5) * 0.8 : face + (Math.random() - 0.5) * 1.2, i: i }); }
     // string lights and little flags across the road
     [-5.5, 5.5].forEach(function (zz) {
-      for (i = 0; i <= 12; i++) { var u = i / 12, xx3 = (u - 0.5) * 12.2, yy = 5.0 - Math.sin(u * Math.PI) * 0.55; sph(0.075, new T.MeshBasicMaterial({ color: pick([0xfff0b0, 0xffd23f, 0xff8fb0, 0x9be8ff]) }), xx3, yy, zz, R);
-        if (i % 2 === 1) { var fl = new T.Mesh(new T.PlaneGeometry(0.32, 0.4), new T.MeshBasicMaterial({ color: pick([0xe63946, 0x2f9d4a, 0xffc83d, 0x2a86d6]), side: T.DoubleSide })); fl.position.set(xx3, yy - 0.28, zz); R.add(fl); } }
+      for (i = 0; i <= 12; i++) { var u = i / 12, xx3 = (u - 0.5) * 12.2, yy = 5.0 - Math.sin(u * Math.PI) * 0.55; sph(0.075, glow(pick([0xfff0b0, 0xffd23f, 0xff8fb0, 0x9be8ff])), xx3, yy, zz, R);
+        if (i % 2 === 1) { var fl = new T.Mesh(new T.PlaneGeometry(0.32, 0.4), glowD(pick([0xe63946, 0x2f9d4a, 0xffc83d, 0x2a86d6]))); fl.position.set(xx3, yy - 0.28, zz); R.add(fl); } }
       box(12.2, 0.03, 0.03, 0x2b2b2b, 0, 5.0, zz, R); cyl(0.05, 0.05, 5.0, 0x555555, S * 6.1, 2.5, zz, R, 6); cyl(0.05, 0.05, 5.0, 0x555555, -S * 6.1, 2.5, zz, R, 6);
     });
-    mergeVC(R, true);
-    R.userData.wl = wedList(R);
+    mergeByMaterial(R); mergeVC(R, true); Flora.bakeCrowd(R);
+    R.userData.wl = [];
     return R;
   };
   Ent.createObstacle = function (type) {
@@ -1683,7 +1690,6 @@
       o.rp = {}; ['kw0', 'kw1', 'don', 'dhead', 'dl0', 'dl1', 'dl2', 'dl3', 'head', 'leg0', 'leg1', 'leg2', 'leg3', 'egret'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.rp[n] = c; });
       o.ph = Math.random() * 6;
     }
-    if (type === 'zaffa') { o.wp = wedList(m); o.ph = Math.random() * 6; }
     if (p.drv) {                                                    // each clone owns the materials it animates (lamps, flare) and keeps handles to its moving parts
       var vp = { body: m.getObjectByName('vbody'), axles: [], flash: [] };
       m.traverse(function (c) { if (c.name === 'axle') vp.axles.push(c); });
@@ -2090,7 +2096,7 @@
     var m = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.4, 16), [side, metal, metal]); m.rotation.x = Math.PI / 2; g.add(m);
     return g;
   };
-  var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8, double: 0xffc83d }, powerMats = {};
+  var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8, double: 0xffc83d, hover: 0x7dff6a }, powerMats = {};
   Ent.POWER_COL = POWER_COL;
   /* each power-up type is built once; every spawn is a clone that shares its geometry, materials and textures (no GPU leak per pickup) */
   var powerProto = {};
@@ -2327,12 +2333,13 @@
 
   function wallTex(pal) {
     var wins = [];                                                           // every window pane (for the night-time glow map)
-    var tex = canvasTex(256, 512, function (g, w, h) {
+    var tex = canvasTex(512, 512, function (g, w, h) {                       // 4 storeys x 4 bays, drawn at twice the size
+      g.scale(2, 2); w = 256; h = 256;
       var wall = pal[0], trim = pal[1], shut = pal[2], acc = pal[3];
       g.fillStyle = wall; g.fillRect(0, 0, w, h);
-      for (var n = 0; n < 1400; n++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.06).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 3); }
+      for (var n = 0; n < 900; n++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.06).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 3); }
       for (var st = 0; st < 6; st++) { var sx = Math.random() * w, gr = g.createLinearGradient(0, 0, 0, 90); gr.addColorStop(0, 'rgba(0,0,0,.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(sx, Math.random() * h); g.fillStyle = gr; g.fillRect(0, 0, 8 + Math.random() * 14, 90); g.restore(); }   // damp stains
-      for (var r = 0; r < 8; r++) {
+      for (var r = 0; r < 4; r++) {
         var fy = r * 64;
         g.fillStyle = trim; g.fillRect(0, fy + 60, w, 4); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, fy + 64 > h ? h - 2 : fy + 64, w, 2);   // floor ledge
         for (var c = 0; c < 4; c++) {
@@ -2375,38 +2382,54 @@
       // facade character: corner pilasters, floor-line shadows, flaking plaster over brick, a drain pipe and the odd painted pharmacy / clinic board
       var pg1 = g.createLinearGradient(0, 0, 14, 0); pg1.addColorStop(0, trim); pg1.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = 0.7; g.fillStyle = pg1; g.fillRect(0, 0, 14, h);
       var pg2 = g.createLinearGradient(w - 14, 0, w, 0); pg2.addColorStop(0, 'rgba(255,255,255,0)'); pg2.addColorStop(1, trim); g.fillStyle = pg2; g.fillRect(w - 14, 0, 14, h); g.globalAlpha = 1;
-      for (var fr = 0; fr < 8; fr++) { var sg = g.createLinearGradient(0, fr * 64 + 64, 0, fr * 64 + 84); sg.addColorStop(0, 'rgba(0,0,0,.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.fillRect(0, fr * 64 + 64 > h - 20 ? h - 20 : fr * 64 + 64, w, 20); }
-      for (var pt = 0; pt < 3; pt++) {                                       // plaster has flaked away: red brick shows through
-        var bx = 16 + Math.random() * (w - 80), by = Math.random() * (h - 60), bw = 28 + Math.random() * 34, bh = 18 + Math.random() * 22;
+      for (var fr = 0; fr < 4; fr++) { var sg = g.createLinearGradient(0, fr * 64 + 64, 0, fr * 64 + 84); sg.addColorStop(0, 'rgba(0,0,0,.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.fillRect(0, fr * 64 + 64 > h - 20 ? h - 20 : fr * 64 + 64, w, 20); }
+      for (var pt = 0; pt < 1; pt++) {                                       // plaster has flaked away: red brick shows through
+        var bx = 64 * (1 + ((Math.random() * 3) | 0)) - 13, by = 64 * ((Math.random() * 4) | 0) + 10, bw = 24, bh = 30 + Math.random() * 14;
+        g.save(); g.beginPath(); for (var bq = 0; bq < 13; bq++) { var ba = bq / 13 * 6.283, br = 0.7 + Math.random() * 0.3; g[bq ? 'lineTo' : 'moveTo'](bx + bw / 2 + Math.cos(ba) * bw / 2 * br, by + bh / 2 + Math.sin(ba) * bh / 2 * br); } g.closePath(); g.clip();
         g.fillStyle = '#a45a3c'; g.fillRect(bx, by, bw, bh);
         g.strokeStyle = 'rgba(60,25,15,.55)'; g.lineWidth = 1; for (var bj = 0; bj < bh; bj += 5) { g.beginPath(); g.moveTo(bx, by + bj); g.lineTo(bx + bw, by + bj); g.stroke(); for (var bk2 = (bj / 5) % 2 ? 4 : 9; bk2 < bw; bk2 += 10) { g.beginPath(); g.moveTo(bx + bk2, by + bj); g.lineTo(bx + bk2, by + bj + 5); g.stroke(); } }
-        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(bx, by, bw, 2); g.fillRect(bx, by, 2, bh);
+        g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke(); g.restore();
       }
       var px0 = Math.random() < 0.5 ? 20 : w - 24; g.fillStyle = '#7d828a'; g.fillRect(px0, 0, 4, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(px0, 0, 1.5, h); g.fillStyle = '#5c6068'; for (var pb = 40; pb < h; pb += 64) g.fillRect(px0 - 1, pb, 6, 3);
       if (Math.random() < 0.5) {
-        var gy = 64 * (1 + ((Math.random() * 5) | 0)) + 14, gx = 96 + Math.random() * 90;
-        if (Math.random() < 0.5) { g.fillStyle = '#ffffff'; g.fillRect(gx, gy, 34, 34); g.fillStyle = '#1f9d55'; g.fillRect(gx + 12, gy + 4, 10, 26); g.fillRect(gx + 4, gy + 12, 26, 10); g.strokeStyle = '#1f9d55'; g.lineWidth = 2; g.strokeRect(gx, gy, 34, 34); }
-        else { g.fillStyle = '#1f5fa8'; g.fillRect(gx - 6, gy + 6, 48, 22); g.fillStyle = '#ffffff'; g.fillRect(gx - 3, gy + 9, 42, 3); g.fillRect(gx - 3, gy + 16, 30, 3); g.fillRect(gx - 3, gy + 22, 36, 3); }
+        var gy = 64 * (1 + ((Math.random() * 2) | 0)) + 14, gx = 96 + Math.random() * 90;
+        g.fillStyle = '#ffffff'; g.fillRect(gx, gy, 20, 20); g.fillStyle = '#1f9d55'; g.fillRect(gx + 7, gy + 2, 6, 16); g.fillRect(gx + 2, gy + 7, 16, 6);
       }
       g.fillStyle = acc; g.globalAlpha = 0.0; g.globalAlpha = 1;
     });
-    tex.userData.em = canvasTex(256, 512, function (g, w, h) {                // neon night: ~60% of the windows light up in warm / pink / cyan
+    tex.userData.em = canvasTex(256, 256, function (g, w, h) {                // neon night: ~60% of the windows light up in warm / pink / cyan
       g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
       var cols = ['#ffd98a', '#ffd98a', '#ffb86b', '#ff8fd0', '#7fe9ff'];
       wins.forEach(function (r) { if (Math.random() < 0.6) { g.fillStyle = pick(cols); g.fillRect(r[0], r[1], r[2], r[3]); } });
     });
     return tex;
   }
-  function shopTex(pal, sign) {
-    return canvasTex(512, 128, function (g, w, h) {
-      g.fillStyle = '#2a2a30'; g.fillRect(0, 0, w, h);
-      g.fillStyle = pal[3]; g.fillRect(0, 0, w, 34); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 30, w, 4);   // (the Arabic shop name sits on its own board in front of this band)
+  function shopTex(pal, sign) {                    // a row of four real little shops: greengrocer, bakery, cafe, grocery: lit shelves full of goods, glass, doors, steps
+    return canvasTex(1024, 160, function (g, w, h) {
+      g.fillStyle = '#3a332e'; g.fillRect(0, 0, w, h);
+      g.fillStyle = pal[3]; g.fillRect(0, 0, w, 26); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 2, w, 3); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 24, w, 5);
+      var kinds = ['veg', 'bread', 'cafe', 'shop'].sort(function () { return Math.random() - 0.5; });
       for (var i = 0; i < 4; i++) {
-        var x = 14 + i * 122, gl = g.createLinearGradient(0, 44, 0, 120); gl.addColorStop(0, '#ffe2a0'); gl.addColorStop(1, '#c98a46');
-        g.fillStyle = '#fff'; g.fillRect(x - 4, 40, 108, 84); g.fillStyle = gl; g.fillRect(x, 44, 100, 76);
-        for (var j = 0; j < 6; j++) { g.fillStyle = pick(['#e63946', '#ffc83d', '#58b368', '#ff8a3d', '#6ec6ff']); g.beginPath(); g.arc(x + 12 + (j % 3) * 30, 70 + Math.floor(j / 3) * 30, 9, 0, 7); g.fill(); }
-        g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, 44, 100, 16);
+        var x = i * 256 + 10, W = 236, y0 = 32, H = 120, k = kinds[i], a, b, frame = pick(['#6b4226', '#2f5d50', '#7a2f2a', '#2f4a6b']);
+        g.fillStyle = frame; g.fillRect(x, y0, W, H);
+        var gl = g.createLinearGradient(0, y0, 0, y0 + H); gl.addColorStop(0, '#ffe9b4'); gl.addColorStop(0.55, '#e0a860'); gl.addColorStop(1, '#8a5a34'); g.fillStyle = gl; g.fillRect(x + 6, y0 + 6, W - 72, H - 12);
+        // shelves and what stands on them
+        for (var r = 0; r < 3; r++) {
+          var sy = y0 + 38 + r * 34; 
+          for (a = x + 12; a < x + W - 76; a += k === 'bread' ? 17 : 12) {
+            if (k === 'veg') { var c = pick(['#d8321f', '#f28a1a', '#58a83a', '#f0c83a', '#7a2a6a']); for (b = 0; b < 3; b++) { g.fillStyle = c; g.beginPath(); g.arc(a + 3 + (b % 2) * 5, sy - 5 - (b >> 1) * 6, 5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(a + 1 + (b % 2) * 5, sy - 8 - (b >> 1) * 6, 2, 2); } }
+            else if (k === 'bread') { g.fillStyle = pick(['#d9964a', '#c47d34', '#e8b46a']); g.beginPath(); g.ellipse(a + 7, sy - 6, 8, 5.5, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,240,200,.45)'; g.fillRect(a + 3, sy - 9, 8, 2); }
+            else if (k === 'cafe') { g.fillStyle = pick(['#ffffff', '#c9d6dc', '#b5533c', '#2e7d6b']); g.fillRect(a + 1, sy - 13, 7, 13); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(a + 6, sy - 13, 2, 13); }
+            else { var hh = 12 + Math.random() * 13; g.fillStyle = pick(['#e63946', '#2a7fd0', '#ffc83d', '#3aa85a', '#ffffff', '#8a4fc0']); g.fillRect(a, sy - hh, 9, hh); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(a + 1, sy - hh * 0.65, 7, 3); }
+          }
+          g.fillStyle = '#5a3a22'; g.fillRect(x + 6, sy, W - 72, 4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x + 6, sy + 4, W - 72, 5);
+        }
+        g.fillStyle = frame; g.fillRect(x + 6 + (W - 72) / 2 - 2, y0 + 6, 5, H - 12);
+        g.fillStyle = 'rgba(255,255,255,.17)'; g.beginPath(); g.moveTo(x + 20, y0 + 6); g.lineTo(x + 62, y0 + 6); g.lineTo(x + 18, y0 + H - 6); g.lineTo(x + 6, y0 + H - 6); g.lineTo(x + 6, y0 + 40); g.fill();      // glass reflection
+        // door with panes, handle and a step
+        var dx = x + W - 58; g.fillStyle = '#2a2018'; g.fillRect(dx - 3, y0 + 4, 56, H); g.fillStyle = frame; g.fillRect(dx, y0 + 8, 50, H - 8); g.fillStyle = '#ffdf9a'; g.fillRect(dx + 7, y0 + 16, 36, 62); g.fillStyle = 'rgba(120,70,30,.5)'; g.fillRect(dx + 7, y0 + 50, 36, 28); g.fillStyle = frame; g.fillRect(dx + 23, y0 + 16, 4, 62); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(dx + 7, y0 + 86, 36, 24); g.fillStyle = '#e8c45a'; g.fillRect(dx + 42, y0 + 72, 4, 12);
       }
+      var sh = g.createLinearGradient(0, h - 22, 0, h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = sh; g.fillRect(0, h - 22, w, 22);
     });
   }
   function awnTex(c1) {
@@ -2742,7 +2765,8 @@
         g.fillStyle = st.base; g.fillRect(0, 0, w, h);
         var i, x, y;
         if (st.k === 'cobble') {
-          for (y = 0; y < h; y += 22) for (x = -((y / 22) % 2) * 12; x < w; x += 24) { g.fillStyle = pick(['#8a7a66', '#6e5f4e', '#7d6d5a', '#938470', '#695a49']); g.beginPath(); g.ellipse(x + 12, y + 11, 10.5, 9.5, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x + 6, y + 5, 8, 3); }
+          g.fillStyle = '#4a4036'; g.fillRect(0, 0, w, h);                                // worn stone setts: staggered, chamfered, each with its own tone, lit edge and shaded edge
+          for (y = 0; y < h; y += 32) for (x = -((y / 32) % 2) * 20; x < w; x += 40) { var cl = 96 + Math.random() * 42, cw = 36 - Math.random() * 3, ch2 = 28 - Math.random() * 2, cx0 = x + 2 + Math.random() * 1.5, cy0 = y + 2; g.fillStyle = 'rgb(' + (cl * 1.08 | 0) + ',' + (cl * 0.97 | 0) + ',' + (cl * 0.84 | 0) + ')'; g.beginPath(); if (g.roundRect) g.roundRect(cx0, cy0, cw, ch2, 7); else g.rect(cx0, cy0, cw, ch2); g.fill(); g.fillStyle = 'rgba(255,245,225,.16)'; g.fillRect(cx0 + 5, cy0 + 2, cw - 10, 3); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(cx0 + 5, cy0 + ch2 - 5, cw - 10, 4); for (var gq = 0; gq < 5; gq++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.08)'; g.fillRect(cx0 + 4 + Math.random() * (cw - 10), cy0 + 5 + Math.random() * (ch2 - 11), 3, 2); } }
         } else if (st.k === 'paving') {
           for (y = 0; y < h; y += 32) { var off = (y / 32) % 2 ? 24 : 0; for (x = -off; x < w; x += 48) { g.fillStyle = pick(['#97886f', '#85765f', '#a09177', '#8f806a']); g.fillRect(x + 1.5, y + 1.5, 45, 29); } }
           g.strokeStyle = 'rgba(40,30,20,.45)'; g.lineWidth = 2; for (y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
@@ -2757,15 +2781,15 @@
             lc.forEach(function (cx) { [-0.28, 0.28].forEach(function (o) { var tg = g.createLinearGradient(cx + o * LANE / ROAD_W * w - 22, 0, cx + o * LANE / ROAD_W * w + 22, 0); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(0.5, 'rgba(0,0,0,.16)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fillRect(cx + o * LANE / ROAD_W * w - 22, 0, 44, h); }); });
           }
           g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; for (var c = 0; c < (st.cracks || 0); c++) { var cx0 = Math.random() * w, cy0 = Math.random() * h; g.beginPath(); g.moveTo(cx0, cy0); for (var s2 = 0; s2 < 5; s2++) { cx0 += (Math.random() - 0.4) * 24; cy0 += Math.random() * 20; g.lineTo(cx0, cy0); } g.stroke(); }
-          for (i = 0; i < (st.patch || 0); i++) { g.fillStyle = 'rgba(20,22,28,.3)'; g.fillRect(40 + Math.random() * (w - 160), Math.random() * (h - 50), 60 + Math.random() * 70, 24 + Math.random() * 24); }
+          for (i = 0; i < (st.patch || 0); i++) { var pcx = 60 + Math.random() * (w - 180), pcy = Math.random() * (h - 60), pcw = 50 + Math.random() * 60, pch = 26 + Math.random() * 26; g.fillStyle = 'rgba(20,22,28,.16)'; g.beginPath(); g.roundRect ? g.roundRect(pcx, pcy, pcw, pch, 7) : g.rect(pcx, pcy, pcw, pch); g.fill(); g.strokeStyle = 'rgba(10,12,16,.3)'; g.lineWidth = 2; g.stroke(); }
           if (st.man) { g.fillStyle = '#2b2e36'; g.beginPath(); g.arc(w * 0.62, h * 0.82, 17, 0, 7); g.fill(); g.strokeStyle = '#555a66'; g.lineWidth = 3; g.stroke(); }
-          if (st.salt) { for (i = 0; i < 40; i++) { g.fillStyle = 'rgba(220,230,240,' + (0.05 + Math.random() * 0.08).toFixed(3) + ')'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 22, 4 + Math.random() * 10, Math.random() * 3, 0, 7); g.fill(); } }
+          if (st.salt) { for (i = 0; i < 900; i++) { g.fillStyle = 'rgba(225,235,245,' + (0.05 + Math.random() * 0.14).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 5); } }
         }
         if (st.dust) {                                                     // sand / moss / grass blown in from both edges
           [0, 1].forEach(function (sd) {
             var ex = sd ? w : 0, dir = sd ? -1 : 1, dg = g.createLinearGradient(ex, 0, ex + dir * 120, 0); dg.addColorStop(0, st.dust); dg.addColorStop(1, 'rgba(0,0,0,0)');
             g.globalAlpha = st.dustA; g.fillStyle = dg; g.fillRect(sd ? w - 120 : 0, 0, 120, h); g.globalAlpha = 1;
-            if (st.drift) for (var d = 0; d < 7; d++) { g.fillStyle = st.dust; g.globalAlpha = 0.28; g.beginPath(); g.ellipse(ex + dir * (30 + Math.random() * 90), Math.random() * h, 26 + Math.random() * 40, 5 + Math.random() * 9, Math.random() * 0.6 - 0.3, 0, 7); g.fill(); g.globalAlpha = 1; }
+            if (st.drift) for (var d = 0; d < 420; d++) { g.fillStyle = st.dust; g.globalAlpha = 0.1 + Math.random() * 0.2; g.fillRect(ex + dir * Math.pow(Math.random(), 2) * 210, Math.random() * h, 1 + Math.random() * 2, 6 + Math.random() * 26); g.globalAlpha = 1; }
           });
         }
         var x1 = (ROAD_W / 2 - LANE / 2) / ROAD_W * w, x2 = (ROAD_W / 2 + LANE / 2) / ROAD_W * w;
@@ -2844,9 +2868,9 @@
     var HEIGHTS = [9, 13, 18], HOUSE_H = [5, 6.5], wallMats = {}, glowMats = [], shopGlow = [];
     HEIGHTS.concat(HOUSE_H).forEach(function (h) {
       wallMats[h] = PALETTES.map(function (c, i) {
-        var t = wallBase[i].clone(); t.needsUpdate = true; Ent.allTex.push(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, HOUSE_H.indexOf(h) >= 0 ? h / 4.5 : h / 9);   // small houses: taller storeys
+        var t = wallBase[i].clone(); t.needsUpdate = true; Ent.allTex.push(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, h / 9);   // small houses: taller storeys
         var et = wallBase[i].userData.em.clone(); et.needsUpdate = true; Ent.allTex.push(et); et.wrapS = et.wrapT = T.RepeatWrapping; et.repeat.copy(t.repeat);
-        var wm = new T.MeshLambertMaterial({ map: t, emissiveMap: et, emissive: 0x000000 }); glowMats.push(wm);
+        var wm = new T.MeshLambertMaterial({ map: t, emissiveMap: et, emissive: 0x000000, vertexColors: true }); glowMats.push(wm);
         return wm;
       });
     });
@@ -2938,21 +2962,7 @@
     suezTex.wrapS = suezTex.wrapT = T.RepeatWrapping; suezTex.repeat.set(2, 5);
     var suezWaterMat = new T.MeshLambertMaterial({ map: suezTex, emissive: 0x0a3a44 });
     var fieldG = new T.PlaneGeometry(26, SEG + 0.04), waterG = new T.PlaneGeometry(5, SEG + 0.04), suezWaterG = new T.PlaneGeometry(15, SEG + 0.04);
-    function makePalm() {                                            // date palm: ringed trunk with a slight lean, drooping fronds, orange date bunches
-      var p = new T.Group(), lean = rnd(-0.08, 0.08);
-      for (var r = 0; r < 7; r++) cyl(0.2 - r * 0.012, 0.23 - r * 0.012, 0.95, r % 2 ? 0x8a6a46 : 0x7a5a3a, lean * r * 0.9, 0.48 + r * 0.92, 0, p, 7);
-      var top = 6.6;
-      for (var f = 0; f < 9; f++) {
-        var a = f / 9 * Math.PI * 2, fr = new T.Group(); fr.position.set(lean * 6.3, top, 0); fr.rotation.y = a; p.add(fr);
-        var leaf = box(2.3, 0.04, 0.38, f % 2 ? 0x3f7a2e : 0x4f8f36, 1.1, -0.35, 0, fr); leaf.rotation.z = -0.42;
-        var tip = box(1.0, 0.03, 0.3, 0x3a6e28, 2.25, -1.05, 0, fr); tip.rotation.z = -0.8;
-      }
-      for (var d = 0; d < 3; d++) sph(0.22, 0xd9762a, lean * 6.3 + Math.cos(d * 2.1) * 0.3, top - 0.45, Math.sin(d * 2.1) * 0.3, p, 1, 1.4, 1);
-      p.updateMatrixWorld(true); var flat = new T.Group(), inv = new T.Matrix4().copy(p.matrixWorld).invert();   // bake the nested fronds flat, so the whole palm is one draw call
-      p.traverse(function (m) { if (!m.isMesh) return; var gg = m.geometry.clone(); gg.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, m.matrixWorld)); flat.add(new T.Mesh(gg, m.material)); });
-      mergeVC(mergeByMaterial(flat)); return flat;
-    }
-    var palmProtos = [makePalm(), makePalm(), makePalm()];
+    var palmProtos = [0, 1, 2].map(function (i) { return Flora.mesh(Flora.palm(i)); });
     function makeBoat(s) {                                           // a little wooden felucca moored in the canal, sail furled
       var b = new T.Group();
       box(1.0, 0.35, 3.2, 0x7a4a26, 0, 0.18, 0, b); box(0.8, 0.12, 3.0, 0x2f6fa8, 0, 0.38, 0, b); box(0.75, 0.1, 2.6, 0x5a3a1e, 0, 0.3, 0, b);
@@ -3602,9 +3612,16 @@
       if (sea || cor || (plz && sdw)) sd.palms.forEach(function (p) { p.visible = false; });
     }
     var bunting = [0xff5d8f, 0xffc83d, 0x4aa8ff, 0x7be0a0, 0xff8a3d, 0xffffff];
+    var VINES = [[0xd92a7a, 0xf04a94, 0xc21d68], [0xe8482c, 0xf27a3a], [0xb23ad0, 0x8f2fb4]].map(function (c, i) { return Flora.climber(c, [4.6, 5.4, 4.2][i]); });
+    var BED_G = [[0xe8344a, 0xff7a8a], [0xffc21a, 0xffe25a], [0xff6fb0, 0xffb4d6], [0xffffff, 0xfff3c4], [0xa066e0, 0xc9a2f0]].map(Flora.flowerBed), POT_G = [[0xff5d8f], [0xffc83d], [0xffffff, 0xff8fb0]].map(Flora.pot);
+    var VERGE_G = {}; ['grass', 'dry', 'wheat', 'maize'].forEach(function (k) { VERGE_G[k] = Flora.verge(k, SEG); });
+    var VERGE_OF = { crop: 'maize', wheat: 'wheat', canal: 'grass', stadium: 'grass', airport: 'grass', rail: 'dry', desert: 'dry', suez: 'dry' };
+    var lampHalo = new T.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.02, depthWrite: false, blending: T.AdditiveBlending });
+    var WALL_G = (function () {                                             // unit box whose walls darken towards the pavement and under the cornice (soft contact shading)
+      var g = new T.BoxGeometry(1, 1, 1, 1, 8, 1), p = g.attributes.position, c = []; for (var i = 0; i < p.count; i++) { var y = p.getY(i) + 0.5, k = Math.min(1, 0.6 + y * 1.5) * (y > 0.99 ? 0.8 : 1); c.push(k * 1.04, k, k * (0.93 + 0.07 * k)); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; })();
     function makeSide(s, z) {
       var grp = new T.Group(); grp.position.z = z; scene.add(grp);
-      var b = new T.Mesh(boxG(1, 1, 1), wallMats[9][0]); grp.add(b);
+      var b = new T.Mesh(WALL_G, wallMats[9][0]); grp.add(b);
       var roof = new T.Mesh(boxG(1, 1, 1), trimMats[0]); grp.add(roof);                      // cornice / parapet
       var gable = new T.Mesh(prismG, roofMats[0]); grp.add(gable);                            // pitched roof (small houses)
       var door = new T.Mesh(boxG(0.1, 2.2, 1.3), doorMat); door.position.set(s * (FACE - 0.03), 1.1, 1.5); grp.add(door);
@@ -3620,37 +3637,20 @@
       var arm = new T.Mesh(new T.TorusGeometry(0.4, 0.034, 6, 10, Math.PI / 2), mat(LP)); arm.position.set(-s * 0.4, 4.65, 0); if (s < 0) arm.rotation.y = Math.PI; lamp.add(arm);
       cyl(0.015, 0.1, 0.16, LP, -s * 0.4, 5.1, 0, lamp, 8); sph(0.035, LG, -s * 0.4, 5.2, 0, lamp);          // cap and finial
       cyl(0.18, 0.12, 0.06, LG, -s * 0.4, 5.0, 0, lamp, 8); sph(0.17, glass, -s * 0.4, 4.84, 0, lamp, 1, 1.25, 1); cyl(0.1, 0.13, 0.06, LP, -s * 0.4, 4.66, 0, lamp, 8);
-      var halo = sph(0.62, new T.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.17, depthWrite: false, blending: T.AdditiveBlending }), -s * 0.4, 4.84, 0, lamp); halo.renderOrder = 2;
+      var halo = sph(0.62, lampHalo, -s * 0.4, 4.84, 0, lamp); halo.renderOrder = 2;
       var tree = new T.Group(); tree.position.set(s * (ROAD_W / 2 + 1.3), 0.28, 4); grp.add(tree);
-      // street trees: 8 kinds with their own shapes and colours (round green, dark ficus, lime, red flamboyant, purple jacaranda, cypress, olive, pink cassia); one is shown per segment
-      var TREE_KINDS = [
-        { w: 22, trunk: 0x6a4a2a, blobs: [[0.9, 0, 1.9, 0, 1.05, 0x3f9d4a], [0.62, 0.45, 2.45, 0.1, 1, 0x58b861], [0.55, -0.5, 2.25, -0.1, 1, 0x7bc86c], [0.5, 0.1, 2.95, 0, 1, 0x8fd47a], [0.5, -0.25, 1.65, 0.5, 0.9, 0x2f7d3b], [0.45, 0.5, 1.7, -0.4, 0.9, 0x35893f]] },
-        { w: 20, trunk: 0x5a4030, blobs: [[1.05, 0, 1.9, 0, 0.95, 0x2a6a3a], [0.7, 0.6, 2.35, 0.1, 1, 0x3a8048], [0.65, -0.6, 2.3, -0.1, 1, 0x4a9456], [0.55, 0, 2.9, 0, 1, 0x5aa464], [0.6, -0.3, 1.55, 0.55, 0.85, 0x1f5530], [0.55, 0.55, 1.6, -0.45, 0.85, 0x256238]] },
-        { w: 12, trunk: 0x7a5a38, blobs: [[0.85, 0, 1.95, 0, 1.05, 0x8ab83a], [0.58, 0.45, 2.5, 0.1, 1, 0xa6cf4a], [0.52, -0.5, 2.3, -0.1, 1, 0xc2e060], [0.48, 0.1, 2.95, 0, 1, 0xd4ec78], [0.45, -0.2, 1.65, 0.45, 0.9, 0x6f9a2c]] },
-        { w: 12, trunk: 0x5e4630, blobs: [[0.9, 0, 1.9, 0, 0.95, 0x4aa04a], [0.62, 0.45, 2.4, 0.1, 1, 0xe8402a], [0.58, -0.5, 2.3, -0.1, 1, 0xf26a3a], [0.5, 0.05, 2.9, 0, 1, 0xd92f2f], [0.38, 0.65, 2.0, 0.3, 1, 0xff8a4a], [0.4, -0.35, 1.65, 0.45, 0.9, 0x3a8a3c]] },
-        { w: 10, trunk: 0x5e4630, blobs: [[0.9, 0, 1.9, 0, 0.95, 0x4f9f55], [0.62, 0.45, 2.4, 0.1, 1, 0x9a6fd0], [0.58, -0.5, 2.3, -0.1, 1, 0xb08ae0], [0.5, 0.05, 2.9, 0, 1, 0x8456c0], [0.38, 0.65, 2.0, 0.3, 1, 0xc5a4ee], [0.4, -0.35, 1.65, 0.45, 0.9, 0x3f8a46]] },
-        { w: 10, trunk: 0x4a3a28, blobs: [[0.55, 0, 1.7, 0, 1.6, 0x1f5a34], [0.46, 0.05, 2.8, 0, 1.5, 0x2a6e40], [0.3, 0, 3.8, 0, 1.6, 0x174a2a], [0.38, -0.12, 2.2, 0.1, 1.5, 0x235f37]] },
-        { w: 8, trunk: 0x6b5a44, blobs: [[0.85, 0, 1.75, 0, 0.7, 0x7f9a6a], [0.6, 0.55, 2.0, 0.1, 0.75, 0x93ae7c], [0.55, -0.55, 1.95, -0.1, 0.75, 0xa6c08e], [0.45, 0.05, 2.35, 0, 0.8, 0x6c8858]] },
-        { w: 6, trunk: 0x5e4630, blobs: [[0.85, 0, 1.9, 0, 0.95, 0x4aa04a], [0.58, 0.45, 2.45, 0.1, 1, 0xf06aa8], [0.55, -0.5, 2.3, -0.1, 1, 0xff8cc0], [0.48, 0.05, 2.9, 0, 1, 0xe0508f], [0.36, 0.6, 2.0, 0.3, 1, 0xffb0d4]] }
-      ];
-      var treeKinds = TREE_KINDS.map(function (K) {
-        var tg = new T.Group(); tree.add(tg); cyl(0.1, 0.15, 1.45, K.trunk, 0, 0.72, 0, tg, 6); cyl(0.05, 0.08, 0.6, K.trunk, 0.18, 1.5, 0.05, tg, 5).rotation.z = -0.6;
-        K.blobs.forEach(function (b) { sph(b[0], b[5], b[1], b[2], b[3], tg, 1, b[4], 1); });
-        mergeVC(tg); tg.visible = false; return tg;
-      });
-      var treeW = TREE_KINDS.map(function (K) { return K.w; });
+      // street trees (see flora.js): 8 Egyptian species plus a date palm; geometry is shared by every segment, one kind is shown at a time
+      var treeKinds = Flora.TREES.map(function (K, i) { var tm = Flora.mesh(Flora.tree(i)); tree.add(tm); tm.visible = false; return tm; });
+      var stPalm = Flora.mesh(Flora.palm(s > 0 ? 0 : 2)); tree.add(stPalm); stPalm.visible = false; treeKinds.push(stPalm);
+      var treeW = Flora.TREES.map(function (K) { return K.w; }).concat([14]);
+      var tree2 = new T.Group(); tree2.position.set(s * (ROAD_W / 2 + 1.75), 0.28, 7.4); grp.add(tree2);                 // a second tree at the joint between two buildings
+      var tree2Kinds = treeKinds.map(function (k) { var c = k.clone(); tree2.add(c); return c; });
+      var vine = Flora.mesh(VINES[0]); vine.visible = false; grp.add(vine);
       // roadside flower patches: 5 colour schemes, 3 small beds each; one scheme (or none) per segment
       var flw = new T.Group(); flw.position.set(s * (ROAD_W / 2 + 1.05), 0.28, 0); grp.add(flw);
-      var flwKinds = [[0xe8344a, 0xff7a8a], [0xffd23a, 0xffee80], [0xff6fb0, 0xffb4d6], [0xffffff, 0xfff3c4], [0xa066e0, 0xc9a2f0]].map(function (cs) {
-        var fg = new T.Group(); flw.add(fg);
-        [[0, -1.6], [0.12, 0], [-0.08, 1.5]].forEach(function (pz, bi) {
-          sph(0.3, 0x3f8f3f, pz[0], 0.08, pz[1], fg, 1.2, 0.45, 1.2);
-          for (var fi = 0; fi < 8; fi++) { var an = fi * 0.785 + bi, rr = 0.08 + (fi % 3) * 0.08; sph(0.075, cs[fi % 2], pz[0] + Math.cos(an) * rr, 0.2 + (fi % 2) * 0.05, pz[1] + Math.sin(an) * rr, fg); }
-        });
-        mergeVC(fg); fg.visible = false; return fg;
-      });
+      var flwKinds = BED_G.map(function (g) { var fg = Flora.mesh(g); flw.add(fg); fg.visible = false; return fg; });
       var bin = new T.Group(); bin.position.set(s * (ROAD_W / 2 + 2.1), 0.28, -4.5); grp.add(bin);   // pot plants by the shop doors
-      cyl(0.28, 0.2, 0.42, 0xc4572f, 0, 0.21, 0, bin, 8); sph(0.32, 0x4aa85a, 0, 0.62, 0, bin, 1, 0.9, 1); sph(0.09, 0xff5d8f, 0.15, 0.85, 0.1, bin); sph(0.09, 0xffc83d, -0.12, 0.8, -0.1, bin);
+      bin.add(Flora.mesh(POT_G[(segs.length >> 1) % POT_G.length]));
       var roofTop = new T.Group(); grp.add(roofTop);                                         // rooftop water tank, dish and hut
       var tank = new T.Group(); roofTop.add(tank); cyl(0.7, 0.7, 1.2, tankMat, 0, 1.2, 0, tank, 12); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, -0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, 0.4, 0.3, 0.3, tank, 5); cyl(0.04, 0.04, 0.6, legMat, -0.4, 0.3, -0.3, tank, 5); mergeVC(mergeByMaterial(tank));
       var dish = new T.Group(); roofTop.add(dish); dish.position.set(2, 0, 3); cyl(0.03, 0.03, 0.8, legMat, 0, 0.4, 0, dish, 5); var dsh = sph(0.4, dishMat, 0, 0.95, 0, dish, 1, 0.35, 1); dsh.rotation.x = -0.8; mergeVC(mergeByMaterial(dish));
@@ -3686,6 +3686,7 @@
       var suezFlag = new T.Group(); suez.add(suezFlag); cyl(0.05, 0.05, 4.2, 0xc9ced6, 0, 2.1, 0, suezFlag, 6);
       var egFlag = new T.Mesh(new T.PlaneGeometry(1.5, 1.0), new T.MeshLambertMaterial({ map: EG_FLAG_TEX, side: T.DoubleSide })); egFlag.position.set(0.76, 3.6, 0); suezFlag.add(egFlag); suezFlag.visible = false;
       var stacks = [stackProto.clone(), stackProto.clone(), stackProto.clone(), stackProto.clone()]; stacks.forEach(function (k) { field.add(k); });
+      var verge = Flora.mesh(VERGE_G.grass); verge.scale.x = s; field.add(verge);
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
       var stBobs = [];
       function stad2(k) { var a = STAD_P[s].ahly[k].clone(), z = STAD_P[s].zamalek[k].clone(); a.visible = z.visible = false; field.add(a); field.add(z); [a, z].forEach(function (g) { g.children.forEach(function (c) { if (c.userData && c.userData.bob != null) stBobs.push(c); }); }); return { a: a, z: z, set: function (v, club) { a.visible = v && club !== 'zamalek'; z.visible = v && club === 'zamalek'; } }; }
@@ -3748,7 +3749,7 @@
         for (var lr = 0; lr < 2; lr++) { box(ROAD_W + 5, 0.03, 0.03, 0x444444, 0, -lr * 0.5, lr * 5 - 2.5, lant);
           for (var li = 0; li < 9; li++) { var lx0 = -ROAD_W / 2 - 1.6 + li * ((ROAD_W + 3.2) / 8), ly = -0.45 - lr * 0.5 - (li % 2) * 0.3;
             cyl(0.02, 0.02, 0.4, 0x444444, lx0, ly + 0.3, lr * 5 - 2.5, lant, 4);
-            cyl(0.06, 0.12, 0.11, LB, lx0, ly + 0.1, lr * 5 - 2.5, lant, 6); cyl(0.13, 0.13, 0.3, new T.MeshBasicMaterial({ color: LC[(li + lr) % 5] }), lx0, ly - 0.12, lr * 5 - 2.5, lant, 8); cyl(0.12, 0.04, 0.09, LB, lx0, ly - 0.31, lr * 5 - 2.5, lant, 6); } }
+            cyl(0.06, 0.12, 0.11, LB, lx0, ly + 0.1, lr * 5 - 2.5, lant, 6); cyl(0.13, 0.13, 0.3, glow(LC[(li + lr) % 5]), lx0, ly - 0.12, lr * 5 - 2.5, lant, 8); cyl(0.12, 0.04, 0.09, LB, lx0, ly - 0.31, lr * 5 - 2.5, lant, 6); } }
         mergeByMaterial(lant);
       }
       var stalls = new T.Group(); stalls.visible = false; grp.add(stalls);                          // Thursday market: two striped-canopy produce stalls on the sidewalk
@@ -3762,13 +3763,13 @@
         for (var bz = 0; bz < 3; bz++) {                                                                   // three crates of produce on the table
           var pc = PROD[(sk * 3 + bz + (s > 0 ? 2 : 0)) % PROD.length], bzz = sz - 0.62 + bz * 0.62;
           box(0.9, 0.16, 0.5, CRATE, SX, 1.08, bzz, stalls);
-          for (var pr = 0; pr < 3; pr++) for (var pq = 0; pq < 4; pq++) sph(pc[1], pc[0], SX - 0.3 + pr * 0.3, 1.2 + (pq % 2) * 0.06, bzz - 0.18 + pq * 0.12, stalls);
+          for (var pr = 0; pr < 3; pr++) for (var pq = 0; pq < 4; pq++) { var fr2 = new T.Mesh(sphG(pc[1], 7, 5), mat(pc[0])); fr2.position.set(SX - 0.3 + pr * 0.3, 1.2 + (pq % 2) * 0.06, bzz - 0.18 + pq * 0.12); stalls.add(fr2); }
         }
         sph(0.2, 0x2f7d32, SX + s * 0.7, 0.55, sz - 0.5, stalls, 1.2, 0.95, 1); sph(0.2, 0x2f7d32, SX + s * 0.75, 0.55, sz + 0.1, stalls, 1.2, 0.95, 1);   // watermelons on the ground beside the table
         for (var hb = 0; hb < 4; hb++) sph(0.07, hb % 2 ? 0xe8c43a : 0xf28a1a, SX - s * 0.2 + (hb - 1.5) * 0.18, 2.1, sz - 0.9, stalls, 1, 1.4, 1);   // hanging fruit under the canopy front
       }
       mergeVC(mergeByMaterial(stalls));
-      mergeVC(mergeByMaterial(lamp)); mergeVC(mergeByMaterial(tree)); mergeVC(mergeByMaterial(bin));
+      mergeVC(mergeByMaterial(lamp));
       // street life slots (shown/hidden and re-dressed every time the segment is recycled)
       var kiosk = createKiosk(s); kiosk.position.set(s * (ROAD_W / 2 + 2.0), 0.28, -3.2); grp.add(kiosk);
       var cart = createFulCart(s); cart.position.set(s * (ROAD_W / 2 + 1.85), 0.28, -3.0); grp.add(cart);
@@ -3777,7 +3778,7 @@
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
-      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
+      return { crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, verge: verge, vine: vine, tree2: tree2, tree2Kinds: tree2Kinds, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, s: s,
         dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, light: suezLight, stack: suezStack, buoys: suezBuoys, sflag: suezFlag, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
@@ -3832,7 +3833,9 @@
           p.position.set(sd.s * (canal ? (i ? FACE + 8.6 : FACE + 0.9) : kind === 'suez' ? FACE + 0.8 : airport ? FACE + 2.2 : FACE + rnd(1.2, 12)), 0, i ? rnd(0.5, 7) : rnd(-7, -0.5)); p.rotation.y = Math.random() * 6.28; p.scale.setScalar(rnd(0.85, 1.15));
         });
         nxApply(sd, (kind === 'sea' || kind === 'corniche' || kind === 'plaza' || kind === 'sand') ? kind : null);
+        sd.vine.visible = false; var vk = VERGE_OF[kind]; sd.verge.visible = !!vk; if (vk) { sd.verge.geometry = VERGE_G[vk]; sd.verge.position.x = sd.s * (FACE + (canal ? 0 : kind === 'airport' ? 0.9 : 0.15)); }
         sd.tree.visible = false; sd.flw.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;
+        sd.tree2.visible = (kind === 'crop' || kind === 'wheat' || canal || stad) && Math.random() < 0.7; if (sd.tree2.visible) dressTree(sd.tree2, sd.tree2Kinds, curStage);
         placeLife(sd); return;
       }
       if (isMosque || isPolice) type = 'shops';
@@ -3862,10 +3865,10 @@
       var spots = [[-w / 4, -5], [w / 5, 0], [-w / 5, 4.5], [w / 4, -3], [0, 6]].sort(function () { return Math.random() - 0.5; });   // never two props in the same spot
       [sd.tank, sd.dish, sd.hut, sd.dove, sd.straw].forEach(function (o, i) { o.position.set(spots[i][0] + rnd(-0.3, 0.3), 0, spots[i][1] + rnd(-0.5, 0.5)); });
       sd.tree.visible = Math.random() < 0.72; sd.bin.visible = Math.random() < 0.6; sd.lamp.visible = Math.random() < 0.8;
-      if (sd.tree.visible) {                                                               // a random kind of tree, slightly different size and turn every time
-        var tw = 0, tk = 0, tr = Math.random() * sd.treeW.reduce(function (a, b) { return a + b; }, 0); for (tk = 0; tk < sd.treeW.length - 1; tk++) { tw += sd.treeW[tk]; if (tr < tw) break; }
-        sd.treeKinds.forEach(function (g, gi) { g.visible = gi === tk; }); var tsc = rnd(1.25, 1.75); sd.tree.scale.set(tsc, tsc * rnd(0.92, 1.1), tsc); sd.tree.rotation.y = Math.random() * 6.28;
-      }
+      if (sd.tree.visible) dressTree(sd.tree, sd.treeKinds, curStage);
+      sd.tree2.visible = !isPolice && Math.random() < 0.6; if (sd.tree2.visible) dressTree(sd.tree2, sd.tree2Kinds, curStage);
+      sd.vine.visible = !isPolice && !isMosque && Math.random() < 0.42;                    // bougainvillea on the wall
+      if (sd.vine.visible) { sd.vine.geometry = pick(VINES); sd.vine.position.set(sd.s * FACE, 0.1, (Math.random() < 0.5 ? -1 : 1) * rnd(5.6, 6.6)); sd.vine.rotation.y = sd.s > 0 ? Math.PI : 0; sd.vine.scale.setScalar(rnd(0.85, 1.1)); }
       sd.flw.visible = Math.random() < 0.42; if (sd.flw.visible) { var fk = (Math.random() * sd.flwKinds.length) | 0; sd.flwKinds.forEach(function (g, gi) { g.visible = gi === fk; }); sd.flw.position.z = rnd(-0.6, 0.6); }
       sd.bunt.visible = sd.s === -1 && !house && Math.random() < (st.bunt || 0.3);
       sd.lant.visible = sd.s === -1 && curStage === 7 && Math.random() < 0.7;
@@ -3877,6 +3880,12 @@
       if (isPolice) { sd.awn.visible = sd.shop.visible = sd.sign.visible = sd.bunt.visible = sd.tree.visible = sd.flw.visible = sd.bin.visible = false; placeLife(sd); clearLife(sd); return; }
       if (!isMosque && Math.random() < 0.45) { sd.plaque.visible = true; sd.plaque.material = stagePlaque(curStage, (Math.random() * st.streets.length) | 0); sd.plaque.position.z = (Math.random() < 0.5 ? -1 : 1) * 6.5; sd.plaque.position.y = Math.min(3.95, h - 0.7); }
       placeLife(sd);
+    }
+    function dressTree(g, kinds, st) {                                                     // desert and Upper Egypt streets are lined with palms, the rest with a mix
+      var palmy = st === 6 || st === 12 || st === 14 || st === 2 || st === 13, k = kinds.length - 1;
+      if (!(palmy && Math.random() < 0.55)) { var W = Flora.TREES, tot = 14, r, a = 0; W.forEach(function (q) { tot += q.w; }); r = Math.random() * tot; for (k = 0; k < W.length; k++) { a += W[k].w; if (r < a) break; } }
+      for (var i = 0; i < kinds.length; i++) kinds[i].visible = i === k;
+      var sc = k === kinds.length - 1 ? rnd(0.72, 0.9) : rnd(0.9, 1.18); g.scale.set(sc, sc * rnd(0.94, 1.08), sc); g.rotation.y = Math.random() * 6.28;
     }
     var X_WALK = ROAD_W / 2 + 1.0, X_WALK2 = ROAD_W / 2 + 1.42;                 // sidewalk walking lines (curb at 3.7, shop fronts at 6.05)
     function clearLife(sd) {                                     // the police station keeps its own sidewalk (guard, booth, parked pickup)
@@ -4124,6 +4133,7 @@
       setNight: function (n) {
         nightNow = n;
         glowMats.forEach(function (m) { m.emissive.setRGB(n, n * 0.9, n * 0.75); });
+        lampHalo.opacity = 0.02 + n * 0.24;
         shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.75, n * 0.7, n * 0.6); });
         if (Ent.headGlowMat) Ent.headGlowMat.opacity = Math.min(1, n * 1.7) * 0.9;
         if (Ent.beamMat) Ent.beamMat.opacity = Math.min(1, n * 1.6) * 0.55;
@@ -4181,7 +4191,7 @@
         for (var i = 0; i < segs.length; i++) {
           var sd = segs[i]; if (sd.s !== s) continue;
           var gz = sd.grp.position.z; if (gz + SEG / 2 < zw - half - 1.5 || gz - SEG / 2 > zw + half + 1.5) continue;
-          sd.kiosk.visible = sd.cart.visible = sd.tree.visible = sd.flw.visible = sd.bin.visible = sd.lamp.visible = false;
+          sd.kiosk.visible = sd.cart.visible = sd.tree.visible = sd.tree2.visible = sd.flw.visible = sd.bin.visible = sd.lamp.visible = false;
           sd.people.forEach(function (p) { p.active = false; p.root.visible = false; });
           sd.foot = null; sd.flock = null; sd.kit = null; sd.ball.visible = false; killPlay(sd);
         }
@@ -4241,7 +4251,7 @@
         '   float shade = smoothstep(0.5, 0.9, fbm(uv * 1.4 + vec2(0.15, 0.22)));\n' +
         '   vec3 cc = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.8, 0.62), pow(sd, 2.0)); cc = mix(cc, mid * 0.95, shade * 0.35);\n' +
         '   c = mix(c, cc, cl * 0.88); }\n' +
-        ' if (night > 0.01 && h > 0.05) { vec2 sp = floor(vD.xz / (h + 0.3) * 38.0); float st = step(0.985, hash(sp)); float tw = 0.6 + 0.4 * sin(time * 3.0 + hash(sp) * 40.0); c += vec3(1.0, 0.95, 0.85) * st * tw * night * smoothstep(0.05, 0.3, h); }\n' +
+        ' if (night > 0.01 && h > 0.05) { vec2 sq = vD.xz / (h + 0.3) * 46.0, sp = floor(sq); float hs = hash(sp); vec2 so = fract(sq) - 0.3 - 0.4 * vec2(hash(sp + 7.0), hash(sp + 13.0)); float st = step(0.94, hs) * smoothstep(0.1 + 0.14 * fract(hs * 91.0), 0.02, length(so)); float tw = 0.6 + 0.4 * sin(time * 3.0 + hash(sp) * 40.0); c += vec3(1.0, 0.95, 0.85) * st * tw * night * smoothstep(0.05, 0.3, h); }\n' +
         ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}'
     });
     var dome = new T.Mesh(new T.SphereGeometry(150, 32, 18), m); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);

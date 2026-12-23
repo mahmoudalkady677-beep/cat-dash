@@ -37,7 +37,7 @@
   var HORIZON = 0xf6dcb8;                       // fog colour == sky colour at the horizon
   renderer.setClearColor(HORIZON);
   var scene = new T.Scene();
-  scene.fog = new T.Fog(HORIZON, 30, 94);
+  scene.fog = new T.Fog(HORIZON, 40, 96);
   var camera = new T.PerspectiveCamera(60, 1, 0.1, 220);
   var hemi = new T.HemisphereLight(0xdcecff, 0x9a8a76, 2.1); scene.add(hemi);
   var sun = new T.DirectionalLight(0xfff0d0, 2.6); sun.position.set(-5, 12, 8); scene.add(sun);
@@ -48,6 +48,24 @@
   scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
+  /* ---------- soft shadows under everything that stands on the ground, plus wind, birds and petals (flora.js) ---------- */
+  var SHD = Flora.shadows(scene), airLife = Flora.air(scene);
+  function groundLife(dt, speed) {
+    Flora.time.value += dt; Flora.wind.value = 1 + WX.k * 1.6; airLife(dt, speed, atmN < 0.5 && world.stage() >= 0 && !(G.tunK > 0.3));
+    SHD.begin((1 - 0.45 * Math.max(0, atmN)) * (1 - 0.6 * WX.k)); var i, j, segs = world.segs, z, flat = !FEAT.length;
+    for (i = 0; i < segs.length; i++) {
+      var sd = segs[i], gz = sd.grp.position.z; if (gz < -78 || gz > 20) continue;
+      for (j = 0; j < 2; j++) { var tr = j ? sd.tree2 : sd.tree; if (!tr.visible) continue; var k = tr.scale.x, tx = tr.position.x + 0.5; z = gz + tr.position.z - 0.5; SHD.add(1, tx, 0.292, z, 3.9 * k, 4.4 * k); if (flat) SHD.add(1, tx, 0.014, z, 3.9 * k, 4.4 * k); SHD.add(0, tr.position.x, 0.294, gz + tr.position.z, 0.9, 0.9); }
+      if (gz < -50) continue;
+      for (j = 0; j < sd.people.length; j++) { var p = sd.people[j]; if (p.active && p.root.visible) SHD.add(0, p.root.position.x + 0.1, 0.296, gz + p.root.position.z - 0.08, 1.5, 1.25); }
+      if (sd.kiosk.visible) SHD.add(0, sd.kiosk.position.x, 0.293, gz + sd.kiosk.position.z, 2.6, 3.0);
+      if (sd.cart.visible) SHD.add(0, sd.cart.position.x, 0.293, gz + sd.cart.position.z, 2.2, 2.8);
+      if (sd.lamp.visible) SHD.add(0, sd.lamp.position.x, 0.293, gz, 0.9, 0.9);
+    }
+    for (i = 0; i < WEDS.length; i++) for (j = -4; j <= 4; j += 2) SHD.add(0, WEDS[i].side * 4.15, 0.296, WEDS[i].z + j, 1.7, 3.2);
+    if (flat) for (i = 0; i < obstacles.length; i++) { var o = obstacles[i]; z = o.mesh.position.z; if (o.dead || !o.mesh.visible || z < -80 || z > 8 || o.hit.wide || o.hit.slide) continue; SHD.add(0, o.mesh.position.x, 0.018, z, o.hit.halfW * 2.9 + 0.3, o.hit.halfD * 2.6 + 0.5); }
+    SHD.end();
+  }
   /* ---------- bridges and tunnels: FEAT holds the structures on the road; gh(z) is the road height at z ---------- */
   var FEAT = [];
   function gh(z) { var h = 0; for (var i = 0; i < FEAT.length; i++) { var f = FEAT[i]; h += Ent.profile(f.z - z, f.L, f.R, f.H); } return h; }
@@ -55,7 +73,7 @@
 
   /* ---------- time of day: sunny day -> sunset -> neon night, one step every 1,000 score points ---------- */
   var ATM = [
-    { hor: 0xfbe0b0, top: 0x0f55d6, mid: 0x4aa8f4, sun: 0xffe6b0, hemiS: 0xfff4e4, hemiG: 0x8a7a66, hemiI: 1.9, sunC: 0xffe6b8, sunI: 3.1, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
+    { hor: 0xebeadf, top: 0x0f55d6, mid: 0x4aa8f4, sun: 0xffe6b0, hemiS: 0xfff4e4, hemiG: 0x8a7a66, hemiI: 1.9, sunC: 0xffe6b8, sunI: 3.1, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
     { hor: 0xf2a07a, top: 0x3b3f94, mid: 0xe58a74, sun: 0xffb070, hemiS: 0xffd2b0, hemiG: 0x806060, hemiI: 1.9, sunC: 0xff9a58, sunI: 2.3, rimC: 0xff8fb0, rimI: 1.5, night: 0.3 },
     { hor: 0x2d2560, top: 0x050722, mid: 0x1b1b52, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 },
     { hor: 0xf7c88a, top: 0x2a6bc2, mid: 0xefb878, sun: 0xffd27a, hemiS: 0xfff0d8, hemiG: 0xa08a6a, hemiI: 2.0, sunC: 0xffd890, sunI: 2.8, rimC: 0xffd0a0, rimI: 1.4, night: 0 }
@@ -96,7 +114,7 @@
     mixC(c, A.hor, B.hor, u2);
     var nn = A.night + (B.night - A.night) * u2, sti = world.stage(), tint = STAGE_TINT[sti];   // each village stage hazes the horizon its own colour (by day)
     if (tint != null) stTint.lerp(tc1.setHex(tint), Math.min(1, dt * 0.5));
-    stK += ((tint != null ? 0.45 : 0) - stK) * Math.min(1, dt * 0.5);
+    stK += ((tint != null ? 0.3 : 0) - stK) * Math.min(1, dt * 0.5);
     if (stK > 0.003) c.lerp(stTint, stK * (1 - nn));
     var tin = G.state !== 'menu' && ceilAt(0) < 0 ? 1 : 0; G.tunK = (G.tunK || 0) + (tin - (G.tunK || 0)) * Math.min(1, dt * 3);
     scene.fog.color.copy(c); renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
@@ -233,13 +251,13 @@
   }
   function wxApply() {                                                                    // overlay on the time-of-day colours: storm greys, wet road, lightning flash
     var k = WX.k, f = WX.flash;
-    if (k <= 0 && f <= 0) { if (world.roadMat.roughness < 0.949) { world.roadMat.roughness = 0.95; world.roadMat.color.setScalar(1); } scene.fog.far = 94; return; }
+    if (k <= 0 && f <= 0) { if (world.roadMat.roughness < 0.949) { world.roadMat.roughness = 0.95; world.roadMat.color.setScalar(1); } scene.fog.far = 96; return; }
     var c = scene.fog.color; c.lerp(stormC, 0.62 * k); if (f > 0) c.lerp(whiteC, 0.6 * f);
     renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
     var su = sky.material.uniforms; su.top.value.lerp(stormTop, 0.7 * k); su.mid.value.lerp(stormMid, 0.65 * k);
     if (f > 0) { su.top.value.lerp(whiteC, 0.35 * f); su.mid.value.lerp(whiteC, 0.5 * f); }
     hemi.intensity = hemi.intensity * (1 - 0.14 * k) + 4.4 * f; sun.intensity *= (1 - 0.3 * k);
-    scene.fog.far = 94 - 18 * k;
+    scene.fog.far = 96 - 18 * k;
     world.roadMat.roughness = 0.95 - 0.7 * k; world.roadMat.color.setScalar(1 - 0.22 * k);
   }
   var particles = Ent.createParticles(scene, 360);
@@ -2404,7 +2422,7 @@
     else if (G.state === 'story') runner.root.rotation.set(0, SC.yaw, 0);
     // blink while invulnerable
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
-    runner.blob.position.set(P.x, 0.03 + G0, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 0.35 * bs;
+    runner.blob.position.set(P.x, 0.03 + G0, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 1.7 * 0.35 * bs;
     runner.blob.visible = runner.root.visible || G.state !== 'playing';
     if (G.shockT > 0) { G.shockT -= dt; var sk2 = 1 - G.shockT / 0.7; shockRing.visible = true; shockRing.position.set(P.x, 0.5, 0); shockRing.scale.setScalar(1 + sk2 * 22 * meowReach() * (perk('meowWide') ? 1.5 : 1)); shockRing.material.opacity = 0.85 * (1 - sk2); } else shockRing.visible = false;
     // power-up visuals: shield bubble, magnet ring and a coloured glowing aura for every active power-up
@@ -2510,7 +2528,7 @@
     if (G.state === 'menu') { G.t += dt; }
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
     updateWeather(dt); updateAtmosphere(dt);
-    world.update(dt, ws);
+    world.update(dt, ws); groundLife(dt, ws);
     world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10);
     Ent.updateFx(performance.now() / 1000, obstacles);
     Ent.updateDrivers(performance.now() / 1000, obstacles, P.x);
@@ -2544,10 +2562,11 @@
         else G.calm = 0;
       }
       step(dt);
-      if (G.state === 'menu' && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
+      if ((G.state === 'menu' || G.state === 'intro') && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
         G.pbT = 0; G.pbSkip = true;
-        var pm = null; try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
-        if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick
+        var pm = null; if (G.wedBuilt) try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
+        if (!pm && !G.wedBuilt) { var ws2 = wedPool['1'].length ? '-1' : '1', wr = Ent.createWedding(+ws2); wedPool[ws2].push(wr); if (ws2 === '-1') G.wedBuilt = true; try { renderer.compile(wr, camera, scene); upTex(wr); preUpload(wr); } catch (e) {} }          // the two weddings (the heaviest) are built first, so the first one never hitches a run
+        else if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick
           var sent = 0, all = Ent.allTex;
           for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
           G.texI = ti; if (ti >= all.length) G.prebuilt = true;
