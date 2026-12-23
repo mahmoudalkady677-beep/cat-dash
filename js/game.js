@@ -436,7 +436,7 @@
   function barW(el, key, f) { setStyle(el.querySelector('i'), key, 'width', (Math.round(Math.max(0, Math.min(1, f)) * 200) / 2) + '%'); }
 
   /* ---------- run lifecycle ---------- */
-  function clearEntities() {
+  function clearEntities() { clearWeds();
     obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles.length = 0;
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear();
@@ -473,7 +473,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
-    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
+    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); Sfx.wedLoop(0); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -836,7 +836,7 @@
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
-    Sfx.sirenLoop(null); Sfx.chantStop();
+    Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.chantStop();
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
@@ -943,7 +943,7 @@
     showScreen('over'); showTrialOffer();
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.chantStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.chantStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
     G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
@@ -1146,6 +1146,24 @@
   function drive(type, lane, z, v) { return launch(addObs(type, lane, z), v); }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
   var BRIDGE_NAMES = ['كوبري القرية', 'كوبري المحطة', 'كوبري السلام', 'كوبري السكة الحديد'], TUNNEL_NAMES = ['نفق القرية', 'نفق المحطة', 'نفق الجامع', 'نفق السوق'];
+  /* weddings (فرح): a tent, the couple and a crowd beside the road, with a dancing crowd filling one lane; two or more thousand metres apart */
+  var WEDS = [], wedPool = { '-1': [], '1': [] };
+  function spawnWedding(side, z) {
+    var r = wedPool[side].pop(); if (!r) { r = Ent.createWedding(side); } r.position.set(0, 0, z); r.visible = true; scene.add(r);
+    WEDS.push({ root: r, z: z, side: side, wl: r.userData.wl, warned: false });
+  }
+  function clearWeds() { while (WEDS.length) { var w = WEDS.pop(); scene.remove(w.root); wedPool[w.side].push(w.root); } }
+  function updateWeds(dt, step) {
+    var near = 0;
+    for (var i = WEDS.length - 1; i >= 0; i--) {
+      var w = WEDS[i]; w.z += step; w.root.position.z = w.z;
+      if (w.z > 40) { scene.remove(w.root); wedPool[w.side].push(w.root); WEDS.splice(i, 1); continue; }
+      if (w.z > -80 && w.z < 12) Ent.wedAnim(w.wl, G.t, 1);
+      if (!w.warned && G.state === 'playing') { w.warned = true; toast(w.side > 0 ? L('🎉 فرح جاي على يمينك!', '🎉 Wedding coming up on your right!') : L('🎉 فرح جاي على شمالك!', '🎉 Wedding coming up on your left!'), true); Sfx.tone(988, 0.16, { type: 'triangle', vol: 0.2 }); Sfx.tone(1319, 0.3, { type: 'triangle', vol: 0.2, delay: 0.14 }); }
+      near = Math.max(near, Math.pow(Math.max(0, 1 - Math.abs(w.z + 2) / 75), 1.4));
+    }
+    Sfx.wedLoop(G.state === 'playing' ? near : 0);
+  }
   function feature(z) {                                              // a bridge or a tunnel; the obstacles and coins on it sit on its slopes and deck
     var kind = (G.featN++ % 2) ? 'tunnel' : 'bridge', nm = (kind === 'bridge' ? BRIDGE_NAMES : TUNNEL_NAMES)[(Math.random() * 4) | 0];
     var f = Ent.createStructure(kind, nm); f.z = z; f.mesh.position.z = z; scene.add(f.mesh); FEAT.push(f);
@@ -1161,6 +1179,9 @@
   }
 
   var PATTERNS = [
+    { w: function () { return G.dist >= G.nextWed ? 70 : 0; }, min: 450, f: function (z) {
+      var side = Math.random() < 0.5 ? -1 : 1, l = shuffled().filter(function (x) { return x !== side; }); addObs('zaffa', side, z); spawnWedding(side, z); coinLine(l[0], z + 2, 8); coinArc(l[1], z - 2, 6, 1.2);
+      G.nextWed = G.dist + 2000 + Math.random() * 700; return 7; } },
     // ---- a bridge to climb or a tunnel to dive into, every 650-1000 m ----
     { w: function () { return G.dist >= G.nextFeat ? 40 : 0; }, min: 300, f: function (z) { return feature(z); } },
     // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
@@ -2137,6 +2158,7 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.lift = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; }
       if (o.vx) { o.x += o.vx * dt; o.mesh.position.x = o.x; if (Math.abs(o.x) > 7 && o.x * o.vx > 0) o.vx = 0; } }
     updateXings(dt, step, G.t); Ent.updateHerd(G.t, obstacles); Ent.updateRural(G.t, dt, obstacles);
+    updateWeds(dt, step);
     for (i = FEAT.length - 1; i >= 0; i--) { var ft = FEAT[i]; ft.z += step; ft.mesh.position.z = ft.z; if (ft.z - ft.L > 34) { scene.remove(ft.mesh); FEAT.splice(i, 1); } }
     world.setGround(FEAT.length ? gh : null); G.ground = gh(0);
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
@@ -2554,7 +2576,7 @@
       if (!WX.bolt) makeBolt();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
@@ -2584,6 +2606,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); }, drive: function (type, lane, z, v) { return drive(type, lane, z, v); }, buffalo: function (l, z) { return buffalo(l, z); }, stageTick: stageTick, patterns: PATTERNS, feature: function (z) { return feature(z); }, FEAT: FEAT, gh: gh,
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
+    wedding: function (side, z) { return spawnWedding(side, z); }, WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
   };
 })();

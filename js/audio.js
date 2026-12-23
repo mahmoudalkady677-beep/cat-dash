@@ -314,6 +314,41 @@
       }
       return total + 1.2;
     },
+    /* فرح: a street-wedding band (maqsoum tabla rhythm, riq, a reedy mizmar playing a hijaz tune). Volume follows how close the wedding is (k 0..1); k = 0 stops it. */
+    wedLoop: function (k) {
+      var c = this.ctx; if (!c) return;
+      var W = this._wed;
+      if (!W) {
+        if (k <= 0.02 || this.muted) return;
+        var g = c.createGain(); g.gain.value = 0; g.connect(this.master); W = this._wed = { g: g, next: c.currentTime + 0.05, step: 0 };
+      }
+      var on = k > 0.02 && !this.muted;
+      W.g.gain.setTargetAtTime(on ? Math.min(1, k * 1.15) * 0.8 : 0, c.currentTime, 0.2);
+      if (!on) { W.off = (W.off || 0) + 1; if (W.off > 400) { try { W.g.disconnect(); } catch (e) {} this._wed = null; } return; }
+      W.off = 0;
+      var now = c.currentTime; if (W.next < now - 0.2) W.next = now + 0.05;
+      var E = 0.17, out = W.g, self = this;
+      var D = [0, 1, 4, 0, 1, 0, 0, 0];                                                        // 1 = dum, 2 = tak
+      var PAT = [1, 2, 0, 2, 1, 0, 2, 0];
+      var MEL = [[440, 1], [466.16, 1], [440, 1], [392, 1], [369.99, 2], [392, 1], [440, 1], [587.33, 2], [523.25, 1], [466.16, 1], [440, 1], [392, 1], [369.99, 1], [293.66, 1]];
+      if (!W.mel) { W.mel = []; var pos = 0; MEL.forEach(function (n) { W.mel[pos] = n; pos += n[1]; }); W.mlen = pos; }
+      function noise(t, dur, f, vol, type) { var s = c.createBufferSource(), fl = c.createBiquadFilter(), gg = c.createGain(); s.buffer = self.noiseBuf; fl.type = type || 'highpass'; fl.frequency.value = f; gg.gain.setValueAtTime(vol, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(gg); gg.connect(out); s.start(t, Math.random() * 0.5, dur + 0.02); }
+      function tone(t, f, f2, dur, type, vol, lp, vib) { var o = c.createOscillator(), gg = c.createGain(), fl = c.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        fl.type = 'lowpass'; fl.frequency.value = lp || 4000; gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(vol, t + (vib ? 0.03 : 0.008)); gg.gain.setValueAtTime(vol, t + Math.max(0.04, dur - 0.06)); gg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        if (vib) { var lf = c.createOscillator(), lg = c.createGain(); lf.frequency.value = 5.5; lg.gain.value = f * 0.012; lf.connect(lg); lg.connect(o.frequency); lf.start(t); lf.stop(t + dur + 0.05); }
+        o.connect(fl); fl.connect(gg); gg.connect(out); o.start(t); o.stop(t + dur + 0.05); }
+      while (W.next < now + 0.35 && this.noiseBuf) {
+        var t = W.next, st = W.step, e8 = st % 8, h = PAT[e8];
+        if (h === 1) { tone(t, 150, 52, 0.22, 'sine', 0.95, 600); noise(t, 0.04, 400, 0.25, 'lowpass'); }                   // dum
+        else if (h === 2) { tone(t, 420, 300, 0.07, 'triangle', 0.35, 3000); noise(t, 0.07, 2500, 0.32); }                  // tak
+        noise(t + E * 0.5, 0.03, 6500, 0.09);                                                                                // riq jingle
+        if (e8 === 3 || e8 === 7) noise(t, 0.09, 1500, 0.22, 'bandpass');                                                    // hand-clap
+        var mp = st % W.mlen, nt = W.mel[mp];
+        if (nt) { tone(t, nt[0], 0, nt[1] * E * 0.96, 'sawtooth', 0.2, 2600, true); tone(t, nt[0] * 2, 0, nt[1] * E * 0.9, 'square', 0.05, 3200, true); }
+        if (e8 === 0 && Math.floor(st / 8) % 4 === 3) { for (var zi = 0; zi < 6; zi++) tone(t + zi * 0.07, 1500 + (zi % 2) * 300, 2100, 0.1, 'sine', 0.06, 4500, true); }   // zaghrouta trill
+        W.next += E; W.step++;
+      }
+    },
     /* a continuous siren for a moving ambulance (hi-lo two-tone) or police car (rising and falling wail); volume follows how close it is */
     sirenLoop: function (kind, k, t) {
       var c = this.ctx; if (!c) return;

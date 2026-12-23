@@ -1518,6 +1518,10 @@
       for (var rb = 0; rb < 10; rb++) { var ra = rb / 10 * 6.283; box(0.24, 0.14, 0.2, pick([0x55504a, 0x6a645c, 0x45413c]), Math.cos(ra) * 1.0, 0.08, Math.sin(ra) * 0.78, g).rotation.y = ra; }
       for (var cc = -1; cc <= 1; cc += 2) { cyl(0.02, 0.17, 0.5, 0xff6a1a, cc * 0.95, 0.27, 0.9, g, 10); cyl(0.17, 0.17, 0.05, 0xff6a1a, cc * 0.95, 0.03, 0.9, g, 10); cyl(0.095, 0.115, 0.1, 0xffffff, cc * 0.95, 0.3, 0.9, g, 10); }
       hit = { halfW: 0.95, halfD: 0.65, y0: 0, y1: 0.45, color: 0x222222 };
+    } else if (type === 'zaffa') {                                       // زفّة: a lane full of dancing guests, a drummer and a man with a mizmar (tall: change lane)
+      [[-0.55, -0.55, 'man'], [0.0, -0.6, 'man'], [0.55, -0.5, 'woman'], [-0.5, 0.15, 'woman'], [0.1, 0.1, 'drummer'], [0.6, 0.2, 'man'], [-0.2, 0.75, 'man'], [0.35, 0.8, 'woman']].forEach(function (d, ix) { wPerson(g, d[0], d[1], { kind: d[2], ry: Math.PI + (ix % 3 - 1) * 0.4, i: ix }); });
+      for (var zc = 0; zc < 8; zc++) sph(0.05, new T.MeshBasicMaterial({ color: pick([0xff5d8f, 0xffd23f, 0x6fd16f, 0x9be8ff]) }), -0.7 + zc * 0.2, 2.1 + (zc % 2) * 0.12, -0.9 + (zc % 3) * 0.5, g);
+      hit = { halfW: 1.0, halfD: 1.05, y0: 0, y1: 1.9, color: 0xf2b630, tall: true };
     } else if (type === 'train') {                                      // قطر ركاب كبير: locomotive + 1-2 carriages, or two carriages; tall, change lane to avoid it
       var nCar = vi === 0 ? 2 : 1, hasLoco = vi !== 2, tl = (hasLoco ? TR_LEN_LOCO : 0) + (vi === 2 ? 2 : nCar) * TR_LEN_CAR + ((hasLoco ? 1 : 0) + (vi === 2 ? 2 : nCar) - 1) * 0.35, tz0 = tl / 2;
       if (hasLoco) { trainLoco(g, tz0 - TR_LEN_LOCO / 2); tz0 -= TR_LEN_LOCO + 0.35; }
@@ -1586,6 +1590,87 @@
     return _softShadow;
   }
   var protoCache = {};
+
+  /* ================= فرح: street wedding (the crowd that blocks one lane, plus the tent, the couple and the lights beside it) ================= */
+  var WED_DRESS = [0xd63a6a, 0x2f9d6a, 0xf2b630, 0x7a3fc4, 0x2a86d6, 0xe8603a, 0xc2185b], WED_GAL = [0xf2ead8, 0x9db3c9, 0xd9c8a4, 0x6f7f8f];
+  function wPerson(parent, x, z, o) {                                   // a small dancer: body merged into one mesh, two arms and the bob group stay animated
+    var g = grp(x, 0, z, parent), k = o.kind, fem = k === 'bride' || k === 'woman', skin = pick([0xd9a27a, 0xc68a5e, 0xe8b88e, 0xb57a52]);
+    g.name = 'wp'; g.userData = { ph: Math.random() * 6.28, k: k, i: o.i || 0 }; if (o.ry) g.rotation.y = o.ry;
+    var b = grp(0, 0, 0, g); b.name = 'wb';
+    var suit = k === 'groom' ? 0x16161a : pick([0x1d2230, 0x2b2b30, 0x3a2f28, 0x2a3a52]);
+    if (fem) {
+      var dc = k === 'bride' ? 0xfaf6ee : pick(WED_DRESS);
+      cyl(0.12, k === 'bride' ? 0.46 : 0.3, k === 'bride' ? 1.02 : 0.86, dc, 0, k === 'bride' ? 0.52 : 0.46, 0, b, 12); cyl(0.13, 0.11, 0.42, dc, 0, 1.12, 0, b, 10);
+      sph(0.14, skin, 0, 1.52, 0, b);
+      if (k === 'bride' || Math.random() < 0.45) { sph(0.165, k === 'bride' ? 0xfaf6ee : pick([0xffffff, 0x1d2230, 0xd63a6a, 0x2f9d6a]), 0, 1.56, -0.02, b, 1, 1.05, 1.0); sph(0.12, skin, 0, 1.5, 0.05, b, 1, 1, 0.6); }
+      else { sph(0.155, pick([0x1a1410, 0x2a1c10, 0x3a2a1a]), 0, 1.56, -0.03, b, 1, 0.95, 1.0); }
+      if (k === 'bride') { var vl = box(0.5, 0.95, 0.02, 0xffffff, 0, 1.05, -0.2, b); vl.material = new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: T.DoubleSide }); sph(0.1, 0xff5d8f, 0, 0.98, 0.3, b); sph(0.07, 0xffffff, 0.08, 1.02, 0.32, b); sph(0.07, 0xffd23f, -0.08, 1.0, 0.31, b); }
+    } else {
+      var gal = k === 'man' && o.i % 3 === 2;                           // some wear a galabeya
+      if (gal) { cyl(0.15, 0.27, 1.12, pick(WED_GAL), 0, 0.56, 0, b, 12); } else { box(0.13, 0.78, 0.17, 0x1a1a22, -0.1, 0.4, 0, b); box(0.13, 0.78, 0.17, 0x1a1a22, 0.1, 0.4, 0, b); }
+      box(0.44, 0.62, 0.26, gal ? pick(WED_GAL) : suit, 0, 1.12, 0, b);
+      if (!gal) box(0.14, 0.5, 0.02, 0xf4f4f4, 0, 1.15, 0.135, b);
+      if (k === 'groom') { box(0.15, 0.06, 0.03, 0xc4272d, 0, 1.36, 0.15, b); sph(0.04, 0xff5d8f, 0.14, 1.28, 0.15, b); }
+      sph(0.14, skin, 0, 1.58, 0, b); sph(0.15, pick([0x111111, 0x2a1c10, 0x3a2a1a]), 0, 1.63, -0.02, b, 1, 0.8, 1.0);
+      if (k === 'drummer') { var dr = cyl(0.3, 0.3, 0.26, 0x7a4a2a, 0, 0.92, 0.34, b, 14); dr.rotation.x = Math.PI / 2; cyl(0.28, 0.28, 0.27, 0xf2ead8, 0, 0.92, 0.34, b, 14).rotation.x = Math.PI / 2; box(0.04, 0.5, 0.04, 0xd9a431, 0.2, 1.25, 0.3, b); }
+    }
+    mergeVC(b);
+    var armC = fem ? skin : (k === 'groom' || k === 'drummer' || o.i % 3 !== 2 ? suit : 0xe8e0cc);
+    [-1, 1].forEach(function (sd) { var a = grp(sd * 0.27, 1.34, 0, b); a.name = sd < 0 ? 'wl' : 'wr'; box(0.1, 0.56, 0.1, armC, 0, -0.27, 0, a); sph(0.055, skin, 0, -0.58, 0, a); });
+    return g;
+  }
+  function wedList(root) { var L = []; root.traverse(function (n) { if (n.name === 'wp') L.push({ g: n, b: n.getObjectByName('wb'), l: n.getObjectByName('wl'), r: n.getObjectByName('wr'), ph: n.userData.ph, k: n.userData.k, i: n.userData.i }); }); return L; }
+  Ent.wedCollect = wedList;
+  Ent.wedAnim = function (L, t, near) {                                   // dancing: hops, waving hands, clapping; the couple only sways
+    for (var i = 0; i < L.length; i++) {
+      var p = L[i], ph = t * 5.2 + p.ph; if (!p.b) continue;
+      if (p.k === 'bride' || p.k === 'groom') { p.b.position.y = Math.abs(Math.sin(ph * 0.5)) * 0.025; p.b.rotation.z = Math.sin(ph * 0.5) * 0.05; p.l.rotation.x = -0.6; p.r.rotation.x = -0.6; continue; }
+      p.b.position.y = Math.abs(Math.sin(ph)) * 0.09; p.b.rotation.z = Math.sin(ph) * 0.06;
+      if (p.k === 'drummer') { p.l.rotation.x = -1.3 + Math.sin(ph * 2) * 0.35; p.r.rotation.x = -1.3 - Math.sin(ph * 2) * 0.35; }
+      else if (p.i % 2 === 0) { p.l.rotation.z = -2.4 + Math.sin(ph) * 0.4; p.r.rotation.z = 2.4 - Math.sin(ph + 1) * 0.4; }
+      else { var c = Math.sin(ph * 2) * 0.35; p.l.rotation.x = -1.35 + c; p.r.rotation.x = -1.35 - c; p.l.rotation.z = -0.25; p.r.rotation.z = 0.25; }
+    }
+  };
+  function wedBanner() {
+    var cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; var g = cv.getContext('2d');
+    var gr = g.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, '#9b1b30'); gr.addColorStop(0.5, '#c4272d'); gr.addColorStop(1, '#9b1b30'); g.fillStyle = gr; g.fillRect(0, 0, 512, 128);
+    g.strokeStyle = '#f2c14e'; g.lineWidth = 8; g.strokeRect(8, 8, 496, 112); g.fillStyle = '#ffe9a8'; g.font = '800 62px Cairo, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('ألف مبروك', 256, 68);
+    var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
+  }
+  var wedBannerTex = null;
+  Ent.createWedding = function (side) {                                    // tent + kosha + couple + crowd + string lights over the road; the road side is -side
+    var R = new T.Group(), S = side, face = -S * Math.PI / 2, i;
+    var PX = S * 5.3;
+    // canopy over the pavement: striped cloth roof, poles, hanging lanterns
+    for (i = 0; i < 5; i++) box(0.3, 0.1, 11, [0xc4272d, 0x1f7a4a, 0xf2c14e][i % 3], S * (5.0 + i * 0.28), 3.6, 0, R);
+    for (i = 0; i < 14; i++) box(0.05, 0.45, 0.7, [0xc4272d, 0x1f7a4a, 0xf2c14e][i % 3], S * 4.85, 3.35, -4.9 + i * 0.75, R);          // scalloped valance along the front edge
+    [-5.2, -1.7, 1.7, 5.2].forEach(function (zz) { cyl(0.06, 0.06, 3.6, 0x5a3a1a, S * 4.85, 1.8, zz, R, 6); });
+    for (i = 0; i < 8; i++) { var lc = [0xe63946, 0x2f9d4a, 0xffc83d][i % 3]; var ln = cyl(0.14, 0.18, 0.34, new T.MeshBasicMaterial({ color: lc }), S * 4.8, 2.95, -4.6 + i * 1.3, R, 8); cyl(0.0, 0.14, 0.14, 0xd9a431, S * 4.8, 3.2, -4.6 + i * 1.3, R, 8); }
+    for (i = 0; i < 14; i++) sph(0.07, new T.MeshBasicMaterial({ color: 0xfff0b0 }), S * 4.8, 3.2, -5.2 + i * 0.8, R);
+    // kosha: raised stage with gilded chairs, flower arch, a flowery backdrop
+    box(1.5, 0.5, 3.2, 0x7a1e2b, PX, 0.25, 0, R); box(1.56, 0.06, 3.3, 0xd9a431, PX, 0.52, 0, R);
+    box(0.12, 2.8, 3.0, 0xc2185b, PX + S * 0.7, 1.9, 0, R);
+    for (i = 0; i < 22; i++) sph(0.15, pick([0xff5d8f, 0xffffff, 0xffd23f, 0xff8fb0]), PX + S * 0.62, 0.9 + Math.random() * 2.2, -1.4 + Math.random() * 2.8, R);
+    [-0.7, 0.7].forEach(function (zz) { box(0.6, 0.7, 0.7, 0xb21f2d, PX + S * 0.3, 0.9, zz, R); box(0.15, 1.5, 0.8, 0xd9a431, PX + S * 0.55, 1.35, zz, R); box(0.68, 0.08, 0.78, 0xd9a431, PX + S * 0.3, 1.28, zz, R); });
+    var arch = new T.Mesh(new T.TorusGeometry(1.25, 0.1, 8, 22, Math.PI), lam(0xffffff)); arch.rotation.y = Math.PI / 2; arch.position.set(PX + S * 0.55, 0.55, 0); R.add(arch);
+    for (i = 0; i < 12; i++) { var aa = Math.PI * i / 11; sph(0.13, pick([0xff5d8f, 0xffffff, 0x6fd16f, 0xffd23f]), PX + S * 0.55, 0.55 + Math.sin(aa) * 1.25, Math.cos(aa) * 1.25, R); }
+    [['groom', -0.45], ['bride', 0.45]].forEach(function (cp, ci) { var pp = wPerson(R, PX - S * 0.1, cp[1], { kind: cp[0], ry: face, i: ci }); pp.position.y = 0.52; pp.scale.setScalar(1.3); });
+    // banner on the road-side edge of the canopy
+    if (!wedBannerTex) wedBannerTex = wedBanner();
+    var bn = new T.Mesh(new T.PlaneGeometry(3.4, 0.85), new T.MeshBasicMaterial({ map: wedBannerTex, side: T.DoubleSide })); bn.position.set(S * 4.8, 4.05, 0); bn.rotation.y = S > 0 ? -Math.PI / 2 : Math.PI / 2; R.add(bn);
+    // the crowd: dancing, clapping, filling the pavement in front of the stage
+    var kinds = ['woman', 'man', 'man', 'woman', 'man', 'woman', 'man', 'woman', 'man', 'woman', 'man', 'woman', 'man', 'woman'];
+    for (i = 0; i < 14; i++) { var row = i % 2, zz2 = -4.4 + (i / 14) * 8.8 + (Math.random() - 0.5) * 0.4, xx = S * (row ? 3.95 + Math.random() * 0.15 : 4.25 + Math.random() * 0.15); wPerson(R, xx, zz2, { kind: kinds[i], ry: row ? face + (Math.random() - 0.5) * 0.8 : face + (Math.random() - 0.5) * 1.2, i: i }); }
+    // string lights and little flags across the road
+    [-5.5, 5.5].forEach(function (zz) {
+      for (i = 0; i <= 12; i++) { var u = i / 12, xx3 = (u - 0.5) * 12.2, yy = 5.0 - Math.sin(u * Math.PI) * 0.55; sph(0.075, new T.MeshBasicMaterial({ color: pick([0xfff0b0, 0xffd23f, 0xff8fb0, 0x9be8ff]) }), xx3, yy, zz, R);
+        if (i % 2 === 1) { var fl = new T.Mesh(new T.PlaneGeometry(0.32, 0.4), new T.MeshBasicMaterial({ color: pick([0xe63946, 0x2f9d4a, 0xffc83d, 0x2a86d6]), side: T.DoubleSide })); fl.position.set(xx3, yy - 0.28, zz); R.add(fl); } }
+      box(12.2, 0.03, 0.03, 0x2b2b2b, 0, 5.0, zz, R); cyl(0.05, 0.05, 5.0, 0x555555, S * 6.1, 2.5, zz, R, 6); cyl(0.05, 0.05, 5.0, 0x555555, -S * 6.1, 2.5, zz, R, 6);
+    });
+    mergeVC(R, true);
+    R.userData.wl = wedList(R);
+    return R;
+  };
   Ent.createObstacle = function (type) {
     var vi = type === 'van' ? (Math.random() * VAN_COLORS.length) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 3) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
@@ -1598,6 +1683,7 @@
       o.rp = {}; ['kw0', 'kw1', 'don', 'dhead', 'dl0', 'dl1', 'dl2', 'dl3', 'head', 'leg0', 'leg1', 'leg2', 'leg3', 'egret'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.rp[n] = c; });
       o.ph = Math.random() * 6;
     }
+    if (type === 'zaffa') { o.wp = wedList(m); o.ph = Math.random() * 6; }
     if (p.drv) {                                                    // each clone owns the materials it animates (lamps, flare) and keeps handles to its moving parts
       var vp = { body: m.getObjectByName('vbody'), axles: [], flash: [] };
       m.traverse(function (c) { if (c.name === 'axle') vp.axles.push(c); });
@@ -1897,7 +1983,8 @@
   /* rural obstacles: the donkey trots and the cart wheels turn with its speed; the buffalo chews, flicks its head, and its egret pecks */
   Ent.updateRural = function (t, dt, obstacles) {
     for (var i = 0; i < obstacles.length; i++) {
-      var o = obstacles[i], r = o.rp; if (!r || o.dead) continue; var z = o.mesh.position.z; if (z < -75 || z > 10) continue;
+      var o = obstacles[i], r = o.rp; if (o.wp && !o.dead) { var wz = o.mesh.position.z; if (wz > -75 && wz < 10) Ent.wedAnim(o.wp, t, 1); }
+      if (!r || o.dead) continue; var z = o.mesh.position.z; if (z < -75 || z > 10) continue;
       var ph = t + o.ph;
       if (o.type === 'karo') {
         var v = Math.max(0, o.vz || 0), gait = v > 0.3 ? 1 : 0.1, s = Math.sin(ph * 9) * 0.55 * gait;
