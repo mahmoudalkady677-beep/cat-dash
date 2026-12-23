@@ -111,8 +111,8 @@
   }
 
   /* ---------- storm: every 420 s of real gameplay a rain + lightning + thunder spell (60-90 s), then it clears up smoothly ---------- */
-  var WX = { cd: 420, on: false, left: 0, k: 0, nextBolt: 6, flashT: -1, flash: 0, thunderT: -1, bolt: null, rainSnd: 0 };
-  var RAIN_N = 300, rainPos = new Float32Array(RAIN_N * 6), rainLoc = [], rainGeo = new T.BufferGeometry();
+  var WX = { cd: 110, heavy: true, on: false, left: 0, k: 0, nextBolt: 6, flashT: -1, flash: 0, thunderT: -1, bolt: null, rainSnd: 0 };
+  var RAIN_N = 900, rainPos = new Float32Array(RAIN_N * 6), rainLoc = [], rainGeo = new T.BufferGeometry();
   for (var ri = 0; ri < RAIN_N; ri++) rainLoc.push({ x: (Math.random() - 0.5) * 22, y: Math.random() * 13, z: 4 - Math.random() * 46, v: 22 + Math.random() * 9 });
   rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
   var rain = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0, depthWrite: false }));
@@ -123,9 +123,9 @@
   var splash = new T.LineSegments(splGeo, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
   splash.frustumCulled = false; splash.visible = false; scene.add(splash);
   var stormC = new T.Color(0x76809a), stormTop = new T.Color(0x2e3548), stormMid = new T.Color(0x586279), whiteC = new T.Color(0xffffff);
-  function startStorm() { WX.on = true; WX.left = 60 + Math.random() * 30; WX.nextBolt = 5 + Math.random() * 4; toast(L('عاصفة مطر!', 'Storm rolling in!'), true); }
-  function endStorm() { WX.on = false; WX.cd = 420; }
-  function wxReset() { WX.on = false; WX.cd = 420; WX.k = 0; WX.flashT = -1; WX.flash = 0; WX.thunderT = -1; if (WX.bolt) WX.bolt.visible = false; }
+  function startStorm() { WX.on = true; WX.heavy = Math.random() < 0.45; WX.left = 55 + Math.random() * 35; WX.nextBolt = 5 + Math.random() * 4; toast(WX.heavy ? L('عاصفة مطر!', 'Storm rolling in!') : L('بتشتّي...', 'It started to rain...'), true); }
+  function endStorm() { WX.on = false; WX.cd = 150 + Math.random() * 120; }
+  function wxReset() { WX.on = false; WX.cd = 100 + Math.random() * 70; WX.k = 0; WX.flashT = -1; WX.flash = 0; WX.thunderT = -1; if (WX.bolt) WX.bolt.visible = false; }
   function makeBolt() {
     if (WX.bolt) { scene.remove(WX.bolt); WX.bolt.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); }
     var x = (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 30), y = 56, z = -84, pts = [];
@@ -143,14 +143,54 @@
     grp.visible = false; scene.add(grp); WX.bolt = grp;
   }
   function strike() { makeBolt(); WX.flashT = 0; WX.thunderT = 0; WX.bolt.visible = true; }
+
+  /* puddles on the road + droplets on the "lens": the rain looks wet, not just falling lines */
+  var PUD_N = 9, puds = [], pudTex = (function () { var cv = document.createElement('canvas'); cv.width = cv.height = 128; var g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(120,150,190,.85)'); gr.addColorStop(0.55, 'rgba(60,75,100,.7)'); gr.addColorStop(0.9, 'rgba(20,26,38,.35)'); gr.addColorStop(1, 'rgba(20,26,38,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(52, 50, 20, 8, -0.4, 0, 6.3); g.stroke();
+    var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t; })();
+  for (var pi2 = 0; pi2 < PUD_N; pi2++) {
+    var pm = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: pudTex, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    pm.rotation.x = -Math.PI / 2; pm.visible = false; pm.userData = { x: 0, z: 0 }; scene.add(pm); puds.push(pm);
+  }
+  function placePud(pm, far) { var w = 1.6 + Math.random() * 2.2; pm.scale.set(w, w * (0.55 + Math.random() * 0.3), 1); pm.userData.x = (Math.random() - 0.5) * 7.2; pm.userData.z = far ? -(30 + Math.random() * 60) : -(4 + Math.random() * 50); pm.rotation.z = Math.random() * 3; }
+  puds.forEach(function (pm) { placePud(pm, false); });
+  var rainCv = document.createElement('canvas'), rainCx = rainCv.getContext('2d'), drops = [], viewEl = document.getElementById('view');
+  rainCv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s';
+  if (viewEl && viewEl.parentNode) viewEl.parentNode.insertBefore(rainCv, viewEl.nextSibling);
+  function lensRain(dt, k) {
+    var show = k > 0.05; rainCv.style.opacity = show ? Math.min(1, k * 1.3) : 0; if (!show && !drops.length) return;
+    var W = 270, H = Math.max(200, Math.round(W * (window.innerHeight || 700) / Math.max(1, window.innerWidth || 390)));
+    if (rainCv.width !== W || rainCv.height !== H) { rainCv.width = W; rainCv.height = H; drops.length = 0; }
+    if (show && drops.length < 26 && Math.random() < k * dt * 22) drops.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: 1.5 + Math.random() * 3.2, v: 0, life: 1.6 + Math.random() * 2.4, t: 0, tr: [] });
+    rainCx.clearRect(0, 0, W, H);
+    for (var i = drops.length - 1; i >= 0; i--) {
+      var d = drops[i]; d.t += dt; if (d.t > d.life * 0.55) d.v += dt * 34; d.y += d.v * dt; if (d.v > 6) { d.tr.push(d.x, d.y); if (d.tr.length > 16) d.tr.splice(0, 2); }
+      var a = Math.max(0, 1 - Math.max(0, d.t - d.life * 0.7) / (d.life * 0.3 + 0.01));
+      if (d.t > d.life || d.y > H + 10) { drops.splice(i, 1); continue; }
+      rainCx.globalAlpha = 0.5 * a; rainCx.strokeStyle = 'rgba(210,228,250,.8)'; rainCx.lineWidth = d.r * 0.7; rainCx.lineCap = 'round';
+      if (d.tr.length > 3) { rainCx.beginPath(); rainCx.moveTo(d.tr[0], d.tr[1]); for (var q = 2; q < d.tr.length; q += 2) rainCx.lineTo(d.tr[q], d.tr[q + 1]); rainCx.stroke(); }
+      var gr = rainCx.createRadialGradient(d.x - d.r * 0.3, d.y - d.r * 0.3, 0.2, d.x, d.y, d.r);
+      gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.6, 'rgba(170,200,235,.45)'); gr.addColorStop(1, 'rgba(120,150,190,.05)');
+      rainCx.globalAlpha = 0.85 * a; rainCx.fillStyle = gr; rainCx.beginPath(); rainCx.ellipse(d.x, d.y, d.r, d.r * 1.25, 0, 0, 6.3); rainCx.fill();
+    }
+    rainCx.globalAlpha = 1;
+  }
+  function updatePuddles(dt, k, sp) {
+    for (var i = 0; i < PUD_N; i++) {
+      var pm = puds[i], u = pm.userData; u.z += sp * dt; if (u.z > 8) placePud(pm, true);
+      pm.visible = k > 0.08; if (!pm.visible) continue;
+      pm.position.set(u.x, 0.035, u.z); pm.material.opacity = Math.min(0.85, k * 0.95) * Math.max(0, Math.min(1, (u.z + 80) / 25));
+    }
+  }
   function splashAt(x, z) { for (var i = 0; i < SPL_N; i++) if (spl[i].a >= 0.45) { spl[i].x = x; spl[i].z = z; spl[i].a = 0; return; } }
   function updateWeather(dt) {
     var live = G.state === 'playing' || G.state === 'paused' || G.state === 'dying' || G.state === 'over';
     if (G.state === 'playing' && !TUT.on) {
       if (!WX.on) { WX.cd -= dt; if (WX.cd <= 0) startStorm(); } else { WX.left -= dt; if (WX.left <= 0) endStorm(); }
-      if (WX.on && WX.k > 0.6) { WX.nextBolt -= dt; if (WX.nextBolt <= 0 && WX.flashT < 0) { strike(); WX.nextBolt = 6 + Math.random() * 9; } }
+      if (WX.on && WX.heavy && WX.k > 0.6) { WX.nextBolt -= dt; if (WX.nextBolt <= 0 && WX.flashT < 0) { strike(); WX.nextBolt = 6 + Math.random() * 9; } }
     }
-    var tgt = (WX.on && live) ? 1 : 0;
+    var tgt = (WX.on && live) ? (WX.heavy ? 1 : 0.6) : 0;
     WX.k += (tgt - WX.k) * Math.min(1, dt * (live ? (tgt ? 0.45 : 0.35) : 3));          // ~5 s to roll in, ~7 s to clear up
     if (WX.k < 0.003) WX.k = 0;
     WX.flash = 0;                                                                         // lightning: double flash (~120 ms) + a fading afterglow, thunder 0.4 s later
@@ -163,9 +203,10 @@
     if (WX.thunderT >= 0) { WX.thunderT += dt; if (WX.thunderT >= 0.4) { WX.thunderT = -1; Sfx.thunder(); G.shake = Math.max(G.shake, 0.14); buzz([30, 30, 50]); } }
     var k = WX.k;
     if (Math.abs(k - WX.rainSnd) > 0.02 || (k === 0 && WX.rainSnd)) { WX.rainSnd = k; Sfx.rainSet(k); }
+    lensRain(dt, k); updatePuddles(dt, k, G.state === 'playing' ? G.speed : 0);
     rain.visible = splash.visible = k > 0.01;
     if (!rain.visible) return;
-    rain.material.opacity = 0.5 * k;
+    rain.material.opacity = 0.62 * Math.min(1, k * 1.2);
     var cp = camera.position, n = Math.floor(RAIN_N * Math.min(1, k * 1.5)), sp = G.state === 'playing' ? G.speed : 0;
     for (var i = 0; i < n; i++) {
       var r = rainLoc[i]; r.y -= r.v * dt; r.x -= 3.2 * dt;
@@ -174,7 +215,7 @@
         r.y = 12 + Math.random() * 2; r.x = (Math.random() - 0.5) * 22; r.z = 4 - Math.random() * 46;
       }
       var hx = cp.x + r.x, hz = cp.z + r.z, o = i * 6;
-      rainPos[o] = hx; rainPos[o + 1] = r.y; rainPos[o + 2] = hz; rainPos[o + 3] = hx + 0.42; rainPos[o + 4] = r.y + 1.15; rainPos[o + 5] = hz;
+      rainPos[o] = hx; rainPos[o + 1] = r.y; rainPos[o + 2] = hz; rainPos[o + 3] = hx + 0.5; rainPos[o + 4] = r.y + 1.45; rainPos[o + 5] = hz;
     }
     rainGeo.setDrawRange(0, n * 2); rainGeo.attributes.position.needsUpdate = true;
     for (var j = 0; j < SPL_N; j++) {
