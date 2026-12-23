@@ -11,14 +11,14 @@
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; }
   var he = $('spHero'); he.style.setProperty('--fw', FW[HID]);
   /* builds a flipbook out of a picture sheet. seq = order of the frames; every frame gets the same animation, each one starting a slot later */
-  window.__flip = function (box, url, cols, rows, seq, dur, size, shift) {
+  window.__flip = function (box, url, cols, rows, seq, dur, size, shift, back) {          // back = play there and back again
     box.innerHTML = ''; box.classList.add('flip'); var N = seq.length, name = 'flip' + N;
     seq.forEach(function (f, k) {
       var i = document.createElement('i'), x = f % cols, y = Math.floor(f / cols), st = i.style;
       st.backgroundImage = 'url(' + url + ')';
       if (size) { st.backgroundSize = 'calc(' + size[0] + '*' + cols + ') calc(' + size[1] + '*' + rows + ')'; st.backgroundPosition = 'calc(' + size[0] + '*' + -x + ') calc(' + size[1] + '*' + -y + ')'; }
       else { st.backgroundSize = cols * 100 + '% ' + rows * 100 + '%'; st.backgroundPosition = x / (cols - 1) * 100 + '% ' + y / (rows - 1) * 100 + '%'; }
-      st.animation = name + ' ' + dur + 's linear ' + (k * dur / N - dur - (shift || 0)).toFixed(5) + 's infinite'; box.appendChild(i);
+      st.animation = back ? 'wv' + k + ' ' + dur + 's linear infinite alternate' : name + ' ' + dur + 's linear ' + (k * dur / N - dur - (shift || 0)).toFixed(5) + 's infinite'; box.appendChild(i);
     });
   };
   function upTo(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }

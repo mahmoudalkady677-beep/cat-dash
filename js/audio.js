@@ -663,7 +663,8 @@
       var c = Sfx.ctx; if (!c || !this.on) return;
       if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.02;   // fell behind (tab was throttled)
       var real = Sfx.has();
-      while (this.nextT < c.currentTime + 0.15) {
+      var ahead = c.currentTime + (global.__gameBusy ? 0.7 : 0.15);              // while the game is still building behind the loading scene, queue further ahead so the tune never stutters
+      while (this.nextT < ahead) {
         if (real) this._mar(this.step, this.nextT); else this._note(this.step, this.nextT);
         this.step = (this.step + 1) % 128; this.nextT += real ? MSTEP : STEP;
       }

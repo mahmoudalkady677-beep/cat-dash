@@ -1985,7 +1985,7 @@
     $('nameLbl').textContent = L('اسمك إيه؟', "What's your name?"); $('ageLbl').textContent = L('عندك كام سنة؟', 'How old are you?');
     $('nameIn').placeholder = L('اكتب اسمك هنا', 'Type your name'); $('nameIn').value = save.nick || '';
     setAge(save.age > 0 ? save.age : 18); ov('screen-age', true);
-    if (window.__flip) window.__flip(document.querySelector('.ag-hero'), 'img/wave-kid.webp', 4, 2, [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1], 0.9, ['var(--ah)*388/600', 'var(--ah)']);
+    if (window.__flip) window.__flip(document.querySelector('.ag-hero'), 'img/wave-kid.webp', 4, 4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 0.5333, ['var(--ah)*388/600', 'var(--ah)'], 0, true);
   }
   function setAge(n) { n = Math.max(1, Math.min(99, n)); $('ageRange').value = n; $('ageVal').textContent = n; }
   [['ageMinus', -1], ['agePlus', 1]].forEach(function (p) {          // tap = one year, press and hold = keeps counting, faster and faster
