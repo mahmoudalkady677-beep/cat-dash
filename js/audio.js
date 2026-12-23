@@ -205,7 +205,7 @@
     pack: null, packDelay: 0, _raw: null, _decoding: false,
     /* the pack is served as a few byte-parts (url.0, url.1 ...) that are joined back together here */
     preload: function (url, parts) {
-      var self = this;
+      var self = this; if (this._pre) return; this._pre = true;           // js/splash.js asks first, js/game.js again later
       try {
         var list = [];
         for (var i = 0; i < (parts || 1); i++) list.push(parts ? url + '.' + i : url);
@@ -252,7 +252,7 @@
     /* real cat meow: big = the MEOW shockwave (fuller, slightly lower and louder) */
     meow: function (big) {
       if (this.catBuf(this.catId)) return this.catVoice(this.catId, big);       // the equipped cat's own real voice
-      if (!this.has()) { this._decode(); return this.meowSynth(big); }
+      if (!this.has()) { this._decode(); return; }
       if (this.muted) return;
       this.play(['meowA', 'meowB', 'meowC'][(Math.random() * 3) | 0], { vol: big ? 1.0 : 0.85 });
     },
@@ -433,7 +433,7 @@
     catVoice: function (id, big) {
       this.init(); this.resume();
       var buf = this.catBuf(id), c = this.ctx;
-      if (!buf) { if (this.has()) { if (!this.muted) this.play('meowA', { vol: 0.9 }); } else this.meowSynth(big); return; }
+      if (!buf) { if (this.has()) { if (!this.muted) this.play('meowA', { vol: 0.9 }); } return; }
       if (this.muted || !c) return;
       if (this._catSrc) { try { this._catSrc.stop(); } catch (e) {} }               // a new tap cuts the previous meow instead of stacking
       var src = c.createBufferSource(), g = c.createGain();
@@ -486,7 +486,7 @@
     },
     /* real dog barks: an aggressive double bark ("woof-woof!"), optionally with a growl under it */
     bark: function (growl) {
-      if (!this.has()) { this._decode(); return this.barkSynth(); }
+      if (!this.has()) { this._decode(); return; }          // the real recording or nothing: never a computer-made bark
       if (this.muted) return;
       var r = 0.94 + Math.random() * 0.1;
       this.play('bark1', { vol: 1.0, rate: r });
@@ -494,80 +494,12 @@
       if (growl) this.play('growl', { vol: 0.75, rate: 0.95, delay: 0.05 });
     },
     barkOne: function () {
-      if (!this.has()) { this._decode(); return this.barkSynth(); }
+      if (!this.has()) { this._decode(); return; }          // the real recording or nothing: never a computer-made bark
       if (this.muted) return;
       this.play(Math.random() < 0.5 ? 'bark1' : 'bark2', { vol: 0.85, rate: 0.92 + Math.random() * 0.14 });
     },
     growl: function () { if (this.has() && !this.muted) this.play('growl', { vol: 0.8, rate: 0.95 }); },
 
-    meowSynth: function (big) {
-      var c = this.ctx; if (!c || this.muted) return;
-      var d = big ? 0.82 : 0.58, v = big ? 0.5 : 0.38, t = c.currentTime + 0.005;
-      var p0 = 400 * (big ? 1 : 1.08) * (0.96 + Math.random() * 0.08), pk = p0 * 2.12, pe = p0 * 1.25;
-      var out = c.createGain(), env = c.createGain();
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.exponentialRampToValueAtTime(v * 0.55, t + 0.05);   // soft "m"
-      env.gain.exponentialRampToValueAtTime(v, t + d * 0.3);        // open "ee"
-      env.gain.setValueAtTime(v, t + d * 0.62);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + d);         // "ow" fades out
-      var voices = [];
-      [[ 'sawtooth', 1, 1], ['sawtooth', 1.007, 0.6], ['square', 0.5, 0.18]].forEach(function (vo) {
-        var o = c.createOscillator(), g = c.createGain(); o.type = vo[0]; g.gain.value = vo[2];
-        o.frequency.setValueAtTime(p0 * vo[1], t);
-        o.frequency.exponentialRampToValueAtTime(pk * vo[1], t + d * 0.36);
-        o.frequency.setValueAtTime(pk * vo[1], t + d * 0.42);
-        o.frequency.exponentialRampToValueAtTime(pe * vo[1], t + d);
-        o.connect(g); voices.push({ o: o, g: g });
-      });
-      // vibrato for a living voice
-      var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6.5; lg.gain.value = p0 * 0.025;
-      lfo.connect(lg); voices.forEach(function (x) { lg.connect(x.o.frequency); });
-      // formants: [start, peak("ee"), end("ow")] centre frequencies, Q, gain
-      var F = [[500, 900, 700, 5, 1.0], [1100, 2400, 1150, 7, 0.75], [2600, 3300, 2500, 9, 0.35]];
-      var mix = c.createGain(); mix.gain.value = 1.4;
-      F.forEach(function (f) {
-        var bp = c.createBiquadFilter(), fg = c.createGain(); bp.type = 'bandpass'; bp.Q.value = f[3]; fg.gain.value = f[4];
-        bp.frequency.setValueAtTime(f[0], t); bp.frequency.exponentialRampToValueAtTime(f[1], t + d * 0.32); bp.frequency.exponentialRampToValueAtTime(f[2], t + d * 0.9);
-        voices.forEach(function (x) { x.g.connect(bp); }); bp.connect(fg); fg.connect(mix);
-      });
-      // lowpass "mouth" that opens then closes
-      var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
-      lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(5200, t + d * 0.3); lp.frequency.exponentialRampToValueAtTime(1500, t + d);
-      mix.connect(lp); lp.connect(env); env.connect(out); out.connect(this.master);
-      // a breath of air at the start
-      this.noise(0.12, { type: 'bandpass', f0: 2500, f1: 3500, q: 1, vol: v * 0.12, attack: 0.03 });
-      voices.forEach(function (x) { x.o.start(t); x.o.stop(t + d + 0.05); }); lfo.start(t); lfo.stop(t + d + 0.05);
-    },
-    /* punchy double "Woof-woof!": a falling, distorted, growly voice through a chesty formant + a breathy noise attack */
-    _shaper: null,
-    barkSynth: function () {
-      var c = this.ctx; if (!c || this.muted) return;
-      if (!this._shaper) {
-        var ws = c.createWaveShaper(), n = 1024, curve = new Float32Array(n);
-        for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; curve[i] = Math.tanh(x * 3.2); }
-        ws.curve = curve; this._shaper = ws;
-        var post = c.createGain(); post.gain.value = 0.8; ws.connect(post); post.connect(this.master);
-      }
-      var pitch = 0.9 + Math.random() * 0.2;
-      for (var k = 0; k < 2; k++) {
-        var t = c.currentTime + 0.005 + k * 0.2, d = k ? 0.19 : 0.17, f0 = (k ? 300 : 340) * pitch;
-        var o = c.createOscillator(), o2 = c.createOscillator(), env = c.createGain(), bp = c.createBiquadFilter(), bp2 = c.createBiquadFilter();
-        o.type = 'sawtooth'; o2.type = 'square';
-        o.frequency.setValueAtTime(f0 * 0.7, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.025); o.frequency.exponentialRampToValueAtTime(f0 * 0.45, t + d);
-        o2.frequency.setValueAtTime(f0 * 0.35, t); o2.frequency.exponentialRampToValueAtTime(f0 * 0.5, t + 0.025); o2.frequency.exponentialRampToValueAtTime(f0 * 0.22, t + d);
-        // growl: fast amplitude roughness
-        var am = c.createOscillator(), amg = c.createGain(), rough = c.createGain(); am.type = 'square'; am.frequency.value = 38; amg.gain.value = 0.35; rough.gain.value = 0.65;
-        am.connect(amg); amg.connect(rough.gain);
-        bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(1100, t); bp.frequency.exponentialRampToValueAtTime(520, t + d);
-        bp2.type = 'lowpass'; bp2.frequency.value = 2600;
-        env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.95, t + 0.008); env.gain.exponentialRampToValueAtTime(0.35, t + d * 0.45); env.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        o.connect(bp); o2.connect(bp); bp.connect(bp2); bp2.connect(rough); rough.connect(env); env.connect(this._shaper);
-        o.start(t); o2.start(t); am.start(t); o.stop(t + d + 0.03); o2.stop(t + d + 0.03); am.stop(t + d + 0.03);
-        // breathy "w" attack and a chest thump
-        this.noise(0.07, { type: 'bandpass', f0: 1400, f1: 600, q: 1.4, vol: 0.32, delay: k * 0.2, attack: 0.004 });
-        this.tone(140 * pitch, 0.09, { to: 70, vol: 0.35, delay: k * 0.2, attack: 0.004 });
-      }
-    },
     crash: function () {
       this.noise(0.5, { type: 'lowpass', f0: 900, f1: 90, q: 0.8, vol: 0.7, attack: 0.005 });
       this.tone(130, 0.4, { to: 38, vol: 0.55, attack: 0.005 });
@@ -665,7 +597,7 @@
       if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.02;   // fell behind (tab was throttled)
       var real = Sfx.has();
       if (!real && !Sfx.packFail) { this.step = 0; this.nextT = c.currentTime + 0.06; return; }   // wait for the recorded instruments instead of starting with buzzy computer tones
-      var ahead = c.currentTime + (global.__gameBusy ? 0.7 : 0.15);              // while the game is still building behind the loading scene, queue further ahead so the tune never stutters
+      var ahead = c.currentTime + (document.getElementById('splash') ? 3 : global.__gameBusy ? 0.7 : 0.15);              // while the game is still building behind the loading scene, queue further ahead so the tune never stutters
       while (this.nextT < ahead) {
         if (real) this._mar(this.step, this.nextT); else this._note(this.step, this.nextT);
         this.step = (this.step + 1) % 128; this.nextT += real ? MSTEP : STEP;

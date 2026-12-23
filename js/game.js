@@ -504,7 +504,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
-    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; Sfx.wedLoop(0); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
+    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -1243,13 +1243,14 @@
     if (!G.rdQ.length) {
       if (G.dist < G.nextRoad) return;
       var n = G.rdN++ % 4, zk = 'zebra' + (G.rdN % 2);
-      G.rdQ = n === 0 ? [['slow', 5], [zk, 3]] : n === 1 ? [['arrows', 3]] : n === 2 ? [['school', 4], ['zebra2', 3]] : [[zk, 3]]; G.rdAt = G.dist; G.rdTry = G.dist + 90;
+      G.rdQ = n === 0 ? (G.dist >= G.slowAt ? [['slow', 5], [zk, 3]] : [[zk, 3]]) : n === 1 ? [['arrows', 3]] : n === 2 ? [['school', 4], ['zebra2', 3]] : [[zk, 3]]; G.rdAt = G.dist; G.rdTry = G.dist + 90;
     }
     if (G.dist < G.rdAt) return; q = G.rdQ[0];
     if (G.dist > G.rdTry) { G.rdQ = []; G.nextRoad = G.dist + 60; return; }
     if (!ASPH[world.stage()] || !ASPH[stageAt(at)] || !ASPH[stageAt(at + 30)]) return;                      // no paint on the farm track, cobbles, paving or the railway road
     if (!roadFree(RD_Z, q[1]) || (q[0].indexOf('zebra') === 0 && (world.stationNear(-1, RD_Z, 2) || world.stationNear(1, RD_Z, 2)))) return;
-    putRoad(q[0], RD_Z, q[1]); G.rdQ.shift(); G.rdAt = G.dist + 17; G.rdTry = G.dist + 70;
+    putRoad(q[0], RD_Z, q[1]); if (q[0] === 'slow') G.slowAt = G.slowAt ? Infinity : 6000; G.rdQ.shift();   // the painted "slow down": twice in a run, no more
+    G.rdAt = G.dist + 17; G.rdTry = G.dist + 70;
     if (!G.rdQ.length) G.nextRoad = G.dist + 170 + Math.random() * 130;
   }
   /* the delivery bike: beeps far away and again just before it slips past between two lanes */
@@ -1360,10 +1361,10 @@
       var side = Math.random() < 0.5 ? -1 : 1; if (world.stationNear(side, z, 8)) side = -side; var l = shuffled().filter(function (x) { return x !== side; }); addObs('zaffa', side, z); spawnWedding(side, z); coinLine(l[0], z + 2, 8); coinArc(l[1], z - 2, 6, 1.2);
       G.nextWed = G.dist + 2000 + Math.random() * 700; return 7; } },
     // ---- a bridge to climb or a tunnel to dive into, every 650-1000 m ----
-    // ---- the planted island: right or left, coins on both sides ----
+    // ---- the planted island: right or left, coins on both sides. Only twice in a run: once near the start, once in the very last stage ----
     { w: function () { return G.dist >= G.nextIsl && ASPH[world.stage()] && ASPH[stageAt(G.dist + 150)] && !roadBusy(SPAWN_Z - 14, 32) ? 45 : 0; }, min: 260, f: function (z) {
       var o = Ent.createObstacle('island'), c = z - o.hit.halfD, s = Math.random() < 0.5 ? -1 : 1; o.lane = 0; o.x = 0; if (!laneClear(o, c)) return 3; o.mesh.position.set(0, 0, c); scene.add(o.mesh); obstacles.push(o);
-      coinLine(s, z - 2, 9); coinLine(-s, z - 14, 7); if (G.dist > 700) addObs(lowType(), -s, z - 9); G.nextIsl = G.dist + 620 + Math.random() * 380; return 36; } },
+      coinLine(s, z - 2, 9); coinLine(-s, z - 14, 7); if (G.dist > 700) addObs(lowType(), -s, z - 9); G.nextIsl = G.dist < 9000 ? (Ent.STAGE_NAMES.length - 1) * STAGE_LEN + 150 + Math.random() * 150 : Infinity; return 36; } },
     // ---- the delivery bike, between the lanes, behind an easy row ----
     { w: function () { return G.dist >= G.nextMoto ? 35 : 0; }, min: 170, f: function (z) {
       var o = moto(z); if (!o.skipped) G.nextMoto = G.dist + 230 + Math.random() * 200; var l = shuffled(); addObs(lowType(), l[0], z - 7); coinLine(l[1], z, 8); return 8; } },

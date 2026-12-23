@@ -30,7 +30,7 @@
   window.__spHoldUntil = Date.now() + 20000;
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
-  var t0 = 0, prev = -1, on = false, CUES = [[0.3, 'bark'], [1.9, 'bark']];
+  var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
   function show() {
     if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) { window.__wave = new Image(); window.__wave.src = 'img/wave-kid.webp'; } t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
     setTimeout(function () {
@@ -55,6 +55,7 @@
     prev = e; requestAnimationFrame(loop);
   }
   function unlock() { try { if (!MUTED && window.Sfx) { Sfx.init(); Sfx.resume(); } } catch (e) {} }
+  try { Sfx.preload('sfx/sounds.mp3', 4); } catch (e) {}      // the recorded instruments and barks come first, before the game scripts
   unlock();
   var lastTap = 0;
   function tap() {                              // a tap switches the sound on
