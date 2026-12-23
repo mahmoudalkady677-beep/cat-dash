@@ -8,8 +8,8 @@
   var geoCache = {}, matCache = {};
   function boxG(w, h, d) { var k = 'b' + w + ',' + h + ',' + d; return geoCache[k] || (geoCache[k] = new T.BoxGeometry(w, h, d)); }
   var LOWP = false;                                 // crowds of small distant people are built from coarser spheres and capsules
-  function sphG(r, ws, hs) { if (LOWP) { ws = Math.min(ws || 12, r < 0.09 ? 5 : r < 0.3 ? 8 : 12); hs = Math.min(hs || 9, r < 0.09 ? 3 : r < 0.3 ? 6 : 9); } var k = 's' + r + ',' + ws + ',' + hs; return geoCache[k] || (geoCache[k] = new T.SphereGeometry(r, ws || 12, hs || 9)); }
-  function cylG(rt, rb, h, s) { if (LOWP && rt < 0.3) s = Math.min(s || 12, 7); var k = 'c' + rt + ',' + rb + ',' + h + ',' + s; return geoCache[k] || (geoCache[k] = new T.CylinderGeometry(rt, rb, h, s || 12)); }
+  function sphG(r, ws, hs) { if (LOWP === 2) { ws = Math.min(ws || 12, r < 0.04 ? 4 : r < 0.09 ? 5 : r < 0.14 ? 6 : 8); hs = Math.min(hs || 9, r < 0.04 ? 2 : r < 0.09 ? 3 : r < 0.14 ? 4 : 5); } else if (LOWP) { ws = Math.min(ws || 12, r < 0.09 ? 5 : r < 0.3 ? 8 : 12); hs = Math.min(hs || 9, r < 0.09 ? 3 : r < 0.3 ? 6 : 9); } var k = 's' + r + ',' + ws + ',' + hs; return geoCache[k] || (geoCache[k] = new T.SphereGeometry(r, ws || 12, hs || 9)); }
+  function cylG(rt, rb, h, s) { if (LOWP && rt < 0.3) s = Math.min(s || 12, LOWP === 2 ? 5 : 7); var k = 'c' + rt + ',' + rb + ',' + h + ',' + s; return geoCache[k] || (geoCache[k] = new T.CylinderGeometry(rt, rb, h, s || 12)); }
   function std(c, extra) {                         // smoother, slightly glossy shading for the characters
     var k = 'S' + c + JSON.stringify(extra || {});
     return matCache[k] || (matCache[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.62, metalness: 0 }, extra || {})));
@@ -125,7 +125,7 @@
     group.add(new T.Mesh(geo, vcMat));
     return group;
   }
-  function capG(r, len, cs, rs) { if (LOWP) { cs = 2; rs = r > 0.12 ? 8 : 6; } var k = 'p' + r + ',' + len + (LOWP ? 'L' : ''); return geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, cs || 4, rs || 10)); }
+  function capG(r, len, cs, rs) { if (LOWP) { cs = LOWP === 2 && r < 0.12 ? 1 : 2; rs = LOWP === 2 ? (r > 0.12 ? 7 : 5) : r > 0.12 ? 8 : 6; } var k = 'p' + r + ',' + len + (LOWP ? 'L' + LOWP : ''); return geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, cs || 4, rs || 10)); }
   function cap(r, len, c, x, y, z, parent) { var m = new T.Mesh(capG(r, len), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
   function grp(x, y, z, parent) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(g); return g; }
 
@@ -1853,7 +1853,7 @@
     if (o.hat === 'helmet') { sph(0.2, o.hatCol, 0, 1.72, 0, up, 1, 0.8, 1.1); cyl(0.27, 0.27, 0.03, o.hatCol, 0, 1.64, -0.03, up, 14); }
     else if (o.hat === 'cap') { cyl(0.18, 0.18, 0.13, o.hatCol, 0, 1.78, 0, up, 12); box(0.28, 0.025, 0.16, o.hatCol, 0, 1.72, 0.16, up); if (o.band) cyl(0.182, 0.182, 0.035, o.band, 0, 1.74, 0, up, 12); }
     else if (o.hat === 'scarf') { sph(0.19, o.hatCol, 0, 1.66, -0.04, up, 1.02, 1.2, 1); }
-    else { var hst = o.style == null ? ((x * 7 + z * 13) | 0) % 3 : o.style; if (hst < 0) hst = -hst; hst %= 3; var hc = o.hair || 0x2a1a12, hr = new T.Mesh(new T.SphereGeometry(0.18, 10, 7, 0, Math.PI * 2, 0, Math.PI * (hst === 2 ? 0.66 : 0.55)), mat(hc)); hr.position.set(0, 1.68, -0.01); up.add(hr); if (hst === 1) box(0.26, 0.05, 0.1, hc, 0.02, 1.8, 0.12, up); }
+    else { var hst = o.style == null ? ((x * 7 + z * 13) | 0) % 3 : o.style; if (hst < 0) hst = -hst; hst %= 3; var hc = o.hair || 0x2a1a12, hr = new T.Mesh(new T.SphereGeometry(0.18, LOWP === 2 ? 7 : 10, LOWP === 2 ? 4 : 7, 0, Math.PI * 2, 0, Math.PI * (hst === 2 ? 0.66 : 0.55)), mat(hc)); hr.position.set(0, 1.68, -0.01); up.add(hr); if (hst === 1) box(0.26, 0.05, 0.1, hc, 0.02, 1.8, 0.12, up); }
     sph(0.018, o.hair || 0x2a1a12, -0.062, 1.72, 0.15, up, 3.3, 0.5, 0.5); sph(0.018, o.hair || 0x2a1a12, 0.062, 1.72, 0.15, up, 3.3, 0.5, 0.5);   // eyebrows
     // arms: [left, right] pitch (negative = raised forward) and roll
     var A = { stand: [[0.08, 0.06], [0.08, -0.06]], point: [[0.08, 0.06], [-1.45, -0.1]], phone: [[0.08, 0.06], [-2.5, 0.35]], film: [[-1.3, 0.25], [-1.3, -0.25]],
@@ -2732,7 +2732,7 @@
     var FAN_POSES = ['cheer', 'vee', 'clap', 'one', 'wave', 'clap', 'vee', 'film', 'point', 'wave', 'phone', 'hips', 'stand'], FAN_LEGS = [JEANS, 0x1c1c20, 0x3a4a6a, 0x5a5448, 0x24304a];
     function fan(p, x, z, ry, pose) {
       var hat = Math.random(), r2 = Math.random(), top = r2 < 0.56 ? SHIRT : r2 < 0.74 ? ALT : r2 < 0.84 ? 0x1c1c20 : r2 < 0.92 ? 0x3a6fb0 : 0xb9a98a;   // mostly club shirts, some in white / black / green
-      var f = figure(p, x, z, ry, { top: top, legs: pick(FAN_LEGS), pose: pose || pick(FAN_POSES), hat: hat < 0.3 ? 'cap' : hat < 0.55 ? 'scarf' : null, hatCol: top === WH ? RED : top === RED ? (hat < 0.42 ? WH : 0x9c1420) : pick([RED, WH]), band: top === WH ? WH : RED, badge: top === SHIRT ? BADGE : null, y: 0, neck: Math.random() < 0.45 ? (top === SHIRT ? [ALT, SHIRT] : [SHIRT, ALT]) : null });
+      var fo = { skin: pick(EV_SKIN),  top: top, legs: pick(FAN_LEGS), pose: pose || pick(FAN_POSES), hat: hat < 0.3 ? 'cap' : hat < 0.55 ? 'scarf' : null, hatCol: top === WH ? RED : top === RED ? (hat < 0.42 ? WH : 0x9c1420) : pick([RED, WH]), band: top === WH ? WH : RED, badge: top === SHIRT ? BADGE : null, y: 0, neck: Math.random() < 0.45 ? (top === SHIRT ? [ALT, SHIRT] : [SHIRT, ALT]) : null }, f = figure(p, x, z, ry, fo); f.userData.o = fo;
       f.scale.setScalar(Math.random() < 0.14 ? 0.62 : 0.88 + Math.random() * 0.24);                              // some children among them
       return f;
     }
@@ -2746,7 +2746,13 @@
       sph(0.3, 0xcfcfd2, x, 3.25, z, p, 1, 1.1, 1); sph(0.4, 0xe3e3e6, x, 3.85, z, p, 1, 1, 1);
     }
     function crowdRows(parent, n, gen) {                              // n separately merged rows of fans, each hops on its own beat
-      for (var q = 0; q < n; q++) { var row = new T.Group(); gen(row, q); bake(row); mergeVC(row); row.userData.bob = q; parent.add(row); }
+      for (var q = 0; q < n; q++) { var row = new T.Group(), hi = new T.Group(); gen(hi, q);
+        var lo = new T.Group(); hi.children.forEach(function (f) {                       // the same fans as simple shapes, for far away
+          var o = f.userData.o, g = new T.Group(), up = /cheer|vee|one|wave|film|clap/.test(o.pose); g.position.copy(f.position); g.rotation.copy(f.rotation); g.scale.copy(f.scale); lo.add(g);
+          [-0.1, 0.1].forEach(function (x) { box(0.15, 0.86, 0.17, o.legs, x, 0.43, 0, g); }); var b = cyl(0.23, 0.2, 0.56, o.top, 0, 1.13, 0, g, 6); b.scale.z = 0.75; sph(0.17, o.skin, 0, 1.6, 0, g);
+          sph(0.18, o.hat ? o.hatCol : 0x2a1a12, 0, 1.69, -0.02, g, 1, 0.75, 1); [-1, 1].forEach(function (e) { box(0.11, 0.56, 0.11, o.top, e * (up ? 0.32 : 0.28), up ? 1.56 : 1.08, up ? 0.08 : 0, g).rotation.z = up ? -e * 0.25 : e * 0.08; });
+        }); [hi, lo].forEach(function (g) { bake(g); mergeVC(g); row.add(g); }); lo.visible = false;      // the second copy, without faces and badges, is for far away
+        row.userData.bob = q; row.userData.lod = 1; parent.add(row); }
     }
     /* the club flag: a simple drawn crest (a gold-ringed disc with a bird and the club name), hung on poles and from the stand wall */
     var CREST = new T.MeshLambertMaterial({ map: arTex(256, 170, function (g, w, h) {
@@ -2793,7 +2799,7 @@
     for (var fp = 0; fp < 4; fp++) flag(stand, s * (FC + 1.6), -6 + fp * 4, fp % 2 ? ALT : SHIRT, 3.6);
     scarfUp(stand, s * (FC + 1.0), -3.2, OUT); scarfUp(stand, s * (FC + 1.4), 3.4, OUT); flare(stand, s * (FC + 0.9), 0.2);
     bake(stand); mergeVC(stand); crestSide.forEach(function (c) { stand.add(c); });
-    crowdRows(stand, 4, function (row, q) { for (var sf = q; sf < 16; sf += 4) fan(row, s * (FC + 0.5 + Math.random() * 1.6), -7.2 + sf * 0.95 + Math.random() * 0.4, TOWARD + (Math.random() - 0.5) * 0.9, null); });
+    crowdRows(stand, 3, function (row, q) { for (var sf = q; sf < 16; sf += 3) fan(row, s * (FC + 0.5 + Math.random() * 1.6), -7.2 + sf * 0.95 + Math.random() * 0.4, TOWARD + (Math.random() - 0.5) * 0.9, null); });
     var sgn = new T.Mesh(new T.PlaneGeometry(9, 1.5), new T.MeshLambertMaterial({ map: arTex(640, 106, function (g, w, h) {
       g.fillStyle = '#1d6b3f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c258'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
       g.fillStyle = '#fff6dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'استاد القاهرة الدولي', w - 70, 64, '900'); g.fillText('استاد القاهرة الدولي', w / 2, h / 2 + 3); }) }));
@@ -2851,7 +2857,7 @@
     for (var bl = 0; bl < 3; bl++) { var bx2 = s * (FC + 2 + bl * 2.6), bz2 = -4 + bl * 4; for (var bb = 0; bb < 5; bb++) sph(0.2, [SHIRT, ALT, SHIRT, ALT, 0xf2c14e][bb], bx2 + (bb - 2) * 0.12, 2.9 + (bb % 2) * 0.25, bz2, fans); cyl(0.01, 0.01, 1.8, 0xdddddd, bx2, 1.9, bz2, fans, 3); }
     cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, -3.2, fans, 6); cyl(0.04, 0.04, 3.4, 0x666b73, s * (FC + 1.0), 1.7, 3.2, fans, 6);
     bake(fans); mergeVC(fans);
-    crowdRows(fans, 6, function (row, q) { for (var fn2 = 0; fn2 < 10; fn2++) fan(row, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.7 ? TOWARD + (Math.random() - 0.5) * 1.2 : Math.random() * 6.28, null); });
+    crowdRows(fans, 3, function (row, q) { for (var fn2 = 0; fn2 < 15; fn2++) fan(row, s * (FC + 0.7 + Math.random() * 7.5), -7 + Math.random() * 14, Math.random() < 0.7 ? TOWARD + (Math.random() - 0.5) * 1.2 : Math.random() * 6.28, null); });
     [[-4.5, 3.0], [4.8, 4.8], [0.5, 6.4]].forEach(function (q) {
       var px = s * (FC + 1.6 + (q[0] > 0 ? 1.2 : 0)); cyl(0.04, 0.04, 5.0, 0xc9ced6, px, 2.5, q[0], fans, 6);
       crestFlag(fans, px, 4.3, q[0] + s * q[1] * 0.275, q[1] * 0.55, -s * Math.PI / 2, true);
@@ -3221,7 +3227,7 @@
     }
     var stackProto = makeStack();
     var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) };
-    LOWP = true; var STAD_P = { '-1': { ahly: buildStadium(-1, 'ahly'), zamalek: buildStadium(-1, 'zamalek') }, '1': { ahly: buildStadium(1, 'ahly'), zamalek: buildStadium(1, 'zamalek') } }; LOWP = false;
+    LOWP = 2; var STAD_P = { '-1': { ahly: buildStadium(-1, 'ahly'), zamalek: buildStadium(-1, 'zamalek') }, '1': { ahly: buildStadium(1, 'ahly'), zamalek: buildStadium(1, 'zamalek') } }; LOWP = false;
     var PLAT_P = { '-1': buildPlatform(-1), '1': buildPlatform(1) };
     var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
     var AIR = { plane: makePlane(false), tower: makeTower(), term: { '-1': makeTerminal(-1), '1': makeTerminal(1) }, last: { '-1': '', '1': '' },
@@ -3369,7 +3375,7 @@
   var SCARVES = [0xb5838d, 0x2a9d8f, 0x6d597a, 0xe76f51, 0x264653, 0xf4a261, 0x8ab17d];
   var HAIRS = [0x1b1310, 0x3a2418, 0x5a3a1c, 0x2b2b30, 0x8a8a8a];
   /* townspeople are small on screen and there are ~80 of them: build them from low-facet parts (about a quarter of the triangles) */
-  function psph(r, c, x, y, z, parent, sx, sy, sz) { var w = r >= 0.1 ? 10 : 6, m = new T.Mesh(sphG(r, w, w >= 10 ? 7 : 4), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m; }
+  function psph(r, c, x, y, z, parent, sx, sy, sz) { var w = r >= 0.17 ? 10 : r >= 0.1 ? 8 : 5, m = new T.Mesh(sphG(r, w, w >= 10 ? 7 : w > 5 ? 5 : 3), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m; }
   function pcap(r, len, c, x, y, z, parent) { var k = 'pl' + r + ',' + len, g = geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, 2, 6)); var m = new T.Mesh(g, mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
   function pcyl(rt, rb, h, c, x, y, z, parent, seg) { return cyl(rt, rb, h, c, x, y, z, parent, Math.min(seg || 12, 8)); }
   /* a jointed townsperson. kind: man | galabiya | woman | hijab | kid. o = {fit, hair, girl, bag, face, shal}: what they wear.
@@ -3493,7 +3499,8 @@
         src.push(slot >= 0 ? slot : m.material.color.getHex());          // live slot (re-coloured on dress) or a fixed colour
         sk.push(bi, 0, 0, 0); sw.push(1, 0, 0, 0);
       }
-      var ix = g.index; for (var j = 0; j < ix.count; j++) idx.push(ix.getX(j) + n);
+      var ix = g.index, i0 = idx.length; for (var j = 0; j < ix.count; j++) idx.push(ix.getX(j) + n);
+      if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z) > 0.125) { var lr = p.lowRuns = p.lowRuns || []; if (lr.length && lr[lr.length - 1][1] === i0) lr[lr.length - 1][1] = idx.length; else lr.push([i0, idx.length]); }   // parts big enough to be seen from afar
       n += pa.count;
     });
     var geo = new T.BufferGeometry();
@@ -3503,18 +3510,17 @@
     p.far = new T.SkinnedMesh(geo, farMat); p.farSrc = src; root.add(p.far);
     p.far.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 1.6);    // fixed: covers every pose (waving arm included)
     p.far.updateMatrixWorld(true); p.far.bind(new T.Skeleton(bones), p.far.matrixWorld);
-    for (var i = 0; i < parts.length; i++) parts[i].visible = false;      // the separate meshes stay only as the source of the bake
+    parts.forEach(function (m) { if (m.children.length) m.visible = false; else m.parent.remove(m); });      // the separate meshes were only the source of the bake
   }
   /* all 8 townspeople of a sidewalk share ONE skinned mesh (one draw call instead of 8). Each person keeps their own joint
      groups as bones; a hidden person's bones are collapsed to a point just before the draw, so they vanish as before. */
-  var ZERO16 = new Float32Array(16);
   function bakeCrowd(people, grp) {
     grp.updateMatrixWorld(true);
     var inv = new T.Matrix4().copy(grp.matrixWorld).invert(), M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3();
     var total = 0, itotal = 0; people.forEach(function (p) { total += p.far.geometry.attributes.position.count; itotal += p.far.geometry.index.count; });
     var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), sk = new Uint16Array(total * 4), sw = new Float32Array(total * 4), idx = new Uint32Array(itotal);
     var bones = [], n = 0, ni = 0;
-    var col = new T.Float32BufferAttribute(new Float32Array(total * 3), 3);
+    var col = new T.BufferAttribute(new Uint8Array(total * 4), 4, true);
     people.forEach(function (p, j) {
       var g = p.far.geometry, pa = g.attributes.position, na = g.attributes.normal, ska = g.attributes.skinIndex, ix = g.index;
       M.multiplyMatrices(inv, p.far.matrixWorld); N.getNormalMatrix(M);
@@ -3536,12 +3542,27 @@
     crowd.boundingSphere = new T.Sphere(new T.Vector3(people[0].s * (ROAD_W / 2 + 2.5), 1, 0), 10);   // the sidewalk strip of this segment, every pose
     crowd.updateMatrixWorld(true); crowd.bind(new T.Skeleton(bones), crowd.matrixWorld);
     people.forEach(colourFar);
-    var full = idx.slice(), span = [], at = 0, last = -1; people.forEach(function (p) { span.push([at, at + p.idxN]); at += p.idxN; });
-    crowd.trim = function () { var key = 0, k = 0, j; for (j = 0; j < people.length; j++) if (people[j].root.visible) key |= 1 << j; if (key === last) return; last = key; for (j = 0; j < people.length; j++) if (key >> j & 1) { idx.set(full.subarray(span[j][0], span[j][1]), k); k += span[j][1] - span[j][0]; } geo.index.needsUpdate = true; geo.setDrawRange(0, k); };
-    crowd.onBeforeRender = function () {
-      var bm = crowd.skeleton.boneMatrices, hid = false;
-      for (var j = 0; j < people.length; j++) if (!people[j].root.visible) { for (var b = 0; b < NB; b++) bm.set(ZERO16, (j * NB + b) * 16); hid = true; }
-      if (hid && crowd.skeleton.boneTexture) crowd.skeleton.boneTexture.needsUpdate = true;
+    /* index = [everyone on show, all parts][everyone on show, big parts only]: rebuilt only when a different set of people is on show
+       (once per recycled pavement), so nothing is sent to the GPU while the street scrolls. Far pavements draw the second half. */
+    var runs = [], at = 0, last = -1, nF = 0, nL = 0; people.forEach(function (p) { var st = at; runs.push({ full: [st, st + p.idxN], low: p.lowRuns.map(function (q) { return [q[0] + st, q[1] + st]; }) }); at += p.idxN; });
+    var full = idx.slice(), out = new (total < 65536 ? Uint16Array : Uint32Array)(itotal * 2), ib = new T.BufferAttribute(out, 1); geo.setIndex(ib);
+    crowd.trim = function (far) {
+      var key = 0, k = 0, j; for (j = 0; j < people.length; j++) if (people[j].root.visible) key |= 1 << j;
+      if (key !== last) {
+        last = key; for (j = 0; j < people.length; j++) if (key >> j & 1) { out.set(full.subarray(runs[j].full[0], runs[j].full[1]), k); k += runs[j].full[1] - runs[j].full[0]; } nF = k;
+        for (j = 0; j < people.length; j++) if (key >> j & 1) runs[j].low.forEach(function (q) { out.set(full.subarray(q[0], q[1]), k); k += q[1] - q[0]; }); nL = k - nF;
+        ib.clearUpdateRanges(); ib.addUpdateRange(0, k); ib.needsUpdate = true;
+      }
+      if (far) geo.setDrawRange(nF, nL); else geo.setDrawRange(0, nF);
+    };
+    /* bones are worked out relative to the pavement itself, so a far pavement (its people only stroll) can keep the same pose for a few frames
+       while it scrolls: no maths and nothing sent to the GPU for it on those frames */
+    var sk0 = crowd.skeleton, invW = new T.Matrix4(), bm4 = new T.Matrix4(), bind0 = crowd.bindMatrix.clone(), seen = -2; crowd.bindMode = 'detached';
+    sk0.update = function () {
+      if (crowd.rest && seen === last) return; seen = last;
+      invW.copy(crowd.matrixWorld).invert().premultiply(bind0);
+      for (var j = 0; j < people.length; j++) if (people[j].root.visible) for (var b = j * NB; b < j * NB + NB; b++) { bm4.multiplyMatrices(invW, sk0.bones[b].matrixWorld).multiply(sk0.boneInverses[b]).toArray(sk0.boneMatrices, b * 16); }
+      if (sk0.boneTexture) sk0.boneTexture.needsUpdate = true;
     };
     return crowd;
   }
@@ -3549,7 +3570,7 @@
     var col = p.crowdCol || p.far.geometry.attributes.color, off = p.crowdOff || 0, slots = slotsOf(p), last = -1;
     for (var i = 0; i < p.farSrc.length; i++) {
       var s = p.farSrc[i]; if (s !== last) { if (s < 6) tmpC.copy(slots[s].color); else tmpC.setHex(s); last = s; }
-      col.setXYZ(off + i, tmpC.r, tmpC.g, tmpC.b);
+      if (col.normalized) { var q = (off + i) * 4, ca = col.array; ca[q] = tmpC.r * 255 + 0.5; ca[q + 1] = tmpC.g * 255 + 0.5; ca[q + 2] = tmpC.b * 255 + 0.5; ca[q + 3] = 255; } else col.setXYZ(off + i, tmpC.r, tmpC.g, tmpC.b);
     }
     col.needsUpdate = true;
   }
@@ -3870,7 +3891,7 @@
       var bal = { 13: makeBalconies(s, 13, grp), 18: makeBalconies(s, 18, grp) };
       var awn = new T.Mesh(boxG(1, 0.1, SEG - 0.6), awnMats[0]); awn.position.set(s * (ROAD_W / 2 + 2.4 - 0.5), 3.2, 0); awn.rotation.z = s * 0.18; grp.add(awn);
       var shop = new T.Mesh(boxG(0.1, 2.2, SEG - 2), shopMats[0]); shop.position.set(s * (ROAD_W / 2 + 2.45), 1.5, 0); grp.add(shop);
-      var lamp = new T.Group(); lamp.position.set(s * (ROAD_W / 2 + 0.7), 0, 0); grp.add(lamp);
+      LOWP = 2; var lamp = new T.Group(); lamp.position.set(s * (ROAD_W / 2 + 0.7), 0, 0); grp.add(lamp);
       // classic Egyptian street lamp: flared cast-iron foot, ringed pole, curved arm over the road, a glass lantern with a cap and a soft glow
       var LP = 0x2c3636, LG = 0xb48c3a, glass = new T.MeshBasicMaterial({ color: 0xffeaa8 });
       cyl(0.2, 0.27, 0.22, LP, 0, 0.11, 0, lamp, 10); cyl(0.12, 0.2, 0.5, LP, 0, 0.45, 0, lamp, 10); cyl(0.13, 0.13, 0.06, LG, 0, 0.72, 0, lamp, 10);
@@ -3879,7 +3900,7 @@
       var arm = new T.Mesh(new T.TorusGeometry(0.4, 0.034, 6, 10, Math.PI / 2), mat(LP)); arm.position.set(-s * 0.4, 4.65, 0); if (s < 0) arm.rotation.y = Math.PI; lamp.add(arm);
       cyl(0.015, 0.1, 0.16, LP, -s * 0.4, 5.1, 0, lamp, 8); sph(0.035, LG, -s * 0.4, 5.2, 0, lamp);          // cap and finial
       cyl(0.18, 0.12, 0.06, LG, -s * 0.4, 5.0, 0, lamp, 8); sph(0.17, glass, -s * 0.4, 4.84, 0, lamp, 1, 1.25, 1); cyl(0.1, 0.13, 0.06, LP, -s * 0.4, 4.66, 0, lamp, 8);
-      var halo = sph(0.62, lampHalo, -s * 0.4, 4.84, 0, lamp); halo.renderOrder = 2;
+      LOWP = false; var halo = sph(0.62, lampHalo, -s * 0.4, 4.84, 0, lamp); halo.renderOrder = 2; LOWP = false;
       var tree = new T.Group(); tree.position.set(s * (ROAD_W / 2 + 1.3), 0.28, 4); grp.add(tree);
       // street trees (see flora.js): 8 Egyptian species plus a date palm; geometry is shared by every segment, one kind is shown at a time
       var treeKinds = Flora.TREES.map(function (K, i) { var tm = Flora.mesh(Flora.tree(i)); tree.add(tm); tm.visible = false; return tm; });
@@ -3994,7 +4015,7 @@
             cyl(0.06, 0.12, 0.11, LB, lx0, ly + 0.1, lr * 5 - 2.5, lant, 6); cyl(0.13, 0.13, 0.3, glow(LC[(li + lr) % 5]), lx0, ly - 0.12, lr * 5 - 2.5, lant, 8); cyl(0.12, 0.04, 0.09, LB, lx0, ly - 0.31, lr * 5 - 2.5, lant, 6); } }
         mergeByMaterial(lant);
       }
-      var stalls = new T.Group(); stalls.visible = false; grp.add(stalls);                          // Thursday market: two striped-canopy produce stalls on the sidewalk
+      LOWP = 2; var stalls = new T.Group(); stalls.visible = false; grp.add(stalls);                          // Thursday market: two striped-canopy produce stalls on the sidewalk
       var SX = s * (ROAD_W / 2 + 1.85), STRIPE = [0xd62839, 0xffffff, 0x2a9d8f, 0xf2b632, 0x3a7bd5, 0xff7b29], WOOD = lam(0x8a6038), CRATE = lam(0xb98a52);
       var PROD = [[0xd8321f, 0.11], [0xf28a1a, 0.12], [0x4aa03a, 0.1], [0xe8c43a, 0.1], [0x6e2a6a, 0.11], [0xc0392b, 0.12]];
       for (var sk = 0; sk < 3; sk++) {
@@ -4005,12 +4026,12 @@
         for (var bz = 0; bz < 3; bz++) {                                                                   // three crates of produce on the table
           var pc = PROD[(sk * 3 + bz + (s > 0 ? 2 : 0)) % PROD.length], bzz = sz - 0.62 + bz * 0.62;
           box(0.9, 0.16, 0.5, CRATE, SX, 1.08, bzz, stalls);
-          for (var pr = 0; pr < 3; pr++) for (var pq = 0; pq < 4; pq++) { var fr2 = new T.Mesh(sphG(pc[1], 7, 5), mat(pc[0])); fr2.position.set(SX - 0.3 + pr * 0.3, 1.2 + (pq % 2) * 0.06, bzz - 0.18 + pq * 0.12); stalls.add(fr2); }
+          for (var pr = 0; pr < 3; pr++) for (var pq = 0; pq < 4; pq++) { var fr2 = new T.Mesh(sphG(pc[1], 5, 3), mat(pc[0])); fr2.position.set(SX - 0.3 + pr * 0.3, 1.2 + (pq % 2) * 0.06, bzz - 0.18 + pq * 0.12); stalls.add(fr2); }
         }
         sph(0.2, 0x2f7d32, SX + s * 0.7, 0.55, sz - 0.5, stalls, 1.2, 0.95, 1); sph(0.2, 0x2f7d32, SX + s * 0.75, 0.55, sz + 0.1, stalls, 1.2, 0.95, 1);   // watermelons on the ground beside the table
         for (var hb = 0; hb < 4; hb++) sph(0.07, hb % 2 ? 0xe8c43a : 0xf28a1a, SX - s * 0.2 + (hb - 1.5) * 0.18, 2.1, sz - 0.9, stalls, 1, 1.4, 1);   // hanging fruit under the canopy front
       }
-      mergeVC(mergeByMaterial(stalls));
+      mergeVC(mergeByMaterial(stalls)); LOWP = false;
       mergeVC(mergeByMaterial(lamp));
       // street life slots (shown/hidden and re-dressed every time the segment is recycled)
       var kiosk = createKiosk(s); kiosk.position.set(s * (ROAD_W / 2 + 2.0), 0.28, -3.2); grp.add(kiosk);
@@ -4447,7 +4468,7 @@
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
           lifeCritters(sd, gz, dt, t);
-          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { var bu = bg.userData.bob; var bw = t * 5.4 - bu * 0.95; bg.position.y = Math.pow(Math.abs(Math.sin(bw * 0.5)), 1.3) * (bu % 2 ? 0.26 : 0.17); bg.position.z = Math.sin(t * 1.9 + bu * 1.7) * 0.07; } }   // the fans jump up and down, each row out of step
+          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { if (bg.userData.lod) { bg.children[0].visible = gz >= -24; bg.children[1].visible = gz < -24; if (gz < -60) continue; } var bu = bg.userData.bob; var bw = t * 5.4 - bu * 0.95; bg.position.y = Math.pow(Math.abs(Math.sin(bw * 0.5)), 1.3) * (bu % 2 ? 0.26 : 0.17); bg.position.z = Math.sin(t * 1.9 + bu * 1.7) * 0.07; } }   // the fans jump up and down, each row out of step
           if (sd.nx && sd.nx.boat.visible) { sd.nx.boat.position.y = BOATY + Math.sin(t * 1.1 + sd.grp.id) * 0.07; sd.nx.boat.rotation.z = Math.sin(t * 0.9 + sd.grp.id) * 0.05; }   // boats ride the swell
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
             for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.rotation.z = Math.sin(t * 3 + sw.ph) * 0.35; sw.g.rotation.x = Math.sin(t * 2.2 + sw.ph) * 0.12; }
@@ -4458,8 +4479,7 @@
             if (p.circ) { var cc = p.circ; cc.a += dt * cc.w; var sg = cc.w > 0 ? 1 : -1; p.root.position.set(cc.x + Math.cos(cc.a) * cc.r, 0.28, cc.z + Math.sin(cc.a) * cc.r); p.root.rotation.y = Math.atan2(-Math.sin(cc.a) * sg, Math.cos(cc.a) * sg); }
             if (p.walk) { p.root.position.z += p.walk * dt; if (Math.abs(p.root.position.z) > 7.3) { p.walk = 0; p.mode = 'idle'; } }
             var wz = gz + p.root.position.z;                                   // world z (runner is at 0, camera behind at +z)
-            p.root.visible = wz > -92 && wz < 14;                              // far ones are lost in the haze anyway: skip drawing them
-            if (!p.root.visible) continue;
+            if (gz < -94 || gz > 18) continue;                                 // a whole pavement at a time: far ones are lost in the haze anyway
             anyP = true;
             if (wz <= -19) continue;                                           // far away: the joints stop animating (still one draw call)
             var near = false;                                                  // townspeople mind their own business: they never turn toward or wave at the runner
@@ -4470,7 +4490,7 @@
             p.wave += ((near && p.waver ? 1 : 0) - p.wave) * Math.min(1, dt * (near ? 9 : 2.5));
             animPerson(p, dt, t);
           }
-          sd.crowd.visible = anyP; if (anyP) sd.crowd.trim();
+          sd.crowd.visible = anyP; if (anyP) { sd.crowd.trim(gz < -21); var rest = gz < -30 && (sd.tick = (sd.tick || i) + 1) % 4 !== 0; sd.crowd.rest = rest; for (j = 0; j < sd.people.length; j++) sd.people[j].root.resting = rest && !sd.people[j].food.visible; }
         }
         CR.end();
       }
@@ -4481,9 +4501,9 @@
      Soft drifting clouds and a warm sun glow sit above it. */
   Ent.createSky = function (scene, horizon) {
     var m = new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
+      side: T.BackSide, depthWrite: false, depthTest: true, fog: false,
       uniforms: { top: { value: new T.Color(0x1f63c9) }, mid: { value: new T.Color(0x6fb8ee) }, hor: { value: new T.Color(horizon) }, sun: { value: new T.Color(0xffe6b0) }, time: { value: 0 }, night: { value: 0 } },
-      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99999; }',
       fragmentShader: 'uniform vec3 top, mid, hor, sun; uniform float time, night; varying vec3 vD; vec3 dN;\n' +
         'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
         'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
@@ -4500,7 +4520,7 @@
         ' if (night > 0.01 && h > 0.05) { vec2 sq = dN.xz / (h + 0.3) * 46.0, sp = floor(sq); float hs = hash(sp); vec2 so = fract(sq) - 0.3 - 0.4 * vec2(hash(sp + 7.0), hash(sp + 13.0)); float st = step(0.94, hs) * smoothstep(0.1 + 0.14 * fract(hs * 91.0), 0.02, length(so)); float tw = 0.6 + 0.4 * sin(time * 3.0 + hash(sp) * 40.0); c += vec3(1.0, 0.95, 0.85) * st * tw * night * smoothstep(0.05, 0.3, h); }\n' +
         ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}'
     });
-    var dome = new T.Mesh(new T.SphereGeometry(150, 32, 18), m); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+    var dome = new T.Mesh(new T.SphereGeometry(150, 32, 18), m); dome.renderOrder = 1000; dome.frustumCulled = false; scene.add(dome);
     return dome;
   };
 

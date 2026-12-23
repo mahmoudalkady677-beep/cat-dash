@@ -33,11 +33,23 @@
 
   /* ---------- renderer / scene ---------- */
   var canvas = $('view');
+  T.ShaderChunk.colorspace_fragment += '\n { float lumA = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)); gl_FragColor.rgb = clamp(mix(vec3(lumA), gl_FragColor.rgb, 1.2) * 1.05 - 0.028, 0.0, 1.0); }';   // richer, deeper colours everywhere
+  /* hidden things cost nothing: while the scene is being drawn, branches that are not on show (or are resting, see the far pavements)
+     are skipped when positions are worked out, and are brought up to date the moment they appear */
+  (function () {
+    var base = T.Object3D.prototype.updateMatrixWorld, drawing = false;
+    T.Object3D.prototype.updateMatrixWorld = function (force) {
+      if (drawing && (!this.visible || this.resting)) { this.staleM = true; return; }
+      if (this.staleM) { this.staleM = false; force = true; }
+      base.call(this, force);
+    };
+    T.Scene.prototype.updateMatrixWorld = function (force) { drawing = true; try { base.call(this, force); } finally { drawing = false; } };
+  })();
   var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
   var HORIZON = 0xf6dcb8;                       // fog colour == sky colour at the horizon
   renderer.setClearColor(HORIZON);
   var scene = new T.Scene();
-  scene.fog = new T.Fog(HORIZON, 40, 96);
+  scene.fog = new T.Fog(HORIZON, 54, 100);
   var camera = new T.PerspectiveCamera(60, 1, 0.1, 220);
   var hemi = new T.HemisphereLight(0xdcecff, 0x9a8a76, 2.1); scene.add(hemi);
   var sun = new T.DirectionalLight(0xfff0d0, 2.6); sun.position.set(-5, 12, 8); scene.add(sun);
@@ -73,7 +85,7 @@
 
   /* ---------- time of day: sunny day -> sunset -> neon night, one step every 1,000 score points ---------- */
   var ATM = [
-    { hor: 0xebeadf, top: 0x0f55d6, mid: 0x4aa8f4, sun: 0xffe6b0, hemiS: 0xfff4e4, hemiG: 0x8a7a66, hemiI: 1.9, sunC: 0xffe6b8, sunI: 3.1, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
+    { hor: 0xf6d3a0, top: 0x0f55d6, mid: 0x4aa8f4, sun: 0xffe6b0, hemiS: 0xfff4e4, hemiG: 0x8a7a66, hemiI: 1.9, sunC: 0xffe6b8, sunI: 3.1, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
     { hor: 0xf2a07a, top: 0x3b3f94, mid: 0xe58a74, sun: 0xffb070, hemiS: 0xffd2b0, hemiG: 0x806060, hemiI: 1.9, sunC: 0xff9a58, sunI: 2.3, rimC: 0xff8fb0, rimI: 1.5, night: 0.3 },
     { hor: 0x2d2560, top: 0x050722, mid: 0x1b1b52, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 },
     { hor: 0xf7c88a, top: 0x2a6bc2, mid: 0xefb878, sun: 0xffd27a, hemiS: 0xfff0d8, hemiG: 0xa08a6a, hemiI: 2.0, sunC: 0xffd890, sunI: 2.8, rimC: 0xffd0a0, rimI: 1.4, night: 0 }
@@ -251,13 +263,13 @@
   }
   function wxApply() {                                                                    // overlay on the time-of-day colours: storm greys, wet road, lightning flash
     var k = WX.k, f = WX.flash;
-    if (k <= 0 && f <= 0) { if (world.roadMat.roughness < 0.949) { world.roadMat.roughness = 0.95; world.roadMat.color.setScalar(1); } scene.fog.far = 96; return; }
+    if (k <= 0 && f <= 0) { if (world.roadMat.roughness < 0.949) { world.roadMat.roughness = 0.95; world.roadMat.color.setScalar(1); } scene.fog.far = 100; return; }
     var c = scene.fog.color; c.lerp(stormC, 0.62 * k); if (f > 0) c.lerp(whiteC, 0.6 * f);
     renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
     var su = sky.material.uniforms; su.top.value.lerp(stormTop, 0.7 * k); su.mid.value.lerp(stormMid, 0.65 * k);
     if (f > 0) { su.top.value.lerp(whiteC, 0.35 * f); su.mid.value.lerp(whiteC, 0.5 * f); }
     hemi.intensity = hemi.intensity * (1 - 0.14 * k) + 4.4 * f; sun.intensity *= (1 - 0.3 * k);
-    scene.fog.far = 96 - 18 * k;
+    scene.fog.far = 100 - 18 * k;
     world.roadMat.roughness = 0.95 - 0.7 * k; world.roadMat.color.setScalar(1 - 0.22 * k);
   }
   var particles = Ent.createParticles(scene, 360);
@@ -2562,7 +2574,7 @@
         else G.calm = 0;
       }
       step(dt);
-      if ((G.state === 'menu' || G.state === 'intro') && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
+      if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && !G.prebuilt && (G.pbT = (G.pbT || 0) + raw) > 0.12) {      // menu idle time: build the next street event / vehicle variant
         G.pbT = 0; G.pbSkip = true;
         var pm = null; if (G.wedBuilt) try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
         if (!pm && !G.wedBuilt) { var ws2 = wedPool['1'].length ? '-1' : '1', wr = Ent.createWedding(+ws2); wedPool[ws2].push(wr); if (ws2 === '-1') G.wedBuilt = true; try { renderer.compile(wr, camera, scene); upTex(wr); preUpload(wr); } catch (e) {} }          // the two weddings (the heaviest) are built first, so the first one never hitches a run
