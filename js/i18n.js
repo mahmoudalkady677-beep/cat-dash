@@ -16,7 +16,7 @@
     '‹ BACK': 'رجوع ›', 'BACK': 'رجوع', '▶ TRY FREE RUN': 'جرّب جولة مجانية ▶', 'TAP TO SAY HI · DRAG TO SPIN': 'اضغط عشان يسلّم · اسحب عشان يلف',
     'CHARACTERS': 'الشخصيات', 'CATS': 'القطط', 'UPGRADES': 'الترقيات', 'COMMON': 'عادي', 'RARE': 'نادر', 'EPIC': 'ملحمي', 'LEGENDARY': 'أسطوري',
     'EQUIPPED': 'مُجهَّز', 'SELECT': 'اختيار', 'CONFIRM?': 'تأكيد؟', 'MAXED': 'أقصى مستوى', 'POWER-UPS': 'الدعمات', 'Longer power-ups, level by level.': 'دعمات أطول مع كل مستوى.',
-    'MAGNET': 'المغناطيس', '2X SCORE': 'سكور ×٢', '2X SCORE!': 'سكور ×٢!', 'SHIELD': 'الدرع', 'SUPER SNEAKERS': 'الحذاء السريع', 'MEOW': 'مياو',
+    'MAGNET': 'المغناطيس', '2X SCORE': 'سكور ×2', '2X SCORE!': 'سكور ×2!', 'SHIELD': 'الدرع', 'SUPER SNEAKERS': 'الحذاء السريع', 'MEOW': 'مياو',
     /* leaderboard */
     'LEADERBOARD': 'المتصدرين', 'WORLD': 'العالم', 'MY RUNS': 'جولاتي',
     /* missions */
@@ -34,7 +34,7 @@
     'Warm & friendly street cat': 'قطة شوارع ودودة وطيبة', 'Soft, cute and curious': 'ناعمة ولذيذة وفضولية', 'Deep, cool and sneaky': 'هادية وكول وشاطرة في التسلل', 'Energetic and playful': 'نشيطة ولعوبة', 'Fluffy royal cat, golden collar': 'قطة ملكية مكرفسة بطوق دهبي', 'Red headband & ninja aura': 'رباط راس أحمر وهالة نينجا',
     'Street Adventurer': 'مغامر الشوارع', 'Pop & Skate Star': 'نجمة البوب والسكيت', 'Temple Explorer': 'مستكشف المعابد', 'Acrobatic Ninja': 'نينجا بهلوانية', 'Cosmic Heroine': 'بطلة الفضاء', 'Golden Guardian': 'الحارس الدهبي',
     'Spiky hair & hoodie vest': 'شعر شائك وجاكيت بقلنسوة', 'Pigtails & glowing skates': 'ضفيرتين وسكيت منوّر', 'Explorer hat, vest & scarf': 'قبعة مستكشف وصدرية وكوفية', 'Ninja headband & scarf': 'رباط نينجا وكوفية', 'Glowing visor & hero cape': 'نظارة منوّرة وعباية بطلة', 'Gold armour, cape & aura': 'درع دهبي وعباية وهالة',
-    '+10% score · 5s start magnet': '+10% نقاط · مغناطيس ٥ ثواني في البداية', '+15% power-up time · 8s start high-jump': '+15% وقت الدعمات · قفزة عالية ٨ ثواني في البداية', '+15% coins earned · wider MEOW': '+15% عملات · مواء أوسع', 'Free Shield every run · Shield lasts longer': 'درع مجاني كل جولة · الدرع أطول', '+25% magnet · 2x coin chance · 2x score at start': '+25% مغناطيس · فرصة عملة ×2 · نقاط ×2 في البداية', 'LEVEL': 'المستوى', '+10% score': '+10% نقاط', '+15% score': '+15% نقاط', '+10% coins earned': '+10% عملات أكتر', '+15% coins earned': '+15% عملات أكتر', '+15% power-up time': '+15% وقت الدعمات', 'Free Shield every run': 'درع مجاني كل جولة', '+25% magnet · 2x coin chance': '+25% مغناطيس · فرصة عملة ×2'
+    '+10% score · 5s start magnet': '+10% نقاط · مغناطيس 5 ثواني في البداية', '+15% power-up time · 8s start high-jump': '+15% وقت الدعمات · قفزة عالية 8 ثواني في البداية', '+15% coins earned · wider MEOW': '+15% عملات · مواء أوسع', 'Free Shield every run · Shield lasts longer': 'درع مجاني كل جولة · الدرع أطول', '+25% magnet · 2x coin chance · 2x score at start': '+25% مغناطيس · فرصة عملة ×2 · نقاط ×2 في البداية', 'LEVEL': 'المستوى', '+10% score': '+10% نقاط', '+15% score': '+15% نقاط', '+10% coins earned': '+10% عملات أكتر', '+15% coins earned': '+15% عملات أكتر', '+15% power-up time': '+15% وقت الدعمات', 'Free Shield every run': 'درع مجاني كل جولة', '+25% magnet · 2x coin chance': '+25% مغناطيس · فرصة عملة ×2'
   };
   var NAMES = { Oliver: 'أوليفر', Cleo: 'كليو', Bagio: 'باجيو', Simba: 'سيمبا', Dotty: 'دوتي', Ryu: 'ريو', Dash: 'داش', Aria: 'آريا', Finn: 'فين', Maya: 'مايا', Nova: 'نوفا', Atlas: 'أطلس' };
   var NAMES_UP = {}; Object.keys(NAMES).forEach(function (k) { NAMES_UP[k.toUpperCase()] = NAMES[k]; AR[k] = NAMES[k]; });

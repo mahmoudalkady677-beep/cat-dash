@@ -2449,7 +2449,7 @@
       Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : p.kind === 'double' ? 0xffc83d : p.kind === 'hover' ? 0x6ff3ff : 0x4de3d1, 24, 6, 2);
       missionEvent('power', 1);
       if (p.kind === 'magnet') { P.magnetMax = P.magnet = upDur('magnet'); toast('MAGNET!'); }
-      else if (p.kind === 'double') { P.dblMax = P.dbl = upDur('dbl'); toast(L('سكور ×٢!', '2X SCORE!')); }
+      else if (p.kind === 'double') { P.dblMax = P.dbl = upDur('dbl'); toast(L('سكور ×2!', '2X SCORE!')); }
       else if (p.kind === 'hover') { if (HV.active) { HV.charges++; toast(L('سكوتر زيادة!', 'EXTRA SCOOTER!')); } else { HV.charges++; summonScooter(); } }
       else if (p.kind === 'sneakers') { P.sneakersMax = P.sneakers = upDur('sneakers'); toast('SUPER SNEAKERS!'); }
       else { P.shield = true; P.shieldMax = P.shieldT = upDur('shield'); toast('SHIELD!'); }
@@ -2492,7 +2492,7 @@
       var catV = shopTab === 'cats', sf = sk3;      // cats tab: look at the cat on his back
       if (catV) tmpV.set(portrait ? 0.5 : 0.2, portrait ? 2.1 : 1.7, portrait ? -5.8 : -3.6); else tmpV.set(portrait ? 0 : -0.2, portrait ? 2.0 : 1.5, portrait ? 7.6 : 5.6);
       menuPos.lerp(tmpV, sf);
-      if (catV) tmpV.set(portrait ? 0.35 : 0, portrait ? 1.0 : 1.1, 0); else tmpV.set(portrait ? 0 : 1.6, portrait ? 0.55 : 1.0, 0);
+      if (catV) tmpV.set(portrait ? 0.35 : 0, portrait ? 0.35 : 1.1, 0); else tmpV.set(portrait ? 0 : 1.6, portrait ? -0.15 : 1.0, 0);
       menuLook.lerp(tmpV, sf);
     }
     var target = (G.state === 'menu') ? 0 : 1;
