@@ -1153,10 +1153,12 @@
       var o = obstacles[i]; if (o.dead || !LS_P[o.type] || !(o.vz > 2)) continue;
       var z = o.mesh.position.z;
       if (o.ls == null) o.ls = Math.random() < LS_P[o.type] ? 0 : 9;                 // 0 = wants to switch, 9 = never
+      var room = -z / (G.speed + o.vz) - 1.05;                                      // seconds left for the blinker: 0.6 s to drift across + 0.45 s in the new lane before it reaches the hero
+      if (o.ls === 0 && z < -58 && z > -90 && room < 0.45) o.ls = 9;                 // too late at this speed: it keeps its lane, never a surprise swerve
       if (o.ls === 0 && z < -58 && z > -90 && !TUT.on) {
         o.lsWait = (o.lsWait || 0) - dt; if (o.lsWait > 0) continue; o.lsWait = 0.35;
         var cands = [o.lane - 1, o.lane + 1].filter(function (l) { return l >= -1 && l <= 1; }); if (Math.random() < 0.5) cands.reverse();
-        for (var c = 0; c < cands.length; c++) if (laneShiftOk(o, cands[c])) { o.lsTo = cands[c]; o.ls = 1; o.lsT = 0.8; o.sig = lx(cands[c]) > o.x ? 1 : -1; o.lsFrom = o.x; o.lane = cands[c]; break; }   // lane reserved as soon as it signals
+        for (var c = 0; c < cands.length; c++) if (laneShiftOk(o, cands[c])) { o.lsTo = cands[c]; o.ls = 1; o.lsT = Math.min(0.8, room); o.sig = lx(cands[c]) > o.x ? 1 : -1; o.lsFrom = o.x; o.lane = cands[c]; break; }   // lane reserved as soon as it signals
       } else if (o.ls === 0 && z >= -58) o.ls = 9;
       else if (o.ls === 1) { o.lsT -= dt; if (o.lsT <= 0) { o.ls = 2; o.lsP = 0; } }
       else if (o.ls === 2) {
