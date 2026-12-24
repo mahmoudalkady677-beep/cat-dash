@@ -76,6 +76,7 @@
     }
     for (i = 0; i < WEDS.length; i++) for (j = -4; j <= 4; j += 2) SHD.add(0, WEDS[i].side * 4.15, 0.296, WEDS[i].z + j, 1.7, 3.2);
     if (flat) for (i = 0; i < obstacles.length; i++) { var o = obstacles[i]; z = o.mesh.position.z; if (o.dead || !o.mesh.visible || z < -80 || z > 8 || o.hit.wide || o.hit.slide || o.hit.isl) continue; SHD.add(0, o.mesh.position.x, 0.018, z, o.hit.halfW * 2.9 + 0.3, o.hit.halfD * 2.6 + 0.5); }
+    if (BKR.on && BKR.z > -80) SHD.add(0, BKR.s * 3.52, 0.02 + gh(BKR.z), BKR.z, 1.1, 2.6);
     SHD.end();
   }
   /* ---------- bridges and tunnels: FEAT holds the structures on the road; gh(z) is the road height at z ---------- */
@@ -466,7 +467,7 @@
   function barW(el, key, f) { setStyle(el.querySelector('i'), key, 'width', (Math.round(Math.max(0, Math.min(1, f)) * 200) / 2) + '%'); }
 
   /* ---------- run lifecycle ---------- */
-  function clearEntities() { clearWeds(); clearRoads();
+  function clearEntities() { clearWeds(); clearRoads(); bakerOff();
     obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles.length = 0;
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear();
@@ -504,7 +505,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.nextCrate = 120 + Math.random() * 120; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
-    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
+    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); bakerOff(); G.nextBaker = 150 + Math.random() * 100; G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -939,7 +940,7 @@
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
-    Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.chantStop();
+    Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop();
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
@@ -1046,7 +1047,7 @@
     showScreen('over'); showTrialOffer();
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.chantStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
     G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
@@ -1247,17 +1248,37 @@
     G.rdAt = G.dist + 17; G.rdTry = G.dist + 70;
     if (!G.rdQ.length) G.nextRoad = G.dist + 170 + Math.random() * 130;
   }
+  /* the bread man pedals along the kerb the same way as the runner; never beside a wedding, an accident, a crossing, a bridge or a tunnel */
+  var BKR = { on: false, z: 0, s: 1 };
+  function bakerOff() { if (BKR.on) { BKR.on = false; scene.remove(Ent.baker); } }
+  function bakerBlocked() {                                            // something wide just ahead of him: he waits by the kerb instead of riding into it
+    var z = BKR.z, i, o, d; for (i = 0; i < FEAT.length; i++) if (FEAT[i].z < z + 3 && FEAT[i].z > z - 12) return true;
+    for (i = 0; i < WEDS.length; i++) if (Math.abs(WEDS[i].z + 5 - z) < 13) return true;
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.dead || !(o.hit.wide || o.event || o.hit.halfW > 1.12)) continue; d = z - o.mesh.position.z; if (d > -1 && d < o.hit.halfD + 7) return true; }
+    return false;
+  }
+  function updateBaker(step, dt) {
+    if (!BKR.on) {
+      if (TUT.on || G.dist < G.nextBaker || !ASPH[world.stage()] || !roadFree(-84, 40) || !WEDS.every(function (w) { return w.z > 20; })) return;
+      var b = Ent.baker || (Ent.baker = Ent.createBaker()); BKR.on = true; BKR.s = Math.random() < 0.5 ? -1 : 1; BKR.z = -92; BKR.v = 3.4; BKR.p = 0; b.rotation.y = Math.PI; scene.add(b); G.nextBaker = G.dist + 520 + Math.random() * 320;
+    }
+    BKR.v += ((bakerBlocked() ? 0 : 3.4) - BKR.v) * Math.min(1, dt * 5); BKR.p += BKR.v * dt; BKR.z += step - BKR.v * dt; if (BKR.z > 14) { bakerOff(); return; }
+    Ent.baker.position.set(BKR.s * 3.52, gh(BKR.z), BKR.z); Ent.baker.userData.anim(BKR.p, 1);
+  }
   /* the delivery bike: beeps far away and again just before it slips past between two lanes */
   function moto(z) {
     var l = Math.random() < 0.5 ? -0.5 : 0.5, o = addObs('moto', l, z); if (!o.skipped) launch(o, 8 + Math.random() * 2); return o;
   }
   function updateMotos() {
+    var mk = 0, mp = 0, mr = 1;
     for (var i = 0; i < obstacles.length; i++) {
       var o = obstacles[i]; if (o.type !== 'moto' || o.dead) continue; var z = o.mesh.position.z;
       o.mesh.rotation.z = Math.sin(G.t * 3.1 + o.lane) * 0.05; if (G.state !== 'playing') continue;
+      var mq = z < 0 ? Math.pow(Math.max(0, 1 + z / 78), 1.8) : Math.max(0, 1 - z / 26); if (mq > mk) { mk = mq; mp = Math.max(-0.8, Math.min(0.8, (o.mesh.position.x - P.x) * 0.5)); mr = 1.12 - 0.24 / (1 + Math.exp(-z / 2.2)); }   // engine: nearest bike wins
       if (!o.b1 && z > -66) { o.b1 = 1; Sfx.horn('moto'); if (!G.motoSaid) { G.motoSaid = true; toast(L('موتوسيكل دليفري! 🛵', 'DELIVERY BIKE! 🛵'), true); } }
       else if (!o.b2 && z > -30) { o.b2 = 1; Sfx.horn('moto'); }
     }
+    Sfx.motoLoop(mk, mp, mr);
   }
   /* the planted island fills the centre lane: the runner takes its right or its left side and cannot step onto it */
   function islandAt(ahead) { for (var i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if (o.hit.isl && !o.dead && o.mesh.position.z + o.hit.halfD > -ahead && o.mesh.position.z - o.hit.halfD < 0.4) return o; } return null; }
@@ -2317,7 +2338,7 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; o.pz = o.mesh.position.z; o.mesh.position.z += step + (o.vz || 0) * dt; if (o.type === 'pedestrian') { o.lift = Math.abs(Math.sin(G.t * 9 + o.x * 3)) * 0.07; o.mesh.rotation.z = Math.sin(G.t * 9 + o.x * 3) * 0.05; }
       if (o.vx) { o.x += o.vx * dt; o.mesh.position.x = o.x; if (Math.abs(o.x) > 7 && o.x * o.vx > 0) o.vx = 0; } }
     updateXings(dt, step, G.t); Ent.updateHerd(G.t, obstacles); Ent.updateRural(G.t, dt, obstacles);
-    updateWeds(dt, step); updateRoads(step); updateMotos();
+    updateWeds(dt, step); updateRoads(step); updateMotos(); updateBaker(step, dt);
     for (i = FEAT.length - 1; i >= 0; i--) { var ft = FEAT[i]; ft.z += step; ft.mesh.position.z = ft.z; if (ft.z - ft.L > 34) { scene.remove(ft.mesh); FEAT.splice(i, 1); } }
     world.setGround(FEAT.length ? gh : null); G.ground = gh(0);
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
@@ -2656,6 +2677,7 @@
 
   function step(dt) {
     var menuSpeed = 0;
+    if (G.state !== 'playing' && Sfx._moto) Sfx.motoLoop(0, 0, 1);
     if (G.state === 'playing') updatePlaying(dt);
     else if (G.state === 'intro') updateIntro(dt);
     else if (G.state === 'story') updateStory(dt);
@@ -2670,7 +2692,7 @@
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
     updateWeather(dt); updateAtmosphere(dt);
     world.update(dt, ws); groundLife(dt, ws);
-    world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10);
+    world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10, G.dogTimer > 0);
     Ent.updateFx(performance.now() / 1000, obstacles);
     Ent.updateDrivers(performance.now() / 1000, obstacles, P.x);
     Ent.updateVehicles(performance.now() / 1000, (G.state === 'paused' || G.state === 'ad') ? 0 : dt * (TUT.on ? TUT.fz : 1), obstacles, Math.max(0, Math.min(1, atmN)));
@@ -2783,6 +2805,6 @@
     spawn: function (type, lane, z) { return addObs(type, lane, z); }, drive: function (type, lane, z, v) { return drive(type, lane, z, v); }, buffalo: function (l, z) { return buffalo(l, z); }, stageTick: stageTick, patterns: PATTERNS, feature: function (z) { return feature(z); }, FEAT: FEAT, gh: gh,
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
-    wedding: function (side, z) { return spawnWedding(side, z); }, putRoad: putRoad, ROADS: ROADS, moto: moto, WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
+    wedding: function (side, z) { return spawnWedding(side, z); }, BKR: BKR, putRoad: putRoad, ROADS: ROADS, moto: moto, WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
   };
 })();

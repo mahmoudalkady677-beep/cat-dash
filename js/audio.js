@@ -106,6 +106,10 @@
     horn: function (kind) {                // friendly cartoon "beep-beep": squeaky for tuk-tuks, rounder for cars, deeper for trucks
       if (!this.ctx || this.muted) return;
       var f = kind === 'moto' ? 930 : kind === 'tuktuk' ? 780 : kind === 'truck' ? 300 : kind === 'taxi' ? 470 : 400;
+      if (kind === 'moto') {               // a scooter's "teet-teet", clear above the music
+        for (var m = 0; m < 2; m++) { this.tone(620, 0.13, { type: 'square', vol: 0.17, delay: m * 0.19, filter: 'lowpass', ff: 2600, to: 612 }); this.tone(784, 0.13, { type: 'square', vol: 0.12, delay: m * 0.19, filter: 'lowpass', ff: 2600 }); }
+        return;
+      }
       for (var i = 0; i < 2; i++) {
         this.tone(f, 0.11, { type: 'square', vol: 0.05, delay: i * 0.17, filter: 'lowpass', ff: 1700, to: f * 0.98 });
         this.tone(f * 1.26, 0.11, { type: 'square', vol: 0.035, delay: i * 0.17, filter: 'lowpass', ff: 1700 });
@@ -472,6 +476,21 @@
       this.noise(3.0, { type: 'lowpass', f0: 560, f1: 70, q: 0.7, vol: 1.0, attack: 0.12 });
       this.noise(1.8, { type: 'lowpass', f0: 280, f1: 50, q: 0.7, vol: 0.8, attack: 0.3, delay: 0.55 });
       this.tone(64, 2.4, { to: 30, vol: 0.55, attack: 0.1 });
+    },
+    motoLoop: function (k, pan, rate) {      // the delivery bike's engine: swells as it comes, on its own side, and drops in pitch once it has gone by
+      var c = this.ctx; if (!c || !this.noiseBuf) return;
+      var M = this._moto, on = k > 0.01 && !this.muted;
+      if (!M) {
+        if (!on) return;
+        var g = c.createGain(), puff = c.createGain(), lp = c.createBiquadFilter(), a = c.createOscillator(), b = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), n = c.createBufferSource(), nf = c.createBiquadFilter(), ng = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null;
+        g.gain.value = 0; puff.gain.value = 0.62; lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 1.2; a.type = 'sawtooth'; b.type = 'square'; l.type = 'sine'; lg.gain.value = 0.38; n.buffer = this.noiseBuf; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 900; nf.Q.value = 0.8; ng.gain.value = 0.5;
+        a.connect(lp); b.connect(lp); lp.connect(puff); n.connect(nf); nf.connect(ng); ng.connect(puff); l.connect(lg); lg.connect(puff.gain); puff.connect(g); if (pn) { g.connect(pn); pn.connect(this.master); } else g.connect(this.master);
+        M = this._moto = { g: g, a: a, b: b, l: l, n: n, pn: pn, out: pn || g, off: 0 }; [a, b, l].forEach(function (o) { o.frequency.value = 100; o.start(); }); n.start();
+      }
+      var t = c.currentTime;
+      if (on) { M.off = 0; M.g.gain.setTargetAtTime(Math.min(1, k) * 0.5, t, 0.05); M.a.frequency.setTargetAtTime(118 * rate, t, 0.04); M.b.frequency.setTargetAtTime(59 * rate, t, 0.04); M.l.frequency.setTargetAtTime(29.5 * rate, t, 0.04); if (M.pn) M.pn.pan.setTargetAtTime(pan, t, 0.05); return; }
+      if (!M.off) { M.off = t; M.g.gain.setTargetAtTime(0, t, 0.08); }
+      else if (t - M.off > 0.8) { [M.a, M.b, M.l, M.n].forEach(function (o) { try { o.stop(); o.disconnect(); } catch (e) {} }); try { M.out.disconnect(); } catch (e) {} this._moto = null; }
     },
     rainSet: function (k) {                                                  // steady rain hiss, follows the storm intensity
       var c = this.ctx; if (!c || !this.noiseBuf) return;

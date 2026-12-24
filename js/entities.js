@@ -1048,7 +1048,7 @@
   function bar(x, z0, y0, z1, y1, w, c, p) { var dz = z1 - z0, dy = y1 - y0, m = box(w, Math.sqrt(dz * dz + dy * dy), w, c, x, (y0 + y1) / 2, (z0 + z1) / 2, p); m.rotation.x = Math.atan2(dz, dy); return m; }
   function lampF(x, y, z, r, p) { cyl(r * 1.22, r * 1.22, 0.05, 0xd5dae0, x, y, z, p, 14).rotation.x = Math.PI / 2; cyl(r, r, 0.08, 0xfff2b8, x, y, z + 0.01, p, 14).rotation.x = Math.PI / 2; }
   function shine() {}                                                    // (the glass now makes its own reflections)
-  var plateM = null;
+  var plateM = null, motoGlow = null, MOTO_K = 1.38;
   function plate(y, z, p) {                                             // Egyptian number plate: blue strip with "مصر", the digits below
     if (!plateM) plateM = new T.MeshLambertMaterial({ map: arTex(128, 48, function (c, w, h) { c.fillStyle = '#f7f7f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#3f8fd0'; c.fillRect(0, 0, w, 15); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 13px Cairo, Arial'; c.fillText('مصر   EGYPT', w / 2, 8); c.fillStyle = '#15171c'; c.font = '900 25px Cairo, Arial'; c.fillText('٢٧٤١  م ن', w / 2, 33); c.strokeStyle = '#15171c'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2); }) });
     box(0.54, 0.2, 0.02, 0x23262d, 0, y, z - Math.sign(z) * 0.008, p); var m = new T.Mesh(boxG(0.5, 0.17, 0.02), plateM); m.position.set(0, y, z); p.add(m);
@@ -1602,7 +1602,7 @@
       box(0.22, 0.04, 0.05, tk, -0.42, 0.8, 0, g); box(0.22, 0.04, 0.05, tk, 0.42, 0.84, 0, g);    // handles
       hit = { halfW: 1.0, halfD: 0.45, y0: 0, y1: 1.1, color: 0x1f5f9e };
     } else if (type === 'moto') {                                            // موتوسيكل الدليفري: a slim scooter that slips between two lanes, rider in a helmet, big box behind
-      var mr = lam([0xe4342b, 0x1f8f5a, 0xf08a1c][vi % 3]), mk = 0x1b1d22, sk = 0xc98e62, jk = lam([0x23324f, 0x2b2b30, 0x1f4f8a][vi % 3]), hm = lam([0xf4f4f0, 0xe4342b, 0x1b1d22][vi % 3]);
+      var mr = lam([0xe4342b, 0x1f8f5a, 0xf08a1c][vi % 3]), mk = 0x1b1d22, sk = 0xc98e62, jk = lam([0xff7a14, 0xc6e01e, 0xff7a14][vi % 3]), hm = lam([0xffffff, 0xffd21f, 0xffffff][vi % 3]);   // bright delivery jacket and helmet, seen from far off
       [-0.72, 0.74].forEach(function (z) { cyl(0.27, 0.27, 0.13, mk, 0, 0.27, z, g, 16).rotation.z = Math.PI / 2; cyl(0.15, 0.15, 0.15, 0xc9ced8, 0, 0.27, z, g, 12).rotation.z = Math.PI / 2; });
       prof([[-0.98, 0.42], [-0.45, 0.36], [0.28, 0.3], [0.34, 0.4], [-0.3, 0.44], [-0.42, 0.72], [-0.98, 0.74]], 0.32, 0.05, mr, g);          // tail and footboard
       prof([[0.36, 0.3], [0.5, 0.34], [0.72, 1.0], [0.62, 1.04], [0.34, 0.42]], 0.44, 0.05, mr, g);                                      // leg shield
@@ -1614,10 +1614,12 @@
         limbM(0.085, lam(0x2f3a4f), q * 0.1, 0.92, -0.28, q * 0.17, 0.86, 0.14, g); limbM(0.07, lam(0x2f3a4f), q * 0.17, 0.86, 0.14, q * 0.15, 0.44, 0.1, g); box(0.11, 0.09, 0.26, 0x15161a, q * 0.15, 0.43, 0.18, g);
         limbM(0.07, jk, q * 0.22, 1.42, -0.2, q * 0.31, 1.17, 0.08, g); limbM(0.058, jk, q * 0.31, 1.17, 0.08, q * 0.27, 1.16, 0.5, g); sph(0.065, sk, q * 0.27, 1.17, 0.54, g);
       });
-      limbM(0.185, jk, 0, 0.98, -0.3, 0, 1.36, -0.2, g); box(0.34, 0.05, 0.02, 0xf2f2dc, 0, 1.2, -0.05, g); cyl(0.06, 0.07, 0.12, sk, 0, 1.55, -0.17, g, 10);
+      limbM(0.185, jk, 0, 0.98, -0.3, 0, 1.36, -0.2, g); box(0.36, 0.06, 0.02, 0xffffff, 0, 1.2, -0.05, g); box(0.36, 0.06, 0.02, 0xffffff, 0, 1.08, -0.08, g); cyl(0.06, 0.07, 0.12, sk, 0, 1.55, -0.17, g, 10);
       sph(0.125, sk, 0, 1.68, -0.12, g, 1, 1.1, 1); sph(0.178, hm, 0, 1.75, -0.16, g, 1, 0.98, 1.08); box(0.27, 0.05, 0.05, 0x16202c, 0, 1.81, 0.02, g).rotation.x = -0.25; sph(0.105, sk, 0, 1.68, -0.055, g, 1.05, 1.1, 1); [-1, 1].forEach(function (q) { sph(0.017, 0x15161a, q * 0.045, 1.71, 0.045, g); }); box(0.07, 0.012, 0.02, 0x7a2a22, 0, 1.635, 0.043, g); box(0.24, 0.03, 0.05, 0x15161a, 0, 1.575, -0.08, g);
       box(0.56, 0.52, 0.5, mr, 0, 1.16, -0.86, g); box(0.6, 0.05, 0.54, 0xf6f1de, 0, 1.43, -0.86, g); box(0.58, 0.07, 0.52, 0xf6f1de, 0, 1.0, -0.86, g);
-      hit = { halfW: 0.34, halfD: 1.0, y0: 0, y1: 1.85, color: 0xe4342b, tall: true };
+      motoGlow = motoGlow || new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: canvasTex(64, 64, function (c) { var q = c.createRadialGradient(32, 32, 2, 32, 32, 32); q.addColorStop(0, 'rgba(255,250,220,1)'); q.addColorStop(0.3, 'rgba(255,226,140,0.55)'); q.addColorStop(1, 'rgba(255,210,110,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) });
+      var mgl = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), motoGlow); mgl.position.set(0, 1.02, 0.86); g.add(mgl);                            // headlight on, day and night
+      hit = { halfW: 0.42, halfD: 1.3, y0: 0, y1: 2.3, color: 0xe4342b, tall: true };
     } else if (type === 'island') {                                          // جزيرة: a planted island in the middle of the street (centre lane), low enough never to hide the road
       var IL = 17, kb = new T.MeshLambertMaterial({ map: stripeTexR('#f4f2ea', '#22252b') });
       [-1, 1].forEach(function (q) { for (var z = 0; z < 17; z++) box(0.2, 0.3, 2, z % 2 ? 0xf6f4ec : 0x23262c, q * 0.86, 0.15, -IL + 1 + z * 2, g); });
@@ -1783,7 +1785,7 @@
   Ent.createObstacle = function (type) {
     var vi = type === 'taxi' ? pick([0, 0, 0, 1, 2, 3, 4, 5]) : type === 'van' ? (Math.random() * (VAN_COLORS.length + 2)) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck' || type === 'moto') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 3) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
-    var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type };
+    var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type }; if (type === 'moto') m.scale.setScalar(MOTO_K);
     if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
       o.ap = {}; ['head', 'leg0', 'leg1', 'leg2', 'leg3', 'neck', 'chead', 'jaw', 'bed', 'bod', 'arms'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.ap[n] = c; });
       o.ph = Math.random() * 6;
@@ -2028,11 +2030,12 @@
       for (var i = 0; i < 15; i++) prebuildJobs.push(['ob', 'pedestrian', i]);
       for (var hv = 0; hv < 3; hv++) prebuildJobs.push(['ob', 'sheep', hv]);
       prebuildJobs.push(['ob', 'camel', 0], ['xg', 1], ['xg', -1], ['ob', 'moto', 0], ['ob', 'moto', 1], ['ob', 'moto', 2], ['ob', 'island', 0]);
-      ['zebra0', 'zebra1', 'zebra2', 'gantry', 'slow', 'word', 'arrows'].forEach(function (k) { prebuildJobs.push(['rd', k]); });
+      ['zebra0', 'zebra1', 'zebra2', 'gantry', 'slow', 'word', 'arrows'].forEach(function (k) { prebuildJobs.push(['rd', k]); }); prebuildJobs.push(['bk']);
       ['magnet', 'shield', 'sneakers', 'double'].forEach(function (k) { prebuildJobs.push(['pw', k]); });
     }
     while (prebuildJobs.length) {
       var j = prebuildJobs.shift();
+      if (j[0] === 'bk') { if (Ent.baker) continue; return (Ent.baker = Ent.createBaker()); }
       if (j[0] === 'pw') { if (powerProto[j[1]]) continue; powerProto[j[1]] = buildPower(j[1]); return powerProto[j[1]].root; }
       if (j[0] === 'rd') { if (roadProto[j[1]]) continue; return Ent.createRoad(j[1]); }
       if (j[0] === 'xg') { if (xingProto[j[1]]) continue; xingProto[j[1]] = buildCrossing(j[1]); return xingProto[j[1]].mesh; }
@@ -2212,6 +2215,26 @@
     var m; if (kind.indexOf('zebra') === 0) m = buildZebra(+kind.charAt(5)); else if (kind === 'gantry') m = buildGantry();
     else { m = new T.Group(); var p = new T.Mesh(kind === 'arrows' ? new T.PlaneGeometry(6.6, 4.6) : new T.PlaneGeometry(6.0, kind === 'slow' ? 9.5 : 6), roadPaint(kind)); p.rotation.x = -Math.PI / 2; p.position.y = 0.02; p.renderOrder = -2; m.add(p); }
     return (roadProto[kind] = m);
+  };
+  /* راجل العيش: the bread man on his bicycle, a palm-wood tray of baladi loaves on his head. He rides along the kerb (root faces +z). anim(t, v) turns the pedals */
+  Ent.createBaker = function () {
+    var FK = Ent.folkKit(), g = new T.Group(), B = grp(0, 0, 0, g), M = {}, w = FK.look('man'); w.fit = 0; w.cap = 0; w.bag = 0; w.face = 2; w.hair = 0;
+    ['skin', 'shirt', 'pants', 'hair', 'acc', 'shoe'].forEach(function (q) { M[q] = new T.MeshLambertMaterial(); }); FK.paintFolk(M, 'man', w); M.shirt.color.setHex(0xf2efe4); M.acc.color.setHex(0x2f6fb0); M.pants.color.setHex(0x34507a); M.hair.color.setHex(0x1b1310);
+    var HY = 0.95, HZ = -0.2, b = grp(0, HY - 0.82, HZ, B), J = { body: b, hips: [], knees: [], sh: [], el: [], head: grp(0, 1.6, 0.03, b) }; J.head.scale.setScalar(1.08);
+    [-1, 1].forEach(function (q) { J.hips.push(new T.Group()); J.knees.push(new T.Group()); var a = grp(q * 0.262, 1.355, 0, b), el = grp(0, -0.27, 0, a); J.sh.push(a); J.el.push(el); if (q > 0) { a.rotation.z = 2.72; el.rotation.z = 0.12; } else { a.rotation.x = -0.85; a.rotation.z = 0.05; el.rotation.x = -0.35; } });
+    FK.folk('man', w, M, J);
+    var BK = 0x1f6f54, ST = 0xaab2ba, TY = 0x202024; [-0.56, 0.56].forEach(function (z) { var tr = new T.Mesh(new T.TorusGeometry(0.32, 0.03, 6, 20), mat(TY)); tr.position.set(0, 0.35, z); tr.rotation.y = Math.PI / 2; B.add(tr); for (var i = 0; i < 4; i++) box(0.012, 0.62, 0.012, ST, 0, 0.35, z, B).rotation.x = i * Math.PI / 4; });
+    limbM(0.022, BK, 0, 0.36, 0, 0, 0.82, -0.2, B); limbM(0.022, BK, 0, 0.36, 0, 0, 0.8, 0.42, B); limbM(0.022, BK, 0, 0.78, -0.18, 0, 0.82, 0.4, B); limbM(0.018, BK, 0, 0.36, 0, 0, 0.35, -0.56, B); limbM(0.018, BK, 0, 0.78, -0.18, 0, 0.35, -0.56, B); limbM(0.022, BK, 0, 0.35, 0.56, 0, 1.02, 0.36, B);
+    limbM(0.018, ST, -0.27, 1.04, 0.28, 0.27, 1.04, 0.28, B); limbM(0.018, ST, 0, 1.02, 0.36, 0, 1.04, 0.28, B); box(0.17, 0.06, 0.26, 0x3a2418, 0, 0.87, -0.24, B); box(0.03, 0.26, 0.26, 0x8a5a2a, 0, 0.62, -0.72, B); sph(0.045, 0xe63946, 0, 0.74, -0.82, B);
+    var TYY = HY - 0.82 + 1.6 + 0.34, PW = 0xc79a58, PD = 0x9a6d34; [-0.36, 0, 0.36].forEach(function (x) { box(0.05, 0.04, 1.2, PD, x, TYY - 0.02, HZ, B); }); for (var i = 0; i < 9; i++) box(0.84, 0.03, 0.07, i % 2 ? PW : 0xd9b070, 0, TYY + 0.01, HZ - 0.56 + i * 0.14, B); [-1, 1].forEach(function (q) { box(0.04, 0.1, 1.2, PW, q * 0.42, TYY + 0.06, HZ, B); box(0.84, 0.1, 0.04, PW, 0, TYY + 0.06, HZ + q * 0.6, B); });
+    for (var ly = 0; ly < 2; ly++) for (var lx1 = 0; lx1 < 3 - ly; lx1++) for (var lz = 0; lz < 4 - ly; lz++) { var lf = cyl(0.135, 0.135, 0.05, [0xdba45c, 0xe6bd80, 0xcf9249][(lx1 + lz + ly) % 3], (lx1 - (2 - ly) / 2) * 0.27, TYY + 0.065 + ly * 0.06, HZ + (lz - (3 - ly) / 2) * 0.28, B, 12); lf.rotation.set((lz % 2 - 0.5) * 0.14, 0, (lx1 % 2 - 0.5) * 0.14); }
+    bake(B); mergeVC(B);
+    var legs = [0, 1].map(function (i) { var h = J.hips[i], k = J.knees[i]; mergeVC(h); mergeVC(k); h.position.set(i ? 0.1 : -0.1, HY, HZ); g.add(h); h.add(k); k.position.set(0, -0.375, 0); return [h, k]; });
+    g.userData.anim = function (t, v) {
+      for (var i = 0; i < 2; i++) { var a = t * v * 1.25 + i * Math.PI, py = 0.41 + Math.cos(a) * 0.15 - HY, pz = Math.sin(a) * 0.15 - HZ, d = Math.min(0.735, Math.hypot(py, pz)), base = Math.atan2(-pz, -py), kn = Math.acos(Math.max(-1, Math.min(1, d / 0.75))); legs[i][0].rotation.x = base - kn; legs[i][1].rotation.x = kn * 2; }
+      g.rotation.z = Math.sin(t * 2.1) * 0.025;
+    };
+    g.userData.anim(0, 1); return g;
   };
   /* محطة بنزين: canopy, pumps, cars filling up, an attendant, the little shop and the price totem. Origin = middle of the road at the middle of the plot */
   function buildGas(s) {
@@ -3719,7 +3742,7 @@
   function dressPerson(p) {
     var kind = p.kind; paintFolk(p.mats, kind, p.o);
     p.root.scale.setScalar((kind === 'woman' || kind === 'hijab' ? 0.95 : kind === 'kid' ? 0.64 : 1.02) * rnd(0.95, 1.06));
-    p.head.scale.setScalar(kind === 'kid' ? 1.34 : 1.1); p.head.position.y = kind === 'kid' ? 1.55 : 1.6; p.food.visible = false; phoneFood(p, false); p.look = 0; p.wave = 0; p.waver = false; p.head.rotation.set(0, 0, 0); p.arms[0].rotation.set(0, 0, 0); p.arms[1].rotation.set(0, 0, 0); colourFar(p);
+    p.head.scale.setScalar(kind === 'kid' ? 1.34 : 1.1); p.head.position.y = kind === 'kid' ? 1.55 : 1.6; p.food.visible = false; phoneFood(p, false); p.look = 0; p.wave = 0; p.waver = false; p.rx = null; p.raced = false; p.sc = 0; p.pull = 0; p.legs[0].rotation.z = p.legs[1].rotation.z = 0; p.body.rotation.set(0, 0, 0); p.head.rotation.set(0, 0, 0); p.arms[0].rotation.set(0, 0, 0); p.arms[1].rotation.set(0, 0, 0); colourFar(p);
   }
   function phoneFood(p, on) { p.food.material = lam(on ? 0x15181f : 0xd9a45a); if (on) p.food.scale.set(0.5, 0.4, 2); else p.food.scale.set(1, 1, 1); }
   function personKind() { var r = Math.random(); return r < 0.3 ? 'man' : r < 0.5 ? 'galabiya' : r < 0.72 ? 'hijab' : 'woman'; }
@@ -3737,7 +3760,7 @@
       p.head.rotation.x = p.food.visible ? 0.3 : -Math.abs(s) * 0.03; p.head.rotation.z = -c * 0.02;
     } else {
       var br = Math.sin(t * 1.6 + p.ph), sh = Math.sin(t * 0.35 + p.ph * 3), ps = p.pose;
-      L[0].rotation.x = L[1].rotation.x = 0; K[0].rotation.x = p.long ? 0 : Math.max(0, sh) * 0.22; K[1].rotation.x = p.long ? 0 : Math.max(0, -sh) * 0.22; L[0].rotation.x = -K[0].rotation.x * 0.5; L[1].rotation.x = -K[1].rotation.x * 0.5;   // weight on one leg, the other knee relaxed
+      L[0].rotation.z = L[1].rotation.z = 0; L[0].rotation.x = L[1].rotation.x = 0; K[0].rotation.x = p.long ? 0 : Math.max(0, sh) * 0.22; K[1].rotation.x = p.long ? 0 : Math.max(0, -sh) * 0.22; L[0].rotation.x = -K[0].rotation.x * 0.5; L[1].rotation.x = -K[1].rotation.x * 0.5;   // weight on one leg, the other knee relaxed
       p.body.position.y = 0; p.body.rotation.x = 0; p.head.rotation.x = br * 0.02;
       A[0].rotation.x = 0.04 + br * 0.03; A[1].rotation.x = 0.04 - br * 0.03; A[0].rotation.z = -0.08; A[1].rotation.z = 0.08; E[0].rotation.x = E[1].rotation.x = -0.22;
       if (md === 'eat') { var bt = Math.max(0, Math.sin(t * 1.3 + p.ph)); A[1].rotation.x = -0.45 - bt * 0.35; E[1].rotation.x = -1.35 - bt * 0.75; }                       // bites of the sandwich
@@ -3755,6 +3778,18 @@
       else if (md === 'hop') {                                                                    // skipping rope: knees tucked on every turn of the rope
         var hy2 = p.hopy || 0; p.body.position.y = hy2 * 0.36; L[0].rotation.x = L[1].rotation.x = -hy2 * 0.75; K[0].rotation.x = K[1].rotation.x = 0.15 + hy2 * 1.3; A[0].rotation.x = A[1].rotation.x = -0.2 - hy2 * 0.3; A[0].rotation.z = -0.35 - hy2 * 0.5; A[1].rotation.z = 0.35 + hy2 * 0.5; E[0].rotation.x = E[1].rotation.x = -0.9;
       }
+      else if (md === 'sit') {                                                                    // on a café chair: a move on the backgammon board, a sip of tea, a word to the other one
+        var ac = Math.max(0, Math.sin(t * 1.5 + p.ph)), up1 = p.pose === 2 ? ac : 0;
+        L[0].rotation.x = -1.5; L[1].rotation.x = -1.44; L[0].rotation.z = -0.12; L[1].rotation.z = 0.12; K[0].rotation.x = 1.5; K[1].rotation.x = 1.38; p.body.position.y = -0.37;
+        A[0].rotation.x = -0.55; E[0].rotation.x = -0.85; A[1].rotation.x = -0.62 - ac * 0.3 - up1 * 0.25; E[1].rotation.x = -0.8 - (p.pose === 2 ? ac * 1.35 : -ac * 0.35); p.head.rotation.x = p.pose === 2 ? 0.08 - ac * 0.12 : 0.24 + br * 0.05;
+      }
+      else if (md === 'lower') {                                                                  // hand over hand on the basket's rope, looking down at it
+        var g3 = Math.sin(t * 3.4) * (p.pull || 0); A[0].rotation.x = -1.05 + g3 * 0.3; A[1].rotation.x = -1.05 - g3 * 0.3; E[0].rotation.x = -0.55 - g3 * 0.3; E[1].rotation.x = -0.55 + g3 * 0.3; A[0].rotation.z = 0.14; A[1].rotation.z = -0.14; p.head.rotation.x = 0.42;
+      }
+      else if (md === 'reach') {                                                                  // the grocer below: looks up at it, reaches for it when it arrives
+        var rk = p.pull || 0; A[0].rotation.x = -0.2 - rk * 1.35; A[1].rotation.x = -0.2 - rk * 1.35; E[0].rotation.x = E[1].rotation.x = -0.35; p.head.rotation.x = -0.42 + rk * 0.3;
+      }
+      else if (md === 'kite') { var kp = Math.sin(t * 2.6 + p.ph); A[0].rotation.x = -1.9 + kp * 0.25; A[1].rotation.x = -2.25 - kp * 0.25; E[0].rotation.x = E[1].rotation.x = -0.35; p.head.rotation.x = -0.4; }
       else if (md === 'turn') {                                                                   // turning the rope: little circles with the forearms
         A[0].rotation.x = A[1].rotation.x = -0.55; E[0].rotation.x = -0.75 + Math.sin(t * 8.8 + p.ph) * 0.35; E[1].rotation.x = -0.75 + Math.sin(t * 8.8 + p.ph) * 0.35; p.body.position.y = Math.abs(Math.sin(t * 4.4 + p.ph)) * 0.02;
       }
@@ -3763,6 +3798,15 @@
       p.body.rotation.z = br * 0.01 + sh * 0.03; p.body.rotation.y = Math.sin(t * 0.3 + p.ph) * 0.05;
       p.body.scale.y = 1 + br * 0.005;
       if (md === 'talk' || md === 'idle') p.head.rotation.y += Math.sin(t * 0.55 + p.ph * 2.1) * 0.02;                                  // glances around
+    }
+    if (md === 'waiter') {                                                                        // one arm folded up under the tray, the other swinging
+      p.ph += dt * 6.4; var ws = Math.sin(p.ph), wc = Math.cos(p.ph), wl = p.long ? 0.17 : 0.48; L[0].rotation.x = ws * wl; L[1].rotation.x = -ws * wl; K[0].rotation.x = 0.06 + Math.max(0, -wc) * wl * 1.6; K[1].rotation.x = 0.06 + Math.max(0, wc) * wl * 1.6;
+      A[0].rotation.x = -ws * 0.4; E[0].rotation.x = -0.35; A[1].rotation.x = -0.6; E[1].rotation.x = -2.1; A[1].rotation.z = 0.12; p.body.position.y = 0;
+    }
+    if (p.wave > 0.01) { var wv = p.wave; A[1].rotation.x *= 1 - wv; A[1].rotation.z += (2.45 + Math.sin(t * 9 + p.ph) * 0.3 - A[1].rotation.z) * wv; E[1].rotation.x += (-0.2 - E[1].rotation.x) * wv; }
+    if (p.sc > 0) {                                                                               // the dogs! a start, hands up, a hop back towards the wall
+      var u9 = 1.1 - p.sc, sk9 = Math.min(1, u9 * 9) * Math.min(1, p.sc * 3); p.body.position.y += Math.sin(Math.min(1, u9 / 0.32) * Math.PI) * 0.22; p.body.rotation.x = -0.2 * sk9;
+      for (var a9 = 0; a9 < 2; a9++) { A[a9].rotation.x += (-1.75 - A[a9].rotation.x) * sk9; A[a9].rotation.z += ((a9 ? 0.45 : -0.45) - A[a9].rotation.z) * sk9; E[a9].rotation.x += (-1.0 - E[a9].rotation.x) * sk9; }
     }
     // reaction to the runner flashing past: head turns to the road, some wave in surprise
     var hy = p.look * p.lookYaw; p.head.rotation.y += (hy - p.head.rotation.y) * Math.min(1, dt * 8);
@@ -4166,7 +4210,7 @@
       var kiosk = createKiosk(s); kiosk.position.set(s * (ROAD_W / 2 + 2.0), 0.28, -3.2); grp.add(kiosk);
       var cart = createFulCart(s); cart.position.set(s * (ROAD_W / 2 + 1.85), 0.28, -3.0); grp.add(cart);
       var people = [];
-      var KINDS = [Math.random() < 0.6 ? 'galabiya' : 'man', 'man', Math.random() < 0.6 ? 'hijab' : 'woman', personKind(), personKind(), 'man', Math.random() < 0.5 ? 'hijab' : 'woman', 'kid', 'kid', 'kid'];
+      var KINDS = [Math.random() < 0.6 ? 'galabiya' : 'man', 'man', Math.random() < 0.6 ? 'hijab' : 'woman', 'man', personKind(), 'man', Math.random() < 0.5 ? 'hijab' : 'woman', 'kid', 'kid', 'kid'];
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
@@ -4273,6 +4317,7 @@
       if (isPolice) { sd.awn.visible = sd.shop.visible = sd.sign.visible = sd.bunt.visible = sd.tree.visible = sd.flw.visible = sd.bin.visible = false; placeLife(sd); clearLife(sd); return; }
       if (!isMosque && Math.random() < 0.45) { sd.plaque.visible = true; sd.plaque.material = stagePlaque(curStage, (Math.random() * st.streets.length) | 0); sd.plaque.position.z = (Math.random() < 0.5 ? -1 : 1) * 6.5; sd.plaque.position.y = Math.min(3.95, h - 0.7); }
       placeLife(sd);
+      if (!isGas && !isMosque) stageLive(sd, type, h, low);
       if (isGas) {                                                          // the station takes the whole plot: no building, no shop front, nothing left on its pavement
         sd.gas.visible = true; [sd.b, sd.roof, sd.gable, sd.door, sd.bal[13], sd.bal[18], sd.mosque, sd.police, sd.roofTop, sd.bunt, sd.lant, sd.stalls, sd.awn, sd.shop, sd.sign, sd.plaque, sd.bill, sd.vine, sd.tree, sd.tree2, sd.flw, sd.bin, sd.lamp].forEach(function (o) { o.visible = false; }); clearLife(sd);
       }
@@ -4283,12 +4328,87 @@
       for (var i = 0; i < kinds.length; i++) kinds[i].visible = i === k;
       var sc = k === kinds.length - 1 ? rnd(0.72, 0.9) : rnd(0.9, 1.18); g.scale.set(sc, sc * rnd(0.94, 1.08), sc); g.rotation.y = Math.random() * 6.28;
     }
+    /* ---------- little street scenes, one set of props for each side, handed to a pavement far away in the haze as it is recycled. The people are the pavement's own
+       (no extra figures to draw): the café (قهوة بلدي), the basket let down from a balcony (السبت), a boy on the roof with a kite ---------- */
+    function buildCafe(s) {
+      var g = new T.Group(), X = s * (ROAD_W / 2 + 1.85), WD = 0x7a4a26, WL = 0xa8703a, BR = 0xd9a441, TEA = 0xb4441c, GL = 0xeaf4f6; LOWP = 2;
+      [-2.1, 2.1].forEach(function (z, ti) {
+        cyl(0.37, 0.37, 0.05, BR, X, 0.98, z, g, 14); cyl(0.035, 0.035, 0.66, 0x3a3a40, X, 0.64, z, g, 6); cyl(0.2, 0.24, 0.04, 0x3a3a40, X, 0.31, z, g, 8);
+        if (!ti) { box(0.52, 0.035, 0.42, WD, X, 1.02, z, g); [-1, 1].forEach(function (q) { box(0.235, 0.02, 0.36, 0xe8cf9a, X + q * 0.125, 1.04, z, g); for (var c = 0; c < 6; c++) cyl(0.026, 0.026, 0.02, c % 2 ? 0x2a1a12 : 0xf4efe2, X + q * (0.06 + (c % 3) * 0.06), 1.06, z + (c < 3 ? -0.14 : 0.14), g, 6); }); }
+        [[0.26, 0.2], [-0.24, -0.24], [0.27, -0.1]].slice(ti ? 0 : 2).forEach(function (q) { cyl(0.036, 0.03, 0.085, TEA, X + q[0], 1.05, z + q[1], g, 7); cyl(0.038, 0.037, 0.03, GL, X + q[0], 1.105, z + q[1], g, 7); cyl(0.065, 0.065, 0.012, 0xf4f1e8, X + q[0], 1.012, z + q[1], g, 8); });
+        [-1, 1].forEach(function (q) {                                              // bentwood chairs facing each other over the table
+          var cz = z + q * 0.72; box(0.42, 0.045, 0.4, WL, X, 0.73, cz, g); [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { box(0.04, 0.44, 0.04, WD, X + a * 0.18, 0.5, cz + b * 0.17, g); }); box(0.04, 0.5, 0.04, WD, X + a * 0.18, 0.98, cz + q * 0.2, g); });
+          box(0.4, 0.13, 0.03, WL, X, 1.18, cz + q * 0.2, g); box(0.4, 0.05, 0.03, WL, X, 0.97, cz + q * 0.2, g);
+        });
+      });
+      LOWP = false; mergeVC(g); g.visible = false; scene.add(g); return g;
+    }
+    function buildTray() { var g = new T.Group(); cyl(0.2, 0.18, 0.025, 0xc9ced6, 0, 0, 0, g, 14); [[0.08, 0.06], [-0.08, 0.05], [0, -0.09]].forEach(function (q) { cyl(0.032, 0.027, 0.08, 0xb4441c, q[0], 0.05, q[1], g, 7); cyl(0.034, 0.033, 0.028, 0xeaf4f6, q[0], 0.1, q[1], g, 7); }); mergeVC(g); g.position.set(0.27, 1.5, 0.3); g.visible = false; return g; }
+    function buildBasket(s) {
+      var g = new T.Group(), b = new T.Group(); g.add(b); LOWP = 2;
+      cyl(0.27, 0.2, 0.25, 0xc08a48, 0, 0.13, 0, b, 12); cyl(0.29, 0.29, 0.05, 0x8a5a2a, 0, 0.26, 0, b, 12); cyl(0.245, 0.235, 0.04, 0x9a6a34, 0, 0.12, 0, b, 12);
+      [[-0.1, 0.06], [0.1, 0.02], [0, -0.12]].forEach(function (q, i) { var l = cyl(0.12, 0.12, 0.035, i % 2 ? 0xe3b878 : 0xd39a52, q[0], 0.31 + i * 0.02, q[1], b, 10); l.rotation.set(0.35 - i * 0.3, 0, 0.3 * (i - 1)); }); sph(0.075, 0xd8321f, 0.13, 0.31, -0.13, b); sph(0.07, 0x4aa03a, -0.14, 0.31, -0.1, b);
+      for (var i = 0; i < 3; i++) { var a = i * 2.094, m = box(0.018, 0.5, 0.018, 0xf0e2c0, Math.cos(a) * 0.14, 0.5, Math.sin(a) * 0.14, b); m.rotation.set(-Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55); }
+      LOWP = false; mergeVC(b); var rope = box(0.024, 1, 0.024, 0xf0e2c0, 0, 0, 0, g); g.visible = false; scene.add(g); return { g: g, b: b, rope: rope };
+    }
+    var kiteMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: 0x222222 });
+    function buildKite(c1, c2, c3) {
+      var g = new T.Group(), k = new T.Group(), tl = new T.Group(); g.add(k); k.add(tl); tl.position.y = -0.95;
+      function tri(par, pts, cols) { var geo = new T.BufferGeometry(), C = [], q = new T.Color(); cols.forEach(function (c) { q.setHex(c); for (var i = 0; i < 3; i++) C.push(q.r, q.g, q.b); }); geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.computeVertexNormals(); var m = new T.Mesh(geo, kiteMat); par.add(m); return m; }
+      tri(k, [0, 0.75, 0, -0.7, 0.12, 0, 0, 0.12, 0.09, 0, 0.75, 0, 0, 0.12, 0.09, 0.7, 0.12, 0, 0, -0.95, 0, 0, 0.12, 0.09, -0.7, 0.12, 0, 0, -0.95, 0, 0.7, 0.12, 0, 0, 0.12, 0.09], [c1, c2, c2, c1]);
+      var P = [], Q = []; for (var i = 0; i < 5; i++) { var y = -0.3 - i * 0.42, x = Math.sin(i * 1.3) * 0.12, x2 = Math.sin((i + 1) * 1.3) * 0.12; P.push(x - 0.02, y + 0.42, 0, x + 0.02, y + 0.42, 0, x2, y, 0); Q.push(c3); P.push(x2, y, 0, x2 - 0.2, y + 0.1, 0, x2 - 0.2, y - 0.1, 0, x2, y, 0, x2 + 0.2, y - 0.1, 0, x2 + 0.2, y + 0.1, 0); Q.push(i % 2 ? c1 : c3, i % 2 ? c1 : c3); } tri(tl, P, Q);
+      var line = box(0.022, 1, 0.022, 0xffffff, 0, 0, 0, g); k.scale.setScalar(1.45); g.visible = false; scene.add(g); return { g: g, k: k, tail: tl, line: line };
+    }
+    var cafeTex = arTex(736, 112, function (g, w, h) { g.fillStyle = '#14532f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8b84a'; g.lineWidth = 7; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, 'قهوة بلدي', w - 80, 78, '900'); g.fillText('قهوة بلدي', w / 2, h / 2 + 4); });
+    var cafeSign = new T.MeshLambertMaterial({ map: cafeTex, emissiveMap: cafeTex, emissive: 0x000000 }); shopGlow.push(cafeSign);
+    var LIVE = { cafe: { '-1': buildCafe(-1), '1': buildCafe(1) }, tray: { '-1': buildTray(), '1': buildTray() }, bask: { '-1': buildBasket(-1), '1': buildBasket(1) }, kite: [buildKite(0xe63946, 0xffd23f, 0x2f6fd0), buildKite(0x2a9d8f, 0xffffff, 0xe63946), buildKite(0x7a4fa3, 0xff9a3c, 0xffffff)], wait: { cafe: 9, bask: 12, kite: 8 } };
+    var upY = new T.Vector3(0, 1, 0), tA = new T.Vector3(), tB = new T.Vector3();
+    function stretch(m, ax, ay, az, bx, by, bz) { tB.set(bx - ax, by - ay, bz - az); var l = tB.length(); m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); m.scale.y = l; m.quaternion.setFromUnitVectors(upY, tB.divideScalar(l)); }
+    function dropLive(sd) { var L = sd.live; sd.live = null; L.g.visible = false; if (L.tray) { L.tray.visible = false; scene.add(L.tray); } scene.add(L.g); }
+    function cast(sd, ok, x, y, z, yaw, mode) {                                          // dress one of the pavement's people who is not on show for a part
+      for (var i = 0; i < sd.people.length; i++) { var q = sd.people[i]; if (q.active || !ok(q)) continue; dressPerson(q); q.root.visible = q.active = true; q.walk = 0; q.circ = null; q.hopy = 0; q.food.visible = false; q.mode = mode; q.root.position.set(x, y, z); q.root.rotation.y = q.base = yaw; animPerson(q, 0, 0); return q; }
+      return null;
+    }
+    function isMan(q) { return q.kind === 'man'; } function isGuy(q) { return q.kind === 'man' || q.kind === 'galabiya'; } function isLady(q) { return q.kind === 'woman' || q.kind === 'hijab'; } function isKid(q) { return q.kind === 'kid'; }
+    function stageLive(sd, type, h, low) {
+      var W = LIVE.wait, s = sd.s, k; for (k in W) W[k]--;
+      if (sd.stalls.visible || nightNow > 0.9 && W.cafe > 0) return;
+      if (W.cafe <= 0 && type !== 'house' && sd.shop.visible && !LIVE.cafe[s].visible) {
+        clearLife(sd); [sd.tree, sd.flw, sd.bin, sd.vine].forEach(function (o) { o.visible = false; }); sd.sign.visible = true; sd.sign.material = cafeSign; sd.sign.position.z = 0;
+        var X = s * (ROAD_W / 2 + 1.85), g = LIVE.cafe[s], tr = LIVE.tray[s]; g.visible = tr.visible = true; g.position.z = 0; sd.grp.add(g);
+        [[-2.1, -1, 0], [-2.1, 1, 1], [2.1, 1, 2], [2.1, -1, 2]].forEach(function (q) { var m = cast(sd, isMan, X, 0.28, q[0] + q[1] * 0.72, q[1] > 0 ? Math.PI : 0, 'sit'); if (m) { m.pose = q[2]; animPerson(m, 0, 0); } });
+        var w = cast(sd, isGuy, s * (ROAD_W / 2 + 1.0), 0.28, -3, 0, 'waiter') || cast(sd, isLady, s * (ROAD_W / 2 + 1.0), 0.28, -3, 0, 'waiter'); w.walk = 0.95; w.root.add(tr);
+        sd.live = { t: 'cafe', g: g, w: w, tray: tr }; W.cafe = 20 + (Math.random() * 8 | 0); W.bask = Math.max(W.bask, 3); return;
+      }
+      if (W.bask <= 0 && sd.shop.visible && (sd.bal[13].visible || sd.bal[18].visible) && !LIVE.bask[s].g.visible) {
+        clearLife(sd); [sd.tree, sd.flw, sd.bin, sd.vine, sd.awn, sd.sign].forEach(function (o) { o.visible = false; });
+        var bz = Math.random() < 0.5 ? -4.6 : 4.6, B = LIVE.bask[s], lady = cast(sd, isLady, s * (FACE - 0.42), 4.56, bz, -s * Math.PI / 2, 'lower'), man = cast(sd, isGuy, s * (ROAD_W / 2 + 0.95), 0.28, bz, s * Math.PI / 2, 'reach');
+        B.g.visible = true; B.g.position.set(s * (FACE - 0.98), 0, bz); sd.grp.add(B.g); sd.live = { t: 'bask', g: B.g, b: B, up: lady, dn: man, ph: Math.random() * 6 }; W.bask = 12 + (Math.random() * 8 | 0); W.cafe = Math.max(W.cafe, 3); return;
+      }
+      if (W.kite <= 0 && sd.roofTop.visible && h <= 9 && nightNow < 0.5) {
+        var K = LIVE.kite.filter(function (q) { return !q.g.visible; })[0]; if (!K) return;
+        var ky = h + (low ? 0.22 : 0.55), kid = cast(sd, isKid, s * (FACE + 0.45), ky, rnd(-3, 3), -s * Math.PI / 2, 'kite'); if (!kid) return;
+        K.g.visible = true; K.g.position.set(0, 0, 0); sd.grp.add(K.g); sd.live = { t: 'kite', g: K.g, k: K, kid: kid, y: ky, ph: Math.random() * 6, x: s * rnd(5.2, 7.2), hgt: rnd(4.6, 6.2) }; W.kite = 9 + (Math.random() * 6 | 0);
+      }
+    }
+    function animLive(sd, t) {
+      var L = sd.live, s = sd.s;
+      if (L.t === 'cafe') { var w = L.w, z = w.root.position.z; if (z > 3.6 && w.walk > 0) w.walk = -w.walk; else if (z < -3.6 && w.walk < 0) w.walk = -w.walk; var ya = w.walk > 0 ? 0 : Math.PI; w.root.rotation.y += (ya - w.root.rotation.y) * 0.12; }
+      else if (L.t === 'bask') {
+        var c = Math.sin(t * 0.75 + L.ph), d = Math.max(-1, Math.min(1, c * 1.5)) * 0.5 + 0.5, y = 1.62 + (1 - d) * 2.75, sw = Math.sin(t * 1.9 + L.ph) * 0.05 * (1 - d * 0.4); L.b.b.position.set(sw, y, sw * 0.7); L.b.b.rotation.y = Math.sin(t * 0.5) * 0.5;
+        stretch(L.b.rope, sw, y + 0.72, sw * 0.7, s * 0.12, 5.62, 0); if (L.up) L.up.pull = Math.abs(c) < 0.67 ? 1 : 0; if (L.dn) L.dn.pull = Math.max(0, d * 3 - 2);
+      } else {
+        var a = t * 0.8 + L.ph, kx = L.x + Math.sin(a) * 0.9, ky = L.y + L.hgt + Math.sin(a * 1.7) * 0.6, kz = L.kid.root.position.z - 2.5 + Math.cos(a * 0.7) * 0.8, K = L.k;
+        K.k.position.set(kx, ky, kz); K.k.rotation.set(-0.35, 0, Math.sin(a * 1.3) * 0.28 + s * 0.2); K.tail.rotation.z = Math.sin(t * 3.1 + L.ph) * 0.3 - K.k.rotation.z * 0.6; K.tail.rotation.x = Math.sin(t * 2.3) * 0.2;
+        stretch(K.line, L.kid.root.position.x - s * 0.25, L.y + 1.15, L.kid.root.position.z, kx, ky, kz);
+      }
+    }
     var X_WALK = ROAD_W / 2 + 1.0, X_WALK2 = ROAD_W / 2 + 1.42;                 // sidewalk walking lines (curb at 3.7, shop fronts at 6.05)
     function clearLife(sd) {                                     // the police station keeps its own sidewalk (guard, booth, parked pickup)
       sd.people.forEach(function (p) { p.root.visible = false; p.active = false; });
       sd.kiosk.visible = sd.cart.visible = sd.ball.visible = false; sd.foot = null; sd.flock = null; sd.kit = null; killPlay(sd);
     }
-    function killPlay(sd) { sd.play = null; if (sd.ropeBits) sd.ropeBits.forEach(function (b) { b.visible = false; }); }
+    function killPlay(sd) { sd.play = null; if (sd.live) dropLive(sd); if (sd.ropeBits) sd.ropeBits.forEach(function (b) { b.visible = false; }); }
     function placeLife(sd) {
       var s = sd.s, P = sd.people, NA = P.length - 3, r = Math.random(), used = 0, usedK = 0;
       P.forEach(function (p) { p.root.visible = false; p.active = false; });
@@ -4371,6 +4491,10 @@
         if (kind !== 'single') { var w2 = take(); put(w2, s * X_WALK2, z0 + rnd(-0.15, 0.15), yaw0); w2.walk = spd; w2.mode = 'walk'; w2.ph = ph0 + Math.PI * 0.6; }
         if (kind === 'family') { var ch = take(1); put(ch, s * (X_WALK + X_WALK2) / 2, z0 + dir * 0.8, yaw0); ch.walk = spd; ch.mode = Math.random() < 0.6 ? 'skip' : 'walk'; ch.ph = ph0 + 1.3; }
       }
+      // a few of them notice the runner: one waves, one is startled by the dogs, now and then a child races him along the kerb
+      var rr = Math.random(), some = P.filter(function (q) { return q.active && (q.mode === 'idle' || q.mode === 'talk' || q.mode === 'walk'); });
+      if (rr < 0.09 && some.length) pick(some).rx = 'wave'; var stroll = some.filter(function (q) { return q.mode === 'walk' && q.kind !== 'kid' && !q.rx; }); if (stroll.length && Math.random() < 0.5) pick(stroll).rx = 'dogs';
+      if (Math.random() < 0.035 && usedK < 3 && curStage !== 7) { var rk = take(1); put(rk, s * (ROAD_W / 2 + 0.3), 6.4, -s * Math.PI / 2); rk.rx = 'race'; }
     }
     for (var i = 0; i < NSEG; i++) {
       var z = 20 - i * SEG, sl = makeSide(-1, z), sr = makeSide(1, z);
@@ -4509,7 +4633,7 @@
     })();
     temple.visible = false; scene.add(temple);
     return {
-      segs: segs, critters: CR, forcePolice: function () { POLICE.cool = 0; },
+      segs: segs, critters: CR, LIVE: LIVE, forcePolice: function () { POLICE.cool = 0; },
       roadMat: road.material,
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
       /* village stage 0..4: segments recycled from now on are dressed for it; ground and sidewalk tints drift over a few seconds (instant = true snaps them) */
@@ -4594,12 +4718,12 @@
         }
       },
       /* animate the townspeople; react = true while the runner is sprinting (heads turn, some wave as he flashes past) */
-      updateLife: function (dt, t, react) {
+      updateLife: function (dt, t, react, dogs) {
         CR.begin(); dt = Math.min(dt, 0.1);
         for (var i = 0; i < segs.length; i++) {
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
-          lifeCritters(sd, gz, dt, t);
+          lifeCritters(sd, gz, dt, t); if (sd.live && gz > -96) animLive(sd, t);
           if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { if (bg.userData.lod) { bg.children[0].visible = gz >= -24; bg.children[1].visible = gz < -24; if (gz < -60) continue; } var bu = bg.userData.bob; var bw = t * 5.4 - bu * 0.95; bg.position.y = Math.pow(Math.abs(Math.sin(bw * 0.5)), 1.3) * (bu % 2 ? 0.26 : 0.17); bg.position.z = Math.sin(t * 1.9 + bu * 1.7) * 0.07; } }   // the fans jump up and down, each row out of step
           if (sd.nx && sd.nx.boat.visible) { sd.nx.boat.position.y = BOATY + Math.sin(t * 1.1 + sd.grp.id) * 0.07; sd.nx.boat.rotation.z = Math.sin(t * 0.9 + sd.grp.id) * 0.05; }   // boats ride the swell
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
@@ -4614,7 +4738,13 @@
             if (gz < -94 || gz > 18) continue;                                 // a whole pavement at a time: far ones are lost in the haze anyway
             anyP = true;
             if (wz <= -19) continue;                                           // far away: the joints stop animating (still one draw call)
-            var near = false;                                                  // townspeople mind their own business: they never turn toward or wave at the runner
+            var near = false;                                                  // most townspeople mind their own business; only the few picked in placeLife take notice
+            if (p.rx && react) {
+              if (p.rx === 'wave') { near = wz > -18 && wz < 2; p.waver = true; if (near) { p.walk = 0; p.mode = 'idle'; var tw = -p.s * (wz < -4 ? 0.9 : 1.6) - p.root.rotation.y; p.root.rotation.y += Math.atan2(Math.sin(tw), Math.cos(tw)) * Math.min(1, dt * 8); } }
+              else if (p.rx === 'race') { if (p.mode === 'idle' && !p.raced && wz > -9) { p.raced = true; p.mode = 'run'; p.walk = -7.5; p.root.rotation.y = Math.PI; } else if (p.mode === 'idle' && wz < 3) { p.root.rotation.y = -p.s * Math.PI / 2; near = p.waver = true; } }
+              else if (p.rx === 'dogs' && dogs && !(p.sc > 0) && wz > -5 && wz < 0) { p.rx = null; p.sc = 1.1; p.walk = 0; p.mode = 'idle'; p.food.visible = false; }
+            }
+            if (p.sc > 0) { p.sc = Math.max(0, p.sc - dt); if (p.sc > 0.75 && Math.abs(p.root.position.x) < ROAD_W / 2 + 1.7) p.root.position.x += p.s * dt * 0.9; var ty = -p.s * Math.PI / 2 - p.root.rotation.y; p.root.rotation.y += Math.atan2(Math.sin(ty), Math.cos(ty)) * Math.min(1, dt * 12); }
             // head turns towards the road (and the runner) relative to the body
             var toRoad = -p.s * Math.PI / 2, rel = toRoad - p.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
             p.lookYaw = Math.max(-1.2, Math.min(1.2, rel));
