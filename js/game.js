@@ -153,10 +153,38 @@
   splGeo.setAttribute('position', new T.BufferAttribute(splPos, 3)); splGeo.setAttribute('color', new T.BufferAttribute(splCol, 3));
   var splash = new T.LineSegments(splGeo, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
   splash.frustumCulled = false; splash.visible = false; scene.add(splash);
+  /* the rainbow after the rain: one soft arch at the end of the street, there for a quarter of a minute */
+  var rainbow = (function () {
+    var C = [0xff4d4d, 0xff9a3c, 0xffe14d, 0x4fd16b, 0x46a6ff, 0x8a63e8], pos = [], col = [], ix = [], q = new T.Color(), N = 48, B = C.length * 2 + 1;
+    for (var i = 0; i <= N; i++) { var a = Math.PI * (0.03 + 0.94 * i / N), foot = Math.min(1, Math.sin(a) * 2.2);
+      for (var b = 0; b < B; b++) { var r = 62 - b * 0.62, u = b / (B - 1), e = Math.sin(u * Math.PI); q.setHex(C[Math.min(C.length - 1, Math.floor(u * C.length))]); pos.push(Math.cos(a) * r, Math.sin(a) * r * 0.86, 0); col.push(q.r, q.g, q.b, Math.pow(e, 0.7) * foot);
+        if (i < N && b < B - 1) { var o = i * B + b; ix.push(o, o + 1, o + B, o + 1, o + B + 1, o + B); } } }
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 4)); g.setIndex(ix);
+    var m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false, side: T.DoubleSide })); m.position.set(8, -6, -148); m.frustumCulled = false; m.visible = false; scene.add(m); return m;
+  })();
+  function afterRain(dt, live) {
+    if (WX.k > 0.5) WX.wasWet = true;
+    if (WX.wasWet && !WX.on && WX.k < 0.22) { WX.wasWet = false; if (live && atmN < 0.45) WX.bow = 17; }                 // daylight only
+    if (!(WX.bow > 0)) { if (rainbow.visible) rainbow.visible = false; return; }
+    WX.bow -= dt; if (WX.on) WX.bow = Math.min(WX.bow, 2);
+    rainbow.material.opacity = 0.36 * Math.min(1, (17 - WX.bow) / 4, Math.max(0, WX.bow) / 4) * (1 - Math.max(0, atmN)); rainbow.position.x = 8 + camera.position.x; rainbow.visible = rainbow.material.opacity > 0.005 && !(G.tunK > 0.3);
+  }
+  /* wheels of passing cars throw up a low sheet of water to the kerb side */
+  var SPLASHERS = { tuktuk: 1, truck: 1, taxi: 1, van: 1, ambu: 1, cop: 1, moto: 1, tractor: 1 };
+  function carSplash(dt) {
+    if (WX.k < 0.35 || G.state !== 'playing') return;
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i]; if (o.dead || !(o.vz > 0.5) || !SPLASHERS[o.type]) continue;
+      var z = o.mesh.position.z; if (z < -48 || z > 1 || ceilAt(z) < 0) continue;
+      o.spT = (o.spT == null ? Math.random() * 0.5 : o.spT) - dt; if (o.spT > 0) continue;
+      o.spT = 0.55 + Math.random() * 0.7; o.spN = 7;
+    }
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (!(o.spN > 0) || o.dead) continue; o.spN--; var sd = o.x > 0.5 ? 1 : o.x < -0.5 ? -1 : (o.spN & 1 ? 1 : -1); spray.sheet(o.x + sd * (o.hit.halfW + 0.1), 0.1, o.mesh.position.z + o.hit.halfD * 0.65, sd); }
+  }
   var stormC = new T.Color(0x76809a), stormTop = new T.Color(0x2e3548), stormMid = new T.Color(0x586279), whiteC = new T.Color(0xffffff);
   function startStorm() { WX.on = true; WX.heavy = Math.random() < 0.45; WX.left = 55 + Math.random() * 35; WX.nextBolt = 5 + Math.random() * 4; toast(WX.heavy ? L('عاصفة مطر!', 'Storm rolling in!') : L('بتشتّي...', 'It started to rain...'), true); }
   function endStorm() { WX.on = false; WX.cd = 150 + Math.random() * 120; }
-  function wxReset() { WX.on = false; WX.cd = 100 + Math.random() * 70; WX.k = 0; WX.flashT = -1; WX.flash = 0; WX.thunderT = -1; if (WX.bolt) WX.bolt.visible = false; }
+  function wxReset() { WX.on = false; WX.cd = 100 + Math.random() * 70; WX.k = 0; WX.flashT = -1; WX.flash = 0; WX.thunderT = -1; if (WX.bolt) WX.bolt.visible = false; WX.bow = 0; WX.wasWet = false; rainbow.visible = false; world.setRain(false, 0, false, true); }
   function makeBolt() {
     if (WX.bolt) { scene.remove(WX.bolt); WX.bolt.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); }
     var x = (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 30), y = 56, z = -84, pts = [];
@@ -234,6 +262,7 @@
     if (WX.thunderT >= 0) { WX.thunderT += dt; if (WX.thunderT >= 0.4) { WX.thunderT = -1; Sfx.thunder(); G.shake = Math.max(G.shake, 0.14); buzz([30, 30, 50]); } }
     var k = WX.k;
     if (Math.abs(k - WX.rainSnd) > 0.02 || (k === 0 && WX.rainSnd)) { WX.rainSnd = k; Sfx.rainSet(k); }
+    world.setRain(live && (WX.on ? k > 0.1 : k > 0.3), k, save.lang === 'en'); afterRain(dt, live); carSplash(dt);
     lensRain(dt, k); updatePuddles(dt, k, G.state === 'playing' ? G.speed : 0);
     rain.visible = splash.visible = k > 0.01;
     if (!rain.visible) return;
@@ -276,6 +305,8 @@
   var particles = Ent.createParticles(scene, 360);
   var dust = Ent.createParticles(scene, 140, { normal: true, size: 0.55, grav: -0.6 });
   [particles, dust].forEach(function (ps) { var b0 = ps.burst; ps.burst = function (x, y, z) { var a = Array.prototype.slice.call(arguments); a[1] = y + gh(z); return b0.apply(ps, a); }; });
+  var spray = Ent.createParticles(scene, 200, { normal: true, size: 0.36, grav: 9, alpha: 0.95 });
+  spray.sheet = function (x, y, z, sd) { for (var i = 0; i < 5; i++) { var u = Math.random(); spray.jet(x + sd * u * 0.25, y + gh(z), z + (Math.random() - 0.5) * 0.7, sd * (1.4 + u * 2.2), 1.4 + (1 - u) * 1.7, -0.5 - Math.random() * 1.5, Math.random() < 0.4 ? 0xffffff : 0xbfdcff); }; };
   var lines = Ent.createSpeedLines(scene, 46);
   var runner = Ent.createRunner(Ent.SKINS[0]);
   scene.add(runner.root); scene.add(runner.blob); scene.add(runner.groundGlow);
@@ -470,7 +501,7 @@
   function clearEntities() { clearWeds(); clearRoads(); bakerOff();
     obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles.length = 0;
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
-    particles.clear(); dust.clear();
+    particles.clear(); dust.clear(); spray.clear();
     xings.forEach(function (x) { scene.remove(x.mesh); }); xings.length = 0;
     FEAT.forEach(function (f) { scene.remove(f.mesh); }); FEAT.length = 0; world.setGround(null); G.ground = 0;
   }
@@ -2732,7 +2763,7 @@
     Ent.updateDrivers(performance.now() / 1000, obstacles, P.x);
     Ent.updateVehicles(performance.now() / 1000, (G.state === 'paused' || G.state === 'ad') ? 0 : dt * (TUT.on ? TUT.fz : 1), obstacles, Math.max(0, Math.min(1, atmN)));
     if (G.state === 'menu') G.dogTimer = 0;
-    particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws);
+    particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws); spray.update(dt, ws);
     lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.22, (G.speed - 20) / 14 * 0.22)) : 0);
     updateVisuals(dt);
     if (G.state === 'story') storyBubble();
