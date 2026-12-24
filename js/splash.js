@@ -31,17 +31,19 @@
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
+  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0;
+  function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
   function show() {
-    if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) { window.__wave = new Image(); window.__wave.src = 'img/wave-kid.webp'; } t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
+    if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) { window.__wave = new Image(); window.__wave.fetchPriority = 'low'; window.__wave.src = 'img/wave-kid.webp'; } t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
     setTimeout(function () {
-      ['lib/three.min.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js'].forEach(function (u) { var e = document.createElement('script'); e.src = u; e.async = false; document.body.appendChild(e); });
+      CODE.forEach(function (u) { var e = document.createElement('script'); e.src = u; e.async = false; document.body.appendChild(e); });
     }, 350);
   }
   var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length;
   pics.forEach(function (p) {
     var im = new Image(), done = false; if (p === 'street') window.__street = im;   // the home screen uses the same street
     function ok() { if (done) return; done = true; if (sp.parentNode) build(p, im); if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
-    im.onerror = ok; im.onload = function () { if (im.decode) im.decode().then(ok, ok); else ok(); }; im.src = 'img/' + p + '.webp';
+    im.onerror = ok; im.onload = function () { if (++got === pics.length) fetchCode(); if (im.decode) im.decode().then(ok, ok); else ok(); }; im.src = 'img/' + p + '.webp';
   });
   setTimeout(show, 6000);                       // very slow network: go on anyway
   function cue(n) {

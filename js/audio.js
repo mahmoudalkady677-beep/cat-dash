@@ -229,6 +229,7 @@
     loadChants: function (dir) {
       var self = this;
       ['ahly', 'zamalek'].forEach(function (t) {
+        if (self._chantRaw[t] || self.chantBufs[t]) return;
         try { fetch(dir + '/chant-' + t + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._chantRaw[t] = b; self._decodeChant(t); }).catch(function () {}); } catch (e) {}
       });
     },

@@ -42,25 +42,35 @@
 
 
   /* merge direct child meshes that share a material into one mesh (fewer draw calls) */
+  var _nm = new T.Matrix3();
+  function putGeo(g, M, P, N, o) {                                   // writes a model's points and normals, moved by M, straight into the big arrays
+    var pa = g.attributes.position, p = pa.array, q = g.attributes.normal.array, e = M.elements, m = _nm.getNormalMatrix(M).elements, c = pa.count * 3, i, x, y, z, a, b, d, l;
+    for (i = 0; i < c; i += 3, o += 3) {
+      x = p[i]; y = p[i + 1]; z = p[i + 2]; P[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      x = q[i]; y = q[i + 1]; z = q[i + 2]; a = m[0] * x + m[3] * y + m[6] * z; b = m[1] * x + m[4] * y + m[7] * z; d = m[2] * x + m[5] * y + m[8] * z; l = Math.sqrt(a * a + b * b + d * d) || 1; N[o] = a / l; N[o + 1] = b / l; N[o + 2] = d / l;
+    }
+  }
+  function bufGeo(P, N, U, C, I) {
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('normal', new T.BufferAttribute(N, 3));
+    if (U) geo.setAttribute('uv', new T.BufferAttribute(U, 2)); if (C) geo.setAttribute('color', new T.BufferAttribute(C, 3)); geo.setIndex(new T.BufferAttribute(I, 1)); return geo;
+  }
   function mergeByMaterial(group, skip) {
-    var buckets = new Map(), list = [], v = new T.Vector3();
+    var buckets = new Map(), list = [];
     group.children.forEach(function (ch) { if (ch.isMesh && ch.visible && !(skip && skip.indexOf(ch) >= 0) && !Array.isArray(ch.material) && !ch.geometry.attributes.aD && !ch.geometry.attributes.sway) list.push(ch); });   // plants and crowds carry extra wind / dance data: never re-merged
     list.forEach(function (ch) {
-      ch.updateMatrix();
-      var g = ch.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, m = ch.matrix, nm = new T.Matrix3().getNormalMatrix(m);
-      var b = buckets.get(ch.material); if (!b) { b = { pos: [], nor: [], uv: [], idx: [], n: 0 }; buckets.set(ch.material, b); }
-      for (var i = 0; i < pa.count; i++) {
-        v.fromBufferAttribute(pa, i).applyMatrix4(m); b.pos.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); b.nor.push(v.x, v.y, v.z);
-        if (ua) b.uv.push(ua.getX(i), ua.getY(i)); else b.uv.push(0, 0);
-      }
-      var ix = g.index; for (var j = 0; j < ix.count; j++) b.idx.push(ix.getX(j) + b.n);
-      b.n += pa.count; group.remove(ch);
+      if (!ch.userData.rel) ch.updateMatrix();                        // (bake has already worked out the matrix of its parts)
+      var b = buckets.get(ch.material); if (!b) { b = { l: [], n: 0, k: 0 }; buckets.set(ch.material, b); }
+      b.l.push(ch); b.n += ch.geometry.attributes.position.count; b.k += ch.geometry.index.count; group.remove(ch);
     });
     buckets.forEach(function (b, material) {
-      var geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));
-      geo.setIndex(b.idx); group.add(new T.Mesh(geo, material));
+      var P = new Float32Array(b.n * 3), N = new Float32Array(b.n * 3), U = new Float32Array(b.n * 2), I = new (b.n > 65535 ? Uint32Array : Uint16Array)(b.k), n = 0, k = 0;
+      b.l.forEach(function (ch) {
+        var g = ch.geometry, ua = g.attributes.uv, c = g.attributes.position.count, ix = g.index, j;
+        putGeo(g, ch.matrix, P, N, n * 3); if (ua) for (j = 0; j < c; j++) { U[(n + j) * 2] = ua.getX(j); U[(n + j) * 2 + 1] = ua.getY(j); }
+        for (j = 0; j < ix.count; j++) I[k++] = ix.array[j] + n;
+        n += c;
+      });
+      group.add(new T.Mesh(bufGeo(P, N, U, null, I), material));
     });
     return group;
   }
@@ -103,26 +113,23 @@
   var vcMat = null;
   function mergeVC(group, noGlow) {          // noGlow: leave emissive (glowing) parts as they are
     vcMat = vcMat || new T.MeshLambertMaterial({ vertexColors: true });
-    var list = [], pos = [], nor = [], col = [], idx = [], n = 0, v = new T.Vector3(), c = new T.Color();
+    var list = [], n = 0, k = 0, vn = 0, kn = 0, c = new T.Color();
     group.children.forEach(function (ch) {
       var m = ch.material;
       if (ch.isMesh && ch.visible && m && !Array.isArray(m) && !m.map && !m.transparent && !m.vertexColors && (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.userData.keep && !(noGlow && m.emissive && m.emissive.getHex())) list.push(ch);
     });
     if (list.length < 2) return group;
+    list.forEach(function (ch) { var g = ch.geometry; vn += g.attributes.position.count; kn += (g.index || g.attributes.position).count; });
+    var P = new Float32Array(vn * 3), N = new Float32Array(vn * 3), C = new Float32Array(vn * 3), I = new (vn > 65535 ? Uint32Array : Uint16Array)(kn);
     list.forEach(function (ch) {
       ch.updateMatrix();
-      var g = ch.geometry, pa = g.attributes.position, na = g.attributes.normal, M = ch.matrix, N = new T.Matrix3().getNormalMatrix(M);
+      var g = ch.geometry, pc = g.attributes.position.count, j;
       c.copy(ch.material.color); if (ch.material.isMeshStandardMaterial) c.multiplyScalar(1.15);
-      for (var i = 0; i < pa.count; i++) {
-        v.fromBufferAttribute(pa, i).applyMatrix4(M); pos.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(na, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b);
-      }
-      if (g.index) { for (var j = 0; j < g.index.count; j++) idx.push(g.index.getX(j) + n); } else for (var k = 0; k < pa.count; k++) idx.push(k + n);
-      n += pa.count; group.remove(ch);
+      putGeo(g, ch.matrix, P, N, n * 3); for (j = n * 3; j < (n + pc) * 3; j += 3) { C[j] = c.r; C[j + 1] = c.g; C[j + 2] = c.b; }
+      if (g.index) { for (j = 0; j < g.index.count; j++) I[k++] = g.index.array[j] + n; } else for (j = 0; j < pc; j++) I[k++] = j + n;
+      n += pc; group.remove(ch);
     });
-    var geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
-    group.add(new T.Mesh(geo, vcMat));
+    group.add(new T.Mesh(bufGeo(P, N, null, C, I), vcMat));
     return group;
   }
   function capG(r, len, cs, rs) { if (LOWP) { cs = LOWP === 2 && r < 0.12 ? 1 : 2; rs = LOWP === 2 ? (r > 0.12 ? 7 : 5) : r > 0.12 ? 8 : 6; } var k = 'p' + r + ',' + len + (LOWP ? 'L' + LOWP : ''); return geoCache[k] || (geoCache[k] = new T.CapsuleGeometry(r, len, cs || 4, rs || 10)); }
@@ -1851,8 +1858,10 @@
     var inv = new T.Matrix4().copy(root.matrixWorld).invert(), list = [];
     root.traverse(function (o) { if (o.isMesh && o.parent !== root && !inAnim(o, root)) list.push(o); });
     list.forEach(function (m) {
-      var g = m.geometry.clone(); g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, m.matrixWorld));
-      var n = new T.Mesh(g, m.material); m.parent.remove(m); root.add(n);
+      var M = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), g = m.geometry, n;
+      if (Array.isArray(m.material) || g.attributes.aD || g.attributes.sway) { g = g.clone(); g.applyMatrix4(M); n = new T.Mesh(g, m.material); }
+      else { n = new T.Mesh(g, m.material); n.matrix.copy(M); n.userData.rel = 1; }                       // merged right below: no need to copy the model first
+      m.parent.remove(m); root.add(n);
     });
     return mergeByMaterial(root);
   }

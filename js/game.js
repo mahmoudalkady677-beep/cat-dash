@@ -511,7 +511,8 @@
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
-  function startRun(forceStory) {
+  function startRun(forceStory) { Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
+   
     if (forceStory !== false) { startStory(); return; }
     Sfx.init(); Sfx.resume();
     resetRun();
@@ -2825,7 +2826,7 @@
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
-  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadChants('sfx'); Sfx.loadVoices('sfx');
+  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
   requestAnimationFrame(frame);
 
   /* test hook, only on the developer's own computer: on the live site nobody can reach the coins, the save or the game state through it */
