@@ -505,7 +505,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.nextCrate = 120 + Math.random() * 120; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
-    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); bakerOff(); G.nextBaker = 150 + Math.random() * 100; G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
+    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); bakerOff(); G.goldAt = 0; G.nextBaker = 150 + Math.random() * 100; G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -535,7 +535,7 @@
     if (skipped) G.dogZ = 3;
     G.lastAnyMeow = G.t;                                              // no meow in the first seconds of a run
     showScreen(null); $('skipHint').classList.add('hidden'); G.peekCd = 9 + Math.random() * 3; catLove(2.4, 7, false); Sfx.heart();
-    if (!save.tutDone && !G.trial) { tutStart(); G.dogTimer = 0; }
+    var tut = !save.tutDone && !G.trial; openingGold(tut); if (tut) { tutStart(); G.dogTimer = 0; }
   }
 
   /* ---------- "Cat Rescue" cinematic (~4 s with the take-off, every run), filmed looking down the busy street, the same way he then runs:
@@ -1074,7 +1074,7 @@
     else if (kind === 'tuna') p.obj = tunaPool.pop() || Ent.createTuna();
     else if (kind === 'letter') { p.letter = 0; p.obj = new T.Group(); }
     else { var pw = Ent.createPower(kind); p.obj = pw.root; p.inner = pw.inner; p.glow = pw.glow; p.ring = pw.ring; }
-    p.obj.position.set(x, y, z); p.obj.visible = true; scene.add(p.obj); pickups.push(p);
+    p.obj.position.set(x, y, z); p.obj.scale.setScalar(1); p.obj.visible = true; scene.add(p.obj); pickups.push(p);
     return p;
   }
   function releasePickup(p) {
@@ -1467,7 +1467,22 @@
       addLow(lane, z); addObs('sign', lane, z - d); addObs('barrier', clampLane(lane + (lane === 1 ? -1 : 1)), z - 2 * d);
       coinArc(lane, z - 0.5 * d, 4, 1.1); return 3; } }
   ];
-  /* a vehicle must never swallow a coin: any coin that a moving vehicle in its lane would reach (or that spawned inside a solid object) is removed when the row is placed */
+  /* coins never vanish in front of the player. Only out in the haze, as a row is placed, is a coin that would sit in a vehicle's way left out;
+     if a vehicle does reach a coin later on, the coin hops over its roof and lands back on the road behind it (coinLift) */
+  function coinLift(p) {
+    var up = 0;
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i], h = o.hit; if (o.dead || h.wide || h.slide || h.isl || Math.abs(p.x - o.x) > h.halfW + 0.35 || p.y < h.y0 - 0.2 || p.y > h.y1 + 0.45) continue;
+      var d = Math.abs(p.z - o.mesh.position.z) - h.halfD - 0.35; if (d >= 3.2) continue;
+      var k = d <= 0 ? 1 : 1 - d / 3.2; up = Math.max(up, (h.y1 + 0.5 - p.y) * k * k * (3 - 2 * k));
+    }
+    return up;
+  }
+  /* gold from the very first second: four short rows laid out ahead of the runner, popping up one after the other */
+  function openingGold(short) {
+    var a = Math.random() < 0.5 ? -1 : 1, n = 0;
+    [[0, -12], [a, -31], [-a, -50], [0, -69]].slice(0, short ? 1 : 4).forEach(function (q) { for (var i = 0; i < 6; i++) { var c = newPickup('coin', lx(q[0]), 0.85, q[1] - i * 2); c.pop = -0.035 * n++; c.obj.scale.setScalar(0.001); } });
+  }
   function coinUnsafe(pk) {
     var cz = pk.z, ghost = { hit: { halfD: 0.3 } };
     for (var i = 0; i < obstacles.length; i++) {
@@ -1480,7 +1495,8 @@
     return false;
   }
   function sanitizeCoins() {
-    for (var i = 0; i < pickups.length; i++) { var pk = pickups[i]; if ((pk.kind === 'coin' || pk.kind === 'tuna') && !pk.taken && !pk.mag && pk.z < -6 && coinUnsafe(pk)) pk.taken = true; }
+    for (var i = 0; i < pickups.length; i++) { var pk = pickups[i]; if ((pk.kind === 'coin' || pk.kind === 'tuna') && !pk.taken && !pk.mag && pk.z < -86 && coinUnsafe(pk)) pk.taken = true;
+      else if (pk.kind === 'coin' && !pk.taken && pk.z < -60) for (var j = 0; j < obstacles.length; j++) { var q = obstacles[j]; if (!q.dead && q.hit.isl && Math.abs(pk.x - q.x) < q.hit.halfW + 0.3 && Math.abs(pk.z - q.mesh.position.z) < q.hit.halfD + 0.5) { pk.taken = true; break; } } }
   }
   function spawnPattern() {
     var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9) return world.stage() === 9 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
@@ -1512,6 +1528,13 @@
       var lp = newPickup('letter', lx(LANES[(Math.random() * 3) | 0]), 1.35, obsEnd - 14); lp.letter = nextLetterIdx();
     }
     sanitizeCoins();
+    // never a long dry stretch: a row without gold, a while after the last one, gets a short line of coins behind it in a lane that is clear
+    var gotGold = false; for (i = p0; i < pickups.length; i++) if (pickups[i].kind === 'coin' && !pickups[i].taken) gotGold = true;
+    if (!gotGold && G.dist - (G.goldAt || 0) > 40) {
+      var gl = shuffled(), gz = Math.min(obsEnd, SPAWN_Z) - 3;
+      for (i = 0; i < 3 && !gotGold; i++) { var ok = true; for (var gi = 0; gi < 4; gi++) if (coinUnsafe({ x: lx(gl[i]), y: 0.85, z: gz - gi * 2 })) ok = false; if (ok) { gotGold = true; for (gi = 0; gi < 4; gi++) newPickup('coin', lx(gl[i]), 0.85, gz - gi * 2); } }
+    }
+    if (gotGold) G.goldAt = G.dist;
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
     var react = Math.max(0.4, 0.7 - G.dist / 2600) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
@@ -2211,6 +2234,7 @@
   ];
   function tutStart() { TUT.on = true; TUT.step = 0; TUT.phase = 'spawn'; TUT.delay = 0.35; TUT.fz = 1; TUT.obs = null; TUT.frozen = false; $('tut').classList.add('hidden'); }
   function tutStop(done) {
+    if (done && TUT.on && G.state === 'playing') openingGold();
     TUT.on = false; TUT.phase = 'off'; TUT.fz = 1; TUT.frozen = false; $('tut').classList.add('hidden');
     if (done) { save.tutDone = true; persist(); try { localStorage.setItem('tutorialCompleted', 'true'); } catch (e) {} }
   }
@@ -2393,19 +2417,15 @@
         var k = Math.min(1, dt * 9);
         p.x += (P.x - p.x) * k; p.y += (P.y + 0.9 - p.y) * k; p.z += (0 - p.z) * k + step * 0.2;
       } else p.z += step;
-      p.obj.position.set(p.x, (p.kind === 'coin' || p.kind === 'tuna' ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12) + (FEAT.length ? gh(p.z) : 0), p.z);
-      if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = p.y + Math.sin(G.t * 3 + p.spin) * 0.18 + (FEAT.length ? gh(p.z) : 0); var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
+      var gold = p.kind === 'coin' || p.kind === 'tuna';
+      if (gold && p.mag && p.lift) { p.y += p.lift; p.lift = 0; } else if (!p.mag) p.lift = p.z < 6 && p.z > -92 ? coinLift(p) : 0;   // (a letter or a power-up rides over a passing car in the same way)
+      if (p.pop != null) { p.pop += dt; var pu = Math.max(0, Math.min(1, p.pop / 0.22)); p.obj.scale.setScalar(Math.max(0.001, pu * (1 + 0.35 * Math.sin(pu * Math.PI)))); if (pu >= 1) p.pop = null; }
+      p.obj.position.set(p.x, (p.lift || 0) + (gold ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12) + (FEAT.length ? gh(p.z) : 0), p.z);
+      if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = (p.lift || 0) + p.y + Math.sin(G.t * 3 + p.spin) * 0.18 + (FEAT.length ? gh(p.z) : 0); var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
       else if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
       else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
-      if (!p.taken && !p.mag && (p.kind === 'coin' || p.kind === 'tuna') && p.z < -4 && p.z > -45 && coinUnsafe(p)) { p.taken = true; p.byVeh = false; }   // a vehicle is about to pass near this coin: it quietly disappears, never eaten in view
-      if (!p.taken && !p.mag) {                                                  // a vehicle (or crate) that reaches a coin runs it over: nothing may float inside a solid object
-        for (var oi = 0; oi < obstacles.length; oi++) {
-          var ob2 = obstacles[oi], h2 = ob2.hit; if (ob2.dead || h2.wide || h2.slide) continue;
-          if (Math.abs(p.x - ob2.x) < h2.halfW + 0.2 && Math.abs(p.z - ob2.mesh.position.z) < h2.halfD + 0.3 && p.y > h2.y0 - 0.2 && p.y < h2.y1 + 0.15) { p.taken = true; p.byVeh = true; break; }
-        }
-      }
       if (!p.taken && !p.missed && p.kind === 'coin' && p.z > 1.3) { p.missed = true; G.coinChain = 0; }   // a coin slipped past: the chime restarts low
-      if (!p.taken && Math.abs(p.z) < 0.95 && Math.abs(p.x - P.x) < 0.95 && p.y > y0 - 0.35 && p.y < y1 + 0.3) collect(p);
+      if (!p.taken && Math.abs(p.z) < 0.95 && Math.abs(p.x - P.x) < 0.95 && p.y + (p.lift || 0) > y0 - 0.35 && p.y + (p.lift || 0) < y1 + 0.3) collect(p);
     }
     pickups = pickups.filter(function (pk) { if (pk.taken || pk.z > 16) { releasePickup(pk); return false; } return true; });
 
