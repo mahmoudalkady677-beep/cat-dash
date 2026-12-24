@@ -515,7 +515,7 @@
     Sfx.init(); Sfx.resume();
     resetRun();
     G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 7.5;
-    IN.t = 0; IN.t0 = 0; IN.dz0 = 7.5; IN.spin = false; IN.barked = IN.meowed = IN.ran = false;
+    IN.t = 0; IN.t0 = 0; IN.dz0 = 7.5; IN.spin = false; IN.rescue = false; IN.barked = IN.meowed = IN.ran = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     dogs.forEach(function (d, i) { d.root.position.x = i ? 1.45 : -1.45; d.bark = 0; d.barkT = 0; });
     setCatHeld(true);
@@ -537,12 +537,11 @@
     if (!save.tutDone && !G.trial) { tutStart(); G.dogTimer = 0; }
   }
 
-  /* ---------- "Cat Rescue" cinematic (~3 s with the intro swing, every run): the cat is cornered at the curb by two
-     barking street dogs and lets out a worried meow; the hero dashes in from the side, scoops her up, turns round
-     with a grin and a shout, tosses her into the carrier and sprints off while the camera swings behind him ---------- */
-  var STORY_PRE = 0.3, STORY_T = STORY_PRE + 1.95, SC = { t: 0, built: false, root: null, bag: null, cat: null, sd: [], handFish: null, growled: false, barked: false, barkN: 0, yaw: Math.PI };
-  var S_HX = 1.9, S_HX0 = -2.8, S_CAT = new T.Vector3(3.15, 0, 1.55), S_HOLD = new T.Vector3(S_HX, 1.02, 0.62);
-  var S_DOG0 = [new T.Vector3(1.6, 0, 5.4), new T.Vector3(3.6, 0, 5.8)], S_DOG1 = [new T.Vector3(2.3, 0, 2.75), new T.Vector3(3.55, 0, 3.0)];
+  /* ---------- "Cat Rescue" cinematic (~4 s with the take-off, every run), filmed looking down the busy street, the same way he then runs:
+     the frightened cat sits in the middle between two barking dogs; the hero leaps in over one of them, scoops her up, hugs her facing the camera (close-up, hearts),
+     pops her into the carrier, turns round and sprints off with the dogs after him while the camera glides back behind them ---------- */
+  var STORY_PRE = 0.3, STORY_T = STORY_PRE + 2.35, SC = { t: 0, built: false, root: null, cat: null, sd: [], growled: false, landed: false, hugged: false, barkN: 0, yaw: 0 };
+  var S_HX0 = -4.8, S_CAT = new T.Vector3(0, 0, 0.75), S_HOLD = new T.Vector3(0, 1.0, 0.5);
   function buildStory() {
     if (SC.built) return; SC.built = true;
     SC.root = new T.Group(); SC.root.visible = false; scene.add(SC.root);
@@ -550,92 +549,96 @@
     SC.sd = [Ent.createDog(0), Ent.createDog(1)];
     SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
   }
-  function hideStory() { runner.root.visible = true; if (SC.root) SC.root.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
+  function hideStory() { runner.root.visible = true; if (SC.root) SC.root.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.head.rotation.z = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
     Ent.applySkin(SC.cat, skinById(curCat())); SC.cat.userData.fish.visible = false;
-    SC.root.visible = true; SC.t = 0; SC.shout = false; SC.relief = false; SC.said = false; SC.growled = SC.barked = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
-    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; runner.cat.visible = false; P.x = S_HX0; runner.root.visible = false;
+    SC.root.visible = true; SC.t = 0; SC.shout = false; SC.said = false; SC.growled = SC.landed = SC.hugged = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
+    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; setCatHeld(false); runner.cat.visible = false; P.x = S_HX0; runner.root.visible = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     showScreen(null); $('hud').classList.add('hidden'); $('skipHint').classList.remove('hidden');
     Music.start();
   }
   function skipStory() {
     if (G.state !== 'story') return;
-    hideStory(); runner.cat.visible = true; runner.root.rotation.set(0, 0, 0); P.lane = 1; P.x = S_HX; beginPlaying(true);
+    hideStory(); runner.cat.visible = true; runner.root.rotation.set(0, 0, 0); P.lane = 0; P.x = 0; P.y = 0; beginPlaying(true);
   }
   function endStoryToIntro() {
     hideStory(); runner.cat.visible = true;
-    G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 3.6; G.bubbleT = 0;
-    IN.t = IN.t0 = 1.28; IN.dz0 = 3.6; IN.spin = false; IN.barked = IN.meowed = true; IN.ran = false;
+    G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 3.3; G.bubbleT = 0;
+    IN.t = IN.t0 = 1.28; IN.dz0 = 3.3; IN.spin = false; IN.rescue = true; IN.barked = IN.meowed = true; IN.ran = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
-    P.x = S_HX; P.lane = 1;
+    P.x = 0; P.y = 0; P.lane = 0;
     dogs.forEach(function (d, i) { d.root.position.x = SC.sd[i].root.position.x; d.bark = 0; d.barkT = 0.5; });
-    setCatHeld(true);
     // he is off: the cat is in the backpack, and the hero says one of his (varied) lines while running
     // (the "I saved you, cat, let's run!" line is spoken during the story, see updateStory)
   }
   function updateStory(dt) {
     SC.t += dt; var T0 = SC.t, t = Math.max(0, SC.t - STORY_PRE), u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
-    runner.root.visible = true;                          // the camera starts on the hero standing ready (0.3 s), then he takes off
-    // the hero: sprints straight to the cat (0.85 s), grabs her and turns round to run away
-    var k = Math.min(1, t / 0.85); P.x = S_HX0 + (S_HX - S_HX0) * (1 - Math.pow(1 - k, 2));
-    SC.yaw = -Math.PI / 2 + Math.PI / 2 * smooth01((t - 1.15) / 0.3);    // turns to face the camera with the cat in his arms
-    // the cat: trembling against the curb, then one leap straight into the hero's backpack
-    var x = S_CAT.x, y = 0.36, z = S_CAT.z, fa = Math.PI * 0.85, pitch = 0.15, amp = 0;
-    if (t < 0.85) {
-      x += Math.sin(T0 * 70) * 0.02; y += Math.abs(Math.sin(T0 * 9)) * 0.04; u.head.rotation.y = -0.6 + Math.sin(T0 * 5) * 0.3; u.head.rotation.x = 0.15;
+    runner.root.visible = true;
+    // the hero: sprints in from the left and leaps over the first dog, lands behind the cat, faces the camera with her, then turns to run
+    var k = Math.min(1, t / 0.7), air = Math.max(0, Math.min(1, (t - 0.16) / 0.46)); P.x = S_HX0 * Math.pow(1 - k, 1.35); P.y = Math.sin(air * Math.PI) * 1.35;
+    SC.yaw = -Math.PI / 2 - Math.PI / 2 * smooth01((t - 0.58) / 0.28) - Math.PI * smooth01((t - 1.98) / 0.32);
+    if (!SC.landed && t >= 0.62) { SC.landed = true; Sfx.land(); dust.burst(0, 0.1, 0.1, 0xd9cdb5, 16, 3, 1.4); }
+    // the cat: trembling in the middle of the road, then up into his arms, and over his shoulder into the backpack
+    var x = S_CAT.x, y = 0.36, z = S_CAT.z, fa = 0, pitch = 0, amp = 0, hug = smooth01((t - 1.0) / 0.2) * (1 - smooth01((t - 1.68) / 0.12));
+    u.head.rotation.set(0, 0, 0);
+    if (t < 0.72) {
+      x += Math.sin(T0 * 70) * 0.018; y += Math.abs(Math.sin(T0 * 9)) * 0.03; fa = Math.sin(T0 * 6) * 0.12; u.head.rotation.y = Math.sin(T0 * 7.5) * 0.65; u.head.rotation.x = 0.1;
       for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.85;
-    } else if (t < 1.5) {                                // leaps up into his arms and is held against his chest
-      var jk = smooth01((t - 0.85) / 0.3); runner.handsMid = runner.handsMid || new T.Vector3();
-      var turn = smooth01((t - 1.15) / 0.3); tmpV.set(P.x + 0.5 * (1 - turn), S_HOLD.y, -0.5 * turn);
-      x = S_CAT.x + (tmpV.x - S_CAT.x) * jk; z = S_CAT.z + (tmpV.z - S_CAT.z) * jk; y = 0.36 + (tmpV.y - 0.36) * jk + Math.sin(jk * Math.PI) * 0.4;
-      fa = Math.PI * 0.85 + Math.PI * 0.15 * jk; pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI);
-      u.head.rotation.set(0, 0, 0); for (i = 0; i < 2; i++) u.ears[i].rotation.z = 0;
-    } else {                                             // then over his shoulder into the backpack
-      var bk = smooth01((t - 1.5) / 0.35); runner.carrier.getWorldPosition(tmpV);
-      var hx0 = P.x;
-      x = hx0 + (tmpV.x - hx0) * bk; z = -0.5 + (tmpV.z + 0.5) * bk; y = S_HOLD.y + (tmpV.y - S_HOLD.y) * bk + Math.sin(bk * Math.PI) * 0.45;
-      fa = Math.PI + Math.PI * 0.3 * bk; pitch = -0.2 * Math.sin(bk * Math.PI);
+    } else {
+      var jk = smooth01((t - 0.72) / 0.3), bk = smooth01((t - 1.75) / 0.36);
+      x = 0; z = S_CAT.z + (S_HOLD.z - S_CAT.z) * jk; y = 0.36 + (S_HOLD.y - 0.36) * jk + Math.sin(jk * Math.PI) * 0.35 + Math.sin(T0 * 9) * 0.02 * hug;
+      pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI) + 0.5 * hug; u.head.rotation.z = 0.24 * hug + Math.sin(T0 * 5) * 0.05 * hug;
+      if (bk > 0) { runner.carrier.getWorldPosition(tmpV); x += (tmpV.x - x) * bk; z += (tmpV.z - z) * bk; y += (tmpV.y - y) * bk + Math.sin(bk * Math.PI) * 0.6; pitch = -0.5 * Math.sin(bk * Math.PI); amp = 0.7 * Math.sin(bk * Math.PI); }
+      for (i = 0; i < 2; i++) u.ears[i].rotation.z = 0;
     }
+    c.visible = t < 2.1; runner.cat.visible = !c.visible;                       // once she is in the carrier the backpack's own cat takes over
     c.position.set(x, y, z); c.rotation.set(pitch, fa, 0);
+    u.eyes.forEach(function (e) { if (e.userData.sy == null) e.userData.sy = e.scale.y; e.scale.y = e.userData.sy * (1 - 0.62 * hug); });       // a happy squint in his arms
     u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
-    u.tail.rotation.z = Math.sin(T0 * 13) * 0.4;
-    var BARKS = [0.08, 0.5, 0.95, 1.4];
-    if (SC.barkN < BARKS.length && T0 >= BARKS[SC.barkN]) { Sfx.bark(true); if (!SC.barkN) { G.shake = 0.3; buzz(40); } SC.barkN++; }
+    u.tail.rotation.z = Math.sin(T0 * (hug > 0.5 ? 6 : 13)) * 0.4;
+    if (!SC.hugged && t >= 1.0) { SC.hugged = true; spawnHearts(10, true); Sfx.heart(); particles.burst(0, 1.2, 0.4, 0xffd45a, 16, 3.2, 1.6); buzz(15); }
+    var BARKS = [0.08, 0.5, 0.85, 2.2];
+    if (SC.barkN < BARKS.length && T0 >= BARKS[SC.barkN]) { Sfx.bark(true); if (!SC.barkN) buzz(40); SC.barkN++; }
     if (!SC.growled && T0 >= 0.55) { SC.growled = true; Sfx.growl(); }
-    if (!SC.shout && t >= 0.85) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); G.shake = 0.25; }
-    if (!SC.said && t >= 1.35) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('إحنا في أمان! يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
-    // the dogs: already round the cat; they turn on the hero as he arrives and flinch back when he grabs her
-    var hx = P.x, hz = 0.62;
+    if (!SC.shout && t >= 0.3) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); }
+    if (!SC.said && t >= 1.15) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('إحنا في أمان! يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
+    // the dogs: closing in on her from both sides, thrown back when he lands, then round behind him for the chase
     SC.sd.forEach(function (d, kk) {
-      var a = S_DOG0[kk], b = S_DOG1[kk], ck = smooth01(T0 / 0.5), back = smooth01((t - 0.85) / 0.3) * 0.5;
-      var p = tmpV.copy(a).lerp(b, ck); p.z += back;
-      d.root.position.set(p.x, 0, p.z);
-      var face = smooth01((t - 0.3) / 0.3), tx = S_CAT.x + (hx - S_CAT.x) * face, tz = S_CAT.z + (hz - S_CAT.z) * face;
-      d.root.rotation.y = Math.atan2(tx - p.x, tz - p.z) + Math.PI;
-      d.bark = T0 > 0.1 ? 1 : 0; d.lunge = 0; d.bite = 0;
-      Ent.animDog(d, T0 * 1.4, kk);
+      var sg = kk ? 1 : -1, near = smooth01(T0 / 0.7), back = smooth01((t - 0.6) / 0.22), rnd = smooth01((t - 1.25) / 1.0);
+      var dx = sg * (2.05 - 0.35 * near + 0.6 * back), dz = 0.55 - 0.35 * back + kk * 0.15, hop = Math.sin(Math.max(0, Math.min(1, (t - 0.6) / 0.3)) * Math.PI) * 0.25;
+      dx += (sg * 1.8 - dx) * rnd; dz += (3.3 + kk * 0.7 - dz) * rnd; if (rnd > 0) dx += sg * Math.sin(rnd * Math.PI) * 0.7;
+      d.root.position.set(dx, hop, dz);
+      d.root.rotation.y = Math.atan2(-dx, (t < 0.6 ? S_CAT.z : 0) - dz) + Math.PI;
+      d.bark = T0 > 0.1 && (t < 1.1 || t > 1.9) ? 1 : 0.35; d.lunge = 0; d.bite = 0;
+      Ent.animDog(d, T0, kk);
+      if (rnd < 0.02) { for (var q = 0; q < 4; q++) { d.legs[q].rotation.x *= 0.22; d.lowers[q].rotation.x *= 0.22; } d.head.rotation.y *= -sg * d.side * 0.45; }    // standing their ground: no galloping on the spot, snarl turned to the camera
     });
     if (T0 >= STORY_T) endStoryToIntro();
   }
   function storyBubble() {
     var t = SC.t, d = SC.sd[0], d2 = SC.sd[1], tt = Math.max(0, t - STORY_PRE);
-    if (t > 0.1 && tt < 0.8) { var bs = 0.9 + 0.12 * Math.sin(t * 13); bubble.visible = true; bubble.position.set(d.root.position.x - 0.7, 1.9 + 0.08 * Math.sin(t * 9), d.root.position.z); bubble.scale.set(1.6 * bs, 0.8 * bs, 1); }
+    if (t > 0.1 && tt < 0.45) { var bs = 0.9 + 0.12 * Math.sin(t * 13); bubble.visible = true; bubble.position.set(d.root.position.x + 0.35, 2.0 + 0.08 * Math.sin(t * 9), d.root.position.z); bubble.scale.set(1.5 * bs, 0.75 * bs, 1); }
     else bubble.visible = false;
-    if (t > 0.5 && tt < 1.2) { var gs = 0.9 + 0.1 * Math.sin(t * 11); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x + 0.6, 1.9, d2.root.position.z); growlBubble.scale.set(1.5 * gs, 0.75 * gs, 1); }
+    if (t > 0.5 && tt < 1.0) { var gs = 0.9 + 0.1 * Math.sin(t * 11); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x - 0.35, 2.0, d2.root.position.z); growlBubble.scale.set(1.4 * gs, 0.7 * gs, 1); }
     else growlBubble.visible = false;
   }
   function poseStory() {
-    var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = Math.max(0, SC.t - STORY_PRE);
-    if (SC.t < STORY_PRE) return;                          // standing ready
-    if (t < 0.7) return;                                   // sprinting in: the normal run cycle
-    var reach = smooth01((t - 0.7) / 0.2), hold = smooth01((t - 1.0) / 0.2), lift = smooth01((t - 1.5) / 0.2) * (1 - smooth01((t - 1.8) / 0.15)), brake = smooth01((t - 0.75) / 0.1) * (1 - smooth01((t - 1.0) / 0.15));
-    runner.rig.position.y -= 0.12 * brake; runner.torso.rotation.x = 0.3 * brake;
-    H[0].rotation.x = 0.45 * brake; H[1].rotation.x = -0.25 * brake; K[0].rotation.x = -0.6 * brake;
-    var sx = 1.5 * reach * (1 - hold) + 0.75 * hold + 1.6 * lift, ex = 0.4 * reach * (1 - hold) + 1.3 * hold - 0.6 * lift;
-    S[0].rotation.x = sx; S[0].rotation.z = 0.25 * reach * (1 - hold) + 0.32 * hold; E[0].rotation.x = ex;
-    S[1].rotation.x = sx; S[1].rotation.z = -0.25 * reach * (1 - hold) - 0.32 * hold; E[1].rotation.x = ex;
+    var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = Math.max(0, SC.t - STORY_PRE), i;
+    if (SC.t < STORY_PRE) return;
+    var fly = smooth01((t - 0.14) / 0.1) * (1 - smooth01((t - 0.54) / 0.1));
+    if (fly > 0) {                                         // hero leap: one knee up, the other leg stretched back, arms reaching out
+      var mix = function (o, a) { o.rotation.x += (a - o.rotation.x) * fly; };
+      mix(H[0], 1.25); mix(K[0], -1.3); mix(H[1], -0.75); mix(K[1], -0.35); mix(S[0], 2.1); mix(S[1], 1.2); mix(E[0], 0.35); mix(E[1], 0.5);
+    }
+    if (t < 0.56) return;
+    var st = smooth01((t - 0.56) / 0.1) * (1 - smooth01((t - 2.2) / 0.15));               // both feet on the ground until he takes off
+    for (i = 0; i < 2; i++) { H[i].rotation.x *= 1 - st; K[i].rotation.x *= 1 - st; S[i].rotation.x *= 1 - st; runner.feet[i].rotation.x *= 1 - st; }
+    var crouch = smooth01((t - 0.58) / 0.12) * (1 - smooth01((t - 0.86) / 0.18)), hold = smooth01((t - 0.72) / 0.22) * (1 - smooth01((t - 1.74) / 0.12)), lift = smooth01((t - 1.72) / 0.15) * (1 - smooth01((t - 2.05) / 0.15));
+    runner.rig.position.y -= 0.3 * crouch; runner.torso.rotation.x = 0.4 * crouch;
+    for (i = 0; i < 2; i++) { H[i].rotation.x += 0.95 * crouch; K[i].rotation.x -= 1.45 * crouch; S[i].rotation.x += 0.9 * crouch * (1 - hold) + 0.8 * hold + 2.5 * lift; S[i].rotation.z = (i ? -1 : 1) * (0.34 * hold); E[i].rotation.x = E[i].rotation.x * (1 - st) + 1.25 * hold + 0.5 * lift; }
+    runner.head.rotation.z = -0.16 * hold; runner.head.rotation.x += 0.12 * hold; runner.rig.position.y += Math.abs(Math.sin(t * 7)) * 0.03 * hold;     // cheek to cheek, a little happy bounce
   }
   function skipIntro() { if (G.state === 'intro') beginPlaying(true); }
   function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -781,7 +784,7 @@
   [hemi, sun, rim].forEach(function (l) { l.layers.enable(1); }); [pedestal, homeShade, runner.root].forEach(stageLayers); stageLayers(particles.points);
   ['applyRunner', 'applySkin'].forEach(function (k) { var f = Ent[k]; Ent[k] = function (o, d) { var r = f.call(Ent, o, d); if (o === runner || o === runner.cat) stageLayers(runner.root); return r; }; });
   function isHome() { return G.state === 'menu' && !G.shop; }
-  function loveCat() { return HOME.on && HOME.cat ? HOME.cat : runner.cat; }
+  function loveCat() { return G.state === 'story' ? SC.cat : HOME.on && HOME.cat ? HOME.cat : runner.cat; }
   function homeCat() {
     if (!HOME.cat) { var c = HOME.cat = Ent.createStoryCat(skinById(save.skin)); c.position.set(0.74, PED_H + 0.37, 0.45); c.rotation.y = -0.18; c.visible = false; scene.add(c); }
     Ent.applySkin(HOME.cat, skinById(save.skin)); HOME.cat.userData.fish.visible = false; stageLayers(HOME.cat);
@@ -861,6 +864,7 @@
       var d = h.userData; d.alive = true; d.t = -i * 0.09; d.life = 1.5 + Math.random() * 0.7; d.vx = (Math.random() - 0.5) * 0.7; d.vy = 0.8 + Math.random() * 0.6;
       d.sz = (0.2 + Math.random() * 0.14) * (big ? 1.35 : 1); d.ph = Math.random() * 6;
       h.position.set(HEARTS.v.x + (Math.random() - 0.5) * 0.45, HEARTS.v.y + 0.12 + Math.random() * 0.2, HEARTS.v.z + (camera.position.z < HEARTS.v.z ? -1 : 1) * (0.2 + Math.random() * 0.15)); h.visible = false;
+      if (G.state === 'story') { var hs = i % 2 ? 1 : -1; h.position.x = HEARTS.v.x + hs * (0.62 + Math.random() * 0.4); h.position.y = HEARTS.v.y - 0.1 + Math.random() * 0.4; d.vx = hs * (0.15 + Math.random() * 0.3); }      // round the two of them, never over his face
     }
   }
   function updateHearts(dt) {
@@ -2455,11 +2459,15 @@
     var b = G.camBlend; b = b * b * (3 - 2 * b);
     camPos.lerpVectors(menuPos, gamePos, b); camLook.lerpVectors(menuLook, gameLook, b);
     if (G.state === 'story') {
-      var spor = aspect < 1, st = Math.max(0, SC.t - STORY_PRE), fol = smooth01(st / 1.2);
-      // wide shot of the whole street corner (hero, cat and both dogs), easing in a little as he reaches her
-      tmpV.set(0.1 + P.x * 0.12, spor ? 4.3 : 2.9, (spor ? -9.6 : -5.6) + fol * (spor ? 1.6 : 0.8));
-      var sl = introLook.set(0.1 + P.x * 0.12, 0.55, 1.6), se = smooth01(SC.t / 0.25);
+      // straight down the busy street: the cat in the middle with a dog on each side, then a push in for the hug
+      var spor = aspect < 1, st = Math.max(0, SC.t - STORY_PRE), in1 = smooth01(SC.t / 0.95), in2 = smooth01((st - 0.62) / 0.55), mixS = function (a, m, c) { var v = a + (m - a) * in1; return v + (c - v) * in2; };
+      tmpV.set(mixS(0.7, 0.45, 0.4), spor ? mixS(3.0, 2.5, 1.95) : mixS(2.4, 2.1, 1.75), spor ? mixS(9.6, 8.4, 5.2) : mixS(6.6, 5.9, 4.0));
+      var sl = introLook.set(0, spor ? mixS(1.3, 1.3, 1.35) : mixS(1.15, 1.15, 1.3), 0), se = smooth01(SC.t / 0.3);
       camPos.lerpVectors(IN.from, tmpV, se); camLook.lerpVectors(IN.fromLook, sl, se);
+      G.camBlend = 1; b = 1;
+    } else if (G.state === 'intro' && IN.rescue) {          // after the rescue: one smooth glide back to the chase camera, no swing
+      var gl = smooth01((IN.t - IN.t0) / (INTRO_T - IN.t0));
+      camPos.lerpVectors(IN.from, gamePos, gl); camLook.lerpVectors(IN.fromLook, gameLook, gl);
       G.camBlend = 1; b = 1;
     } else if (G.state === 'intro') {
       // front three-quarter shot of the runner, then a swing around his right side to the chase camera
@@ -2504,7 +2512,7 @@
     var cT = HV.k > 0.5 ? ((P.slideT > 0 && P.grounded) ? 1 : (!P.grounded ? 0.45 : 0) + 0.7 * (HV.sq || 0)) : 0;      // deep crouch for ducks, a tuck in the air, a bend on landing
     runner.crouch = (runner.crouch || 0) + (Math.min(1.2, cT) - (runner.crouch || 0)) * Math.min(1, dt * 14);
         Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
-    if (G.state === 'intro') poseIntro(t); else if (G.state === 'story') poseStory();
+    if (G.state === 'intro') { if (!IN.rescue) poseIntro(t); } else if (G.state === 'story') poseStory();
     if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
       var fx = P.x + (runner._step % 2 ? 0.16 : -0.16);
