@@ -2318,6 +2318,9 @@
     coinInst = new T.InstancedMesh(coinGeo, coinMat, COIN_CAP); coinInst.count = 0; coinInst.frustumCulled = false;
     coinInst.instanceMatrix.setUsage(T.DynamicDrawUsage); return coinInst;
   };
+  /* gold must stay gold after dark: the coins light up as the night comes in */
+  var coinDay = new T.Color(0x7a5200), coinDark = new T.Color(0xd08c0e);
+  Ent.coinNight = function (n) { if (coinMat) coinMat.emissive.copy(coinDay).lerp(coinDark, Math.max(0, Math.min(1, n))); };
   Ent.syncCoins = function (scene) {
     if (!coinInst) return; var n = 0;
     for (var i = 0; i < coinList.length; i++) { var o = coinList[i]; while (o && o.visible && o !== scene) o = o.parent; if (o === scene) coinInst.setMatrixAt(n++, coinList[i].matrixWorld); }
@@ -4653,7 +4656,7 @@
       setNight: function (n) {
         nightNow = n;
         glowMats.forEach(function (m) { m.emissive.setRGB(n, n * 0.9, n * 0.75); });
-        lampHalo.opacity = 0.02 + n * 0.24;
+        lampHalo.opacity = 0.02 + n * 0.24; Ent.coinNight(n);
         shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.75, n * 0.7, n * 0.6); });
         if (Ent.headGlowMat) Ent.headGlowMat.opacity = Math.min(1, n * 1.7) * 0.9;
         if (Ent.beamMat) Ent.beamMat.opacity = Math.min(1, n * 1.6) * 0.55;

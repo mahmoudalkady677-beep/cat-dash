@@ -2404,7 +2404,7 @@
         if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type); break; }
       }
     }
-    obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > (ob.hit.isl ? 18 + ob.hit.halfD : 18)) { scene.remove(ob.mesh); return false; } return true; });
+    obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > (ob.hit.isl ? 18 + ob.hit.halfD : Math.max(18, camera.position.z + 1.5 + ob.hit.halfD))) { scene.remove(ob.mesh); return false; } return true; });
 
     // pickups
     var magnet = P.magnet > 0;
