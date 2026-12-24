@@ -2028,7 +2028,7 @@
       for (var i = 0; i < 15; i++) prebuildJobs.push(['ob', 'pedestrian', i]);
       for (var hv = 0; hv < 3; hv++) prebuildJobs.push(['ob', 'sheep', hv]);
       prebuildJobs.push(['ob', 'camel', 0], ['xg', 1], ['xg', -1], ['ob', 'moto', 0], ['ob', 'moto', 1], ['ob', 'moto', 2], ['ob', 'island', 0]);
-      ['zebra0', 'zebra1', 'zebra2', 'gantry', 'slow', 'school', 'arrows'].forEach(function (k) { prebuildJobs.push(['rd', k]); });
+      ['zebra0', 'zebra1', 'zebra2', 'gantry', 'slow', 'word', 'arrows'].forEach(function (k) { prebuildJobs.push(['rd', k]); });
       ['magnet', 'shield', 'sneakers', 'double'].forEach(function (k) { prebuildJobs.push(['pw', k]); });
     }
     while (prebuildJobs.length) {
@@ -2141,6 +2141,13 @@
     g.beginPath(); g.moveTo(x + turn * w * 1.55, y1 + w * 0.6); g.lineTo(x + turn * w * 0.7, y1); g.lineTo(x + turn * w * 0.7, y1 + w * 1.2); g.fill();
   }
   function wearOff(g, w, h) { g.globalCompositeOperation = 'destination-out'; for (var i = 0; i < 260; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.15 + Math.random() * 0.4).toFixed(2) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 7); } g.globalCompositeOperation = 'source-over'; }
+  /* the places painted on the asphalt, one after the other, so no word comes back before all the others had their turn. One texture, repainted while it is off the road */
+  var PLACES = ['مستشفى', 'قسم شرطة', 'مدرسة', 'مطافي', 'جامعة', 'بنك', 'سوق', 'نادي'], placeI = PLACES.length - 1;
+  Ent.nextPlace = function () {
+    placeI = (placeI + 1) % PLACES.length; var t = roadPaint('word').map, im = t.image, c = im.getContext('2d'); c.clearRect(0, 0, im.width, im.height); arTexList.forEach(function (a) { if (a.t === t) a.draw(c, im.width, im.height); }); t.needsUpdate = true;
+    return PLACES[placeI];
+  };
+  Ent.placeIsSchool = function () { return PLACES[(placeI + 1) % PLACES.length] === 'مدرسة'; };
   function roadPaint(kind) {
     if (_paint[kind]) return _paint[kind];
     var W = 512, H = 512, t = arTex(W, H, function (g) {
@@ -2149,8 +2156,8 @@
       else if (kind === 'arrows') [85, 256, 427].forEach(function (x) { paintArrow(g, x, 500, 20, 88); });
       else if (kind === 'split') { paintArrow(g, 190, 500, 40, 92, -1); paintArrow(g, 322, 500, 40, 92, 1); }
       else {
-        var L = kind === 'school' ? ['مدرسة'] : ['هدّي', 'السرعة'], bh = H / L.length; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-        L.forEach(function (s, i) { g.save(); fitText(g, s, 9999, 150, '900'); var tw = g.measureText(s).width; g.translate(W / 2, bh * (i + 0.5)); g.scale((L.length > 1 ? 430 : 480) / tw, L.length > 1 ? 1.35 : 2.1); g.fillText(s, 0, 0); g.restore(); });
+        var L = kind === 'word' ? [PLACES[placeI]] : ['هدّي', 'السرعة'], bh = H / L.length; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+        L.forEach(function (s, i) { g.save(); fitText(g, s, 9999, 150, '900'); var tw = g.measureText(s).width; g.translate(W / 2, bh * (i + 0.5)); g.scale(Math.min(L.length > 1 ? 430 : 480, tw * 1.5) / tw, L.length > 1 ? 1.35 : 2.1); g.fillText(s, 0, 0); g.restore(); });
       }
       wearOff(g, W, H);
     });

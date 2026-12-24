@@ -1224,7 +1224,7 @@
   }
   function roadBusy(z, half) { for (var i = 0; i < ROADS.length; i++) if (Math.abs(ROADS[i].z - z) < half + ROADS[i].half) return true; return !!(G.rdQ && G.rdQ.length); }
   function putRoad(kind, z, half) {
-    var m = Ent.createRoad(kind); if (m.parent) return null; m.position.set(0, 0, z); scene.add(m); var r = { k: kind, mesh: m, z: z, half: half }; ROADS.push(r);
+    var m = Ent.createRoad(kind); if (m.parent) return null; if (kind === 'word') G.place = Ent.nextPlace(); m.position.set(0, 0, z); scene.add(m); var r = { k: kind, mesh: m, z: z, half: half }; ROADS.push(r);
     if (kind.indexOf('zebra') === 0) { world.clearSide(-1, z, 1); world.clearSide(1, z, 1); } return r;
   }
   function updateRoads(step) {
@@ -1237,7 +1237,7 @@
     if (!G.rdQ.length) {
       if (G.dist < G.nextRoad) return;
       var n = G.rdN++ % 4, zk = 'zebra' + (G.rdN % 2);
-      G.rdQ = n === 0 ? (G.dist >= G.slowAt ? [['slow', 5], [zk, 3]] : [[zk, 3]]) : n === 1 ? [['arrows', 3]] : n === 2 ? [['school', 4], ['zebra2', 3]] : [[zk, 3]]; G.rdAt = G.dist; G.rdTry = G.dist + 90;
+      G.rdQ = n === 0 ? (G.dist >= G.slowAt ? [['slow', 5], [zk, 3]] : [[zk, 3]]) : n === 1 ? [['arrows', 3]] : n === 2 ? [['word', 4], [Ent.placeIsSchool() ? 'zebra2' : zk, 3]] : [[zk, 3]]; G.rdAt = G.dist; G.rdTry = G.dist + 90;
     }
     if (G.dist < G.rdAt) return; q = G.rdQ[0];
     if (G.dist > G.rdTry) { G.rdQ = []; G.nextRoad = G.dist + 60; return; }
