@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v187';
+var VERSION = 'catdash-v188';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
@@ -36,11 +36,25 @@ self.addEventListener('activate', function (e) {
     return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+var savedClients = {};
+function openPage(e) {
+  var req = e.request, id = e.resultingClientId;
+  var net = fetch(req).then(function (res) { if (res && res.ok && !new URL(req.url).search) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); } return res; });
+  function saved() { return caches.match(req, { ignoreSearch: true }).then(function (m) { return m || (req.url.indexOf('.html') < 0 ? caches.match('index.html') : null); }); }
+  return new Promise(function (ok, no) {
+    var done = false;
+    var t = setTimeout(function () { saved().then(function (m) { if (m && !done) { done = true; if (id) savedClients[id] = 1; ok(m); } }); }, 4000);
+    net.then(function (r) { clearTimeout(t); if (!done) { done = true; ok(r); } }, function (err) { clearTimeout(t); saved().then(function (m) { if (!done) { done = true; if (m) { if (id) savedClients[id] = 1; ok(m); } else no(err); } }); });
+  });
+}
 /* network first (so updates show up straight away), cache as the offline fallback */
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
   if (url.origin !== self.location.origin) return;
+  /* very slow connection: if the page itself has not arrived in 4 s, open the whole saved game (page and files together, never a mix) */
+  if (req.mode === 'navigate') { e.respondWith(openPage(e)); return; }
+  if (e.clientId && savedClients[e.clientId]) { e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (m) { return m || fetch(req); })); return; }
   e.respondWith(fetch(req).then(function (res) {
     if (res && res.ok && !url.search) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
     return res;

@@ -1642,6 +1642,18 @@
   function menuMusic() { if ((G.state === 'menu' || G.state === 'over') && !document.hidden && Sfx.ctx) Music.start('menu'); }
   window.addEventListener('blur', function () { autoPause(); });
   window.addEventListener('pagehide', function () { autoPause(); });
+  /* the phone's back button / back swipe must never throw a run away: it pauses the game, closes the open screen, or goes home.
+     One guard entry is added on a touch; pressing back twice in a row without touching the screen really leaves. */
+  var backArmed = !!(history.state && history.state.mr);
+  function backArm() { if (backArmed) return; try { history.pushState({ mr: 1 }, ''); backArmed = true; } catch (e) {} }
+  window.addEventListener('pointerdown', backArm, true); window.addEventListener('keydown', backArm, true);
+  window.addEventListener('popstate', function () {
+    if (!backArmed) return; backArmed = false;
+    if (G.state === 'playing') { pause(); return; }
+    var open = [['screen-legal', 'legalBack'], ['screen-settings', 'setBack'], ['screen-missions', 'btnMissionsBack'], ['screen-board', 'btnBoardBack'], ['screen-shop', 'btnShopBack'], ['screen-over', 'btnHome']];
+    for (var i = 0; i < open.length; i++) if (!$(open[i][0]).classList.contains('hidden')) { $(open[i][1]).click(); return; }
+    toast(L('اضغط رجوع تاني للخروج', 'Press back again to exit'), true);
+  });
   document.addEventListener('freeze', function () { autoPause(); });
   // phone call / Siri / alarm: iOS & Android interrupt the audio context, so treat that as "pause"
   var acWatch = setInterval(function () { if (Sfx.ctx) { clearInterval(acWatch); Sfx.ctx.addEventListener('statechange', function () { if (Sfx.ctx.state !== 'running' && G.state === 'playing') pause(); }); } }, 500);
