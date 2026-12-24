@@ -1792,7 +1792,7 @@
   Ent.createObstacle = function (type) {
     var vi = type === 'taxi' ? pick([0, 0, 0, 1, 2, 3, 4, 5]) : type === 'van' ? (Math.random() * (VAN_COLORS.length + 2)) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck' || type === 'moto') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 3) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
-    var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type }; if (type === 'moto') m.scale.setScalar(MOTO_K);
+    var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type, micro: type === 'van' && vi >= VAN_COLORS.length }; if (type === 'moto') m.scale.setScalar(MOTO_K);
     if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
       o.ap = {}; ['head', 'leg0', 'leg1', 'leg2', 'leg3', 'neck', 'chead', 'jaw', 'bed', 'bod', 'arms'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.ap[n] = c; });
       o.ph = Math.random() * 6;
@@ -4548,7 +4548,7 @@
        When it starts, everybody has somewhere to go: home through the nearest door (a hand or a newspaper over the head), under the shop awning, or on their way with an
        umbrella; children drop the ball and the rope and run. Every person remembers what they were doing, and goes back to it when it clears up.
        Pavements that come round during the rain are dressed as if it had been raining for a while. */
-    var RN = { on: false, k: 0, win: 0, winS: -1, mom: 0, calls: 0 }, UMBS = [0xff2d3f, 0xffd21f, 0x19c2ff, 0xff4fa8, 0x2fd44f, 0xff8a1f, 0xa05cff], umbN = 0;
+    var RN = { on: false, k: 0, win: 0, winS: -1, mom: 0, calls: 0, n: 0, hold: 0 }, UMBS = [0xff2d3f, 0xffd21f, 0x19c2ff, 0xff4fa8, 0x2fd44f, 0xff8a1f, 0xa05cff], umbN = 0;
     function nextUmb() { return UMBS[(umbN += 1 + (Math.random() * 2 | 0)) % UMBS.length]; }                                 // never the same colour twice running
     function glowWin() { var n = nightNow, w = Math.max(n, RN.win * 0.62); glowMats.forEach(function (m) { m.emissive.setRGB(w, w * (0.9 - 0.12 * (w - n)), w * (0.75 - 0.3 * (w - n))); }); }   // lamps lit behind the windows, a little warmer than at night
     var momTex = [['ادخل يا واد من المطرة!', 'rtl'], ['Come in, it\'s raining!', 'ltr']].map(function (q) {
@@ -4621,13 +4621,32 @@
       RN.k = k;
       if (hard) { if (RN.on || segs.some(function (q) { return q.wet; })) { RN.on = false; rainReset(); } return; }
       if (on === RN.on) return; RN.on = on;
-      if (on) { RN.mom = 1; momSay.material.map = momTex[en ? 1 : 0]; segs.forEach(function (sd) { if (sd.wet) { sd.people.forEach(function (p) { if (p.rn && p.active) resume(p); }); rainDone(sd); } rainStart(sd, sd.grp.position.z < -84); }); }
+      if (on) { RN.n++; RN.mom = 1; momSay.material.map = momTex[en ? 1 : 0]; segs.forEach(function (sd) { if (sd.wet) { sd.people.forEach(function (p) { if (p.rn && p.active) resume(p); }); rainDone(sd); } rainStart(sd, sd.grp.position.z < -84); }); }
       else { RN.mom = 0; segs.forEach(rainEnd); }
     }
     function rainTick(dt) {
+      if (RN.hold > 0) RN.hold -= dt;
       RN.win += ((RN.k > 0.2 ? 1 : 0) - RN.win) * Math.min(1, dt * 0.9); if (RN.win < 0.004) RN.win = 0;
       if (Math.abs(RN.win - RN.winS) > 0.012 || (!RN.win && RN.winS)) { RN.winS = RN.win; glowWin(); }
       if (!RN.on && momSay.visible) momSay.visible = false; }
+    /* who on this pavement has something to call out just now (the game decides whether it is heard: Ent.onCall) */
+    function callOuts(sd, gz, dogs) {
+      var say = Ent.onCall, W = sd.wet, s = sd.s, i, p, z; if (!say || gz < -100 || gz > 12) return;
+      if (W && W.mum && !W.end) {
+        z = gz + W.mum.root.position.z; if (!W.mumS) { if (z > -92 && z < -8) RN.hold = 0.4; if (z > -58 && z < -12 && say('mother', s, z, true)) W.mumS = 1; }          // the others keep quiet until she has called
+        else if (W.mumS === 1 && W.boy && z < 10 && say('boy_yes', s, z, true)) W.mumS = 2;
+      }
+      if (W && !W.end && W.t > 1 && W.t < 9 && (sd.cart.visible || sd.stalls.visible) && gz > -36 && gz < -8) say('cover', s, gz - 3);
+      if (!W && gz > -24 && gz < -9) { if (sd.stalls.visible) say('tomato', s, gz - 3); else if (sd.cart.visible) say('ful', s, gz - 3); }
+      for (i = 0; i < sd.people.length; i++) {
+        p = sd.people[i]; if (!p.active || !p.root.visible) continue; z = gz + p.root.position.z; if (z < -26 || z > -5) continue;
+        if (p.rn) {
+          if (p.rn.st === 'umb' && isGuy(p)) say('man_rain', s, z); else if (p.rn.st === 'pose' && isLady(p)) say('lady_rain', s, z);
+          else if (W && W.end && isKid(p)) say('boy_play', s, z);
+        } else if (p.rx === 'wave' || p.rx === 'race') { if (z > -17) say(isKid(p) ? 'boy_run' : isLady(p) ? 'lady_bravo' : 'man_run', s, z); }
+        else if (dogs && isGuy(p) && p.mode !== 'serve' && z > -16) say('man_dogs', s, z);
+      }
+    }
     function turnTo(p, yaw, dt) { var d = yaw - p.root.rotation.y; p.root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 9); }
     /* one pavement: covers over the goods, the mother's call, and the end of it */
     function rainSeg(sd, dt, gz) {
@@ -4912,7 +4931,7 @@
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
             for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.rotation.z = Math.sin(t * 3 + sw.ph) * 0.35; sw.g.rotation.x = Math.sin(t * 2.2 + sw.ph) * 0.12; }
           }
-          var anyP = false, hurry = false; if (sd.wet) rainSeg(sd, dt, gz);
+          var anyP = false, hurry = false; if (sd.wet) rainSeg(sd, dt, gz); callOuts(sd, gz, dogs);
           for (var j = 0; j < sd.people.length; j++) {
             var p = sd.people[j]; if (!p.active) continue;
             if (p.rn && rainMove(sd, p, dt, gz)) { hurry = true; }

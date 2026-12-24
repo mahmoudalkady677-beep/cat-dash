@@ -14,7 +14,7 @@
       if (!AC) return;
       try {
         this.ctx = new AC();
-        var self0 = this; setTimeout(function () { Object.keys(self0._vRaw).forEach(function (k) { self0.voiceBuf(k); }); }, 0);   // decode the voice lines as soon as audio exists
+        var self0 = this; setTimeout(function () { self0.voicesFor(); }, 0);   // decode this hero's lines as soon as audio exists
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : 0.55;
         var comp = this.ctx.createDynamicsCompressor();
@@ -253,10 +253,10 @@
         rbus.gain.setValueAtTime(0.0001, now); rbus.gain.linearRampToValueAtTime(vol == null ? 1 : vol, now + 0.8);
         rbus.gain.setValueAtTime(vol == null ? 1 : vol, now + d - 1.5); rbus.gain.linearRampToValueAtTime(0.0001, now + d);
         rbus.connect(this.master); var rs0 = c.createBufferSource(); rs0.buffer = rb; rs0.connect(rbus); rs0.start(now); rs0.stop(now + d + 0.1);
-        this._chant = { bus: rbus, real: true }; return d;
+        this._chant = { bus: rbus, real: true }; this._chEnd = now + d; return d;
       }
       this.chantStop();
-      var bus = c.createGain(); bus.gain.value = vol == null ? 1 : vol; bus.connect(this.master); this._chant = { bus: bus };
+      var bus = c.createGain(); bus.gain.value = vol == null ? 1 : vol; bus.connect(this.master); this._chant = { bus: bus }; this._chEnd = c.currentTime + 16;
       var zam = team === 'zamalek', bpm = zam ? 112 : 100, B = 60 / bpm, t0 = c.currentTime + 0.08, base = zam ? 215 : 175, loops = 2, per = 6;
       var FM = { o: [520, 900], a: [800, 1250], i: [320, 2350] };
       var seq = zam
@@ -364,18 +364,29 @@
     },
     catBuf: function (id) { if (!this.cats[id]) this._decodeCat(id); return this.cats[id] || null; },
     /* ---------- recorded hero voice lines (real mp3s, so they play on iPhone too, where Web Speech is unreliable) ---------- */
-    VOICE_CLIPS: ['kid_0', 'kid_1', 'kid_c_tabby', 'kid_c_smoky', 'kid_c_midnight', 'kid_c_ginger', 'kid_c_snowy', 'kid_c_ninja',
-      'leo_0', 'leo_1', 'leo_2', 'dash_0', 'dash_1', 'dash_2', 'aria_0', 'aria_1', 'aria_2', 'maya_0', 'maya_1', 'maya_2',
-      'nova_0', 'nova_1', 'nova_2', 'rescue_kid_ar', 'rescue_aria_ar', 'rescue_leo_ar', 'rescue_maya_ar', 'rescue_nova_ar', 'rescue_dash_ar', 'rescue_m_en', 'rescue_f_en',
-      'pain_kid_ar', 'pain_aria_ar', 'pain_leo_ar', 'pain_maya_ar', 'pain_nova_ar', 'pain_dash_ar', 'pain_m_en', 'pain_f_en',
-      'stumble_kid_ar', 'stumble_aria_ar', 'stumble_leo_ar', 'stumble_maya_ar', 'stumble_nova_ar', 'stumble_dash_ar',
-      'saved_kid_ar', 'saved_aria_ar', 'saved_leo_ar', 'saved_maya_ar', 'saved_nova_ar', 'saved_dash_ar'],
+    VOICE_CLIPS: (function () {
+      var L = []; ['kid', 'aria', 'leo', 'maya', 'nova', 'dash'].forEach(function (h) {
+        for (var n = 0; n < 6; n++) if (h !== 'kid' || n !== 2) L.push(h + '_' + n);      // the kid's third line is the one with the cat's name
+        ['rescue', 'pain', 'stumble', 'saved'].forEach(function (w) { L.push(w + '_' + h + '_ar'); });
+      });
+      return L.concat(['tabby', 'smoky', 'midnight', 'ginger', 'snowy', 'ninja'].map(function (c) { return 'kid_c_' + c; }));
+    })(),
+    /* the people of the street: heard only beside their owner, softer than the hero and never over him */
+    STREET_CLIPS: ['mother', 'boy_yes', 'boy_play', 'boy_run', 'man_rain', 'man_dogs', 'man_run', 'cover', 'tomato', 'ful', 'erqsous', 'ramses', 'lady_rain', 'lady_bravo'],
     vclips: {}, _vRaw: {}, _vBusy: {},
     loadVoices: function (dir) {
       var self = this;
-      this.VOICE_CLIPS.forEach(function (k) {
-        try { fetch(dir + '/voice-' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._vRaw[k] = b; self.voiceBuf(k); }).catch(function () {}); } catch (e) {}
+      this.VOICE_CLIPS.concat(this.STREET_CLIPS.map(function (k) { return 'st_' + k; })).forEach(function (k) {
+        try { fetch(dir + '/voice-' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._vRaw[k] = b; if (self._vWant(k)) self.voiceBuf(k); }).catch(function () {}); } catch (e) {}
       });
+    },
+    /* only the lines of the hero who is running (and, once a run starts, the street) are kept unpacked in memory; another hero's are unpacked when he is tried on */
+    _vHero: 'kid', _vStreet: false,
+    _vWant: function (k) { return k.indexOf('st_') === 0 ? this._vStreet : k.indexOf(this._vHero + '_') === 0 || k.indexOf('_' + this._vHero + '_') > 0; },
+    voicesFor: function (hero, street) {
+      if (hero) this._vHero = hero; if (street) this._vStreet = true;
+      for (var o in this.vclips) if (!this._vWant(o)) delete this.vclips[o];
+      for (var k in this._vRaw) if (this._vWant(k)) this.voiceBuf(k);
     },
     voiceBuf: function (k) {
       var self = this, c = this.ctx, raw = this._vRaw[k];
@@ -393,10 +404,25 @@
       var buf = this.voiceBuf(k), c = this.ctx;
       if (!buf || !c) return 0;
       if (this._vSrc) { try { this._vSrc.stop(); } catch (e) {} }
+      this.streetStop(); this._vEnd = c.currentTime + buf.duration / (rate || 1);
       var src = c.createBufferSource(), g = c.createGain();
       src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = 1.0;
       src.connect(g); g.connect(this.master); src.start(c.currentTime + 0.01); this._vSrc = src;
       return buf.duration / (rate || 1);
+    },
+    /* somebody in the street: pan = which side, near = 0..1. Returns the length, or 0 when it cannot be heard now (the hero or the stadium is speaking) */
+    street: function (k, pan, near) {
+      var c = this.ctx; if (!c || this.muted || c.state !== 'running') return 0;
+      var t = c.currentTime; if (t < (this._vEnd || 0) + 0.5 || t < (this._stEnd || 0) + 0.12 || (this._chant && t < this._chEnd)) return 0;
+      var buf = this.voiceBuf('st_' + k); if (!buf) return 0;
+      var src = c.createBufferSource(), g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null, v = 0.5;
+      src.buffer = buf; g.gain.setValueAtTime(v * (0.55 + 0.45 * near), t); g.gain.linearRampToValueAtTime(v, t + Math.min(1, buf.duration * 0.7));     // he swells a little as we come up to him
+      src.connect(g); if (pn) { pn.pan.value = Math.max(-0.7, Math.min(0.7, pan)); g.connect(pn); pn.connect(this.master); } else g.connect(this.master);
+      src.start(t + 0.01); this._st = { s: src, g: g }; this._stEnd = t + buf.duration; return buf.duration;
+    },
+    streetStop: function () {
+      var S = this._st, c = this.ctx; if (!S || !c) return; this._st = null; var t = c.currentTime; if (t >= this._stEnd) return;
+      try { S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, 0.04); S.s.stop(t + 0.2); } catch (e) {} this._stEnd = t;
     },
     catVoice: function (id, big) {
       this.init(); this.resume();
@@ -650,12 +676,12 @@
      with music ducking while the hero talks. {cat} becomes the equipped cat's Arabic name. ---------- */
   var Voice = {
     LINES: {
-      kid:  ['يلا بينا نطير!', 'مش هتقدروا تمسكوني!', 'إمسك كويس يا {cat}!'],
-      aria: ['عاش يا بطل!', 'السرعة دي لعبتي!', 'يلا نجمع دهب!'],
-      leo:  ['المغامرة لسه بتبدأ!', 'طريقنا سالك!', 'هنهرب منهم بسهولة!'],
-      maya: ['أسرع من البرق!', 'محدش يقدر يوقفني!', 'حركة نينجا!'],
-      nova: ['طاقة كاملة للانطلاق!', 'إحنا قد التحدي!', 'محدش يلحقنا!'],
-      dash: ['الأسطورة وصل!', 'مفيش مستحيل!', 'القوة والسرعة معانا!']
+      kid:  ['يلا بينا نطير!', 'مش هتقدروا تمسكوني!', 'إمسك كويس يا {cat}!', 'أنا ملك الشوارع!', 'إيه الجمال ده!', 'يلا نجري أسرع!'],
+      aria: ['عاش يا بطل!', 'السرعة دي لعبتي!', 'يلا نجمع دهب!', 'الشارع ده بتاعي!', 'ولا يهمني!', 'يلا ورايا!'],
+      leo:  ['المغامرة لسه بتبدأ!', 'طريقنا سالك!', 'هنهرب منهم بسهولة!', 'أنا عارف الطريق!', 'خطوة كمان ونوصل!', 'يا سلام على المغامرات!'],
+      maya: ['أسرع من البرق!', 'محدش يقدر يوقفني!', 'حركة نينجا!', 'خفيفة زي الريشة!', 'مش هتلحقوني!', 'نطة واحدة وخلاص!'],
+      nova: ['طاقة كاملة للانطلاق!', 'إحنا قد التحدي!', 'محدش يلحقنا!', 'طيران يا جماعة!', 'النجوم مستنيانا!', 'ولا حاجة توقفنا!'],
+      dash: ['الأسطورة وصل!', 'مفيش مستحيل!', 'القوة والسرعة معانا!', 'أنا قدها وقدود!', 'سيبوا الطريق للأسطورة!', 'مفيش خوف!']
     },
     FEMALE: /hoda|salma|laila|layla|zariyah|mariam|maryam|amina|fatima|sara|noura|nora|reem|amira|samantha|karen|moira|tessa|victoria|zira|aria|jenny|susan|serena|female|woman/i,
     MALE: /maged|majed|naayf|naif|tarik|tareq|hamed|shakir|omar|hamdan|fahed|daniel|alex|fred|david|mark|guy|tom|aaron|arthur|\bmale|\bman\b/i,
@@ -690,8 +716,14 @@
     },
     /* speaks the text (if sound is on) and returns how long the speech bubble should stay up, in seconds */
     RATE: { kid: 1.16, aria: 1.1, leo: 1.08, maya: 1.14, nova: 1.1, dash: 1.04 },   // a slight pitch-up for a bouncier cartoon feel   // clips play at their natural speed and pitch (no pitch shifting: it made the Arabic sound unnatural)
-    say: function (text, male, muted, lang, key, hero) {
-      var dur = Math.max(2, 0.75 + text.length * 0.075);
+    say: function (text, male, muted, lang, key, hero, again) {
+      var dur = Math.max(2, 0.75 + text.length * 0.075), self1 = this;
+      if (key && !muted && !again && Sfx._vRaw[key] && !Sfx.vclips[key]) {                 // downloaded but still packed: a moment to unpack it, then the real recording speaks
+        Sfx.init(); Sfx.voiceBuf(key); var n = 0; clearInterval(this._wait);
+        this._wait = setInterval(function () { if (Sfx.vclips[key] || ++n > 12) { clearInterval(self1._wait); self1.say(text, male, Sfx.muted, lang, key, hero, true); } }, 40);
+        return dur;
+      }
+      clearInterval(this._wait);
       if (key && !muted) {
         var len = Sfx.playVoice(key, this.RATE[hero] || 1);
         if (len) { this.stop(); this.duck(len + 0.2); return Math.max(2, len + 0.5); }

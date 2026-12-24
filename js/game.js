@@ -57,6 +57,16 @@
 
   Ent.init();
   Ent.onFlock = function (n) { if ((G.state === 'playing' || G.state === 'intro') && G.t - (G.lastFlutter == null ? -99 : G.lastFlutter) > 8) { G.lastFlutter = G.t; Sfx.flutter(n); } };   // pigeons bursting into the air as the runner nears
+  /* voices of the street: a few seconds of quiet between any two, the same call not again for over a minute, each rain line once in a shower */
+  var CALLS = { rain: { mother: 1, boy_yes: 1, boy_play: 1, man_rain: 1, lady_rain: 1, cover: 1 }, at: {}, next: 0, n: 0 };
+  function callsReset() { CALLS.at = {}; CALLS.next = 6; }
+  Ent.onCall = function (k, side, z, reply) {
+    var r = CALLS.rain[k], t = G.t; if (G.state !== 'playing' || TUT.on || Sfx.muted) return false;
+    if (CALLS.at[k] != null && (r ? CALLS.at[k] === 'r' + world.rain.n : t - CALLS.at[k] < 75)) return false;
+    if (!reply && (world.rain.hold > 0 || t < CALLS.next || G.sayT > 42.5)) return false;                     // the hero is about to speak: leave him the floor
+    var len = Sfx.street(k, side * 0.55, 1 - Math.min(1, -z / 45)); if (!len) return false;
+    CALLS.at[k] = r ? 'r' + world.rain.n : t; CALLS.next = t + len + (r ? 2.5 : 14); CALLS.n++; Voice.duck(len + 0.2, 0.62); return true;
+  };
   scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
@@ -542,7 +552,7 @@
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
-  function startRun(forceStory) { Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
+  function startRun(forceStory) { callsReset(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
    
     if (forceStory !== false) { startStory(); return; }
     Sfx.init(); Sfx.resume();
@@ -972,7 +982,7 @@
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
-    Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop();
+    Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop();
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
@@ -1079,7 +1089,7 @@
     showScreen('over'); showTrialOffer();
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
     G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
@@ -1303,10 +1313,13 @@
   function moto(z) {
     var l = Math.random() < 0.5 ? -0.5 : 0.5, o = addObs('moto', l, z); if (!o.skipped) launch(o, 8 + Math.random() * 2); return o;
   }
+  var RAMSES = { 0: 1, 1: 1, 4: 1, 5: 1, 6: 1, 8: 1 };                                            // microbuses to Ramses are called only in the Cairo streets
   function updateMotos() {
     var mk = 0, mp = 0, mr = 1;
     for (var i = 0; i < obstacles.length; i++) {
-      var o = obstacles[i]; if (o.type !== 'moto' || o.dead) continue; var z = o.mesh.position.z;
+      var o = obstacles[i], oz = o.mesh.position.z;
+      if (!o.dead && oz > -30 && oz < -12) { if (o.type === 'licorice') Ent.onCall('erqsous', Math.sign(o.mesh.position.x - P.x) * 0.7, oz); else if (o.micro && RAMSES[world.stage()]) Ent.onCall('ramses', Math.sign(o.mesh.position.x - P.x) * 0.7, oz); }
+      if (o.type !== 'moto' || o.dead) continue; var z = o.mesh.position.z;
       o.mesh.rotation.z = Math.sin(G.t * 3.1 + o.lane) * 0.05; if (G.state !== 'playing') continue;
       var mq = z < 0 ? Math.pow(Math.max(0, 1 + z / 78), 1.8) : Math.max(0, 1 - z / 26); if (mq > mk) { mk = mq; mp = Math.max(-0.8, Math.min(0.8, (o.mesh.position.x - P.x) * 0.5)); mr = 1.12 - 0.24 / (1 + Math.exp(-z / 2.2)); }   // engine: nearest bike wins
       if (!o.b1 && z > -66) { o.b1 = 1; Sfx.horn('moto'); if (!G.motoSaid) { G.motoSaid = true; toast(L('موتوسيكل دليفري! 🛵', 'DELIVERY BIKE! 🛵'), true); } }

@@ -19,7 +19,10 @@ The Oculus barks (CC BY 4.0) need credit; it is shown on the start screen. The p
 "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0. Files were trimmed and converted.
 
 ## Character catchphrases
-- The hero lines (`sfx/voice-*.mp3`) were generated with ElevenLabs text-to-speech on the project owner's account (a different Egyptian Arabic voice for each hero: "Ziad", "Farida", "Mostafa", "Ghozlan", "Nadia", "Gamal"; Eleven v3 model for the Arabic lines, English lines use "Sattar" and "Ghozlan"). If a clip can't load, the game falls back to the device's built-in speech voice (Web Speech API).
+- Every voice (`sfx/voice-*.mp3`) was generated with ElevenLabs text-to-speech (Eleven v3) in December 2026 on the project owner's paid Starter plan, which includes a commercial licence. The earlier clips, made on a free plan, were all removed.
+- Heroes: "Ziad" (kid), "Farida" (aria), "Mostafa" (leo), "Ghozlan" (maya), "Nadia" (nova), "Gamal" (dash).
+- Street (`sfx/voice-st_*.mp3`): "Fardous Nashaat" (mother), "Nesma" (child), "Khaled" (passer-by), "Sherif" (vegetable and ful sellers), "Mohamed Refaey" (licorice-juice seller), "Anas" (microbus), "Asmaa" (lady).
+- If a hero clip can't load, the game falls back to the device's built-in speech voice (Web Speech API).
 - The signature sound effects (street whistle, pop sparkle, rope whoosh, ninja swish, cosmic sweep, brass fanfare) are synthesized live with Web Audio in `js/audio.js`.
 - Cleo's clip was re-filtered (lowpass 6 kHz) and turned down to remove clipping.
 
