@@ -1676,13 +1676,14 @@
   }
   var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1, tractor: 1 };
   var LANE_T = 0.16;
-  // a train / locomotive roof is solid ground: you can land on it and run along it
+  // a train / locomotive roof is solid ground: you can land on it and run along it. With the Super Sneakers every car, van and truck is too
+  function roofed(o) { return o.type === 'train' || o.type === 'loco' ? 1 : P.snk && LETHAL[o.type] ? 2 : 0; }
   function roofAt() {
     var r = 0;
     for (var i = 0; i < obstacles.length; i++) {
-      var o = obstacles[i]; if (o.dead || (o.type !== 'train' && o.type !== 'loco')) continue;
+      var o = obstacles[i], k = o.dead ? 0 : roofed(o); if (!k) continue;
       var h = o.hit, z = o.mesh.position.z;
-      if (Math.abs(P.x - o.x) < h.halfW - 0.1 && Math.abs(z) < h.halfD - 0.05 && h.y1 > r) r = h.y1;
+      if (Math.abs(P.x - o.x) < h.halfW + (k > 1 ? 0.3 : -0.1) && Math.abs(z) < h.halfD + (k > 1 ? 0.35 : -0.05) && h.y1 > r) r = h.y1;
     }
     return r;
   }
@@ -2464,6 +2465,7 @@
     G.score += step * sm() * 0.6;
 
     // player vertical
+    P.snk = P.sneakers > 0 || (!!P.snk && P.y > 0);                             // the shoes ran out while he is still up there: roofs stay safe until he is back on the road
     if (!P.grounded) {
       var prevY = P.y; P.vy -= GRAV * dt; P.y += P.vy * dt;
       var rfY = roofAt(), flY = (rfY > 0 && prevY >= rfY - 0.15) ? rfY : 0;       // came down from above a train's roof: land on it
@@ -2525,6 +2527,10 @@
       if (!blocksY) continue;
       if (h.isl) { if (gapX <= 0 && hi >= -lim) hitIsland(o); continue; }
       if (o.ghost) continue;
+      if (P.snk && gapX <= 0 && y0 >= h.y1 - 1.1 && roofed(o)) {                 // his shoes catch the edge of the roof: a small hop up onto it, never a crash
+        if (hi >= -lim && oz < 0 && P.vy < 5) { P.vy = Math.sqrt(2 * GRAV * (h.y1 - y0 + 0.2)); P.grounded = false; P.wantSlide = P.fastFall = false; }
+        continue;
+      }
       if (gapX <= 0 && hi >= -lim) { hitObstacle(o); if (o.type === 'moto' && G.state === 'playing') { o.dead = false; o.ghost = true; } o.minGap = 99; continue; }   // swept test: fast obstacles can't tunnel through the runner
       if (o.minGap == null || o.minGap < 90) o.minGap = Math.min(o.minGap == null ? 9 : o.minGap, gapX);   // dodged: how late (the last ~0.1 s count)
     }
