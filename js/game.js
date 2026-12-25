@@ -813,10 +813,10 @@
   function stageLayers(o) { o.traverse(function (c) { c.layers.enable(1); }); }
   var stageBack = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { map: { value: null }, asp: { value: 1 }, py: { value: 0.4 } },
     vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0.999, 1.0); }',
-    /* the picture covers the screen exactly like the CSS background of the loading scene (cover, 50% / 40%), with the same shade at the top and bottom */
+    /* the picture covers the screen exactly like the CSS background of the loading scene (cover, 50% / 40%); the glow and the blue foot are in the picture */
     fragmentShader: 'varying vec2 v; uniform sampler2D map; uniform float asp, py; void main() { vec2 im = vec2(860.0, 1864.0), p = vec2(v.x * 0.5 + 0.5, 0.5 - v.y * 0.5);' +
       ' vec2 sz = im * max(asp / im.x, 1.0 / im.y), q = (p * vec2(asp, 1.0) - (vec2(asp, 1.0) - sz) * vec2(0.5, py)) / sz;' +
-      ' vec3 c = texture2D(map, vec2(q.x, 1.0 - q.y)).rgb; c *= 1.0 - 0.32 * clamp(1.0 - p.y / 0.24, 0.0, 1.0) - 0.72 * clamp((p.y - 0.62) / 0.38, 0.0, 1.0); gl_FragColor = vec4(c, 1.0); }' }));
+      ' vec3 c = texture2D(map, vec2(q.x, 1.0 - q.y)).rgb; gl_FragColor = vec4(c, 1.0); }' }));
   (function () {
     function set(im) { var x = new T.Texture(im); x.generateMipmaps = false; x.minFilter = x.magFilter = T.LinearFilter; x.needsUpdate = true; stageBack.material.uniforms.map.value = x; }
     var im = window.__street; if (im && im.complete && im.naturalWidth) { set(im); return; }
@@ -872,6 +872,20 @@
     c.scale.y = 1 + Math.sin(t * 2.2) * 0.012;
     for (var h = 0; h < u.happy.length; h++) { u.happy[h].visible = joy; u.eyes[h].visible = !joy; u.blush[h].visible = joy; }
     if (u.blushM) u.blushM.opacity = 0.6;
+  }
+  /* the hero is never a mannequin on the start screen: a hand on the hip and a light bounce, then two happy jumps with an arm in the air */
+  function homePose(k, free, t) {
+    var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, c = t % 4.6, j = c < 1.7 ? Math.pow(Math.sin(c / 0.85 * Math.PI), 2) : 0, up = j * k * free, st = k * (1 - up);
+    function to(o, a, v, w) { o.rotation[a] += (v - o.rotation[a]) * w; }
+    var b = Math.sin(t * 4.4);
+    to(S[0], 'x', -0.1, st); to(S[0], 'z', -0.85, st); to(E[0], 'x', 0.35, st); E[0].rotation.z = 1.75 * st; H[0].rotation.z = -0.1 * st; H[1].rotation.z = 0.1 * st;                       // hand on the hip
+    runner.rig.position.y -= (0.02 + b * 0.02) * st; to(K[0], 'x', -0.14 - b * 0.06, st); to(K[1], 'x', -0.14 - b * 0.06, st); to(H[0], 'x', 0.1 + b * 0.03, st); to(H[1], 'x', 0.1 + b * 0.03, st);
+    runner.torso.rotation.z += b * 0.02 * st;
+    if (up < 0.002) return;
+    var L = c < 0.85 ? 0 : 1;                                       // the other knee on the second jump
+    to(S[1], 'x', 2.9, up); to(S[1], 'z', 0.35, up); to(E[1], 'x', 0.25, up); to(S[0], 'x', -0.7, up); to(S[0], 'z', -0.25, up); to(E[0], 'x', 1.5, up);
+    to(H[L], 'x', 1.25, up); to(K[L], 'x', -1.5, up); to(H[1 - L], 'x', -0.45, up); to(K[1 - L], 'x', -0.75, up);
+    runner.root.position.y += 0.3 * up; runner.torso.rotation.z += 0.08 * up; runner.head.rotation.z += 0.1 * up;
   }
   function drawFrame() {
     if (G.state === 'menu' && HOME.warm > 0) { HOME.warm--; tinyDraw(); }
@@ -2653,9 +2667,10 @@
         E1.rotation.x = E1.rotation.x * (1 - wv) + (0.5 + Math.sin(t * 13 + 1) * 0.35) * wv;
         runner.head.rotation.z = Math.sin(t * 6) * 0.08 * wv;
       } else if (G.danceT <= 0) runner.head.rotation.z = 0;
+      homePose(G.danceT > 0 ? 0 : hm, G.waveT > 0 ? 1 - wv : 1, t);
       var stv = G.stretchT > 0 ? Math.sin((1.4 - G.stretchT) / 1.4 * Math.PI) : 0;   // the cat stretches up out of the carrier
       runner.cat.scale.set(0.86 * (1 - stv * 0.06), 0.86 * (1 + stv * 0.22), 0.86);
-    } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; }
+    } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; runner.elbows[0].rotation.z = runner.hips[0].rotation.z = runner.hips[1].rotation.z = 0; }
     if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
     else if (G.state === 'story') runner.root.rotation.set(0, SC.yaw, 0);
     // blink while invulnerable
