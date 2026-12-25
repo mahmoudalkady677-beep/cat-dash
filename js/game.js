@@ -2735,6 +2735,8 @@
     setText('whisk', wk ? 'WHISKER x' + G.whisk + (coinMul() > 1 ? '  COINS x' + coinMul() : '') : '');
     setStyle($('whisk'), 'whisk', 'opacity', wk ? String(Math.round(Math.min(1, G.whiskT / 1.2) * 50) / 50) : '0');
     setText('coinCount', String(G.runCoins));
+    var nl = String(Math.floor(G.score)).length, cl = String(G.runCoins).length;               // long scores shrink a little instead of running into the coin box
+    if (nl !== hudCache.nl || cl !== hudCache.cl) { hudCache.nl = nl; hudCache.cl = cl; $('score').style.setProperty('--n', nl); $('hud').style.setProperty('--c', cl); }
     $('letters').classList.toggle('hidden', G.state !== 'playing' && G.state !== 'paused');
     var sb = $('scooterBar'); sb.classList.toggle('hidden', !HV.active);
     if (HV.active) barW(sb, 'sb', HV.t / HV.max);

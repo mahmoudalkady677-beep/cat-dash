@@ -729,3 +729,15 @@ html[data-lang=ar] .home .langsw [data-l=ar],html[data-lang=en] .home .langsw [d
   #giftDays{grid-template-columns:repeat(8,1fr)}#screen-gift .panel:not(.res-panel){width:min(90vw,620px)}.album-panel{width:min(90vw,620px)}#albGrid{grid-template-columns:repeat(5,1fr)}.album-panel .hint,#screen-gift .hint{display:block}}
 @media (prefers-reduced-motion:reduce){#btnGift.on,.gd.now{animation:none}}
 .panel #albBig small{font:800 14px/1.3 Cairo,Tahoma,Arial,sans-serif;letter-spacing:0}
+/* ---------- play screen tidy-up: readable messages, and indicators that never sit on top of each other ---------- */
+#toast,#toast.small{padding:5px 16px;border-radius:14px;background:rgba(10,18,34,.74);color:#ffe27a;text-shadow:none;max-width:calc(100vw - 28px);box-sizing:border-box;z-index:7}
+#toast:empty{display:none}
+#toast.small.show{animation-duration:1.4s}
+html[dir=rtl] #toast,html[dir=rtl] #banner small,html[dir=rtl] #banner b{letter-spacing:0}
+html[dir=rtl] #banner small,html[dir=rtl] #banner b{unicode-bidi:plaintext}
+#powers{position:absolute;left:0;top:max(calc(100% + 6px),106px);margin-top:0}
+#score{font-size:max(24px,min(clamp(34px,10vw,54px),calc((100vw - 215px - var(--c,1)*13px)/(var(--n,1)*.62))))}
+#banner{display:flex;align-items:center;gap:10px;padding:5px 16px}#banner small{font-size:14px;font-weight:800}#banner b{font-size:clamp(18px,5vw,24px);line-height:1.3}
+@media (orientation:portrait){#banner{top:max(31%,calc(248px + var(--sat)))}}
+@media (orientation:portrait){.pw{width:104px;padding:5px 9px;box-sizing:border-box}#powers{gap:6px}}
+@media (orientation:landscape) and (max-height:520px){#stageBan{top:calc(78px + var(--sat))}#banner{left:auto;right:calc(12px + var(--sar));top:calc(192px + var(--sat));transform-origin:50% 50%;translate:50% 0}#toast,#toast.small,#stageBan.show~#toast,#app:has(#stageBan.show) #toast{top:calc(120px + var(--sat))}}
