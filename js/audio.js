@@ -94,16 +94,12 @@
       src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
     },
 
-    whoosh: function () { if (this.mv('whoosh', 1, 0.95 + Math.random() * 0.1)) return; this.noise(0.2, { f0: 500, f1: 2400, q: 0.9, vol: 0.22, attack: 0.05 }); },
-    jump: function () { this.mk('jump', 0.7, 0.96 + Math.random() * 0.08); },
-    slide: function () { this.mk('slide', 0.8, 0.96 + Math.random() * 0.08); },
+    whoosh: function () { this.mk('side', 0.6, 0.94 + Math.random() * 0.12); },
+    jump: function () { this.mk('jump', 1, 0.96 + Math.random() * 0.08); },
+    slide: function () { this.mk('slide', 1, 0.96 + Math.random() * 0.08); },
     land: function () { this.mk('land', 0.45, 0.95 + Math.random() * 0.1); },
-    coin: function (n) {                   // one clear note; it climbs a step for every coin in an unbroken chain and stays at the top (n = chain length so far, 0-based)
-      if (!this.ctx) return;
-      var now = this.ctx.currentTime, step;
-      if (n == null) { this.coinStep = now - this.lastCoinT < 0.7 ? this.coinStep + 1 : 0; step = this.coinStep; } else step = Math.max(0, n | 0);
-      this.lastCoinT = now;
-      this.mk('coin', 0.75, Math.pow(2, [0, 2, 4, 7, 9, 12][Math.min(5, step >> 1)] / 12));
+    coin: function () {                    // the same two notes for every coin: a row of coins becomes a steady rhythm
+      this.mk('coin', 0.85);
     },
     horn: function (kind) {                // friendly cartoon "beep-beep": squeaky for tuk-tuks, rounder for cars, deeper for trucks
       if (!this.ctx || this.muted) return;
@@ -234,13 +230,17 @@
       /* a breath of air: noise through a moving two-stage band filter; f = pitch of the air, a = loudness, both over 0..1 */
       function air(d, n, f, q, a) { var l1 = 0, b1 = 0, l2 = 0, b2 = 0, i, k, g, h; for (i = 0; i < n; i++) { k = i / n; g = 2 * Math.sin(Math.PI * Math.min(0.16, f(k) / sr)); h = (Math.random() * 2 - 1) - l1 - q * b1; b1 += g * h; l1 += g * b1; h = b1 * q - l2 - q * b2; b2 += g * h; l2 += g * b2; d[i] += b2 * q * a(k); } }
       function bell(k, p) { return k < p ? Math.pow(Math.sin(k / p * Math.PI / 2), 2) : Math.pow(Math.cos((k - p) / (1 - p) * Math.PI / 2), 2); }
-      make('jump', 0.24, function (d, n) { air(d, n, function (k) { return 620 + 1500 * k; }, 0.9, function (k) { return 0.62 * bell(k, 0.3); });
-        for (var i = 0, ph = 0; i < n; i++) { var k = i / n; ph += TAU * (300 + 330 * Math.sqrt(k)) / sr; d[i] += Math.sin(ph) * 0.085 * bell(k, 0.18); } });
-      make('slide', 0.4, function (d, n) { air(d, n, function (k) { return 1750 - 1200 * Math.sqrt(k); }, 0.85, function (k) { return 0.6 * bell(k, 0.2); }); });
-      make('land', 0.12, function (d, n) { air(d, n, function () { return 420; }, 1.1, function (k) { return 0.3 * bell(k, 0.05); });
-        for (var i = 0, ph = 0; i < n; i++) { var k = i / n; ph += TAU * (140 + 110 * Math.exp(-k * 7)) / sr; d[i] += Math.sin(ph) * 0.3 * bell(k, 0.06); } });
-      make('coin', 0.34, function (d, n) { for (var i = 0; i < n; i++) { var t = i / sr, on = Math.min(1, t / 0.003), w = TAU * 1174.66 * t;          // one clear round note with a little sparkle on top
-        d[i] = on * (0.17 * Math.sin(w) * Math.exp(-t * 13) + 0.075 * Math.sin(w * 2) * Math.exp(-t * 19) + 0.022 * Math.sin(w * 3.01) * Math.exp(-t * 32)); } });
+      /* short and dry: each move is a puff of about a tenth of a second with its own colour, so quick moves never smear into each other */
+      make('jump', 0.12, function (d, n) { air(d, n, function (k) { return 250 + 230 * k; }, 0.5, function (k) { return 1.5 * bell(k, 0.35); });
+        for (var i = 0, ph = 0; i < n; i++) { var k = i / n; ph += TAU * (230 + 210 * k) / sr; d[i] += Math.sin(ph) * 0.16 * bell(k, 0.3); } });
+      make('slide', 0.12, function (d, n) { air(d, n, function (k) { return 960 * Math.pow(0.42, k); }, 0.42, function (k) { return 1.25 * bell(k, 0.3); });
+        for (var i = 0, ph = 0; i < n; i++) { var k = i / n; ph += TAU * 900 * Math.pow(0.42, k) / sr; d[i] += Math.sin(ph) * 0.09 * bell(k, 0.25); } });
+      make('side', 0.075, function (d, n) { air(d, n, function (k) { return 560 - 240 * k; }, 0.5, function (k) { return 1.2 * bell(k, 0.25); }); });
+      make('land', 0.085, function (d, n) { air(d, n, function () { return 380; }, 0.9, function (k) { return 0.35 * bell(k, 0.06); });
+        for (var i = 0, ph = 0; i < n; i++) { var k = i / n; ph += TAU * (130 + 110 * Math.exp(-k * 7)) / sr; d[i] += Math.sin(ph) * 0.3 * bell(k, 0.06); } });
+      /* coin: a quick low note that hands over to a higher one that rings (D, then A) */
+      make('coin', 0.25, function (d, n) { for (var i = 0; i < n; i++) { var t = i / sr, u = t - 0.034, a = t < 0.036 ? Math.min(1, t / 0.002) * Math.min(1, (0.036 - t) / 0.003) : 0, b = u > 0 ? Math.min(1, u / 0.003) * Math.exp(-u * 13) : 0;
+        d[i] = a * (0.19 * Math.sin(TAU * 1174.66 * t) + 0.03 * Math.sin(TAU * 2349.3 * t)) + b * (0.15 * Math.sin(TAU * 1760 * u) + 0.028 * Math.sin(TAU * 3520 * u) * Math.exp(-u * 12)); } });
     },
     mk: function (name, vol, rate) {
       var c = this.ctx, b = this.gen && this.gen[name]; if (!c || !b || this.muted) return;
