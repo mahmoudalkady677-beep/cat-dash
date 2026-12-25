@@ -379,9 +379,9 @@
   var EV = {
     near: 'يا ساتر! عدّت على خير!', hover: 'وسّع السكة!', magnet: 'الدهب جاي لوحده!', wed: 'ألف مبروك يا عرسان!', rain: 'الدنيا بتمطر! يلا بسرعة!', record: 'كسرنا الرقم!',
     night: 'الليل دخل والشارع نوّر!', khan: 'خان الخليلي! ريحة زمان!', nile: 'هوا النيل يرد الروح!', luxor: 'الأقصر! بلد الفراعنة!', alex: 'إسكندرية! شامم ريحة البحر!',
-    coins: 'الجيب تقل!', dogs: 'هو أنا عملتلكم إيه؟!', again: 'جولة كمان؟ المرة دي هنوصل!'
-  }, EV_PLACE = { 7: 'khan', 8: 'nile', 12: 'luxor', 13: 'alex' }, EVQ = { said: {}, q: {}, at: -99, over: 0 };
-  function evReset() { EVQ.said = {}; EVQ.q = {}; EVQ.at = -99; }
+    train: 'إوعى القطر يا عم الحاج!', coins: 'الجيب تقل!', dogs: 'هو أنا عملتلكم إيه؟!', again: 'جولة كمان؟ المرة دي هنوصل!'
+  }, EV_PLACE = { 7: 'khan', 8: 'nile', 12: 'luxor', 13: 'alex' }, EVQ = { said: {}, q: {}, at: -99, over: 0, trT: -99 };
+  function evReset() { EVQ.said = {}; EVQ.q = {}; EVQ.at = EVQ.trT = -99; }
   function evWant(k, ttl, wait) { if (!TUT.on && !EVQ.said[k] && !EVQ.q[k]) EVQ.q[k] = { a: G.t + (wait || 0), b: G.t + (wait || 0) + ttl }; }     // worth saying from a to b, then it is stale
   function evSpeak(k) {
     var d = runnerById(curRunner()), key = 'ev' + k + '_' + d.id + '_ar'; if (Sfx.muted || !Sfx._vRaw[key]) return false;
@@ -391,11 +391,14 @@
     if (WX.on && WX.k > 0.3) evWant('rain', 24);
     if (G.runCoins >= 100) evWant('coins', 24);
     if (save.highCoins >= 50 && G.runCoins > save.highCoins) evWant('record', 24);
-    var free = G.t - EVQ.at >= 20 && !Sfx.talking();
+    var tr = 0; for (var i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if ((o.type !== 'train' && o.type !== 'loco') || o.dead) continue; EVQ.trT = G.t; var tz = -(o.mesh.position.z + o.hit.halfD); if (tz > G.speed * 0.9 && tz < G.speed * 2.6) tr = 1; }
+    if (EVQ.said.train && G.t - EVQ.trT > 15) EVQ.said.train = 0;                                       // the warning is for each visit to the railway road, not for each train
+    if (tr) evWant('train', 0.3);
+    var quiet = !Sfx.talking(), free = G.t - EVQ.at >= 20 && quiet;
     for (var k in EV) {
       var e = EVQ.q[k]; if (!e || G.t < e.a) continue;
       if (G.t > e.b) { delete EVQ.q[k]; if (k === 'coins' || k === 'record' || k === 'rain') EVQ.said[k] = 1; continue; }
-      if (!free) continue;
+      if (!(k === 'train' ? quiet && G.t - EVQ.at >= 4 : free)) continue;                               // a warning can't wait for the usual gap
       delete EVQ.q[k]; if (evSpeak(k)) { G.sayT = Math.min(G.sayT, 25); if (!HV.active) G.gestT = 1.6; return; }
     }
   }
@@ -1190,8 +1193,10 @@
     }
     return true;
   }
+  var ONRAIL = { train: 1, loco: 1, crossing: 1 };
   function addObs(type, lane, z) {
     if (type === 'pothole' && (G.nightOn || (atmV > 2.3 && atmV < 3.7))) return { skipped: true };       // a black hole on a black road can't be seen: no potholes from nightfall until it is light again
+    if (!ONRAIL[type] && world.railIn(z - 4, z + 4)) return { skipped: true };                          // the tracks belong to the trains: nobody walks, stands or drives on them
     var o = Ent.createObstacle(type); o.lane = type === 'laundry' ? 0 : lane; o.x = type === 'laundry' ? 0 : lx(lane);
     if (!laneClear(o, z)) { o.skipped = true; return o; }                       // not placed: patterns may still set o.vz on it harmlessly
     o.mesh.position.set(o.x, 0, z); scene.add(o.mesh); obstacles.push(o); return o;
@@ -1340,14 +1345,14 @@
   var BKR = { on: false, z: 0, s: 1 };
   function bakerOff() { if (BKR.on) { BKR.on = false; scene.remove(Ent.baker); } }
   function bakerBlocked() {                                            // something wide just ahead of him: he waits by the kerb instead of riding into it
-    var z = BKR.z, i, o, d; for (i = 0; i < FEAT.length; i++) if (FEAT[i].z < z + 3 && FEAT[i].z > z - 12) return true;
+    var z = BKR.z, i, o, d; if (world.railIn(z - 9, z)) return true; for (i = 0; i < FEAT.length; i++) if (FEAT[i].z < z + 3 && FEAT[i].z > z - 12) return true;
     for (i = 0; i < WEDS.length; i++) if (Math.abs(WEDS[i].z + 5 - z) < 13) return true;
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.dead || !(o.hit.wide || o.event || o.hit.halfW > 1.12)) continue; d = z - o.mesh.position.z; if (d > -1 && d < o.hit.halfD + 7) return true; }
     return false;
   }
   function updateBaker(step, dt) {
     if (!BKR.on) {
-      if (TUT.on || G.dist < G.nextBaker || !ASPH[world.stage()] || !roadFree(-84, 40) || !WEDS.every(function (w) { return w.z > 20; })) return;
+      if (TUT.on || G.dist < G.nextBaker || !ASPH[world.stage()] || world.railIn(-126, 10) || !roadFree(-84, 40) || !WEDS.every(function (w) { return w.z > 20; })) return;
       var b = Ent.baker || (Ent.baker = Ent.createBaker()); BKR.on = true; BKR.s = Math.random() < 0.5 ? -1 : 1; BKR.z = -92; BKR.v = 3.4; BKR.p = 0; b.rotation.y = Math.PI; scene.add(b); G.nextBaker = G.dist + 520 + Math.random() * 320;
     }
     BKR.v += ((bakerBlocked() ? 0 : 3.4) - BKR.v) * Math.min(1, dt * 5); BKR.p += BKR.v * dt; BKR.z += step - BKR.v * dt; if (BKR.z > 14) { bakerOff(); return; }
@@ -1417,6 +1422,7 @@
   function launch(o, v) {
     o.vz = v; if (o.skipped) return o;
     var sp = Math.max(16, G.speed), z = o.mesh.position.z; o.eqZ = z; o.mesh.position.z = z * (sp + v) / sp;
+    if (world.railIn(o.mesh.position.z - 6, z)) { scene.remove(o.mesh); obstacles.splice(obstacles.indexOf(o), 1); o.skipped = true; return o; }      // it would have to drive along the tracks to get here
     for (var i = 0; i < obstacles.length; i++) {                              // never launch a mover that would catch something already in its lane
       var s = obstacles[i]; if (s === o || s.dead || !sameLane(s, o)) continue;
       if (catchesUp(o, o.mesh.position.z, s, s.mesh.position.z)) { scene.remove(o.mesh); obstacles.splice(obstacles.indexOf(o), 1); o.skipped = true; break; }
@@ -1590,14 +1596,22 @@
     for (var i = 0; i < pickups.length; i++) { var pk = pickups[i]; if ((pk.kind === 'coin' || pk.kind === 'tuna') && !pk.taken && !pk.mag && pk.z < -86 && coinUnsafe(pk)) pk.taken = true;
       else if (pk.kind === 'coin' && !pk.taken && pk.z < -60) for (var j = 0; j < obstacles.length; j++) { var q = obstacles[j]; if (!q.dead && q.hit.isl && Math.abs(pk.x - q.x) < q.hit.halfW + 0.3 && Math.abs(pk.z - q.mesh.position.z) < q.hit.halfD + 0.5) { pk.taken = true; break; } } }
   }
+  /* what may be placed at the horizon: 1 = the railway (only trains), 0 = an ordinary street, -1 = where one turns into the other: a little gold and nothing else */
+  function railZone() {
+    var ws = world.stage(), left = STAGE_LEN - (G.dist + 130) % STAGE_LEN;                              // metres until the horizon changes
+    if (ws === 9) return left > 50 && !world.roadIn(SPAWN_Z - 28, SPAWN_Z + 3) ? 1 : -1;
+    return world.railIn(SPAWN_Z - 31, SPAWN_Z + 6) || (ws === 8 && left < 70) ? -1 : 0;
+  }
   function spawnPattern() {
-    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (world.stage() === 9 && p.st !== 9) return 0; if (p.st === 9) return world.stage() === 9 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
+    var zone = railZone();
+    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (p.st === 9 || zone > 0) return p.st === 9 && zone > 0 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
     var avail = PATTERNS.filter(function (p) { return G.dist >= p.min * 0.55 && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0] || PATTERNS.filter(function (p) { return p.st == null; })[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
     var o0 = obstacles.length, p0 = pickups.length;
-    if (!(G.dist >= G.nextEvent && world.stage() !== 9 && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
+    if (zone < 0) coinLine(LANES[(Math.random() * 3) | 0], SPAWN_Z, 7);
+    else if (!(G.dist >= G.nextEvent && !zone && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
     var rail = false;

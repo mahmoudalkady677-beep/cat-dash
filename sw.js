@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v205';
+var VERSION = 'catdash-v206';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
@@ -30,7 +30,8 @@ var CORE = [
   'sfx/voice-evnile_maya_ar.mp3', 'sfx/voice-evnile_nova_ar.mp3', 'sfx/voice-evrain_aria_ar.mp3', 'sfx/voice-evrain_dash_ar.mp3',
   'sfx/voice-evrain_kid_ar.mp3', 'sfx/voice-evrain_leo_ar.mp3', 'sfx/voice-evrain_maya_ar.mp3', 'sfx/voice-evrain_nova_ar.mp3',
   'sfx/voice-evrecord_aria_ar.mp3', 'sfx/voice-evrecord_dash_ar.mp3', 'sfx/voice-evrecord_kid_ar.mp3', 'sfx/voice-evrecord_leo_ar.mp3',
-  'sfx/voice-evrecord_maya_ar.mp3', 'sfx/voice-evrecord_nova_ar.mp3', 'sfx/voice-evwed_aria_ar.mp3', 'sfx/voice-evwed_dash_ar.mp3',
+  'sfx/voice-evrecord_maya_ar.mp3', 'sfx/voice-evrecord_nova_ar.mp3', 'sfx/voice-evtrain_kid_ar.mp3', 'sfx/voice-evtrain_aria_ar.mp3', 'sfx/voice-evtrain_leo_ar.mp3', 'sfx/voice-evtrain_maya_ar.mp3', 'sfx/voice-evtrain_nova_ar.mp3', 'sfx/voice-evtrain_dash_ar.mp3',
+  'sfx/voice-evwed_aria_ar.mp3', 'sfx/voice-evwed_dash_ar.mp3',
   'sfx/voice-evwed_kid_ar.mp3', 'sfx/voice-evwed_leo_ar.mp3', 'sfx/voice-evwed_maya_ar.mp3', 'sfx/voice-evwed_nova_ar.mp3',
   'sfx/voice-kid_0.mp3', 'sfx/voice-kid_1.mp3', 'sfx/voice-kid_3.mp3', 'sfx/voice-kid_4.mp3',
   'sfx/voice-kid_5.mp3', 'sfx/voice-kid_c_ginger.mp3', 'sfx/voice-kid_c_midnight.mp3', 'sfx/voice-kid_c_ninja.mp3',

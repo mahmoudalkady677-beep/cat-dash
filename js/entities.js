@@ -1155,39 +1155,79 @@
     for (var i = 0; i < nAx; i++) for (var sx = -1; sx <= 1; sx += 2) { var w = cyl(r, r, 0.12, TR_DARK, sx * 0.78, r, zc + (i - (nAx - 1) / 2) * 0.95, g, 14); w.rotation.z = Math.PI / 2; box(0.14, 0.12, 0.12, 0xb9bec6, sx * 0.78, r, zc + (i - (nAx - 1) / 2) * 0.95, g); }
     box(2.0, 0.16, (nAx - 1) * 0.95 + 0.7, 0x3a3a42, 0, r + 0.12, zc, g);
   }
-  function trainCar(g, zc, len, rear) {                                                           // passenger carriage: cream body, green band, red roof line, rows of windows, doors, bogies
-    box(2.5, 0.34, len, TR_DARK, 0, 0.62, zc, g); box(2.7, 2.3, len, TR_CREAM, 0, 1.97, zc, g);
-    box(2.72, 0.6, len, TR_GREEN, 0, 1.25, zc, g); box(2.74, 0.1, len, TR_GOLD, 0, 1.6, zc, g); box(2.72, 0.16, len, TR_RED, 0, 3.0, zc, g);
-    box(2.46, 0.18, len - 0.2, 0xcfd3da, 0, 3.17, zc, g); box(1.6, 0.1, len - 1.2, 0xaab0b8, 0, 3.3, zc, g);
-    for (var vz = -2; vz <= 2; vz++) box(0.5, 0.12, 0.5, 0x888d95, 0, 3.35, zc + vz * (len / 5), g);                                  // roof vents
-    for (var wi = 0; wi < 6; wi++) { var wz = zc - len / 2 + 1.0 + wi * ((len - 2.0) / 5); for (var sx = -1; sx <= 1; sx += 2) { box(0.05, 0.95, 1.1, 0x2a3340, sx * 1.35, 2.2, wz, g); box(0.05, 0.8, 0.95, TR_GLASS, sx * 1.37, 2.2, wz, g); } }
-    for (var dz = -1; dz <= 1; dz += 2) for (var sx2 = -1; sx2 <= 1; sx2 += 2) box(0.06, 1.7, 0.9, 0xb59a5e, sx2 * 1.36, 1.55, zc + dz * (len / 2 - 0.9), g);   // doors
-    box(2.0, 2.3, 0.14, 0x2a2a2e, 0, 1.97, zc + len / 2, g); box(2.0, 2.3, 0.14, 0x2a2a2e, 0, 1.97, zc - len / 2, g);                      // end gangways
-    for (var wf = 0; wf < 6; wf++) { var wzf = zc - len / 2 + 1.0 + wf * ((len - 2.0) / 5); for (var sf = -1; sf <= 1; sf += 2) { box(0.06, 0.06, 1.24, TR_CREAM, sf * 1.37, 2.72, wzf, g); box(0.06, 0.06, 1.24, TR_CREAM, sf * 1.37, 1.7, wzf, g); } }   // window frames
-    for (var tk = 0; tk < 2; tk++) cyl(0.2, 0.2, 1.8, 0x2a2a30, 0, 0.42, zc + (tk - 0.5) * 2.4, g, 8).rotation.x = Math.PI / 2;   // air tanks under the floor
-    for (var sg = -1; sg <= 1; sg += 2) { box(0.05, 0.3, 2.4, TR_GOLD, sg * 1.37, 2.9, zc, g); box(0.06, 0.2, 1.8, 0x1d6b4a, sg * 1.38, 2.9, zc, g); }   // name board along the roof edge
-    box(0.9, 0.7, 0.05, 0x2a3340, 0, 2.3, zc + len / 2 + 0.09, g); box(0.76, 0.56, 0.06, TR_GLASS, 0, 2.3, zc + len / 2 + 0.1, g); box(0.9, 0.7, 0.05, 0x2a3340, 0, 2.3, zc - len / 2 - 0.09, g); box(0.76, 0.56, 0.06, TR_GLASS, 0, 2.3, zc - len / 2 - 0.1, g);   // vestibule windows
-    for (var ls = -1; ls <= 1; ls += 2) box(0.04, 0.5, 0.05, 0xb9bec6, 0, 1.6 + ls * 0.4, zc + len / 2 + 0.1, g);
-    trainWheels(g, zc + len * 0.3, 2, 0.4); trainWheels(g, zc - len * 0.3, 2, 0.4);
-    if (rear) { var RDL = new T.MeshBasicMaterial({ color: 0xff3326 }); sph(0.1, RDL, -0.85, 1.2, zc + len / 2 + 0.1, g); sph(0.1, RDL, 0.85, 1.2, zc + len / 2 + 0.1, g); }
+  /* the look of the trains: one livery = main colour + darker shade; the sides, the windscreen and the nose are drawn once on canvases and shared by every train */
+  var TR_LIV = [{ c: '#1d6b4a', d: '#124a33', h: TR_GREEN, no: '3009' }, { c: '#b8322a', d: '#7d1d19', h: 0xb8322a, no: '2114' }], trTex = {}, trGlow = null;
+  function trMat(key, w, h, draw, basic) { return trTex[key] || (trTex[key] = new (basic ? T.MeshBasicMaterial : T.MeshLambertMaterial)({ map: arTex(w, h, draw) })); }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function trainPaint(c, w, h, L) {                                       // shared paintwork: cream above, livery colour below, gold line, soft light from the roof edge
+    c.fillStyle = '#f3ead2'; c.fillRect(0, 0, w, h); c.fillStyle = L.c; c.fillRect(0, h * 0.62, w, h * 0.38); c.fillStyle = L.d; c.fillRect(0, h * 0.93, w, h * 0.07);
+    c.fillStyle = '#f2c14e'; c.fillRect(0, h * 0.59, w, h * 0.035); c.fillStyle = L.c; c.fillRect(0, 0, w, h * 0.075);
+    var q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.28)'); q.addColorStop(0.3, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(0,0,0,.2)'); c.fillStyle = q; c.fillRect(0, 0, w, h);
   }
-  function trainLoco(g, zc) {                                                                      // diesel locomotive: green body, gold stripe, cream skirt, raised cab, grilles, big headlights
-    var L = TR_LEN_LOCO, z0 = zc, HL = new T.MeshBasicMaterial({ color: 0xfff2c8 });
-    box(2.5, 0.34, L, TR_DARK, 0, 0.62, z0, g); box(2.7, 2.35, L, TR_GREEN, 0, 1.97, z0, g); box(2.74, 0.24, L, TR_GOLD, 0, 2.15, z0, g); box(2.74, 0.55, L, TR_CREAM, 0, 1.2, z0, g);
-    box(2.7, 0.95, 2.4, TR_GREEN, 0, 3.6, z0 + 1.8, g); box(2.74, 0.12, 2.4, TR_RED, 0, 3.12, z0 + 1.8, g); box(2.76, 0.14, 2.5, 0x154d37, 0, 4.1, z0 + 1.8, g);                       // cab
-    box(2.2, 0.6, 0.06, TR_GLASS, 0, 3.65, z0 + 3.03, g); box(2.3, 0.7, 0.04, 0x2a3340, 0, 3.65, z0 + 3.0, g);
-    for (var sx = -1; sx <= 1; sx += 2) { box(0.05, 0.62, 1.4, 0x2a3340, sx * 1.37, 3.65, z0 + 1.8, g); box(0.05, 0.5, 1.2, TR_GLASS, sx * 1.39, 3.65, z0 + 1.8, g);
-      for (var gi = 0; gi < 6; gi++) box(0.05, 0.9, 0.12, 0x154d37, sx * 1.37, 2.25, z0 - 2.3 + gi * 0.38, g); }                                                                     // radiator grilles
-    box(2.4, 0.25, 3.0, 0x154d37, 0, 3.28, z0 - 1.0, g); for (var fn = 0; fn < 2; fn++) { cyl(0.42, 0.42, 0.14, 0x2a2a2e, 0, 3.45, z0 - 0.1 - fn * 1.3, g, 14); cyl(0.26, 0.26, 0.16, 0x555a62, 0, 3.47, z0 - 0.1 - fn * 1.3, g, 12); }   // roof fans
-    sph(0.26, HL, -0.8, 2.2, z0 + L / 2 + 0.02, g); sph(0.26, HL, 0.8, 2.2, z0 + L / 2 + 0.02, g); sph(0.2, HL, 0, 4.1, z0 + 3.05, g);                                                 // headlights
-    box(2.7, 0.28, 0.5, 0xd62839, 0, 0.78, z0 + L / 2 + 0.2, g); box(0.1, 0.7, 0.08, 0x9aa0a8, -1.0, 1.1, z0 + L / 2 + 0.25, g); box(0.1, 0.7, 0.08, 0x9aa0a8, 1.0, 1.1, z0 + L / 2 + 0.25, g);   // bumper and rails
-    var Lf = z0 + L / 2;                                                                                                                                                  // the nose: hazard chevrons, number plate, handrails, wipers, roof horn
-    for (var hc = 0; hc < 9; hc++) box(0.3, 0.26, 0.06, hc % 2 ? 0x1a1a1e : 0xffc31f, -1.2 + hc * 0.3, 0.78, Lf + 0.47, g);
-    box(0.9, 0.38, 0.05, 0xf4efe0, 0, 1.5, Lf + 0.03, g); box(0.76, 0.26, 0.06, 0x1d6b4a, 0, 1.5, Lf + 0.05, g); box(0.12, 0.12, 0.07, TR_GOLD, -0.22, 1.5, Lf + 0.09, g); box(0.12, 0.12, 0.07, TR_GOLD, 0.22, 1.5, Lf + 0.09, g);
-    for (var hs = -1; hs <= 1; hs += 2) { cyl(0.03, 0.03, 1.1, 0xffd23a, hs * 1.12, 1.9, Lf - 0.1, g, 6); box(0.1, 0.05, 0.5, 0xffd23a, hs * 1.12, 2.45, Lf - 0.3, g); box(0.5, 0.04, 0.05, 0xdddddd, hs * 0.5, 3.35, z0 + 3.07, g).rotation.z = hs * 0.25; }
-    box(2.8, 0.1, 0.1, 0xffffff, 0, 3.97, z0 + 3.05, g); cyl(0.09, 0.09, 0.35, 0x8d949e, 0.7, 4.38, z0 + 1.3, g, 8); cyl(0.05, 0.12, 0.25, 0x8d949e, 0.7, 4.6, z0 + 1.3, g, 8);
-    for (var sd = -1; sd <= 1; sd += 2) { box(0.1, 0.1, 1.4, 0x3a3a42, sd * 1.35, 0.42, z0 + 1.7, g); box(0.4, 0.06, 0.5, 0x555a62, sd * 1.3, 0.52, Lf - 0.2, g); box(0.4, 0.06, 0.5, 0x555a62, sd * 1.3, 0.98, Lf - 0.2, g); }   // steps
-    trainWheels(g, z0 + 1.7, 2, 0.42); trainWheels(g, z0 - 1.7, 2, 0.42);
+  function trainGlass(c, x, y, w, h) {                                    // a window: dark rubber, blue glass, two bright reflections
+    c.fillStyle = '#20262e'; rr(c, x - 5, y - 5, w + 10, h + 10, 12); c.fill(); var q = c.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#cdeaf8'); q.addColorStop(0.55, '#7fb9d8'); q.addColorStop(1, '#4c7f9e'); c.fillStyle = q; rr(c, x, y, w, h, 8); c.fill();
+  }
+  function trainShineC(c, x, y, w, h) { c.save(); rr(c, x, y, w, h, 8); c.clip(); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.moveTo(x + w * 0.12, y + h); c.lineTo(x + w * 0.45, y); c.lineTo(x + w * 0.66, y); c.lineTo(x + w * 0.33, y + h); c.fill(); c.restore(); }
+  function trainHead(c, x, y, r, skin, shirt, cap) { c.fillStyle = shirt; rr(c, x - r * 1.7, y + r * 0.9, r * 3.4, r * 3, r); c.fill(); c.fillStyle = skin; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = cap; c.beginPath(); c.arc(x, y - r * 0.18, r * 1.04, Math.PI, 0); c.fill(); }
+  function trainSideCar(li) { var L = TR_LIV[li]; return trMat('car' + li, 1024, 256, function (c, w, h) {
+    trainPaint(c, w, h, L); var SK = ['#c98e62', '#e0ab80', '#a86f48'], SH = ['#e4572e', '#2e86ab', '#f2c14e', '#7a4ea3', '#4caf6d'], CP = ['#2a1c14', '#1b1b20', '#f4efe4', '#5a3a22'];
+    [44, 900].forEach(function (x) { c.fillStyle = '#d9b45a'; rr(c, x, 42, 80, 204, 10); c.fill(); c.strokeStyle = '#8c6a22'; c.lineWidth = 4; c.stroke(); trainGlass(c, x + 18, 60, 44, 70); trainShineC(c, x + 18, 60, 44, 70); c.fillStyle = '#8c6a22'; c.fillRect(x + 62, 160, 7, 30); });
+    for (var i = 0; i < 7; i++) { var x = 152 + i * 105; trainGlass(c, x, 50, 82, 78); c.save(); rr(c, x, 50, 82, 78, 8); c.clip(); c.fillStyle = 'rgba(214,72,56,.85)'; c.fillRect(x, 50, 12, 78); c.fillRect(x + 70, 50, 12, 78); if (i % 3 !== 1) trainHead(c, x + 40, 98, 13, SK[i % 3], SH[i % 5], CP[i % 4]); c.restore(); trainShineC(c, x, 50, 82, 78); }
+    c.fillStyle = '#fff6dc'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; fitText(c, 'سكة حديد مياو', 420, 48, '900'); c.fillText('سكة حديد مياو', w / 2, 202); c.fillStyle = '#f2c14e'; c.fillRect(200, 199, 70, 6); c.fillRect(754, 199, 70, 6);
+  }); }
+  function trainSideLoco() { var L = TR_LIV[0]; return trMat('loco', 512, 256, function (c, w, h) {
+    c.fillStyle = L.c; c.fillRect(0, 0, w, h); c.fillStyle = '#f3ead2'; c.fillRect(0, h * 0.62, w, h * 0.2); c.fillStyle = '#f2c14e'; c.fillRect(0, h * 0.585, w, h * 0.035); c.fillRect(0, h * 0.82, w, h * 0.035); c.fillStyle = L.d; c.fillRect(0, h * 0.93, w, h * 0.07);
+    for (var k = 0; k < 2; k++) { var x = 40 + k * 150; c.fillStyle = L.d; rr(c, x, 34, 124, 96, 8); c.fill(); for (var i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#0c3323' : '#3a8a66'; c.fillRect(x + 8, 42 + i * 10.4, 108, 5); } }
+    c.fillStyle = '#d9b45a'; rr(c, 380, 28, 84, 212, 10); c.fill(); c.strokeStyle = '#8c6a22'; c.lineWidth = 4; c.stroke(); trainGlass(c, 398, 44, 48, 72); trainShineC(c, 398, 44, 48, 72); c.fillStyle = '#8c6a22'; c.fillRect(392, 160, 7, 30);
+    c.fillStyle = L.c; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 40px Cairo, Arial, sans-serif'; c.fillText(L.no, 190, 186);
+  }); }
+  function trainNose(li) { var L = TR_LIV[li]; return trMat('nose' + li, 512, 220, function (c, w, h) {       // the painted front under the windscreen: livery colour with two gold-and-cream wings meeting at the number
+    var q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, L.c); q.addColorStop(1, L.d); c.fillStyle = q; c.fillRect(0, 0, w, h);
+    [['#f3ead2', 0, 44], ['#f2c14e', 52, 18]].forEach(function (b) { c.fillStyle = b[0]; c.beginPath(); c.moveTo(0, 8 + b[1]); c.lineTo(w / 2, 92 + b[1]); c.lineTo(w, 8 + b[1]); c.lineTo(w, 8 + b[1] + b[2]); c.lineTo(w / 2, 92 + b[1] + b[2]); c.lineTo(0, 8 + b[1] + b[2]); c.fill(); });
+    c.fillStyle = '#16181d'; rr(c, w / 2 - 74, 74, 148, 66, 12); c.fill(); c.strokeStyle = '#f2c14e'; c.lineWidth = 5; c.stroke(); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 50px Cairo, Arial, sans-serif'; c.fillText(L.no, w / 2, 110);
+  }); }
+  function trainScreen(li) { var L = TR_LIV[li]; return trMat('screen' + li, 512, 256, function (c, w, h) {             // the cab: two separate windows in the painted steel with a wide post between them, the driver and his mate, wipers
+    c.fillStyle = L.c; c.fillRect(0, 0, w, h); c.fillStyle = '#16181d'; c.fillRect(0, 0, w, 52); c.fillStyle = '#f2c14e'; c.fillRect(w / 2 - 30, 52, 9, h); c.fillRect(w / 2 + 21, 52, 9, h);
+    [[34, 1], [298, 0]].forEach(function (a) { trainGlass(c, a[0], 72, 180, 150); c.save(); rr(c, a[0], 72, 180, 150, 8); c.clip(); trainHead(c, a[0] + 90, 164, 34, a[1] ? '#c98e62' : '#a86f48', a[1] ? '#2f5f9e' : '#e9e2d0', a[1] ? '#1f3350' : '#2a1c14');
+      if (a[1]) { c.fillStyle = '#f2c14e'; c.fillRect(a[0] + 56, 153, 68, 6); } c.fillStyle = '#16181d'; c.beginPath(); c.arc(a[0] + 78, 170, 4, 0, 7); c.arc(a[0] + 102, 170, 4, 0, 7); c.fill(); c.strokeStyle = '#16181d'; c.lineWidth = 4; c.beginPath(); c.arc(a[0] + 90, 176, 11, 0.5, 2.64); c.stroke(); c.restore(); trainShineC(c, a[0], 72, 180, 150); c.strokeStyle = '#16181d'; c.lineWidth = 7; c.beginPath(); c.moveTo(a[0] + 20, 224); c.lineTo(a[0] + 60, 150); c.stroke(); });
+  }); }
+  function trainSign() { return trMat('sign', 384, 64, function (c, w, h) { c.fillStyle = '#120d06'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffb52e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; fitText(c, 'القاهرة - أسوان', w - 24, 46, '900'); c.fillText('القاهرة - أسوان', w / 2, h / 2 + 2); }, true); }
+  function trPlane(w, h, m, x, y, z, g) { var p = new T.Mesh(new T.PlaneGeometry(w, h), m); p.position.set(x, y, z); g.add(p); return p; }
+  function trainFront(g, zf, li) {                                        // everything on the face of a train, zf = its nose; the body profile below follows the same slope
+    var WH = glow(0xfffbe6), k, q, tilt = 0.4964, dark = 0x1a1c21;
+    trPlane(2.6, 1.1, trainNose(li), 0, 1.3, zf + 0.065, g);
+    var sc = trPlane(2.56, 1.3, trainScreen(li), 0, 2.62, zf - 0.51, g); sc.rotation.x = -tilt; var sn = trPlane(1.5, 0.23, trainSign(), 0, 3.08, zf - 0.755, g); sn.rotation.x = -tilt;
+    trGlow = trGlow || new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: canvasTex(64, 64, function (c) { var q = c.createRadialGradient(32, 32, 2, 32, 32, 32); q.addColorStop(0, 'rgba(255,248,220,.95)'); q.addColorStop(0.35, 'rgba(255,228,150,.4)'); q.addColorStop(1, 'rgba(255,214,120,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) });
+    for (q = -1; q <= 1; q += 2) {
+      box(0.74, 0.36, 0.1, dark, q * 0.88, 1.12, zf + 0.09, g);                                              // lamp clusters: a big headlight and a small red marker in a dark surround
+      cyl(0.17, 0.17, 0.08, 0xdfe4ea, q * 0.76, 1.12, zf + 0.13, g, 18).rotation.x = Math.PI / 2; cyl(0.135, 0.135, 0.1, WH, q * 0.76, 1.12, zf + 0.14, g, 18).rotation.x = Math.PI / 2;
+      cyl(0.075, 0.075, 0.1, glow(0xff3a2a), q * 1.08, 1.12, zf + 0.13, g, 12).rotation.x = Math.PI / 2; trPlane(1.15, 1.15, trGlow, q * 0.76, 1.12, zf + 0.24, g);
+      cyl(0.1, 0.1, 0.34, 0x5a606a, q * 0.86, 0.68, zf + 0.3, g, 12).rotation.x = Math.PI / 2; cyl(0.23, 0.23, 0.07, 0xaab1bb, q * 0.86, 0.68, zf + 0.48, g, 18).rotation.x = Math.PI / 2;     // buffers
+      box(0.05, 0.62, 0.05, 0xffd23a, q * 1.36, 1.55, zf - 0.12, g); box(0.16, 0.3, 0.1, dark, q * 1.44, 2.5, zf - 0.75, g);                                                              // handrails, mirrors
+    }
+    cyl(0.27, 0.3, 0.3, 0x2c3037, 0, 3.5, zf - 1.0, g, 18).rotation.x = Math.PI / 2; cyl(0.21, 0.21, 0.06, WH, 0, 3.5, zf - 0.84, g, 18).rotation.x = Math.PI / 2; trPlane(1.3, 1.3, trGlow, 0, 3.5, zf - 0.78, g);   // the one big lamp on the roof
+    for (q = -1; q <= 1; q += 2) cyl(0.09, 0.035, 0.42, 0xd9b45a, q * 0.55, 3.46, zf - 1.05, g, 10).rotation.x = Math.PI / 2;                                                              // twin horns
+    for (q = -1; q <= 1; q += 2) for (k = 0; k < 3; k++) box(0.09, 0.09, 0.62, 0xaab1bb, q * (0.18 + k * 0.36), 0.3, zf + 0.42 - k * 0.1, g).rotation.x = 0.75;                        // cow-catcher bars
+    for (k = 0; k < 9; k++) box(0.302, 0.24, 0.1, k % 2 ? dark : 0xffc31f, -1.208 + k * 0.302, 0.68, zf + 0.1, g);                                                                        // hazard beam
+    box(0.2, 0.26, 0.3, 0x3a3e46, 0, 0.62, zf + 0.26, g); var pl = box(2.3, 0.36, 0.1, 0x33373f, 0, 0.36, zf + 0.12, g); pl.rotation.x = 0.35;                                             // coupling and rail guard
+  }
+  function trainShell(g, zc, len, col, nose) {                            // the painted body: straight sides, rounded roof edge; with a nose the front leans back from the lamps to the roof
+    var z0 = -len / 2, z1 = len / 2 - 0.05, pts = nose ? [[z0, 0.62], [z1, 0.62], [z1, 1.86], [z1 - 0.2, 2.04], [z1 - 0.86, 3.24], [z1 - 1.02, 3.32], [z0, 3.32]] : [[z0, 0.62], [z1, 0.62], [z1, 3.32], [z0, 3.32]];
+    prof(pts, 2.62, 0.05, col, g).position.z = zc;
+    box(2.4, 0.3, len - 0.3, TR_DARK, 0, 0.58, zc, g); box(2.2, 0.05, len - (nose ? 1.6 : 0.4), 0xcfd3da, 0, 3.375, zc - (nose ? 0.6 : 0), g);
+  }
+  function trainSide(g, zc, len, m) { for (var q = -1; q <= 1; q += 2) trPlane(len, 2.5, m, q * 1.372, 1.98, zc, g).rotation.y = q * Math.PI / 2; }
+  function trainCar(g, zc, len, li, lead) {                               // carriage; lead = it carries the driver's cab (a train without a separate locomotive)
+    var h = TR_LIV[li].h; trainShell(g, zc, len, lead ? h : TR_CREAM, lead);
+    if (lead) trainFront(g, zc + len / 2, li); else { box(1.5, 2.2, 0.36, 0x2a2a2e, 0, 1.95, zc + len / 2 + 0.1, g); }                                                                    // rubber gangway between carriages
+    trainSide(g, zc - (lead ? 0.6 : 0), len - (lead ? 1.25 : 0.06), trainSideCar(li));
+    for (var a = 0; a < 3; a++) box(1.3, 0.03, 1.2, 0x9aa1ab, 0, 3.4, zc - (lead ? 0.6 : 0) + (a - 1) * (len * 0.27), g);                                                                 // air conditioners, flush with the roof you can run on
+    trainWheels(g, zc + len * 0.3, 2, 0.4); trainWheels(g, zc - len * 0.3, 2, 0.4);
+  }
+  function trainLoco(g, zc) {                                             // diesel locomotive: the same face, grilles on the sides, two fans in the roof
+    var L = TR_LEN_LOCO; trainShell(g, zc, L, TR_GREEN, true); trainFront(g, zc + L / 2, 0); trainSide(g, zc - 0.6, L - 1.25, trainSideLoco());
+    for (var f = 0; f < 2; f++) { cyl(0.52, 0.52, 0.03, 0x2a2a2e, 0, 3.4, zc - 0.7 - f * 1.3, g, 18); cyl(0.3, 0.3, 0.04, 0x6d747e, 0, 3.4, zc - 0.7 - f * 1.3, g, 14); }
+    box(1.9, 0.42, 1.5, 0x2c3037, 0, 0.45, zc, g); trainWheels(g, zc + 1.8, 2, 0.42); trainWheels(g, zc - 1.8, 2, 0.42);
   }
   function buildObstacle(type, vi, di) {
     var g = new T.Group(), hit, rig = null;
@@ -1584,7 +1624,7 @@
     } else if (type === 'train') {                                      // قطر ركاب كبير: locomotive + 1-2 carriages, or two carriages; tall, change lane to avoid it
       var nCar = vi === 0 ? 2 : 1, hasLoco = vi !== 2, tl = (hasLoco ? TR_LEN_LOCO : 0) + (vi === 2 ? 2 : nCar) * TR_LEN_CAR + ((hasLoco ? 1 : 0) + (vi === 2 ? 2 : nCar) - 1) * 0.35, tz0 = tl / 2;
       if (hasLoco) { trainLoco(g, tz0 - TR_LEN_LOCO / 2); tz0 -= TR_LEN_LOCO + 0.35; }
-      for (var tcn = 0; tcn < (vi === 2 ? 2 : nCar); tcn++) { trainCar(g, tz0 - TR_LEN_CAR / 2, TR_LEN_CAR, vi === 2 && tcn === 0); tz0 -= TR_LEN_CAR + 0.35; }
+      for (var tcn = 0; tcn < (vi === 2 ? 2 : nCar); tcn++) { trainCar(g, tz0 - TR_LEN_CAR / 2, TR_LEN_CAR, vi === 2 ? 1 : 0, vi === 2 && tcn === 0); tz0 -= TR_LEN_CAR + 0.35; }
       hit = { halfW: 1.4, halfD: tl / 2, y0: 0, y1: 3.4, color: TR_GREEN, tall: true };
     } else if (type === 'loco') {                                         // a single green locomotive on its own: tall, change lane
       trainLoco(g, 0);
@@ -3739,6 +3779,8 @@
       }
       if (far) geo.setDrawRange(nF, nL); else geo.setDrawRange(0, nF);
     };
+    crowd.posed = function () { return seen === last; };            // has everyone on show been drawn in their own place yet? until then the pavement may not rest (they would stand in the middle of the road)
+    crowd.repose = function () { seen = -2; };
     /* bones are worked out relative to the pavement itself, so a far pavement (its people only stroll) can keep the same pose for a few frames
        while it scrolls: no maths and nothing sent to the GPU for it on those frames */
     var sk0 = crowd.skeleton, invW = new T.Matrix4(), bm4 = new T.Matrix4(), bind0 = crowd.bindMatrix.clone(), seen = -2; crowd.bindMode = 'detached';
@@ -4278,7 +4320,7 @@
       var pals = st.pals;
       do { pi = pals[(Math.random() * pals.length) | 0]; } while (pi === L.p && pals.length > 1);
       L.t = isField ? 'field' : type; L.p = pi;
-      sd.field.visible = isField;
+      sd.field.visible = isField; sd.railRoad.visible = st.crop === 'rail';            // the tracks run on past the houses too
       var bld = !isField;
       sd.b.visible = sd.roof.visible = bld;
       sd.sign.visible = sd.plaque.visible = sd.bill.visible = false;
@@ -4288,7 +4330,7 @@
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
         var stad = kind === 'stadium', sr = Math.random();
         sd.stStand.set(stad && sr < 0.4, Ent.fanClub); sd.stPitch.set(stad && sr >= 0.4 && sr < 0.78, Ent.fanClub); sd.stFans.set(stad && sr >= 0.78, Ent.fanClub);
-        var rl = kind === 'rail'; sd.rail.visible = rl; sd.railRoad.visible = rl; sd.plat.visible = rl && Math.random() < 0.3;
+        var rl = kind === 'rail'; sd.rail.visible = rl; sd.plat.visible = rl && Math.random() < 0.3;
         sd.fPlane.material = fieldMats[kind]; sd.air.visible = airport; sd.pyr.visible = false; sd.sphx.visible = false;   // Giza is now one far landmark (see giza below)
         if (airport) {
           var ap = AIR.last[sd.s], pr = Math.random(), pick2 = pr < 0.3 ? 'tower' : pr < 0.6 ? 'term' : 'plane';
@@ -4459,7 +4501,7 @@
     function killPlay(sd) { sd.play = null; if (sd.wet) { sd.wet.play = sd.wet.foot = null; } if (sd.live) dropLive(sd); if (sd.ropeBits) sd.ropeBits.forEach(function (b) { b.visible = false; }); }
     function placeLife(sd) {
       var s = sd.s, P = sd.people, NA = P.length - 3, r = Math.random(), used = 0, usedK = 0;
-      P.forEach(function (p) { p.root.visible = false; p.active = false; });
+      P.forEach(function (p) { p.root.visible = false; p.active = false; }); if (sd.crowd) sd.crowd.repose();
       sd.kiosk.visible = sd.cart.visible = false; sd.ball.visible = false; sd.foot = null; sd.flock = null; sd.kit = null; killPlay(sd);
       function take(kid) { if (kid ? usedK >= 3 : used >= NA) return null; var q = kid ? P[NA + usedK++] : P[used++]; dressPerson(q); q.root.visible = q.active = true; q.walk = 0; q.mode = 'idle'; q.circ = null; q.hopy = 0; q.body.rotation.x = 0; return q; }
       function put(q, x, z, yaw, y) { q.root.position.set(x, y == null ? 0.28 : y, z); q.root.rotation.y = yaw; q.base = yaw; }
@@ -4906,6 +4948,9 @@
         }
       },
       /* make room on the sidewalk for a street event (world z range zw +- half): hide stalls, people, trees and lamps there */
+      /* are there railway tracks on the road anywhere between these two points? (z0 further away than z1) */
+      railIn: function (z0, z1) { return segs.some(function (sd) { var z = sd.grp.position.z; return sd.railRoad.visible && z + SEG / 2 > z0 && z - SEG / 2 < z1; }); },
+      roadIn: function (z0, z1) { return segs.some(function (sd) { var z = sd.grp.position.z; return !sd.railRoad.visible && z + SEG / 2 > z0 && z - SEG / 2 < z1; }); },
       stationNear: function (s, zw, half) { return segs.some(function (sd) { return sd.s === s && (sd.police.visible || sd.gas.visible) && Math.abs(sd.grp.position.z - zw) < half + SEG / 2; }); },
       clearSide: function (s, zw, half) {
         for (var i = 0; i < segs.length; i++) {
@@ -4954,7 +4999,7 @@
             p.wave += ((near && p.waver ? 1 : 0) - p.wave) * Math.min(1, dt * (near ? 9 : 2.5));
             animPerson(p, dt, t);
           }
-          sd.crowd.visible = anyP; if (anyP) { sd.crowd.trim(gz < -21); var rest = gz < -30 && !hurry && (sd.tick = (sd.tick || i) + 1) % 4 !== 0; sd.crowd.rest = rest; for (j = 0; j < sd.people.length; j++) sd.people[j].root.resting = rest && !sd.people[j].food.visible; }
+          sd.crowd.visible = anyP; if (anyP) { sd.crowd.trim(gz < -21); var rest = gz < -30 && !hurry && sd.crowd.posed() && (sd.tick = (sd.tick || i) + 1) % 4 !== 0; sd.crowd.rest = rest; for (j = 0; j < sd.people.length; j++) sd.people[j].root.resting = rest && !sd.people[j].food.visible; }
         }
         CR.end();
       }
