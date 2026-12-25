@@ -408,8 +408,7 @@
   Sfx.catId = save.skin;                         // in-run meows use the equipped cat's own voice
   if (!Ent.RUNNERS.some(function (r) { return r.id === save.runner; })) save.runner = 'kid';
   function skinById(id) { for (var i = 0; i < Ent.SKINS.length; i++) if (Ent.SKINS[i].id === id) return Ent.SKINS[i]; return Ent.SKINS[0]; }
-    function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
-  function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
+    function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
     Ent.applySkin(runner.cat, skinById(save.skin)); Ent.applyRunner(runner, runnerById(save.runner));
     $('totalCoins').textContent = fmt(save.coins); $('bestScore').textContent = fmt(save.high); $('mScoreMult').textContent = 'x' + save.pm;
     homeCat(); homeShow(save.runner); HOME.frame = null;
@@ -552,7 +551,7 @@
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
-  function startRun(forceStory) { callsReset(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
+  function startRun(forceStory) { callsReset(); winPreload(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
    
     if (forceStory !== false) { startStory(); return; }
     Sfx.init(); Sfx.resume();
@@ -1076,7 +1075,7 @@
     persist();
     var rd = runnerById(curRunner()), notes = '';
     for (var n = 0; n < 4; n++) notes += '<span class="note" style="left:' + (8 + n * 24) + '%;top:' + (n % 2 ? 6 : 20) + '%;animation-delay:' + (n * 0.4) + 's">' + (n % 2 ? '♫' : '♪') + '</span>';
-    $('resHero').innerHTML = runnerArt(rd, 'excited') + hugScene() + notes; $('recHero').innerHTML = runnerArt(rd, 'excited') + hugScene();
+    var hero = '<img class="win-hero" src="' + winSrc(rd.id) + '" alt="">'; $('resHero').innerHTML = hero + hugScene() + notes; $('recHero').innerHTML = hero + hugScene();
     $('resScore').textContent = sc; $('finalCoins').textContent = G.runCoins;
     $('resMult').textContent = 'x' + (Math.round(sm() * 10) / 10);
     if (isBest) showRecord(cn); else showResults();
@@ -1747,7 +1746,7 @@
     var kind = G.trial.kind, own = itemState(kind, it).own;
     row.classList.toggle('hidden', own);
     if (own) return;
-    $('trialArt').innerHTML = kind === 'runner' ? runnerArt(it) : catArt(it);
+    $('trialArt').innerHTML = faceArt(it);
     $('trialName').textContent = 'LIKED ' + it.name.toUpperCase() + '?';
     $('trialPerk').textContent = it.perkText ? '★ ' + it.perkText : it.blurb;
     $('trialCoins').innerHTML = '<i class="coin-ic"></i>' + fmt(it.cost);
@@ -1768,105 +1767,14 @@
   /* ---------- shop: 3D showcase on top, card carousel at the bottom (characters, cats, upgrades) ---------- */
   var shopTab = 'runners', prev = { runner: save.runner, cat: save.skin }, pendingBuy = null;
   var RAR = { common: 'COMMON', rare: 'RARE', epic: 'EPIC', legendary: 'LEGENDARY' };
-  function shade(n, k) { var r = (n >> 16) & 255, g2 = (n >> 8) & 255, b2 = n & 255; function c(v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); } return '#' + ((1 << 24) + (c(r) << 16) + (c(g2) << 8) + c(b2)).toString(16).slice(1); }
-  var artN = 0;
-  function catArt(s) {                        // detailed SVG cat head: ears, shading, whiskers, nose and each cat's accessories
-    var id = 'c' + s.id + (++artN), b = hex(s.body), hiC = shade(s.body, 1.35), loC = shade(s.body, 0.62), l = hex(s.light || s.body);
-    var dark = s.body < 0x404040, wh = dark ? 'rgba(255,255,255,.75)' : 'rgba(60,40,30,.7)';
-    var v = '<svg viewBox="-5 -5 110 110" class="art-svg"><defs><filter id="' + id + 'o" x="-8%" y="-8%" width="116%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#2b1608"/><feComposite in2="d" operator="in" result="ol"/><feMerge><feMergeNode in="ol"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="' + id + 'h" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="' + hiC + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + loC + '"/></radialGradient>' +
-      '<radialGradient id="' + id + 'e" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="' + shade(s.eye, 1.4) + '"/><stop offset="1" stop-color="' + shade(s.eye, 0.7) + '"/></radialGradient></defs>';
-    if (s.ninja) v += '<circle cx="50" cy="54" r="46" fill="#ff2a2a" opacity=".18"/><circle cx="50" cy="54" r="38" fill="#ff2a2a" opacity=".22"/>';
-    v += '<path d="M14 52 L17 10 Q19 6 23 9 L46 30 Z" fill="url(#' + id + 'h)" stroke="' + loC + '" stroke-width="1.5"/><path d="M86 52 L83 10 Q81 6 77 9 L54 30 Z" fill="url(#' + id + 'h)" stroke="' + loC + '" stroke-width="1.5"/>' +
-      '<path d="M21 42 L22 17 L38 31 Z M79 42 L78 17 L62 31 Z" fill="#ff9db5" opacity=".9"/>';
-    if (s.fluffy) v += '<path d="M10 60 L2 58 L8 66 L1 72 L11 72 L8 80 L18 76 Z M90 60 L98 58 L92 66 L99 72 L89 72 L92 80 L82 76 Z" fill="' + l + '"/>';
-    v += '<path d="M50 24 C76 24 90 40 90 60 C90 80 72 92 50 92 C28 92 10 80 10 60 C10 40 24 24 50 24 Z" fill="url(#' + id + 'h)" stroke="' + loC + '" stroke-width="1.5"/>';
-    if (s.stripes !== false) v += '<path d="M42 28 l3 11 M50 26 v13 M58 28 l-3 11 M14 56 l9 2 M15 64 l8 0 M86 56 l-9 2 M85 64 l-8 0" stroke="' + loC + '" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>';
-    v += '<ellipse cx="50" cy="74" rx="20" ry="14" fill="' + l + '"/><ellipse cx="38" cy="72" rx="9" ry="7" fill="' + l + '"/><ellipse cx="62" cy="72" rx="9" ry="7" fill="' + l + '"/>';
-    if (s.ninja) v += '<path d="M10.5 45 Q50 33 89.5 45 L89 54 Q50 42 11 54 Z" fill="#e53935" stroke="#9e1b1b" stroke-width="1"/><path d="M88 47 l12 -6 -3 10 Z M88 51 l11 7 -10 2 Z" fill="#e53935"/><rect x="43" y="39" width="14" height="8" rx="2" fill="#d8dee8" stroke="#8a94a6"/>';
-    v += '<ellipse cx="35" cy="58" rx="9" ry="10" fill="url(#' + id + 'e)" stroke="#1a1a1a" stroke-width="1.2"/><ellipse cx="65" cy="58" rx="9" ry="10" fill="url(#' + id + 'e)" stroke="#1a1a1a" stroke-width="1.2"/>' +
-      '<ellipse cx="35" cy="59" rx="3.2" ry="7.5" fill="#111"/><ellipse cx="65" cy="59" rx="3.2" ry="7.5" fill="#111"/><circle cx="38" cy="54" r="2.6" fill="#fff"/><circle cx="68" cy="54" r="2.6" fill="#fff"/><circle cx="33" cy="62" r="1.2" fill="#fff" opacity=".8"/><circle cx="63" cy="62" r="1.2" fill="#fff" opacity=".8"/>' +
-      '<path d="M45 68 h10 l-5 5.5 Z" fill="#ff7a9c" stroke="#c4466a" stroke-width="1" stroke-linejoin="round"/>' +
-      '<path d="M50 73.5 v3 M50 76.5 q-5 5 -9 1.5 M50 76.5 q5 5 9 1.5" stroke="' + wh + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
-      '<path d="M36 72 L6 66 M36 76 L5 77 M37 80 L9 87 M64 72 L94 66 M64 76 L95 77 M63 80 L91 87" stroke="' + (dark ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.95)') + '" stroke-width="1.3" stroke-linecap="round"/>' +
-      '<ellipse cx="27" cy="70" rx="5" ry="3" fill="#ff8fab" opacity=".35"/><ellipse cx="73" cy="70" rx="5" ry="3" fill="#ff8fab" opacity=".35"/>';
-    if (s.collar) v += '<path d="M24 86 Q50 98 76 86 L75 92 Q50 104 25 92 Z" fill="#ffc83d" stroke="#b07d00" stroke-width="1"/><circle cx="50" cy="98" r="5" fill="#ffd54a" stroke="#b07d00" stroke-width="1"/>';
-    return v + '</svg>';
-  }
-  function runnerArt(d, expr) {                     // character portrait: head & shoulders with each hero's hair, outfit and gear
-    var id = 'r' + d.id + (++artN), sk = hex(d.skin), dk = hex(d.topDk), sl = hex(d.sleeve), hair = hex(d.hair), g = d.gear || [], has = function (k) { return g.indexOf(k) >= 0; };
-    var neon = hex(d.neon || 0x35f2ff), girl = has('lashes');
-    var v = '<svg viewBox="0 0 100 100" class="art-svg"><defs><radialGradient id="' + id + 'f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="' + shade(d.skin, 1.12) + '"/><stop offset="1" stop-color="' + shade(d.skin, 0.82) + '"/></radialGradient>' +
-      '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(d.top, 1.15) + '"/><stop offset="1" stop-color="' + shade(d.top, 0.7) + '"/></linearGradient></defs><g filter="url(#' + id + 'o)">';
-    if (has('goldAura')) v += '<circle cx="50" cy="50" r="46" fill="#ffd54a" opacity=".2"/><circle cx="50" cy="50" r="38" fill="#ffd54a" opacity=".16"/>';
-    if (has('cape')) v += '<path d="M6 100 Q8 70 26 66 L74 66 Q92 70 94 100 Z" fill="' + hex(d.cape) + '"/>';
-    // back hair
-    if (has('longHair')) v += '<path d="M22 46 Q18 74 30 80 L70 80 Q82 74 78 46 Z" fill="' + hair + '"/>';
-    if (has('pony')) v += '<path d="M68 24 Q92 30 88 60 Q84 70 76 74 Q80 56 70 42 Z" fill="' + hair + '"/>';
-    if (has('pigtails')) v += '<ellipse cx="16" cy="54" rx="9" ry="17" fill="' + hair + '"/><ellipse cx="84" cy="54" rx="9" ry="17" fill="' + hair + '"/><circle cx="19" cy="38" r="4" fill="' + neon + '"/><circle cx="81" cy="38" r="4" fill="' + neon + '"/>';
-    // shoulders / outfit
-    v += '<path d="M10 100 Q12 74 34 70 L66 70 Q88 74 90 100 Z" fill="url(#' + id + 't)"/>';
-    if (has('hood')) v += '<path d="M10 100 Q11 82 20 76 L24 100 Z M90 100 Q89 82 80 76 L76 100 Z" fill="' + sl + '"/><path d="M32 70 Q50 86 68 70" fill="' + dk + '"/><path d="M50 78 V100" stroke="#fff" stroke-width="2.5"/><path d="M45 76 v12 M55 76 v12" stroke="#f6f6f6" stroke-width="2" stroke-linecap="round"/>';
-    if (has('bomber')) v += '<path d="M10 100 Q12 74 26 71 L30 100 Z M90 100 Q88 74 74 71 L70 100 Z" fill="' + sl + '"/><path d="M36 70 Q50 80 64 70" stroke="' + neon + '" stroke-width="5" fill="none"/><path d="M50 78 V100" stroke="#e6e9f2" stroke-width="2.5"/><rect x="30" y="84" width="10" height="8" rx="2" fill="#ff8ad8"/>';
-    if (has('vest')) v += '<path d="M20 100 Q20 78 34 71 L44 100 Z M80 100 Q80 78 66 71 L56 100 Z" fill="#5f6b3a"/><rect x="26" y="86" width="9" height="7" rx="1.5" fill="#4c5630"/><rect x="65" y="86" width="9" height="7" rx="1.5" fill="#4c5630"/>';
-    if (has('sash')) v += '<path d="M38 70 L50 82 L62 70" fill="none" stroke="' + hex(d.topDk) + '" stroke-width="5"/>';
-    if (has('neon')) v += '<path d="M50 72 V100 M18 100 Q20 82 34 76 M82 100 Q80 82 66 76" stroke="' + neon + '" stroke-width="2.5" fill="none"/>';
-    if (has('star')) v += '<path d="M50 80 l2.6 5.4 5.9 .7 -4.4 4 1.3 5.8 -5.4 -3 -5.4 3 1.3 -5.8 -4.4 -4 5.9 -.7 Z" fill="#ffcf40" stroke="#b07d00" stroke-width="1"/>';
-    if (has('armor')) v += '<ellipse cx="18" cy="80" rx="13" ry="8" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/><ellipse cx="82" cy="80" rx="13" ry="8" fill="#ffcf40" stroke="#b07d00" stroke-width="1.5"/><path d="M34 72 L50 92 L66 72" fill="none" stroke="#ffcf40" stroke-width="4"/><circle cx="50" cy="93" r="4" fill="#d62839" stroke="#ffcf40" stroke-width="1.5"/>';
-    if (has('scarf')) v += '<path d="M33 66 Q50 77 67 66 L67 73 Q50 83 33 73 Z" fill="' + hex(d.scarf) + '"/><path d="M60 73 L70 94 L59 91 Z" fill="' + hex(d.scarf) + '"/>';
-    // neck, ears, face
-    v += '<rect x="42" y="58" width="16" height="14" rx="5" fill="' + shade(d.skin, 0.85) + '"/><ellipse cx="24" cy="46" rx="5" ry="7" fill="' + sk + '"/><ellipse cx="76" cy="46" rx="5" ry="7" fill="' + sk + '"/>' +
-      '<ellipse cx="50" cy="44" rx="26" ry="27" fill="url(#' + id + 'f)"/>';
-    // hair on top
-    if (has('spikes')) v += '<path d="M23 44 Q20 30 24 22 L20 12 L32 17 L34 4 L44 14 L50 1 L56 14 L66 4 L68 17 L80 12 L76 22 Q80 30 77 44 Q72 30 62 28 Q56 34 48 30 Q38 34 32 30 Q26 34 23 44 Z" fill="' + hair + '"/>';
-    else if (has('quiff')) v += '<path d="M23 44 Q20 18 46 14 Q60 4 72 12 Q66 14 64 18 Q80 22 77 44 Q72 28 58 26 Q46 32 34 28 Q26 34 23 44 Z" fill="' + hair + '"/><path d="M48 14 Q60 8 68 12" stroke="' + shade(d.hair, 1.6) + '" stroke-width="2" fill="none"/>';
-    else v += '<path d="M23 44 Q22 16 50 15 Q78 16 77 44 Q72 28 60 26 Q50 34 34 30 Q26 34 23 44 Z" fill="' + hair + '"/>';
-    if (has('hat')) v += '<ellipse cx="50" cy="24" rx="38" ry="7" fill="#b08a55"/><path d="M30 24 Q30 6 50 6 Q70 6 70 24 Z" fill="#b08a55"/><rect x="30" y="17" width="40" height="5" fill="#4a2c16"/><path d="M50 7 V14" stroke="#8f6c3e" stroke-width="3"/>';
-    if (has('headband')) v += '<path d="M23 32 Q50 24 77 32 L77 38 Q50 30 23 38 Z" fill="#e0245e"/><path d="M76 34 L92 30 L88 38 Z M76 36 L90 44 L82 46 Z" fill="#e0245e"/>';
-    if (has('retroPhones')) v += '<path d="M20 44 Q20 8 50 8 Q80 8 80 44" stroke="#2b2f4d" stroke-width="4.5" fill="none"/><rect x="11" y="36" width="13" height="20" rx="6" fill="#ff8a3d"/><rect x="76" y="36" width="13" height="20" rx="6" fill="#ff8a3d"/><circle cx="17.5" cy="46" r="3" fill="' + neon + '"/><circle cx="82.5" cy="46" r="3" fill="' + neon + '"/>';
-    if (has('visor')) v += '<path d="M22 42 Q50 34 78 42 L77 54 Q50 47 23 54 Z" fill="#35f2ff" opacity=".88"/><path d="M26 45 Q50 39 74 45" stroke="#fff" stroke-width="2" opacity=".7" fill="none"/>';
-    else {
-      v += '<path d="M32 40 l10 -2 M68 40 l-10 -2" stroke="' + hair + '" stroke-width="3" stroke-linecap="round"/><ellipse cx="39" cy="49" rx="6.5" ry="7.8" fill="#fff"/><ellipse cx="61" cy="49" rx="6.5" ry="7.8" fill="#fff"/><circle cx="40" cy="50" r="4" fill="#5a3a22"/><circle cx="60" cy="50" r="4" fill="#5a3a22"/><circle cx="41.5" cy="48" r="1.5" fill="#fff"/><circle cx="61.5" cy="48" r="1.5" fill="#fff"/>';
-      if (girl) v += '<path d="M33 44 l-3 -3 M34.5 42.5 l-2 -4 M67 44 l3 -3 M65.5 42.5 l2 -4" stroke="#111" stroke-width="1.6" stroke-linecap="round"/>';
-    }
-    v += '<ellipse cx="30" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/><ellipse cx="70" cy="57" rx="4.5" ry="3" fill="#f2a0a0" opacity=".6"/>' +
-      '<path d="M40 60 Q50 70 60 60 Z" fill="' + hex(d.mouth || 0x7a2a22) + '"/><path d="M42 60.5 Q50 63.5 58 60.5" stroke="#fff" stroke-width="2.4" fill="none"/>';
-    // polish: soft cel-shadow on the face, glossy hair streak, shoulder rim-light, bright eye sparkles
-    v += '<path d="M64 20 Q82 34 76 56 Q72 68 58 70 Q72 50 64 20 Z" fill="#000" opacity=".09"/>' +
-      '<path d="M34 24 Q44 17 56 18" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".25"/>' +
-      '<path d="M16 98 Q18 78 34 73" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".35"/>' +
-      '<circle cx="41.5" cy="47" r="2" fill="#fff"/><circle cx="61.5" cy="47" r="2" fill="#fff"/><circle cx="38" cy="52" r="1" fill="#fff" opacity=".8"/><circle cx="58" cy="52" r="1" fill="#fff" opacity=".8"/>';
-    // v133: premium touches that make the paid heroes look worth it (each has its own signature detail), plus an "excited" face for the results screens
-    if (expr === 'excited') v += '<path d="M37 59 Q50 78 63 59 Z" fill="' + hex(d.mouth || 0x7a2a22) + '"/><path d="M39 60 Q50 64 61 60" stroke="#fff" stroke-width="3" fill="none"/><ellipse cx="50" cy="70" rx="6.5" ry="3.2" fill="#ff7a8a"/>';
-    if (d.id === 'aria') v += '<g fill="#c9784a" opacity=".55"><circle cx="34" cy="58" r="1.1"/><circle cx="38" cy="60" r="1"/><circle cx="31" cy="60.5" r="1"/><circle cx="66" cy="58" r="1.1"/><circle cx="62" cy="60" r="1"/><circle cx="69" cy="60.5" r="1"/></g><ellipse cx="50" cy="61.5" rx="5" ry="1.4" fill="#fff" opacity=".35"/>';
-    else if (d.id === 'leo') v += '<g fill="#5a3a22" opacity=".5"><circle cx="43" cy="68" r=".9"/><circle cx="47" cy="70" r=".9"/><circle cx="52" cy="70.5" r=".9"/><circle cx="57" cy="68" r=".9"/><circle cx="50" cy="67" r=".8"/></g><path d="M62 52 l5 -2" stroke="#8a5a2b" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>';
-    else if (d.id === 'maya') v += '<path d="M31 50 Q26 47 24 44 M69 50 Q74 47 76 44" stroke="#111" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="68" cy="62" r="1.3" fill="#3a1a1a"/>';
-    else if (d.id === 'nova') v += '<g><path d="M62 57 l2.6 -3.4 l2.6 3.4 l-2.6 3.4 z" fill="#35f2ff" stroke="#fff" stroke-width=".8"/><circle cx="64.6" cy="57" r="1" fill="#fff"/></g><circle cx="50" cy="44" r="29" fill="none" stroke="#c8fbff" stroke-width="1.2" opacity=".35"/>';
-    else if (d.id === 'dash') v += '<path d="M31 56 h9 M60 56 h9" stroke="#ffcf40" stroke-width="2.2" stroke-linecap="round"/><path d="M44 12 l3 -7 l3 7 l3 -7 l3 7" stroke="#ffcf40" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".9"/>';
-    if (d.rarity === 'epic' || d.rarity === 'legendary') { var sp = hex(d.neon || d.trail || 0xffd54a); v += '<g fill="' + sp + '" class="art-spark"><path d="M12 22 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 z"/><path d="M88 14 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 z"/><path d="M90 60 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/></g>'; }
-    return v + '</g></svg>';
-  }
-  /* the cat from the hero's backpack: a cartoon portrait for the results screens (happy closed eyes, rosy cheeks, paws wrapped round the hero's face) */
-  function catHugArt(sk) {
-    var b = hex(sk.body), l = hex(sk.light), lum = ((sk.body >> 16 & 255) * 0.3 + (sk.body >> 8 & 255) * 0.59 + (sk.body & 255) * 0.11), dk = lum < 70 ? '#f6ecd6' : '#2a1a12';
-    var st = (sk.stripes === false || sk.ninja) ? '' : '<path d="M44 24 v8 M50 22 v9 M56 24 v8" stroke="' + shade(sk.body, 0.62) + '" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
-    var band = sk.ninja ? '<path d="M19 38 Q50 27 81 38 L81 45 Q50 34 19 45 Z" fill="#d62839"/>' : '';
-    var col = sk.collar ? '<path d="M30 70 Q50 82 70 70" stroke="#ffc83d" stroke-width="5" fill="none" stroke-linecap="round"/>' : '';
-    return '<svg viewBox="0 0 100 100" class="cat-art">' +
-      '<path class="ctail" d="M70 92 Q96 86 92 62 Q90 54 84 58" stroke="' + b + '" stroke-width="9" fill="none" stroke-linecap="round"/>' +
-      '<ellipse cx="50" cy="86" rx="25" ry="16" fill="' + b + '"/><ellipse cx="50" cy="90" rx="14" ry="9" fill="' + l + '"/>' +
-      '<path d="M20 40 L22 8 L44 26 Z" fill="' + b + '"/><path d="M80 40 L78 8 L56 26 Z" fill="' + b + '"/><path d="M26 32 L27 16 L38 26 Z" fill="#ff9fb5"/><path d="M74 32 L73 16 L62 26 Z" fill="#ff9fb5"/>' +
-      '<ellipse cx="50" cy="48" rx="33" ry="27" fill="' + b + '"/>' + st + '<ellipse cx="50" cy="60" rx="16" ry="11" fill="' + l + '"/>' + band + col +
-      '<path d="M29 47 Q36 36 43 47" stroke="' + dk + '" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M57 47 Q64 36 71 47" stroke="' + dk + '" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
-      '<ellipse cx="25" cy="57" rx="6" ry="4" fill="#ff5f8d" opacity=".6"/><ellipse cx="75" cy="57" rx="6" ry="4" fill="#ff5f8d" opacity=".6"/>' +
-      '<path d="M46 55 h8 l-4 5 z" fill="#f08aa0"/><path d="M50 60 Q46 67 41 62 M50 60 Q54 67 59 62" stroke="' + dk + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-      '<path d="M18 58 l-12 -3 M18 63 l-12 3 M82 58 l12 -3 M82 63 l12 3" stroke="' + dk + '" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>' +
-      '<g class="cpaws"><ellipse cx="13" cy="64" rx="12" ry="8.5" fill="' + b + '" transform="rotate(25 13 64)"/><ellipse cx="9" cy="80" rx="11" ry="8" fill="' + b + '" transform="rotate(-10 9 80)"/>' +
-      '<path d="M5 62 l2 4 M10 61 l1 5 M9 78 l1 4 M14 78 l0 4" stroke="' + shade(sk.body, 0.6) + '" stroke-width="1.3" stroke-linecap="round"/></g></svg>';
-  }
-  function hugScene(sk) {                    // backpack on one side, the cat leaps over the hero's head and hugs his face, then they dance together with hearts
+  /* portraits and cheering figures are pictures of the game's own 3D models: img/face-<id>.webp (shop cards) and img/win-<id>.webp (result screens) */
+  function faceArt(it) { return '<img class="art-svg" src="img/face-' + it.id + '.webp" width="220" height="220" alt="">'; }
+  function winSrc(id) { return 'img/win-' + id + '.webp'; }
+  function winPreload() { [curRunner(), curCat()].forEach(function (id, i) { var im = winPreload[i] = new Image(); im.src = winSrc(id); }); }
+  function hugScene() {                      // the cat leaps over the hero's head and lands beside them, then they dance together with hearts
     var hs = '', cols = ['#ff5d8f', '#ff2d6f', '#ff8fb0', '#e0245e'];
     for (var i = 0; i < 7; i++) hs += '<i class="hh" style="left:' + (46 + (i * 17) % 40) + '%;color:' + cols[i % 4] + ';animation-delay:' + (1.7 + i * 0.32) + 's;font-size:' + (14 + (i % 3) * 5) + 'px">&#9829;</i>';
-    return '<div class="hug-follow"><div class="hug-flip"><div class="hug-bag"></div><div class="hug-cat">' + catHugArt(skinById(curCat())) + '</div>' + hs + '</div></div>';
+    return '<div class="hug-follow"><div class="hug-flip"><div class="hug-cat"><img src="' + winSrc(curCat()) + '" alt=""></div>' + hs + '</div></div>';
   }
   var UP_DEFS = [
     { k: 'hover', name: 'HOVER-SCOOTER', rarity: 'epic', icon: '<ellipse cx="50" cy="78" rx="30" ry="7" fill="#6ff3ff" opacity=".5"/><rect x="20" y="58" width="60" height="10" rx="5" fill="#cfd8e6" stroke="#5b6b82" stroke-width="2"/><rect x="62" y="22" width="6" height="38" rx="3" fill="#2ee6d6" stroke="#0d7a74" stroke-width="2"/><rect x="54" y="18" width="22" height="7" rx="3" fill="#1d2b44"/><circle cx="30" cy="68" r="7" fill="#2ee6d6" stroke="#0d7a74" stroke-width="2"/>' },
@@ -1892,7 +1800,7 @@
     else if (pendingBuy === key) { label = 'CONFIRM?'; cls = 'confirm'; }
     else { label = '<i class="coin-ic"></i>' + fmt(it.cost); cls = 'buy' + (save.coins < it.cost ? ' poor' : ''); }
     return '<div class="scard r-' + it.rarity + (isPrev ? ' prev' : '') + (st.own ? '' : ' locked') + '" data-kind="' + kind + '" data-id="' + it.id + '">' +
-      '<span class="rtag">' + RAR[it.rarity] + '</span>' + (kind === 'runner' && st.own && it.perk ? '<span class="lvtag">' + L('م', 'Lv') + heroLv(it.id) + '</span>' : '') + '<div class="art">' + (kind === 'runner' ? runnerArt(it) : catArt(it)) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
+      '<span class="rtag">' + RAR[it.rarity] + '</span>' + (kind === 'runner' && st.own && it.perk ? '<span class="lvtag">' + L('م', 'Lv') + heroLv(it.id) + '</span>' : '') + '<div class="art">' + faceArt(it) + (st.own ? '' : '<span class="lock">&#128274;</span>') + '</div>' +
       '<b>' + it.name + '</b><span class="role">' + (it.role || '') + '</span><small>' + (it.perkText ? '&#9733; ' + it.perkText : '') + '</small>' +
       '<button class="cbtn ' + cls + '" data-act="' + key + '">' + label + '</button>' + '</div>';
   }

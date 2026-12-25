@@ -171,8 +171,8 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 .scard.prev{transform:translateY(-4px) scale(1.03);background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 35%,transparent),rgba(255,255,255,.05) 50%,rgba(0,0,0,.25))}
 .rtag{position:absolute;top:-1px;left:50%;transform:translate(-50%,-50%);font-size:9px;letter-spacing:1.5px;padding:2px 8px;border-radius:8px;background:var(--rc);color:#0b1426;white-space:nowrap}
 .scard .art{position:relative;width:clamp(60px,17vw,78px);height:clamp(60px,17vw,78px);border-radius:50%;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 40%,#1a2a48),#0e1a30 70%)}
-.art-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
-.scard.locked .art-svg{filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)) saturate(.75) brightness(.85)}
+.art-svg{width:100%;height:100%;display:block}img.art-svg{border-radius:50%}
+.scard.locked .art-svg{filter:saturate(.8) brightness(.88)}
 .lock{position:absolute;right:-2px;bottom:-2px;font-size:16px;background:#0b1426;border-radius:50%;width:26px;height:26px;line-height:26px;text-align:center;border:2px solid var(--rc)}
 .scard b{font-size:14px;text-align:center;line-height:1.15;margin-top:2px}
 .scard .role{font-size:10px;letter-spacing:1px;color:var(--rc);text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -218,7 +218,7 @@ body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,-ap
 .trialrow{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center;width:100%;margin:8px 0 10px;padding:10px;border-radius:16px;
   background:linear-gradient(160deg,rgba(255,200,61,.22),rgba(255,255,255,.04));border:2px solid rgba(255,200,61,.7);box-shadow:0 0 18px rgba(255,200,61,.3)}
 .trial-art{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a4a70,#0e1a30 70%);overflow:hidden}
-.trial-art svg{width:100%;height:100%}
+.trial-art img{width:100%;height:100%}
 .trial-txt{display:flex;flex-direction:column;text-align:left;min-width:0}
 .trial-txt b{font-size:16px;color:#ffd45a}.trial-txt small{font-size:11.5px;color:#c9d6ee}
 .trial-btns{grid-column:1/-1;display:flex;gap:8px}.trial-btns .cbtn{margin-top:0;flex:1}
@@ -293,9 +293,9 @@ html[dir=rtl] .legal-body{direction:rtl;text-align:right}
 .rec-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding-bottom:10vh}
 .rec-title{font-size:clamp(34px,11vw,60px);line-height:1.2;color:#fff;-webkit-text-stroke:4px #8a3a00;paint-order:stroke fill;text-shadow:0 6px 0 #b24a00,0 12px 24px rgba(0,0,0,.35);animation:recPop .7s cubic-bezier(.2,1.6,.4,1) both}
 .rec-score{font-size:clamp(72px,26vw,150px);line-height:1;color:#fff8d6;-webkit-text-stroke:5px #8a3a00;paint-order:stroke fill;text-shadow:0 8px 0 #b24a00,0 0 40px rgba(255,255,255,.6);font-variant-numeric:tabular-nums;animation:recPop .8s .15s cubic-bezier(.2,1.6,.4,1) both;direction:ltr}
-.rec-hero{width:min(54vw,240px);height:min(54vw,240px);margin-top:4px}
-.rec-hero svg,.res-hero svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 0 rgba(0,0,0,.25));transform-origin:50% 100%}
-.rec-hero svg{animation:cheer .7s ease-in-out infinite}
+.rec-hero{position:relative;width:min(76vw,320px,38svh);height:min(76vw,320px,38svh);margin-top:16px}
+.win-hero{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}
+.rec-hero .win-hero{animation:cheer .7s ease-in-out infinite}
 .rec-sub{margin:2px 0 6px;color:#fff;font-weight:800;font-size:clamp(16px,5vw,24px);text-shadow:0 3px 0 #b24a00,0 4px 12px rgba(0,0,0,.3)}
 .rec-tap{margin-top:8px;padding:8px 22px;border-radius:999px;background:rgba(80,30,0,.55);color:#fff;font-size:clamp(16px,4.8vw,22px);animation:pulse 1.1s ease-in-out infinite}
 @keyframes recPop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -307,7 +307,7 @@ html[dir=rtl] .legal-body{direction:rtl;text-align:right}
 #screen-over{overflow:hidden}
 .res-wrap{position:relative;display:flex;align-items:flex-end;justify-content:center;width:min(96vw,460px);gap:0}
 .res-hero{position:relative;flex:0 0 38%;height:min(44vw,190px);margin-right:-18px;z-index:2;align-self:flex-end;margin-bottom:6px}
-.res-hero svg{animation:dance .9s ease-in-out infinite}
+.res-hero .win-hero{animation:dance .9s ease-in-out infinite}
 .res-hero .note{position:absolute;font-size:24px;color:#ffd84d;text-shadow:0 2px 0 #7a4a00;animation:noteUp 1.6s ease-out infinite;pointer-events:none}
 .res-panel{flex:1;min-width:0;padding:18px 14px;gap:10px;width:auto}
 .res-panel h3{font-size:clamp(22px,6.6vw,30px)}
@@ -378,22 +378,15 @@ html[dir=rtl] #app .mbox>small{direction:rtl}
 .rec-hero .hug-follow{animation:cheer .7s ease-in-out infinite}
 .hug-flip{position:absolute;inset:0}
 html[dir=rtl] .hug-flip{transform:scaleX(-1)}
-.hug-bag{position:absolute;left:-9%;top:56%;width:30%;height:30%;background:repeating-linear-gradient(90deg,#ffb020 0 6px,#e8960f 6px 8px);border:3px solid #d98400;border-radius:8px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:hugBag 5s 1.7s both}
-.hug-cat{position:absolute;width:46%;height:46%;left:56%;top:30%;animation:hugX 1.25s .35s cubic-bezier(.4,0,.6,1) both,hugY 1.25s .35s linear both}
-.res-hero .hug-cat svg.cat-art,.rec-hero .hug-cat svg.cat-art{width:100%;height:100%;overflow:visible;transform-origin:50% 90%;filter:drop-shadow(0 3px 0 rgba(0,0,0,.28));animation:hugSpin 1.25s .35s ease-in-out both,hugBob .62s 1.6s ease-in-out infinite}
-html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
-.cat-art .ctail{transform-origin:70% 92%;animation:catTail .45s ease-in-out infinite alternate}
-.cat-art .cpaws{transform-origin:20% 70%;animation:hugSqueeze .62s 1.6s ease-in-out infinite}
+.hug-cat{position:absolute;width:50%;height:50%;left:62%;top:50%;animation:hugX 1.25s .35s cubic-bezier(.4,0,.6,1) both,hugY 1.25s .35s linear both}
+.hug-cat img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 90%;animation:hugSpin 1.25s .35s ease-in-out both,hugBob .62s 1.6s ease-in-out infinite}
 .hug-flip .hh{position:absolute;top:34%;font-style:normal;opacity:0;text-shadow:0 1px 0 rgba(255,255,255,.6);animation:hugHeart 2.2s ease-out infinite}
-@keyframes hugX{0%{left:-6%}14%{left:-6%}100%{left:56%}}
-@keyframes hugY{0%{top:44%;animation-timing-function:ease-out}14%{top:44%;animation-timing-function:ease-out}52%{top:-26%;animation-timing-function:ease-in}100%{top:30%}}
+@keyframes hugX{0%{left:-6%}14%{left:-6%}100%{left:62%}}
+@keyframes hugY{0%{top:44%;animation-timing-function:ease-out}14%{top:44%;animation-timing-function:ease-out}52%{top:-26%;animation-timing-function:ease-in}100%{top:50%}}
 @keyframes hugSpin{0%{transform:scale(1,1) rotate(0)}14%{transform:scale(1.12,.82) rotate(0)}30%{transform:scale(.9,1.14) rotate(-18deg)}55%{transform:rotate(-200deg)}82%{transform:rotate(-345deg) scale(1,1)}92%{transform:rotate(-360deg) scale(1.16,.84)}100%{transform:rotate(-360deg) scale(1,1)}}
 @keyframes hugBob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-7%) rotate(7deg)}}
-@keyframes hugSqueeze{0%,100%{transform:scale(1)}50%{transform:scale(1.13,1.06)}}
-@keyframes catTail{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
 @keyframes hugHeart{0%{opacity:0;transform:translateY(0) scale(.4)}12%{opacity:1}100%{opacity:0;transform:translateY(-190%) translateX(14px) scale(1.25)}}
-@keyframes hugBag{0%,100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.hug-cat,.hug-cat svg.cat-art{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hug-cat,.hug-cat img{animation:none!important}}
 
 /* start screen: English-only logo (both languages), tap-anywhere prompt */
 #screen-start .title{margin-top:calc(var(--sat) + clamp(58px,9vh,84px));padding:0 clamp(8px,3vw,24px);max-width:100%}
@@ -469,7 +462,7 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
   .rec-in{padding-bottom:0;gap:2px}
   .rec-title{font-size:clamp(22px,8vh,36px)}
   .rec-score{font-size:clamp(48px,20vh,90px)}
-  .rec-hero{width:min(28vh,120px);height:min(28vh,120px);margin-top:0}
+  .rec-hero{width:min(34vh,140px);height:min(34vh,140px);margin-top:0}
   .rec-sub{font-size:15px;margin:0 0 2px}
   .rec-tap{margin-top:2px;padding:5px 16px;font-size:15px}
 }
@@ -493,12 +486,10 @@ html[dir=rtl] .hug-cat svg.cat-art{transform-box:fill-box}
 
 /* v133: premium look for paid heroes */
 .lvtag{position:absolute;left:8px;top:-8px;padding:1px 7px;border-radius:9px;background:#27a84a;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 0 #0f6a3b}
-.art-spark{animation:artSpark 1.8s ease-in-out infinite;transform-origin:50% 50%}
-@keyframes artSpark{0%,100%{opacity:.25}50%{opacity:1}}
 .scard.r-epic .art::after,.scard.r-legendary .art::after,.scard.r-rare .art::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent,var(--rc),transparent 40%,var(--rc) 70%,transparent);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);animation:ringSpin 3.2s linear infinite;opacity:.9}
 .scard.r-rare .art::after{animation-duration:6s;opacity:.55}
 @keyframes ringSpin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.art-spark,.scard .art::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.scard .art::after{animation:none!important}}
 .shop-info .info-mid small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
 
 /* board v158b */
