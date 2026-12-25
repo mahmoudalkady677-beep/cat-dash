@@ -411,7 +411,7 @@
     VOICE_CLIPS: (function () {
       var L = []; ['kid', 'aria', 'leo', 'maya', 'nova', 'dash'].forEach(function (h) {
         for (var n = 0; n < 6; n++) if (h !== 'kid' || n !== 2) L.push(h + '_' + n);      // the kid's third line is the one with the cat's name
-        ['rescue', 'pain', 'stumble', 'saved'].concat(['rain', 'night', 'wed', 'near', 'dogs', 'magnet', 'hover', 'coins', 'record', 'khan', 'nile', 'luxor', 'alex', 'again', 'train'].map(function (e) { return 'ev' + e; })).forEach(function (w) { L.push(w + '_' + h + '_ar'); });
+        ['rescue', 'pain', 'stumble', 'saved'].concat(['rain', 'night', 'wed', 'near', 'dogs', 'magnet', 'hover', 'coins', 'record', 'khan', 'nile', 'luxor', 'alex', 'again', 'train', 'suq', 'canal', 'fields', 'stad', 'airport', 'giza', 'qait', 'kulthum', 'aswan'].map(function (e) { return 'ev' + e; })).forEach(function (w) { L.push(w + '_' + h + '_ar'); });
       });
       return L.concat(['tabby', 'smoky', 'midnight', 'ginger', 'snowy', 'ninja'].map(function (c) { return 'kid_c_' + c; }));
     })(),

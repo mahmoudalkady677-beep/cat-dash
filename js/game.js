@@ -379,13 +379,22 @@
   var EV = {
     near: 'يا ساتر! عدّت على خير!', hover: 'وسّع السكة!', magnet: 'الدهب جاي لوحده!', wed: 'ألف مبروك يا عرسان!', rain: 'الدنيا بتمطر! يلا بسرعة!', record: 'كسرنا الرقم!',
     night: 'الليل دخل والشارع نوّر!', khan: 'خان الخليلي! ريحة زمان!', nile: 'هوا النيل يرد الروح!', luxor: 'الأقصر! بلد الفراعنة!', alex: 'إسكندرية! شامم ريحة البحر!',
-    train: 'إوعى القطر يا عم الحاج!', coins: 'الجيب تقل!', dogs: 'هو أنا عملتلكم إيه؟!', again: 'جولة كمان؟ المرة دي هنوصل!'
-  }, EV_PLACE = { 7: 'khan', 8: 'nile', 12: 'luxor', 13: 'alex' }, EVQ = { said: {}, q: {}, at: -99, over: 0, trT: -99 };
+    train: 'إوعى القطر يا عم الحاج!', coins: 'الجيب تقل!', dogs: 'هو أنا عملتلكم إيه؟!', again: 'جولة كمان؟ المرة دي هنوصل!',
+    suq: 'سوق الخميس! كل حاجة هنا بالكوم!', canal: 'قناة السويس! شايف المراكب؟', fields: 'الغيطان! الخضرة ترد الروح!', stad: 'استاد القاهرة! جمهور الأهلي والزمالك مولّعين الدنيا هنا!',
+    airport: 'المطار! حد مسافر معايا؟', giza: 'الأهرامات! سبع تلاف سنة حضارة!', qait: 'قلعة قايتباي! حارسة البحر!', kulthum: 'ميدان أم كلثوم! عظمة على عظمة يا ست!', aswan: 'أسوان! بلد الدهب والناس الطيبة!'
+  }, EV_PLACE = { 1: 'suq', 2: 'canal', 3: 'fields', 5: 'airport', 6: 'giza', 10: 'qait', 11: 'kulthum', 14: 'aswan', 7: 'khan', 8: 'nile', 12: 'luxor', 13: 'alex' }, EVQ = { said: {}, q: {}, at: -99, over: 0, trT: -99 };
   function evReset() { EVQ.said = {}; EVQ.q = {}; EVQ.at = EVQ.trT = -99; }
   function evWant(k, ttl, wait) { if (!TUT.on && !EVQ.said[k] && !EVQ.q[k]) EVQ.q[k] = { a: G.t + (wait || 0), b: G.t + (wait || 0) + ttl }; }     // worth saying from a to b, then it is stale
   function evSpeak(k) {
     var d = runnerById(curRunner()), key = 'ev' + k + '_' + d.id + '_ar'; if (Sfx.muted || !Sfx._vRaw[key]) return false;
     EVQ.said[k] = 1; EVQ.at = G.t; heroSpeakText(EV[k], d.male, 'ar', key, d.id); return true;
+  }
+  /* Cairo Stadium: the hero says his line as the stands come into view, and the crowd starts only when he has finished */
+  function stadReady(sd) {
+    if (EVQ.said.stad) { var dt = G.t - EVQ.at; return dt > 7 || (dt > 1 && !Sfx.talking()); }
+    if (Sfx.talking() && sd < -20) return false;                                                        // somebody is still speaking: he waits his turn
+    if (Sfx.talking() || !evSpeak('stad')) return true;
+    G.sayT = Math.min(G.sayT, 25); if (!HV.active) G.gestT = 1.6; return false;
   }
   function evTick() {
     if (WX.on && WX.k > 0.3) evWant('rain', 24);
@@ -395,10 +404,13 @@
     if (EVQ.said.train && G.t - EVQ.trT > 15) EVQ.said.train = 0;                                       // the warning is for each visit to the railway road, not for each train
     if (tr) evWant('train', 0.3);
     var quiet = !Sfx.talking(), free = G.t - EVQ.at >= 20 && quiet;
+    var pk = EV_PLACE[G.stage], pq = pk && EVQ.q[pk];                                                   // a new place: its name comes before anything else he has to say, and never once he has left it
+    for (var ps in EV_PLACE) if (EV_PLACE[ps] !== pk) delete EVQ.q[EV_PLACE[ps]];
     for (var k in EV) {
       var e = EVQ.q[k]; if (!e || G.t < e.a) continue;
       if (G.t > e.b) { delete EVQ.q[k]; if (k === 'coins' || k === 'record' || k === 'rain') EVQ.said[k] = 1; continue; }
-      if (!(k === 'train' ? quiet && G.t - EVQ.at >= 4 : free)) continue;                               // a warning can't wait for the usual gap
+      if (pq && k !== pk && k !== 'train') continue;
+      if (!(k === 'train' ? quiet && G.t - EVQ.at >= 4 : k === pk ? quiet && G.t - EVQ.at >= 7 : free)) continue;                               // a warning can't wait for the usual gap
       delete EVQ.q[k]; if (evSpeak(k)) { G.sayT = Math.min(G.sayT, 25); if (!HV.active) G.gestT = 1.6; return; }
     }
   }
@@ -569,7 +581,7 @@
       var nm = Ent.STAGE_NAMES[cur], el = $('stageBan');
       if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1) + (newPic ? L(' · صورة جديدة 📷', ' · NEW PHOTO 📷') : ''); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
       if (newPic && si > 0) Sfx.photo(); else if (si > 0) Sfx.power();
-      if (EV_PLACE[cur]) evWant(EV_PLACE[cur], 17, 1.2);
+      if (EV_PLACE[cur]) evWant(EV_PLACE[cur], 40, 1.2);                       // good for as long as he is still in that place
     }
   }
   function resetRun() {
@@ -2448,12 +2460,12 @@
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
     var stSi = Math.floor(G.dist / STAGE_LEN), stIn = G.dist - stSi * STAGE_LEN;      // Cairo Stadium (stage 4): the Ahly stands as you approach, the Zamalek stands a little further on
-    var CHANT_LEN = 14.5, aAt = G.chantAt && G.chantAt['a' + Math.floor(stSi / Ent.STAGE_NAMES.length)];
+    var CHANT_LEN = G.chantAt && G.chantAt.len || 14.5, aAt = G.chantAt && G.chantAt['a' + Math.floor(stSi / Ent.STAGE_NAMES.length)];
     Ent.fanClub = (stSi % Ent.STAGE_NAMES.length === 4 && aAt != null && G.t - aAt > CHANT_LEN - 130 / Math.max(16, G.speed)) || stSi % Ent.STAGE_NAMES.length === 5 ? 'zamalek' : 'ahly';   // the crowd you can see ahead matches the chant you will hear next
-    if (G.state === 'playing' && stSi % Ent.STAGE_NAMES.length === 3 && stIn > 700 || stSi % Ent.STAGE_NAMES.length === 4) {
+    if (G.state === 'playing' && stSi % Ent.STAGE_NAMES.length === 3 && stIn > 670 || stSi % Ent.STAGE_NAMES.length === 4) {
       var sd = stSi % Ent.STAGE_NAMES.length === 4 ? stIn : stIn - STAGE_LEN, ck = Math.floor((stSi + (stSi % Ent.STAGE_NAMES.length === 3 ? 1 : 0)) / Ent.STAGE_NAMES.length);
       G.chantDone = G.chantDone || {};
-      if (G.state === 'playing' && sd > -80 && sd < 250 && !G.chantDone['a' + ck]) { G.chantDone['a' + ck] = 1; G.chantAt = G.chantAt || {}; G.chantAt['a' + ck] = G.t; var cl = Sfx.chant('ahly', 1, CHANT_LEN); if (cl) { Voice.duck(cl, 0.12); toast(L('🔴 جمهور الأهلي: أوه أهلاوي!', '🔴 Al Ahly fans: Oh Ahlawy!'), true); } }
+      if (G.state === 'playing' && sd > -130 && sd < 250 && !G.chantDone['a' + ck] && stadReady(sd)) { G.chantDone['a' + ck] = 1; G.chantAt = G.chantAt || {}; G.chantAt['a' + ck] = G.t; G.chantAt.len = CHANT_LEN = Math.max(8, Math.min(14.5, 330 / Math.max(16, G.speed))); var cl = Sfx.chant('ahly', 1, CHANT_LEN); if (cl) { Voice.duck(cl, 0.12); toast(L('🔴 جمهور الأهلي: أوه أهلاوي!', '🔴 Al Ahly fans: Oh Ahlawy!'), true); } }
       if (G.state === 'playing' && sd > 0 && G.chantAt && G.chantAt['a' + ck] != null && G.t - G.chantAt['a' + ck] >= CHANT_LEN + 0.4 && !G.chantDone['z' + ck]) { G.chantDone['z' + ck] = 1; var cl = Sfx.chant('zamalek', 1, CHANT_LEN); if (cl) { Voice.duck(cl, 0.12); toast(L('⚪ جمهور الزمالك: أوه زملكاوي!', '⚪ Zamalek fans: Oh Zamalkawy!'), true); } }
     }
     var sirK = 0, sirT = null;                                                 // the nearest moving ambulance / police car sets the siren's loudness

@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v208';
+var VERSION = 'catdash-v209';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
@@ -30,7 +30,8 @@ var CORE = [
   'sfx/voice-evnile_maya_ar.mp3', 'sfx/voice-evnile_nova_ar.mp3', 'sfx/voice-evrain_aria_ar.mp3', 'sfx/voice-evrain_dash_ar.mp3',
   'sfx/voice-evrain_kid_ar.mp3', 'sfx/voice-evrain_leo_ar.mp3', 'sfx/voice-evrain_maya_ar.mp3', 'sfx/voice-evrain_nova_ar.mp3',
   'sfx/voice-evrecord_aria_ar.mp3', 'sfx/voice-evrecord_dash_ar.mp3', 'sfx/voice-evrecord_kid_ar.mp3', 'sfx/voice-evrecord_leo_ar.mp3',
-  'sfx/voice-evrecord_maya_ar.mp3', 'sfx/voice-evrecord_nova_ar.mp3', 'sfx/voice-evtrain_kid_ar.mp3', 'sfx/voice-evtrain_aria_ar.mp3', 'sfx/voice-evtrain_leo_ar.mp3', 'sfx/voice-evtrain_maya_ar.mp3', 'sfx/voice-evtrain_nova_ar.mp3', 'sfx/voice-evtrain_dash_ar.mp3',
+  'sfx/voice-evrecord_maya_ar.mp3', 'sfx/voice-evrecord_nova_ar.mp3', 'sfx/voice-evsuq_kid_ar.mp3', 'sfx/voice-evcanal_kid_ar.mp3', 'sfx/voice-evfields_kid_ar.mp3', 'sfx/voice-evstad_kid_ar.mp3', 'sfx/voice-evairport_kid_ar.mp3', 'sfx/voice-evgiza_kid_ar.mp3', 'sfx/voice-evqait_kid_ar.mp3', 'sfx/voice-evkulthum_kid_ar.mp3', 'sfx/voice-evaswan_kid_ar.mp3', 'sfx/voice-evsuq_aria_ar.mp3', 'sfx/voice-evcanal_aria_ar.mp3', 'sfx/voice-evfields_aria_ar.mp3', 'sfx/voice-evstad_aria_ar.mp3', 'sfx/voice-evairport_aria_ar.mp3', 'sfx/voice-evgiza_aria_ar.mp3', 'sfx/voice-evqait_aria_ar.mp3', 'sfx/voice-evkulthum_aria_ar.mp3', 'sfx/voice-evaswan_aria_ar.mp3', 'sfx/voice-evsuq_leo_ar.mp3', 'sfx/voice-evcanal_leo_ar.mp3', 'sfx/voice-evfields_leo_ar.mp3', 'sfx/voice-evstad_leo_ar.mp3', 'sfx/voice-evairport_leo_ar.mp3', 'sfx/voice-evgiza_leo_ar.mp3', 'sfx/voice-evqait_leo_ar.mp3', 'sfx/voice-evkulthum_leo_ar.mp3', 'sfx/voice-evaswan_leo_ar.mp3', 'sfx/voice-evsuq_maya_ar.mp3', 'sfx/voice-evcanal_maya_ar.mp3', 'sfx/voice-evfields_maya_ar.mp3', 'sfx/voice-evstad_maya_ar.mp3', 'sfx/voice-evairport_maya_ar.mp3', 'sfx/voice-evgiza_maya_ar.mp3', 'sfx/voice-evqait_maya_ar.mp3', 'sfx/voice-evkulthum_maya_ar.mp3', 'sfx/voice-evaswan_maya_ar.mp3', 'sfx/voice-evsuq_nova_ar.mp3', 'sfx/voice-evcanal_nova_ar.mp3', 'sfx/voice-evfields_nova_ar.mp3', 'sfx/voice-evstad_nova_ar.mp3', 'sfx/voice-evairport_nova_ar.mp3', 'sfx/voice-evgiza_nova_ar.mp3', 'sfx/voice-evqait_nova_ar.mp3', 'sfx/voice-evkulthum_nova_ar.mp3', 'sfx/voice-evaswan_nova_ar.mp3', 'sfx/voice-evsuq_dash_ar.mp3', 'sfx/voice-evcanal_dash_ar.mp3', 'sfx/voice-evfields_dash_ar.mp3', 'sfx/voice-evstad_dash_ar.mp3', 'sfx/voice-evairport_dash_ar.mp3', 'sfx/voice-evgiza_dash_ar.mp3', 'sfx/voice-evqait_dash_ar.mp3', 'sfx/voice-evkulthum_dash_ar.mp3', 'sfx/voice-evaswan_dash_ar.mp3',
+  'sfx/voice-evtrain_kid_ar.mp3', 'sfx/voice-evtrain_aria_ar.mp3', 'sfx/voice-evtrain_leo_ar.mp3', 'sfx/voice-evtrain_maya_ar.mp3', 'sfx/voice-evtrain_nova_ar.mp3', 'sfx/voice-evtrain_dash_ar.mp3',
   'sfx/voice-evwed_aria_ar.mp3', 'sfx/voice-evwed_dash_ar.mp3',
   'sfx/voice-evwed_kid_ar.mp3', 'sfx/voice-evwed_leo_ar.mp3', 'sfx/voice-evwed_maya_ar.mp3', 'sfx/voice-evwed_nova_ar.mp3',
   'sfx/voice-kid_0.mp3', 'sfx/voice-kid_1.mp3', 'sfx/voice-kid_3.mp3', 'sfx/voice-kid_4.mp3',
