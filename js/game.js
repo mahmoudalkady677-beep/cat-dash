@@ -103,7 +103,7 @@
   var ATM = [
     { hor: 0xf6d3a0, top: 0x0f55d6, mid: 0x4aa8f4, sun: 0xffe6b0, hemiS: 0xfff4e4, hemiG: 0x8a7a66, hemiI: 1.9, sunC: 0xffe6b8, sunI: 3.1, rimC: 0xbfe0ff, rimI: 1.6, night: 0 },
     { hor: 0xf2a07a, top: 0x3b3f94, mid: 0xe58a74, sun: 0xffb070, hemiS: 0xffd2b0, hemiG: 0x806060, hemiI: 1.9, sunC: 0xff9a58, sunI: 2.3, rimC: 0xff8fb0, rimI: 1.5, night: 0.3 },
-    { hor: 0x2d2560, top: 0x050722, mid: 0x1b1b52, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 },
+    { hor: 0x5a3a9c, top: 0x0d0d4c, mid: 0x33268e, sun: 0x8fa0ff, hemiS: 0x7480d8, hemiG: 0x2a2450, hemiI: 1.5, sunC: 0x93a4ff, sunI: 1.5, rimC: 0xff4fd8, rimI: 2.0, night: 1 },
     { hor: 0xf7c88a, top: 0x2a6bc2, mid: 0xefb878, sun: 0xffd27a, hemiS: 0xfff0d8, hemiG: 0xa08a6a, hemiI: 2.0, sunC: 0xffd890, sunI: 2.8, rimC: 0xffd0a0, rimI: 1.4, night: 0 }
   ];
   /* one real-time gameplay clock (G.clockT, only runs while playing, so pause / ads / countdown freeze it); each phase lasts 5 minutes:
@@ -1174,7 +1174,7 @@
     if (kind === 'coin') p.obj = coinPool.pop() || Ent.createCoin();
     else if (kind === 'tuna') p.obj = tunaPool.pop() || Ent.createTuna();
     else if (kind === 'letter') { p.letter = 0; p.obj = new T.Group(); }
-    else { var pw = Ent.createPower(kind); p.obj = pw.root; p.inner = pw.inner; p.glow = pw.glow; p.ring = pw.ring; }
+    else { var pw = Ent.createPower(kind); p.obj = pw.root; p.inner = pw.inner; p.glow = pw.glow; p.ring = pw.ring; p.rays = pw.rays; }
     p.obj.position.set(x, y, z); p.obj.scale.setScalar(1); p.obj.visible = true; scene.add(p.obj); pickups.push(p);
     return p;
   }
@@ -2560,6 +2560,7 @@
     }
     obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > (ob.hit.isl ? 18 + ob.hit.halfD : Math.max(18, camera.position.z + 1.5 + ob.hit.halfD))) { scene.remove(ob.mesh); return false; } return true; });
 
+    twinkle(dt);
     // pickups
     var magnet = P.magnet > 0;
     for (i = 0; i < pickups.length; i++) {
@@ -2577,7 +2578,7 @@
       p.obj.position.set(p.x, (p.lift || 0) + (gold ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12) + (FEAT.length ? gh(p.z) : 0), p.z);
       if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = (p.lift || 0) + p.y + Math.sin(G.t * 3 + p.spin) * 0.18 + (FEAT.length ? gh(p.z) : 0); var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
       else if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
-      else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
+      else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; p.rays.visible = near > 0.02; var rs = (4.3 + Math.sin(G.t * 4 + p.spin) * 0.18) * near; p.rays.scale.set(rs + 0.001, rs + 0.001, 1); p.rays.material.rotation = G.t * 0.7; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
       if (!p.taken && !p.missed && p.kind === 'coin' && p.z > 1.3) { p.missed = true; G.coinChain = 0; }   // a coin slipped past: the chime restarts low
       if (!p.taken && Math.abs(p.z) < 0.95 && Math.abs(p.x - P.x) < 0.95 && p.y + (p.lift || 0) > y0 - 0.35 && p.y + (p.lift || 0) < y1 + 0.3) collect(p);
     }
@@ -2586,6 +2587,13 @@
     // dogs
     if (G.dogTimer > 0) G.dogTimer -= dt;
 
+  }
+
+  /* a small star flashes at the hero for a seventh of a second with every coin */
+  var twk = Ent.coinStar(), twkT = 9; scene.add(twk);
+  function twinkle(dt) {
+    if (twkT > 0.15) { if (twk.visible) twk.visible = false; return; }
+    twkT += dt; var k = Math.min(1, twkT / 0.15), s = 1.2 + 1.0 * Math.sqrt(k); twk.visible = true; twk.scale.set(s, s, 1); twk.material.opacity = 1 - k * k; twk.position.x = P.x;
   }
 
   function coinMul() { return 1; }
@@ -2597,7 +2605,7 @@
       if (perk('coin2x') && Math.random() < 0.25) { v *= 2; particles.burst(P.x, P.y + 1.2, 0, 0xffd45a, 6, 2.5, 1.5); }   // Atlas: 25% chance a coin counts double
       G.runCoins += v; G.score += 10 * v * sm(); missionEvent('coins', G.runCoins);
       if (perk('coins10') || perk('coins15')) { G.coinBonus += v * (perk('coins15') ? 0.15 * lvK() : 0.1); if (G.coinBonus >= 1) { var cb = Math.floor(G.coinBonus); G.coinBonus -= cb; G.runCoins += cb; } }
-      Sfx.coin(G.coinChain); G.coinChain++; particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1);
+      Sfx.coin(G.coinChain); G.coinChain++; particles.burst(p.x, p.y, p.z, p.kind === 'tuna' ? 0x6fc3ff : 0xffd54a, 5, 3.5, 1); twkT = 0; twk.material.rotation = (G.coinChain % 4) * 0.35; twk.position.set(P.x, P.y + (FEAT.length ? gh(0) : 0) + 1.15, -0.55);
     } else if (p.kind === 'letter') { collectLetter(p);
     } else {
       Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : p.kind === 'double' ? 0xffc83d : p.kind === 'hover' ? 0x6ff3ff : 0x4de3d1, 24, 6, 2);

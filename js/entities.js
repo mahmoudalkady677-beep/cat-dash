@@ -909,12 +909,26 @@
   };
 
   /* ---------- obstacles ---------- */
-  var T_CRATE, T_STRIPE, T_AWN, T_SLIDE, T_HAZ, T_SLIDEROAD, T_VAN, T_FOOD, GLOW_TEX, BEAM_TEX;
+  var T_CRATE, T_STRIPE, T_AWN, T_SLIDE, T_HAZ, T_SLIDEROAD, T_VAN, T_FOOD, GLOW_TEX, BEAM_TEX, RAY_TEX, STAR_TEX;
   function initTextures() {
     GLOW_TEX = canvasTex(128, 128, function (g) {
       var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
       gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    });
+    RAY_TEX = canvasTex(256, 256, function (g) {                                // light fanning out behind a power-up: wide and narrow rays that melt away before the edge
+      g.translate(128, 128);
+      for (var i = 0; i < 14; i++) {
+        var a = i * Math.PI / 7, L = i % 2 ? 92 : 124, hw = i % 2 ? 0.075 : 0.13, gr = g.createRadialGradient(0, 0, 0, 0, 0, L);
+        gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.45, 'rgba(255,250,225,.6)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - hw) * L, Math.sin(a - hw) * L); g.lineTo(Math.cos(a + hw) * L, Math.sin(a + hw) * L); g.closePath(); g.fill();
+      }
+      var c = g.createRadialGradient(0, 0, 0, 0, 0, 62); c.addColorStop(0, 'rgba(255,255,255,.95)'); c.addColorStop(0.5, 'rgba(255,250,225,.55)'); c.addColorStop(1, 'rgba(255,244,205,0)'); g.fillStyle = c; g.fillRect(-64, -64, 128, 128);
+    });
+    STAR_TEX = canvasTex(128, 128, function (g) {                               // the quick twinkle when a coin is picked up
+      g.translate(64, 64);
+      function star(R, q, col) { g.fillStyle = col; g.beginPath(); for (var i = 0; i < 16; i++) { var a = i * Math.PI / 8, d = i % 2 ? R * q : i % 4 ? R * 0.62 : R; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath(); g.fill(); }
+      star(62, 0.3, 'rgba(255,205,80,.75)'); star(50, 0.3, '#ffffff');
     });
     BEAM_TEX = canvasTex(4, 128, function (g) {
       var gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,.8)');
@@ -2381,10 +2395,25 @@
   };
 
   /* ---------- pickups ---------- */
-  var coinGeo, coinMat, labelTex;
+  var coinGeo, coinMat, labelTex, coinDay = new T.Color(0x8a7a66), coinDark = new T.Color(0xe6d8c0);
   function initPickups() {
-    coinGeo = new T.CylinderGeometry(0.34, 0.34, 0.09, 20); coinGeo.rotateX(Math.PI / 2);
-    coinMat = new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x7a5200 });
+    /* a minted coin: sunk face, raised rim, and our cat stamped on both sides; it catches the sun as it turns */
+    var cR = 0.36, prof = [[0.001, -0.03], [0.265, -0.03], [0.285, -0.055], [0.335, -0.055], [cR, -0.03], [cR, 0.03], [0.335, 0.055], [0.285, 0.055], [0.265, 0.03], [0.001, 0.03]];
+    coinGeo = new T.LatheGeometry(prof.map(function (q) { return new T.Vector2(q[0], q[1]); }), 20); coinGeo.rotateX(Math.PI / 2);
+    var cp = coinGeo.attributes.position, cu = coinGeo.attributes.uv; for (var ci = 0; ci < cp.count; ci++) cu.setXY(ci, 0.5 + cp.getX(ci) / (cR * 2) * 0.98, 0.5 + cp.getY(ci) / (cR * 2) * 0.98);
+    var coinTex = canvasTex(128, 128, function (g) {
+      g.fillStyle = '#ffd34f'; g.fillRect(0, 0, 128, 128);
+      var f = g.createLinearGradient(20, 16, 108, 112); f.addColorStop(0, '#ffc02e'); f.addColorStop(0.5, '#ffb01c'); f.addColorStop(1, '#f59a0a'); g.fillStyle = f; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.fill();
+      g.lineWidth = 3.5; g.strokeStyle = '#c87808'; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.stroke();
+      function cat(dy, col) {
+        g.fillStyle = col; g.beginPath(); g.moveTo(37, 62 + dy); g.lineTo(38, 30 + dy); g.lineTo(58, 44 + dy); g.lineTo(70, 44 + dy); g.lineTo(90, 30 + dy); g.lineTo(91, 62 + dy); g.closePath(); g.fill();
+        g.beginPath(); g.ellipse(64, 67 + dy, 28, 24, 0, 0, 7); g.fill();
+      }
+      cat(3, '#c47406'); cat(0, '#ffe58c');
+      g.fillStyle = '#b26604'; [[53, 64], [75, 64]].forEach(function (q) { g.beginPath(); g.ellipse(q[0], q[1], 4.6, 6.4, 0, 0, 7); g.fill(); });
+      g.beginPath(); g.moveTo(59, 74); g.lineTo(69, 74); g.lineTo(64, 80); g.closePath(); g.fill();
+    });
+    coinMat = new T.MeshPhongMaterial({ map: coinTex, emissive: coinDay, emissiveMap: coinTex, specular: 0xffe9b0, shininess: 26 });
     labelTex = canvasTex(128, 64, function (g, w, h) {
       g.fillStyle = '#2c7be5'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(64, 32, 26, 12, 0, 0, 7); g.fill();
       g.fillStyle = '#2c7be5'; g.beginPath(); g.moveTo(88, 32); g.lineTo(108, 18); g.lineTo(108, 46); g.fill(); g.fillRect(48, 30, 8, 3);
@@ -2398,7 +2427,6 @@
     coinInst.instanceMatrix.setUsage(T.DynamicDrawUsage); return coinInst;
   };
   /* gold must stay gold after dark: the coins light up as the night comes in */
-  var coinDay = new T.Color(0x7a5200), coinDark = new T.Color(0xd08c0e);
   Ent.coinNight = function (n) { if (coinMat) coinMat.emissive.copy(coinDay).lerp(coinDark, Math.max(0, Math.min(1, n))); };
   Ent.syncCoins = function (scene) {
     if (!coinInst) return; var n = 0;
@@ -2416,6 +2444,8 @@
     var m = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.4, 16), [side, metal, metal]); m.rotation.x = Math.PI / 2; g.add(m);
     return g;
   };
+  /* one twinkle is enough for a whole row of coins: it restarts on every pickup */
+  Ent.coinStar = function () { var m = new T.Sprite(new T.SpriteMaterial({ map: STAR_TEX, transparent: true, depthWrite: false })); m.visible = false; return m; };
   var POWER_COL = { magnet: 0xff4d8a, sneakers: 0x3aa0ff, shield: 0x2fe0c8, double: 0xffc83d, hover: 0x7dff6a }, powerMats = {};
   Ent.POWER_COL = POWER_COL;
   /* each power-up type is built once; every spawn is a clone that shares its geometry, materials and textures (no GPU leak per pickup) */
@@ -2423,17 +2453,19 @@
   Ent.createPower = function (kind) {
     var pr = powerProto[kind] || (powerProto[kind] = buildPower(kind));
     var root = pr.root.clone(true), idx = pr.root.children.indexOf(pr.inner), gi = pr.root.children.indexOf(pr.glow), ri = pr.root.children.indexOf(pr.ring);
-    return { root: root, inner: root.children[idx], glow: root.children[gi], ring: root.children[ri] };
+    return { root: root, rays: root.getObjectByName('rays'), inner: root.children[idx], glow: root.children[gi], ring: root.children[ri] };
   };
   function buildPower(kind) {
     var col = POWER_COL[kind];
     var pm = powerMats[kind] || (powerMats[kind] = {
       glow: new T.SpriteMaterial({ map: GLOW_TEX, color: col, transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending }),
+      rays: new T.SpriteMaterial({ map: RAY_TEX, color: new T.Color(0xffffff).lerp(new T.Color(col), 0.18), transparent: true, opacity: 0.85, depthWrite: false }),
       beam: new T.MeshBasicMaterial({ map: BEAM_TEX, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }),
       ring: new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })
     });
     var g = new T.Group(), inner = new T.Group(); g.add(inner);
     var glow = new T.Sprite(pm.glow); glow.scale.set(2.6, 2.6, 1); g.add(glow);
+    var rays = new T.Sprite(pm.rays); rays.name = 'rays'; rays.position.z = -0.5; rays.renderOrder = -1; g.add(rays);
     // (no tall light beam: through the fog it read as a white glitch on the horizon)
     var ring = new T.Mesh(new T.RingGeometry(0.62, 0.72, 32), pm.ring); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.95; g.add(ring);
     function em(c, e) { return new T.MeshLambertMaterial({ color: c, emissive: e }); }
@@ -2721,7 +2753,7 @@
     });
     tex.userData.em = canvasTex(256, 256, function (g, w, h) {                // neon night: ~60% of the windows light up in warm / pink / cyan
       g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-      var cols = ['#ffd98a', '#ffd98a', '#ffb86b', '#ff8fd0', '#7fe9ff'];
+      var cols = ['#ffc862', '#ffc862', '#ffb648', '#ffa234', '#ffd98a', '#ff9fc4'];
       wins.forEach(function (r) { if (Math.random() < 0.6) { g.fillStyle = pick(cols); g.fillRect(r[0], r[1], r[2], r[3]); } });
     });
     return tex;
@@ -4694,7 +4726,7 @@
        Pavements that come round during the rain are dressed as if it had been raining for a while. */
     var RN = { on: false, k: 0, win: 0, winS: -1, mom: 0, calls: 0, n: 0, hold: 0 }, UMBS = [0xff2d3f, 0xffd21f, 0x19c2ff, 0xff4fa8, 0x2fd44f, 0xff8a1f, 0xa05cff], umbN = 0;
     function nextUmb() { return UMBS[(umbN += 1 + (Math.random() * 2 | 0)) % UMBS.length]; }                                 // never the same colour twice running
-    function glowWin() { var n = nightNow, w = Math.max(n, RN.win * 0.62); glowMats.forEach(function (m) { m.emissive.setRGB(w, w * (0.9 - 0.12 * (w - n)), w * (0.75 - 0.3 * (w - n))); }); }   // lamps lit behind the windows, a little warmer than at night
+    function glowWin() { var n = nightNow * 1.12, w = Math.max(n, RN.win * 0.62); glowMats.forEach(function (m) { m.emissive.setRGB(w, w * (0.9 - 0.12 * (w - n)), w * (0.75 - 0.3 * (w - n))); }); }   // lamps lit behind the windows, a little warmer than at night
     var momTex = [['ادخل يا واد من المطرة!', 'rtl'], ['Come in, it\'s raining!', 'ltr']].map(function (q) {
       return arTex(640, 200, function (g, w, h) {
         g.fillStyle = '#ffffff'; g.strokeStyle = '#1f3a5f'; g.lineWidth = 8; g.lineJoin = 'round'; g.beginPath();
@@ -5071,8 +5103,8 @@
       setNight: function (n) {
         nightNow = n;
         glowWin();
-        lampHalo.opacity = 0.02 + n * 0.24; Ent.coinNight(n);
-        shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.75, n * 0.7, n * 0.6); });
+        lampHalo.opacity = 0.02 + n * 0.4; Ent.coinNight(n);
+        shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.95, n * 0.82, n * 0.6); });
         if (Ent.headGlowMat) Ent.headGlowMat.opacity = Math.min(1, n * 1.7) * 0.9;
         if (Ent.beamMat) Ent.beamMat.opacity = Math.min(1, n * 1.6) * 0.55;
       },
