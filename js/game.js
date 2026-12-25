@@ -1663,7 +1663,7 @@
     if (gotGold) G.goldAt = G.dist;
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.68, 0.9 - G.dist / 4500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
+    var react = Math.max(0.66, 0.8 - G.dist / 4500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -2436,8 +2436,8 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  var MAX_SPEED = 31;          // top speed cap: faster than this the houses and people beside the road turn into a blur that tires the eyes
-  var SPEED_RAMP = [[0, 17], [1000, 21], [3000, 25], [7000, 29], [11000, 31]];   // metres run -> m/s: a slow, even climb nobody notices from one moment to the next
+  var MAX_SPEED = 37;          // top speed cap: faster than this the houses and people beside the road turn into a blur that tires the eyes
+  var SPEED_RAMP = [[0, 19], [500, 25], [1500, 30], [4000, 34], [8000, 37]];   // metres run -> m/s: lively from the start, then an even climb without jumps
   function baseSpeed() {
     var d = G.dist, r = SPEED_RAMP, i;
     if (d <= 0) return r[0][1]; if (d >= r[r.length - 1][0]) return r[r.length - 1][1];
