@@ -4795,9 +4795,20 @@
 
     /* Giza from afar: the three great pyramids in their diagonal and the Sphinx, standing at the end of the road on Pyramids Road only.
        They sit beyond the fog, so they are hazed by hand towards the horizon colour and fade in/out with the stage. */
+    /* the far landmarks stand beyond the fog: their feet melt into the horizon colour, so they rise out of the haze and never seem to hang in the air */
+    function footHaze(m, top) {
+      m.flatShading = true; m.userData.hz = { value: new T.Color(0xf6d3a0) };
+      m.onBeforeCompile = function (sh) {
+        sh.uniforms.uHz = m.userData.hz;
+        sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vHy;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\n vHy = (modelMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uHz; varying float vHy;\nvoid main() {').replace('#include <colorspace_fragment>', ' gl_FragColor.rgb = mix(uHz, gl_FragColor.rgb, smoothstep(-1.0, ' + top.toFixed(1) + ', vHy));\n#include <colorspace_fragment>');
+      };
+      m.customProgramCacheKey = function () { return 'foot' + top; };
+      return m;
+    }
     var giza = new T.Group(), gizaMats = [], gizaK = 0;
     (function () {
-      function gm(hex, rep) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); gizaMats.push({ m: m, base: new T.Color(hex) }); return m; }
+      function gm(hex, rep) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); footHaze(m, 13); gizaMats.push({ m: m, base: new T.Color(hex) }); return m; }
       function pyramid(r, x, z, hex) {
         var m = gm(hex), g = new T.Mesh(cylG(0, r, r * 0.9, 4), m); g.rotation.y = Math.PI / 4; g.position.set(x, r * 0.45, z); giza.add(g);
         var side = gm(hex - 0x161006); var lit = new T.Mesh(cylG(0, r * 1.002, r * 0.9, 4), side); lit.rotation.y = Math.PI / 4; lit.position.copy(g.position); lit.scale.set(1, 1, 1);   // (kept for a subtle second tone)
@@ -4820,16 +4831,18 @@
       b(1.7, 1.5, 8.2, SB, -1.8, 1.35, 6.4); b(1.7, 1.5, 8.2, SB, 1.8, 1.35, 6.4);            // front paws stretched out
       ball(0.95, SB, -1.8, 1.0, 10.5, 1, 0.8, 1.3); ball(0.95, SB, 1.8, 1.0, 10.5, 1, 0.8, 1.3);
       b(2.6, 3.0, 2.8, SB, 0, 3.7, 3.4, -0.18);                                                // chest and neck, rising
-      ball(1.55, SG, 0, 5.4, 4.6, 0.95, 1.1, 0.95);                                            // face
-      b(0.55, 0.9, 0.7, SG, 0, 5.1, 5.9);                                                      // worn nose
-      b(0.4, 0.22, 0.2, SS, -0.6, 5.8, 5.75); b(0.4, 0.22, 0.2, SS, 0.6, 5.8, 5.75);          // eyes
-      b(0.8, 0.14, 0.2, SS, 0, 4.55, 5.65);                                                    // mouth
-      b(4.1, 1.0, 3.6, SN, 0, 6.9, 4.4); b(3.6, 0.5, 3.2, SN, 0, 7.45, 4.3);                   // nemes crown
-      b(1.2, 3.6, 2.8, SN, -2.1, 5.0, 4.0); b(1.2, 3.6, 2.8, SN, 2.1, 5.0, 4.0);              // nemes side lappets
-      b(4.1, 4.4, 1.3, SN, 0, 5.3, 2.6);                                                       // nemes back
-      b(0.3, 0.6, 0.3, SG, 0, 8.0, 5.7);                                                       // uraeus
+      // the head: a striped nemes that flares down to the shoulders, and the worn face looking up the road
+      function hood(rt, rb, h, m, y, z, dz) { var hg = new T.CylinderGeometry(rt, rb, h, 8); hg.rotateY(Math.PI / 8); hg.scale(1, 1, dz); var q = new T.Mesh(hg, m); q.position.set(0, y, z); sp.add(q); return q; }
+      hood(1.75, 2.75, 3.6, SN, 5.3, 3.5, 0.62); hood(1.05, 1.75, 0.75, SN, 7.45, 3.6, 0.8);
+      for (var st = 0; st < 5; st++) hood(1.8 + st * 0.2, 1.86 + st * 0.2, 0.2, SG, 6.9 - st * 0.7, 3.5, 0.63);
+      ball(1.4, SG, 0, 5.45, 4.3, 0.92, 1.22, 0.85);                                            // face
+      b(1.9, 0.34, 0.5, SN, 0, 6.62, 5.0);                                                     // brow band
+      b(0.42, 0.75, 0.4, SB, 0, 5.4, 5.5);                                                     // worn nose
+      b(0.52, 0.2, 0.2, SS, -0.55, 5.85, 5.36); b(0.52, 0.2, 0.2, SS, 0.55, 5.85, 5.36);      // eyes
+      b(0.8, 0.14, 0.2, SS, 0, 4.72, 5.36);                                                    // mouth
+      b(0.3, 0.6, 0.3, SG, 0, 7.1, 5.05);                                                      // uraeus
       b(0.5, 0.5, 6, SD, 3.4, 0.9, -7);                                                        // tail
-      sp.scale.setScalar(2.6); sp.position.set(-24, 0, -120); sp.rotation.y = 1.45; giza.add(sp);
+      sp.scale.setScalar(2.6); sp.position.set(-25, 0, -122); sp.rotation.y = 0.62; giza.add(sp);
     })();
     giza.visible = false; scene.add(giza);
     /* Cairo Stadium from afar: the big arcaded bowl with its red-and-white crown and four floodlight pylons, at the end of the road on the stadium stage only (hazed like Giza) */
@@ -4856,13 +4869,13 @@
     /* Luxor from afar: the pylon gate of a great temple flanked by two obelisks and a line of papyrus columns, at the end of the road on the Luxor stage only */
     var temple = new T.Group(), templeMats = [], templeK = 0;
     (function () {
-      function tm(hex) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); templeMats.push({ m: m, base: new T.Color(hex) }); return m; }
+      function tm(hex) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); footHaze(m, 15); templeMats.push({ m: m, base: new T.Color(hex) }); return m; }
       var ST = tm(0xd8b783), SD2 = tm(0xc29f68), GD = tm(0xd9a93c), DK = tm(0x4a3a28);
       function bx(w, h, d, m, x, y, z, rz) { var q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(x, y, z); if (rz) q.rotation.z = rz; temple.add(q); return q; }
       var Z = -165, X = 30;
       [-1, 1].forEach(function (k) {
-        var tw = new T.Mesh(new T.CylinderGeometry(15, 19, 38, 4), ST); tw.rotation.y = Math.PI / 4; tw.scale.set(1.0, 1, 0.45); tw.position.set(X + k * 22, 19, Z); temple.add(tw);   // sloping pylon tower
-        bx(10, 2, 4, SD2, X + k * 22, 38.5, Z);
+        var tg = new T.CylinderGeometry(15, 19, 38, 4); tg.rotateY(Math.PI / 4); tg.scale(1, 1, 0.45); var tw = new T.Mesh(tg, ST); tw.position.set(X + k * 22, 19, Z); temple.add(tw);   // sloping pylon tower
+        bx(23, 2.2, 11, SD2, X + k * 22, 38.6, Z);
         bx(2.4, 10, 0.5, GD, X + k * 22, 24, Z + 6.2);                                                                                             // gilded banner recess
       });
       bx(16, 28, 8, ST, X, 14, Z - 1); bx(8, 14, 0.6, DK, X, 7, Z + 3.2); bx(22, 2.4, 9, SD2, X, 29, Z - 1);                                        // gateway, door, lintel
@@ -4907,14 +4920,14 @@
         if (gizaK < 0.01 && !giza.visible) { /* hidden */ } else {
           giza.visible = gizaK >= 0.01;
           var fc = scene.fog ? scene.fog.color : null;
-          for (var gi = 0; gi < gizaMats.length; gi++) { var gmx = gizaMats[gi]; gmx.m.opacity = gizaK; if (fc) gmx.m.color.copy(gmx.base).lerp(fc, 0.22); }
+          for (var gi = 0; gi < gizaMats.length; gi++) { var gmx = gizaMats[gi]; gmx.m.opacity = gizaK; if (fc) { gmx.m.color.copy(gmx.base).lerp(fc, 0.22); gmx.m.userData.hz.value.copy(fc); } }
         }
 
         templeK += ((curStage === 12 ? 1 : 0) - templeK) * Math.min(1, dt * 0.7);
         if (templeK < 0.01 && !temple.visible) { /* hidden */ } else {
           temple.visible = templeK >= 0.01;
           var fc3 = scene.fog ? scene.fog.color : null;
-          for (var ti = 0; ti < templeMats.length; ti++) { var tmx = templeMats[ti]; tmx.m.opacity = templeK; if (fc3) tmx.m.color.copy(tmx.base).lerp(fc3, 0.2); }
+          for (var ti = 0; ti < templeMats.length; ti++) { var tmx = templeMats[ti]; tmx.m.opacity = templeK; if (fc3) { tmx.m.color.copy(tmx.base).lerp(fc3, 0.2); tmx.m.userData.hz.value.copy(fc3); } }
         }
         arenaK += ((curStage === 4 ? 1 : 0) - arenaK) * Math.min(1, dt * 0.7);
         if (arenaK < 0.01 && !arena.visible) { /* hidden */ } else {
@@ -5023,7 +5036,7 @@
         ' if (h > 0.02) { vec2 uv = dN.xz / (h + 0.28) * 1.4 + vec2(time * 0.012, time * 0.004); float n = fbm(uv * 1.4);\n' +
         '   float cl = smoothstep(0.52, 0.8, n) * smoothstep(0.03, 0.2, h) * (1.0 - smoothstep(0.6, 0.95, h));\n' +
         '   float shade = smoothstep(0.5, 0.9, fbm(uv * 1.4 + vec2(0.15, 0.22)));\n' +
-        '   vec3 cc = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.8, 0.62), pow(sd, 2.0)); cc = mix(cc, mid * 0.95, shade * 0.35);\n' +
+        '   vec3 cc = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.8, 0.62), pow(sd, 2.0)); cc = mix(cc, mid * 0.95, shade * 0.35); cc = mix(cc, mid * 1.5 + sun * 0.13, smoothstep(0.3, 1.0, night) * 0.92);\n' +
         '   c = mix(c, cc, cl * 0.88); }\n' +
         ' float disc = smoothstep(0.99835, 0.99885, sd); c = mix(c, mix(sun, vec3(1.0, 0.99, 0.93), 0.72), disc * 0.96); c += sun * smoothstep(0.985, 0.9984, sd) * 0.2 * (1.0 - disc);\n' +   // a round sun (the moon at night) with a soft halo
         ' if (night > 0.01 && h > 0.05) { vec2 sq = dN.xz / (h + 0.3) * 46.0, sp = floor(sq); float hs = hash(sp); vec2 so = fract(sq) - 0.3 - 0.4 * vec2(hash(sp + 7.0), hash(sp + 13.0)); float st = step(0.94, hs) * smoothstep(0.1 + 0.14 * fract(hs * 91.0), 0.02, length(so)); float tw = 0.6 + 0.4 * sin(time * 3.0 + hash(sp) * 40.0); c += vec3(1.0, 0.95, 0.85) * st * tw * night * smoothstep(0.05, 0.3, h); }\n' +
