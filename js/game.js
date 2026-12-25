@@ -625,108 +625,171 @@
     var tut = !save.tutDone && !G.trial; openingGold(tut); if (tut) { tutStart(); G.dogTimer = 0; }
   }
 
-  /* ---------- "Cat Rescue" cinematic (~4 s with the take-off, every run), filmed looking down the busy street, the same way he then runs:
-     the frightened cat sits in the middle between two barking dogs; the hero leaps in over one of them, scoops her up, hugs her facing the camera (close-up, hearts),
-     pops her into the carrier, turns round and sprints off with the dogs after him while the camera glides back behind them ---------- */
-  var STORY_PRE = 0.3, STORY_T = STORY_PRE + 2.35, SC = { t: 0, built: false, root: null, cat: null, sd: [], growled: false, landed: false, hugged: false, barkN: 0, yaw: 0 };
-  var S_HX0 = -4.8, S_CAT = new T.Vector3(0, 0, 0.75), S_HOLD = new T.Vector3(0, 1.0, 0.5);
+  /* ---------- opening scene "The sleeping dog" (full once each time the game is opened, a shorter cut after that; one tap skips it).
+     Two big dogs sleep in the road with the cat trapped behind them. He tiptoes in between them, takes her, hushes her, tiptoes back... and steps on a tin can.
+     One eye opens. He smiles, says sorry, and runs. Every shot has its own camera on a tripod with one slow push: no shake, no sideways swing.
+     A: the problem, over his shoulder - B: he takes her - C: the way back - D: the can - E: the eye - F: "sorry!" - G: off they go ---------- */
+  var SH = { A: 0, B: 1.5, C: 3.1, D: 4.2, E: 4.75, F: 5.6, G: 7.2, END: 7.75 }, STRIDE = 0.52;
+  var SC = { t: 0, built: false, root: null, cat: null, sd: [], done: {}, yaw: 0, z: 0, full: true, seen: false, zz: [], can: null };
+  var S_CAT = new T.Vector3(0, 0, 4.25), S_CAN = new T.Vector3(0.17, 0.115, 0.95), CARR = new T.Vector3();
+  function zTex(txt, col) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 128; var g = cv.getContext('2d'); g.font = '900 104px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(16,40,90,.85)'; g.strokeText(txt, 64, 68); g.fillStyle = col; g.fillText(txt, 64, 68);
+    var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
+  }
+  function buildCan() {
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; var g = cv.getContext('2d'), c = new T.Group();
+    g.fillStyle = '#b3261e'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#ffd25a'; g.fillRect(0, 8, 256, 9); g.fillRect(0, 111, 256, 9);
+    g.font = '900 62px Cairo, Tahoma, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillStyle = '#fff6dc'; g.fillText('فول', 64, 60); g.fillText('فول', 192, 60);
+    var tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+    var tin = new T.MeshStandardMaterial({ color: 0xd9dee4, roughness: 0.3, metalness: 0.55 }), b = new T.Mesh(new T.CylinderGeometry(0.115, 0.115, 0.27, 20, 1, true), new T.MeshStandardMaterial({ map: tx, roughness: 0.4, side: T.DoubleSide }));
+    c.add(b); [-1, 1].forEach(function (s) { var r = new T.Mesh(new T.TorusGeometry(0.115, 0.01, 6, 22), tin); r.rotation.x = Math.PI / 2; r.position.y = s * 0.135; c.add(r); });
+    var bt = new T.Mesh(new T.CircleGeometry(0.112, 20), tin); bt.rotation.x = Math.PI / 2; bt.position.y = -0.13; c.add(bt);
+    var lid = new T.Mesh(new T.CircleGeometry(0.11, 20), tin); lid.position.set(0, 0.175, -0.1); lid.rotation.x = 0.35; lid.material.side = T.DoubleSide; c.add(lid);
+    var o = new T.Group(); c.rotation.z = Math.PI / 2; o.add(c); o.userData.c = c; return o;                                   // lying on its side across the way
+  }
   function buildStory() {
     if (SC.built) return; SC.built = true;
     SC.root = new T.Group(); SC.root.visible = false; scene.add(SC.root);
     SC.cat = Ent.createStoryCat(skinById(save.skin)); SC.cat.rotation.order = 'YXZ'; SC.cat.scale.setScalar(1.1); SC.root.add(SC.cat);
-    SC.sd = [Ent.createDog(0), Ent.createDog(1)];
+    SC.sd = [Ent.createDog(0, true), Ent.createDog(1, true)];
     SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
+    SC.can = buildCan(); SC.root.add(SC.can);
+    var zt = zTex('z', '#dff1ff'); for (var i = 0; i < 6; i++) { var s = new T.Sprite(new T.SpriteMaterial({ map: zt, transparent: true, depthWrite: false })); s.visible = false; SC.root.add(s); SC.zz.push(s); }
+    SC.bang = new T.Sprite(new T.SpriteMaterial({ map: bangTex(), transparent: true, depthTest: false })); SC.bang.visible = false; SC.bang.renderOrder = 12; SC.root.add(SC.bang);
   }
-  function hideStory() { runner.root.visible = true; if (SC.root) SC.root.visible = false; bubble.visible = false; growlBubble.visible = false; runner.torso.rotation.x = 0; runner.head.rotation.z = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); }
+  function bangTex() {
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; var g = cv.getContext('2d'), i; g.translate(128, 96); g.beginPath();
+    for (i = 0; i < 24; i++) { var a = i * Math.PI / 12, k = i % 2 ? 0.7 : 1; g.lineTo(Math.cos(a) * 124 * k, Math.sin(a) * 92 * k); } g.closePath(); g.fillStyle = '#ffd02e'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#b3261e'; g.stroke();
+    g.font = '900 62px Cairo, Tahoma, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillStyle = '#b3261e'; g.fillText('طاخ!', 0, 4);
+    var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
+  }
+  function hideStory() {
+    runner.root.visible = true; if (SC.root) SC.root.visible = false; bubble.visible = false; growlBubble.visible = false; Sfx.sneakStop();
+    runner.torso.rotation.x = 0; runner.head.rotation.z = 0; runner.feet.forEach(function (f) { f.rotation.x = 0; }); runner.elbows.forEach(function (e) { e.rotation.z = 0; });
+  }
   function startStory() {
     Sfx.init(); Sfx.resume(); resetRun(); buildStory();
     Ent.applySkin(SC.cat, skinById(curCat())); SC.cat.userData.fish.visible = false;
-    SC.root.visible = true; SC.t = 0; SC.shout = false; SC.said = false; SC.growled = SC.landed = SC.hugged = false; SC.barkN = 0; SC.yaw = -Math.PI / 2;
-    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; setCatHeld(false); runner.cat.visible = false; P.x = S_HX0; runner.root.visible = false;
-    IN.from.copy(camera.position); IN.fromLook.copy(camLook);
+    SC.full = !SC.seen; SC.seen = true; SC.root.visible = true; SC.t = SC.full ? 0 : SH.C + 0.3; SC.done = {}; SC.stepN = Math.floor(heroZ(SC.t) / STRIDE); SC.can.userData.c.scale.set(1, 1, 1); SC.can.rotation.set(0, 0.25, 0); SC.can.position.copy(S_CAN); SC.bang.visible = false;
+    G.state = 'story'; G.speed = 0; G.dogTimer = 0; G.bubbleT = 0; setCatHeld(false); runner.cat.visible = false; P.x = 0; P.y = 0;
     showScreen(null); $('hud').classList.add('hidden'); $('skipHint').classList.remove('hidden');
-    Music.start();
+    Music.stop(true); Sfx.sneak(SH.D + 0.12 - SC.t);                 // a quiet tiptoe tune plays until the can; then silence, and the running music comes in with his first step
   }
   function skipStory() {
     if (G.state !== 'story') return;
-    hideStory(); runner.cat.visible = true; runner.root.rotation.set(0, 0, 0); P.lane = 0; P.x = 0; P.y = 0; beginPlaying(true);
+    hideStory(); Voice._duckUntil = 0; Voice.unduck(0); Music.start(); runner.cat.visible = true; runner.root.rotation.set(0, 0, 0); P.lane = 0; P.x = 0; P.y = 0; G.fov = G.baseFov; beginPlaying(true);
   }
   function endStoryToIntro() {
-    hideStory(); runner.cat.visible = true;
+    hideStory(); Music.start(); runner.cat.visible = true;
     G.state = 'intro'; G.speed = 0; G.dogTimer = 0; G.dogZ = 3.3; G.bubbleT = 0;
     IN.t = IN.t0 = 1.28; IN.dz0 = 3.3; IN.spin = false; IN.rescue = true; IN.barked = IN.meowed = true; IN.ran = false;
     IN.from.copy(camera.position); IN.fromLook.copy(camLook);
     P.x = 0; P.y = 0; P.lane = 0;
     dogs.forEach(function (d, i) { d.root.position.x = SC.sd[i].root.position.x; d.bark = 0; d.barkT = 0.5; });
-    // he is off: the cat is in the backpack, and the hero says one of his (varied) lines while running
-    // (the "I saved you, cat, let's run!" line is spoken during the story, see updateStory)
+  }
+  function once(k, at) { if (SC.done[k] || SC.t < at || SC.t > at + 0.5) return false; SC.done[k] = 1; return true; }
+  function seg(t, a, b) { return smooth01((t - a) / (b - a)); }
+  /* where he is on the road and how far he has crept (his feet follow the distance, so they never slide) */
+  function heroZ(t) {
+    if (t < SH.B) return -0.7 + 2.5 * (t / SH.B);
+    if (t < SH.C) return 1.8 + 1.62 * Math.min(1, (t - SH.B) / 0.62);
+    if (t < SH.D) return 3.0 - 1.72 * ((t - SH.C) / (SH.D - SH.C));
+    if (t < SH.G) return 1.28 - 0.26 * seg(t, SH.D, SH.D + 0.16);
+    return 1.02 * (1 - smooth01((t - SH.G) / (SH.END - SH.G)));
   }
   function updateStory(dt) {
-    SC.t += dt; var T0 = SC.t, t = Math.max(0, SC.t - STORY_PRE), u = SC.cat.userData, c = SC.cat, i; G.speed = 0;
-    runner.root.visible = true;
-    // the hero: sprints in from the left and leaps over the first dog, lands behind the cat, faces the camera with her, then turns to run
-    var k = Math.min(1, t / 0.7), air = Math.max(0, Math.min(1, (t - 0.16) / 0.46)); P.x = S_HX0 * Math.pow(1 - k, 1.35); P.y = Math.sin(air * Math.PI) * 1.35;
-    SC.yaw = -Math.PI / 2 - Math.PI / 2 * smooth01((t - 0.58) / 0.28) - Math.PI * smooth01((t - 1.98) / 0.32);
-    if (!SC.landed && t >= 0.62) { SC.landed = true; Sfx.land(); dust.burst(0, 0.1, 0.1, 0xd9cdb5, 16, 3, 1.4); }
-    // the cat: trembling in the middle of the road, then up into his arms, and over his shoulder into the backpack
-    var x = S_CAT.x, y = 0.36, z = S_CAT.z, fa = 0, pitch = 0, amp = 0, hug = smooth01((t - 1.0) / 0.2) * (1 - smooth01((t - 1.68) / 0.12));
-    u.head.rotation.set(0, 0, 0);
-    if (t < 0.72) {
-      x += Math.sin(T0 * 70) * 0.018; y += Math.abs(Math.sin(T0 * 9)) * 0.03; fa = Math.sin(T0 * 6) * 0.12; u.head.rotation.y = Math.sin(T0 * 7.5) * 0.65; u.head.rotation.x = 0.1;
-      for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * -0.85;
-    } else {
-      var jk = smooth01((t - 0.72) / 0.3), bk = smooth01((t - 1.75) / 0.36);
-      x = 0; z = S_CAT.z + (S_HOLD.z - S_CAT.z) * jk; y = 0.36 + (S_HOLD.y - 0.36) * jk + Math.sin(jk * Math.PI) * 0.35 + Math.sin(T0 * 9) * 0.02 * hug;
-      pitch = -0.3 * Math.sin(jk * Math.PI); amp = 0.7 * Math.sin(jk * Math.PI) + 0.5 * hug; u.head.rotation.z = 0.24 * hug + Math.sin(T0 * 5) * 0.05 * hug;
-      if (bk > 0) { runner.carrier.getWorldPosition(tmpV); x += (tmpV.x - x) * bk; z += (tmpV.z - z) * bk; y += (tmpV.y - y) * bk + Math.sin(bk * Math.PI) * 0.6; pitch = -0.5 * Math.sin(bk * Math.PI); amp = 0.7 * Math.sin(bk * Math.PI); }
-      for (i = 0; i < 2; i++) u.ears[i].rotation.z = 0;
-    }
-    c.visible = t < 2.1; runner.cat.visible = !c.visible;                       // once she is in the carrier the backpack's own cat takes over
-    c.position.set(x, y, z); c.rotation.set(pitch, fa, 0);
-    u.eyes.forEach(function (e) { if (e.userData.sy == null) e.userData.sy = e.scale.y; e.scale.y = e.userData.sy * (1 - 0.62 * hug); });       // a happy squint in his arms
-    u.legs[0].rotation.x = -amp; u.legs[1].rotation.x = -amp; u.legs[2].rotation.x = amp; u.legs[3].rotation.x = amp;
-    u.tail.rotation.z = Math.sin(T0 * (hug > 0.5 ? 6 : 13)) * 0.4;
-    if (!SC.hugged && t >= 1.0) { SC.hugged = true; spawnHearts(10, true); Sfx.heart(); particles.burst(0, 1.2, 0.4, 0xffd45a, 16, 3.2, 1.6); buzz(15); }
-    var BARKS = [0.08, 0.5, 0.85, 2.2];
-    if (SC.barkN < BARKS.length && T0 >= BARKS[SC.barkN]) { Sfx.bark(true); if (!SC.barkN) buzz(40); SC.barkN++; }
-    if (!SC.growled && T0 >= 0.55) { SC.growled = true; Sfx.growl(); }
-    if (!SC.shout && t >= 0.3) { SC.shout = true; Sfx.runnerVoice(runnerById(curRunner()).id); }
-    if (!SC.said && t >= 1.15) { SC.said = true; var sid = runnerById(curRunner()); heroSpeakText('إحنا في أمان! يلا نجري!', sid.male, 'ar', 'saved_' + sid.id + '_ar', sid.id); }
-    // the dogs: closing in on her from both sides, thrown back when he lands, then round behind him for the chase
-    SC.sd.forEach(function (d, kk) {
-      var sg = kk ? 1 : -1, near = smooth01(T0 / 0.7), back = smooth01((t - 0.6) / 0.22), rnd = smooth01((t - 1.25) / 1.0);
-      var dx = sg * (2.05 - 0.35 * near + 0.6 * back), dz = 0.55 - 0.35 * back + kk * 0.15, hop = Math.sin(Math.max(0, Math.min(1, (t - 0.6) / 0.3)) * Math.PI) * 0.25;
-      dx += (sg * 1.8 - dx) * rnd; dz += (3.3 + kk * 0.7 - dz) * rnd; if (rnd > 0) dx += sg * Math.sin(rnd * Math.PI) * 0.7;
-      d.root.position.set(dx, hop, dz);
-      d.root.rotation.y = Math.atan2(-dx, (t < 0.6 ? S_CAT.z : 0) - dz) + Math.PI;
-      d.bark = T0 > 0.1 && (t < 1.1 || t > 1.9) ? 1 : 0.35; d.lunge = 0; d.bite = 0;
-      Ent.animDog(d, T0, kk);
-      if (rnd < 0.02) { for (var q = 0; q < 4; q++) { d.legs[q].rotation.x *= 0.22; d.lowers[q].rotation.x *= 0.22; } d.head.rotation.y *= -sg * d.side * 0.45; }    // standing their ground: no galloping on the spot, snarl turned to the camera
+    SC.t += dt; var t = SC.t, u = SC.cat.userData, c = SC.cat, i, id = runnerById(curRunner()); G.speed = 0;
+    runner.root.visible = true; P.x = t < SH.B ? -0.42 * (1 - smooth01(t / SH.B)) : 0; SC.z = heroZ(t);
+    SC.yaw = t < SH.C ? Math.PI : 0;
+    // the start he gets from the noise: up off the ground for a blink
+    P.y = t > SH.D + 0.2 && t < SH.D + 0.5 ? Math.sin((t - SH.D - 0.2) / 0.3 * Math.PI) * 0.22 : 0;
+    // the cat: small and still behind the dogs, up into his arm, then into the backpack as he bolts
+    var got = seg(t, SH.B + 0.72, SH.B + 1.08), pack = seg(t, SH.G - 0.08, SH.G + 0.3), fw = SC.yaw ? 1 : -1, sway = Math.sin(t * 5.2) * 0.015;
+    var hx = P.x + 0.31 * fw, hy = 0.98 + P.y + sway, hz = SC.z + 0.3 * fw, cs = 1.1 - 0.42 * got;
+    var x = S_CAT.x + (hx - S_CAT.x) * got, y = 0.4 + (hy - 0.4) * got, z = S_CAT.z + (hz - S_CAT.z) * got, yaw = Math.PI * (1 - got), happy = t > SH.B + 1.0 && t < SH.C ? 1 : 0;
+    if (t >= SH.C) yaw = Math.PI;
+    if (pack > 0) { runner.carrier.getWorldPosition(CARR); x += (CARR.x - x) * pack; y += (CARR.y - y) * pack + Math.sin(pack * Math.PI) * 0.55; z += (CARR.z - z) * pack; }
+    if (got <= 0) x += Math.sin(t * 60) * 0.006;
+    c.visible = pack < 1; runner.cat.visible = !c.visible; c.position.set(x, y, z); c.scale.setScalar(cs); c.rotation.set(got > 0 && got < 1 ? -0.3 * Math.sin(got * Math.PI) : 0, yaw, 0);
+    var hold = got > 0.3 ? 1 : 0, scare = t > SH.D + 0.12 ? 1 : 0;
+    u.head.rotation.set(got <= 0 ? 0.12 : 0, got <= 0 ? Math.sin(t * 2.6) * 0.75 : scare ? 0 : Math.sin(t * 2.2) * 0.3, happy ? 0.2 : 0);           // watching one dog, then the other
+    for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * (got <= 0 || scare ? -0.8 : 0);
+    u.eyes.forEach(function (e) { if (e.userData.sy == null) e.userData.sy = e.scale.y; e.scale.y = e.userData.sy * (happy ? 0.8 : 1); });
+    var lg = hold * 0.5; u.legs[0].rotation.x = u.legs[1].rotation.x = -lg; u.legs[2].rotation.x = u.legs[3].rotation.x = lg; u.tail.rotation.z = Math.sin(t * (scare ? 14 : 3.5)) * (scare ? 0.2 : 0.35);
+    // sounds and lines, each on its own beat
+    var stepN = Math.floor(SC.z / STRIDE); if (stepN !== SC.stepN && t < SH.D && !(t > SH.B + 0.66 && t < SH.C)) Sfx.tip(); SC.stepN = stepN;
+    if (once('hush', SH.B + 0.78)) { heroSpeakText('ششش! تعالي معايا بالراحة.', id.male, 'ar', 'hush_' + id.id + '_ar', id.id); Sfx.sneakDip(1.7); }
+    if (once('heart', SH.B + 1.0)) spawnHearts(3, true);
+    if (once('can', SH.D + 0.12)) { Sfx.sneakStop(); Sfx.can(); buzz(35); dust.burst(S_CAN.x, 0.06, S_CAN.z, 0xd9cdb5, 8, 1.8, 0.7); }
+    if (once('growl', SH.E + 0.42)) Sfx.growl();
+    if (once('sorry', SH.F + 0.3)) heroSpeakText('معلش يا رجالة! كمّلوا نوم!', id.male, 'ar', 'sorry_' + id.id + '_ar', id.id);
+    if (once('bark', SH.G - 0.14)) { Sfx.bark(true); buzz(40); }
+    if (once('run', SH.G)) { Music.start(); Sfx.whoosh(); dust.burst(0, 0.08, 1.1, 0xd9cdb5, 14, 2.6, 1.1); }
+    // the can: flattened under his shoe, then it skids away
+    var cr = seg(t, SH.D + 0.08, SH.D + 0.15), sk = Math.max(0, Math.min(1, (t - SH.D - 0.24) / 0.7)), so = 1 - Math.pow(1 - sk, 3);
+    SC.can.userData.c.scale.set(1 - 0.62 * cr, 1 + 0.12 * cr, 1 + 0.2 * cr); SC.can.position.set(S_CAN.x + so * 0.95, S_CAN.y * (1 - 0.62 * cr) + Math.abs(Math.sin(sk * Math.PI * 2)) * 0.07 * (1 - sk), S_CAN.z - so * 0.35); SC.can.rotation.y = 0.25 + so * 7;
+    var bk = (t - SH.D - 0.1) / 0.5; SC.bang.visible = bk > 0 && bk < 1; if (SC.bang.visible) { var bz = 0.44 * Math.min(1, 0.4 + bk * 5) * (1 + 0.12 * Math.max(0, 1 - bk * 5)); SC.bang.position.set(0.5, 0.52, S_CAN.z - 0.3); SC.bang.scale.set(bz * 1.33, bz, 1); SC.bang.material.opacity = Math.min(1, (1 - bk) * 5); }
+    // the dogs: asleep, one eye, up on their feet, and after him
+    var gone = seg(t, SH.G, SH.END);
+    SC.sd.forEach(function (d, k) {
+      var sg = k ? 1 : -1, wake = seg(t, SH.F + 0.35 + k * 0.22, SH.F + 1.0 + k * 0.22);
+      Ent.sleepDog(d, t + k * 1.3, k, wake, k ? seg(t, SH.F + 0.2, SH.F + 0.4) : seg(t, SH.E + 0.3, SH.E + 0.42), k ? 0 : seg(t, SH.E + 0.12, SH.E + 0.3), gone, t > SH.G - 0.2 ? 1 : 0);
+      d.root.position.set(sg * (1.02 + 0.43 * gone), 0, 3.05 + k * 0.12 + (0.25 + k * 0.58) * gone); d.root.rotation.y = sg * (0.2 - 0.14 * wake) * (1 - gone);
     });
-    if (T0 >= STORY_T) endStoryToIntro();
-  }
-  function storyBubble() {
-    var t = SC.t, d = SC.sd[0], d2 = SC.sd[1], tt = Math.max(0, t - STORY_PRE);
-    if (t > 0.1 && tt < 0.45) { var bs = 0.9 + 0.12 * Math.sin(t * 13); bubble.visible = true; bubble.position.set(d.root.position.x + 0.35, 2.0 + 0.08 * Math.sin(t * 9), d.root.position.z); bubble.scale.set(1.5 * bs, 0.75 * bs, 1); }
-    else bubble.visible = false;
-    if (t > 0.5 && tt < 1.0) { var gs = 0.9 + 0.1 * Math.sin(t * 11); growlBubble.visible = true; growlBubble.position.set(d2.root.position.x - 0.35, 2.0, d2.root.position.z); growlBubble.scale.set(1.4 * gs, 0.7 * gs, 1); }
-    else growlBubble.visible = false;
-  }
-  function poseStory() {
-    var S = runner.shoulders, E = runner.elbows, H = runner.hips, K = runner.knees, t = Math.max(0, SC.t - STORY_PRE), i;
-    if (SC.t < STORY_PRE) return;
-    var fly = smooth01((t - 0.14) / 0.1) * (1 - smooth01((t - 0.54) / 0.1));
-    if (fly > 0) {                                         // hero leap: one knee up, the other leg stretched back, arms reaching out
-      var mix = function (o, a) { o.rotation.x += (a - o.rotation.x) * fly; };
-      mix(H[0], 1.25); mix(K[0], -1.3); mix(H[1], -0.75); mix(K[1], -0.35); mix(S[0], 2.1); mix(S[1], 1.2); mix(E[0], 0.35); mix(E[1], 0.5);
+    for (i = 0; i < 6; i++) {                                                   // z z z, drifting up from each sleeping head
+      var s = SC.zz[i], kk = i % 2, q = (t * 0.55 + (i >> 1) / 3 + kk * 0.17) % 1, hd = SC.sd[kk].root.position, on = t < SH.D + 0.12; s.visible = on; if (!on) continue;
+      s.position.set(hd.x + (kk ? 1 : -1) * (0.1 + q * 0.42) + Math.sin(q * 7 + i) * 0.05, 0.85 + q * 1.15, hd.z - 0.85); var zs = 0.16 + q * 0.26; s.scale.set(zs, zs, 1); s.material.opacity = Math.min(1, q * 5) * (1 - q * q);
     }
-    if (t < 0.56) return;
-    var st = smooth01((t - 0.56) / 0.1) * (1 - smooth01((t - 2.2) / 0.15));               // both feet on the ground until he takes off
-    for (i = 0; i < 2; i++) { H[i].rotation.x *= 1 - st; K[i].rotation.x *= 1 - st; S[i].rotation.x *= 1 - st; runner.feet[i].rotation.x *= 1 - st; }
-    var crouch = smooth01((t - 0.58) / 0.12) * (1 - smooth01((t - 0.86) / 0.18)), hold = smooth01((t - 0.72) / 0.22) * (1 - smooth01((t - 1.74) / 0.12)), lift = smooth01((t - 1.72) / 0.15) * (1 - smooth01((t - 2.05) / 0.15));
-    runner.rig.position.y -= 0.3 * crouch; runner.torso.rotation.x = 0.4 * crouch;
-    for (i = 0; i < 2; i++) { H[i].rotation.x += 0.95 * crouch; K[i].rotation.x -= 1.45 * crouch; S[i].rotation.x += 0.9 * crouch * (1 - hold) + 0.8 * hold + 2.5 * lift; S[i].rotation.z = (i ? -1 : 1) * (0.34 * hold); E[i].rotation.x = E[i].rotation.x * (1 - st) + 1.25 * hold + 0.5 * lift; }
-    runner.head.rotation.z = -0.16 * hold; runner.head.rotation.x += 0.12 * hold; runner.rig.position.y += Math.abs(Math.sin(t * 7)) * 0.03 * hold;     // cheek to cheek, a little happy bounce
+    if (t >= SH.END) endStoryToIntro();
+  }
+  /* his acting. Every joint is set here, on top of the plain standing pose; when he bolts he blends into the normal run */
+  function poseStory() {
+    var t = SC.t, r = runner, S = r.shoulders, E = r.elbows, H = r.hips, K = r.knees, F = r.feet, i;
+    if (t >= SH.G + 0.1) { for (i = 0; i < 2; i++) { F[i].rotation.x = 0; } return; }
+    var creep = t < SH.B + 0.62 ? 1 - seg(t, SH.B + 0.5, SH.B + 0.66) : t < SH.C ? 0 : 1 - seg(t, SH.D + 0.02, SH.D + 0.14);
+    var ph = SC.z / STRIDE * Math.PI, got = seg(t, SH.B + 0.72, SH.B + 1.0), kneel = seg(t, SH.B + 0.52, SH.B + 0.72) * (1 - seg(t, SH.B + 0.8, SH.B + 1.1)), arm = t >= SH.C ? 1 : got;
+    var still = t > SH.D + 0.14 ? 1 : 0, fr = seg(t, SH.D + 0.16, SH.D + 0.3), y = 0.95 - 0.07 * creep - 0.42 * kneel, wide = 0;
+    r.rig.rotation.x = -0.1 * creep - 0.12 * kneel; r.torso.rotation.set(-0.16 * creep - 0.3 * kneel, 0, 0);
+    r.head.rotation.set(0.1 * creep, 0, 0);
+    for (i = 0; i < 2; i++) {
+      var s = Math.sin(ph + (i ? Math.PI : 0)), up = Math.max(0, Math.cos(ph + (i ? Math.PI : 0))), sd = i ? 1 : -1;
+      if (t < SH.C) { up = Math.max(0, -Math.cos(ph + (i ? Math.PI : 0))); s = -s; }                                     // walking the other way: the same step, seen from his own side
+      H[i].rotation.x = creep * (0.18 + s * 0.42 + up * 0.75) + kneel * (i ? 1.65 : 0.55); K[i].rotation.x = -creep * (0.36 + up * 1.25) - kneel * (i ? 1.75 : 2.0) - 0.05; F[i].rotation.x = -0.5 * creep * (1 - up * 0.5);      // up on his toes, knees high
+      H[i].rotation.z = sd * 0.04;
+      S[i].rotation.x = creep * (0.55 - s * 0.22) + kneel * 1.25; S[i].rotation.z = sd * creep * (0.62 + 0.08 * Math.sin(ph)); E[i].rotation.x = 0.2 + creep * 1.0 + kneel * 0.2;
+    }
+    y += 0.05 * creep * Math.abs(Math.sin(ph));
+    if (arm > 0) { S[0].rotation.x += (0.62 - S[0].rotation.x) * arm; S[0].rotation.z += (0.3 - S[0].rotation.z) * arm; E[0].rotation.x += (1.5 - E[0].rotation.x) * arm; }       // she sits on his left arm
+    // "shhh": a finger to his lips, first to her, then on the way out to us
+    var sh = seg(t, SH.B + 0.98, SH.B + 1.18) * (1 - seg(t, SH.C + 0.42, SH.C + 0.66)); if (sh > 0) { S[1].rotation.x += (1.3 - S[1].rotation.x) * sh; S[1].rotation.z += (-0.86 - S[1].rotation.z) * sh; E[1].rotation.x += (1.75 - E[1].rotation.x) * sh; r.head.rotation.x += 0.08 * sh; r.head.rotation.z = -0.1 * sh * (t < SH.C ? 1 : 0); }
+    if (t < SH.B) r.head.rotation.y = Math.sin(t * 3.1) * 0.45 * creep;                                                  // checking both dogs
+    if (still) {
+      // caught: shoulders up to his ears, one foot on the can; a slow look back; then the brave smile and a small wave
+      var look = seg(t, SH.F + 0.0, SH.F + 0.24) * (1 - seg(t, SH.F + 0.62, SH.F + 0.86)), wave = seg(t, SH.F + 0.4, SH.F + 0.62) * (1 - seg(t, SH.G - 0.24, SH.G - 0.08)), shr = fr * (1 - seg(t, SH.F + 0.3, SH.F + 0.55));
+      wide = fr; H[1].rotation.x = 0.35 * fr; K[1].rotation.x = -0.42 * fr; H[0].rotation.x = -0.12 * fr; K[0].rotation.x = -0.12; y -= 0.035 * fr;
+      S[1].rotation.x = 0.35 * shr; S[1].rotation.z = 0.95 * shr; E[1].rotation.x = 0.35 + 0.5 * shr; r.head.rotation.x = -0.1 * shr;
+      r.head.rotation.y = 1.25 * look; r.torso.rotation.y = 0.55 * look; r.torso.rotation.x = 0.06 * fr;
+      if (wave > 0) { S[1].rotation.x += (2.35 - S[1].rotation.x) * wave; S[1].rotation.z += (0.55 + Math.sin(t * 15) * 0.2 - S[1].rotation.z) * wave; E[1].rotation.x += (0.75 + Math.sin(t * 15 + 0.8) * 0.28 - E[1].rotation.x) * wave; r.head.rotation.z = 0.14 * wave; r.head.rotation.x += 0.06 * wave; }
+      var off = seg(t, SH.G - 0.12, SH.G + 0.1); if (off > 0) { y -= 0.1 * Math.sin(off * Math.PI); r.torso.rotation.x -= 0.22 * off; H[1].rotation.x += 0.7 * off; K[1].rotation.x -= 0.9 * off; S[0].rotation.x += 1.9 * off; }
+    }
+    r.rig.position.y = y;
+  }
+  /* the camera of each shot: from, to (one slow push), what it looks at, and the lens. Portrait is the main one; a wide screen stands a little closer */
+  var SHOTS = [
+    { a: 'A', b: 'B', p: [1.6, 2.45, -5.0], q: [1.25, 2.1, -4.0], l: [-0.1, 0.75, 2.4], m: [-0.1, 0.7, 2.8], f: 52 },
+    { a: 'B', b: 'C', p: [0.85, 1.2, 7.7], q: [0.6, 1.3, 7.0], l: [0, 0.95, 3.4], m: [0.05, 1.12, 3.4], f: 46 },
+    { a: 'C', b: 'D', p: [-0.75, 1.2, -3.3], q: [-0.55, 1.2, -3.0], l: [0, 1.0, 2.2], m: [0, 0.98, 1.5], f: 50 },
+    { a: 'D', b: 'E', p: [1.15, 0.5, -1.15], q: [1.1, 0.48, -1.05], l: [0.14, 0.36, 0.98], m: [0.14, 0.36, 0.98], f: 44 },
+    { a: 'E', b: 'F', p: [-0.5, 1.0, -0.6], q: [-0.58, 0.92, -0.2], l: [-0.87, 0.46, 2.1], m: [-0.87, 0.46, 2.1], f: 42 },
+    { a: 'F', b: 'G', p: [-0.42, 1.55, -4.0], q: [-0.34, 1.5, -3.6], l: [-0.02, 1.05, 1.5], m: [-0.02, 1.08, 1.5], f: 48 },
+    { a: 'G', b: 'END', p: [0, 2.5, 8.6], q: [0, 3.1, 8.9], l: [0, 1.0, -2], m: [0, 1.0, -4], f: 60 }
+  ];
+  function storyCam(aspect) {
+    var t = SC.t, s = SHOTS[0], i; for (i = 0; i < SHOTS.length; i++) if (t >= SH[SHOTS[i].a]) s = SHOTS[i];
+    var k = smooth01((t - SH[s.a]) / (SH[s.b] - SH[s.a])), w = aspect > 1 ? { E: 0.55, B: 1, D: 1 }[s.a] || 0.8 : 1;
+    camLook.set(s.l[0] + (s.m[0] - s.l[0]) * k, s.l[1] + (s.m[1] - s.l[1]) * k, s.l[2] + (s.m[2] - s.l[2]) * k);
+    camPos.set(s.p[0] + (s.q[0] - s.p[0]) * k, s.p[1] + (s.q[1] - s.p[1]) * k, s.p[2] + (s.q[2] - s.p[2]) * k); if (w < 1) camPos.sub(camLook).multiplyScalar(w).add(camLook);
+    G.fov = s.f;
   }
   function skipIntro() { if (G.state === 'intro') beginPlaying(true); }
   function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -2654,12 +2717,7 @@
     var b = G.camBlend; b = b * b * (3 - 2 * b);
     camPos.lerpVectors(menuPos, gamePos, b); camLook.lerpVectors(menuLook, gameLook, b);
     if (G.state === 'story') {
-      // straight down the busy street: the cat in the middle with a dog on each side, then a push in for the hug
-      var spor = aspect < 1, st = Math.max(0, SC.t - STORY_PRE), in1 = smooth01(SC.t / 0.95), in2 = smooth01((st - 0.62) / 0.55), mixS = function (a, m, c) { var v = a + (m - a) * in1; return v + (c - v) * in2; };
-      tmpV.set(mixS(0.7, 0.45, 0.4), spor ? mixS(3.0, 2.5, 1.95) : mixS(2.4, 2.1, 1.75), spor ? mixS(9.6, 8.4, 5.2) : mixS(6.6, 5.9, 4.0));
-      var sl = introLook.set(0, spor ? mixS(1.3, 1.3, 1.35) : mixS(1.15, 1.15, 1.3), 0), se = smooth01(SC.t / 0.3);
-      camPos.lerpVectors(IN.from, tmpV, se); camLook.lerpVectors(IN.fromLook, sl, se);
-      G.camBlend = 1; b = 1;
+      storyCam(aspect); G.camBlend = 1; b = 1;
     } else if (G.state === 'intro' && IN.rescue) {          // after the rescue: one smooth glide back to the chase camera, no swing
       var gl = smooth01((IN.t - IN.t0) / (INTRO_T - IN.t0));
       camPos.lerpVectors(IN.from, gamePos, gl); camLook.lerpVectors(IN.fromLook, gameLook, gl);
@@ -2681,7 +2739,7 @@
     camera.position.copy(camPos); camera.lookAt(camLook);
     // the view keeps one width at every speed: widening it made the houses at the sides race past
     var fovT = G.baseFov + 1.5 * b;
-    if (G.state === 'menu') { var hk = G.shopK * G.shopK * (3 - 2 * G.shopK); G.fov = HOME.FOV + (G.baseFov - HOME.FOV) * hk; } else G.fov += (fovT - G.fov) * Math.min(1, dt * 3);
+    if (G.state === 'menu') { var hk = G.shopK * G.shopK * (3 - 2 * G.shopK); G.fov = HOME.FOV + (G.baseFov - HOME.FOV) * hk; } else if (G.state !== 'story') G.fov += (fovT - G.fov) * Math.min(1, dt * 3);
     if (Math.abs(camera.fov - G.fov) > 0.01) { camera.fov = G.fov; camera.updateProjectionMatrix(); }
     sky.position.copy(camera.position);
   }
@@ -2689,7 +2747,7 @@
   function updateVisuals(dt) {
     var mode = 'run', playing = G.state === 'playing' || G.state === 'paused' || G.state === 'ad';
     if (G.state === 'intro') mode = IN.t < 1.4 ? 'stand' : 'run';
-    else if (G.state === 'story') mode = SC.t < STORY_PRE ? 'stand' : 'run';
+    else if (G.state === 'story') mode = SC.t < SH.G + 0.1 ? 'stand' : 'run';
     else if (G.state === 'dying' || G.state === 'over') mode = 'dead';
     else if (G.state === 'menu') mode = 'stand';
     else if (P.slideT > 0 && P.grounded) mode = 'slide';
@@ -2758,10 +2816,10 @@
       runner.cat.scale.set(0.86 * (1 - stv * 0.06), 0.86 * (1 + stv * 0.22), 0.86);
     } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; runner.elbows[0].rotation.z = runner.hips[0].rotation.z = runner.hips[1].rotation.z = 0; }
     if (G.state === 'intro') runner.root.rotation.set(0, IN.spin ? Math.PI * (1 - smooth01((IN.t - IN.t0) / 0.32)) : 0, 0);
-    else if (G.state === 'story') runner.root.rotation.set(0, SC.yaw, 0);
+    else if (G.state === 'story') { runner.root.rotation.set(0, SC.yaw, 0); runner.root.position.z = SC.z; }
     // blink while invulnerable
     runner.root.visible = !(P.invuln > 0 && G.state === 'playing' && Math.floor(t * 14) % 2 === 0);
-    runner.blob.position.set(P.x, 0.03 + G0, 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 1.7 * 0.35 * bs;
+    runner.blob.position.set(P.x, 0.03 + G0, G.state === 'story' ? SC.z : 0); var bs = Math.max(0.4, 1 - P.y * 0.18); runner.blob.scale.set(bs, bs, bs); runner.blob.material.opacity = 1.7 * 0.35 * bs;
     runner.blob.visible = runner.root.visible || G.state !== 'playing';
     if (G.shockT > 0) { G.shockT -= dt; var sk2 = 1 - G.shockT / 0.7; shockRing.visible = true; shockRing.position.set(P.x, 0.5, 0); shockRing.scale.setScalar(1 + sk2 * 22 * meowReach() * (perk('meowWide') ? 1.5 : 1)); shockRing.material.opacity = 0.85 * (1 - sk2); } else shockRing.visible = false;
     // power-up visuals: shield bubble, magnet ring and a coloured glowing aura for every active power-up
@@ -2884,7 +2942,6 @@
     particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws); spray.update(dt, ws);
     lines.update(dt, G.speed, 0);      // no streaks over the street: they tired the eyes
     updateVisuals(dt);
-    if (G.state === 'story') storyBubble();
     updateHeroSay(dt);
     layoutCamera(dt);
     if (G.state === 'playing' || G.state === 'paused') updateHud();
@@ -2971,7 +3028,7 @@
   }
   function warmShaders() {
     try {
-      if (!WX.bolt) makeBolt();
+      if (!WX.bolt) makeBolt(); buildStory();
       var hid = [];
       var tmp = [];
       ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
@@ -2992,7 +3049,7 @@
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
   applySound();
-  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadMoves('sfx/moves.mp3'); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
+  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadMoves('sfx/moves.mp3'); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx'); Sfx.loadScene('sfx');
   requestAnimationFrame(frame);
 
   /* test hook, only on the developer's own computer: on the live site nobody can reach the coins, the save or the game state through it */

@@ -261,6 +261,22 @@
       this._stepN = (this._stepN + 1 + (Math.random() < 0.4 ? 1 : 0)) % 4;
       this.mv((sand ? 'sand' : 'road') + this._stepN, 0.85 + Math.random() * 0.3, 0.94 + Math.random() * 0.12);
     },
+    /* opening scene: the tiptoe tune, his careful steps and the tin can */
+    loadScene: function (dir) { var self = this; ['sneak', 'can'].forEach(function (n) { try { fetch(dir + '/scene-' + n + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._scRaw[n] = b; self._scDecode(n); }).catch(function () {}); } catch (e) {} }); },
+    _scRaw: {}, scBuf: {},
+    _scDecode: function (n) { var self = this, c = this.ctx, b = this._scRaw[n]; if (!c || !b || this.scBuf[n]) return; delete this._scRaw[n]; try { c.decodeAudioData(b, function (d) { self.scBuf[n] = d; if (n === 'sneak' && self._snWant) self._snGo(); }, function () {}); } catch (e) {} },
+    sneak: function (sec) { var c = this.ctx; this.sneakStop(); if (!c) return; this._snWant = c.currentTime + sec; this._scDecode('sneak'); this._scDecode('can'); this._snGo(); },
+    _snGo: function () {
+      var c = this.ctx, b = this.scBuf.sneak, left = (this._snWant || 0) - (c ? c.currentTime : 0); if (!b || left < 0.3 || Music.muted) return;
+      var s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.9; s.connect(g); g.connect(this.mbus); s.start(); this._sn = { s: s, g: g };
+    },
+    sneakDip: function (sec) { var n = this._sn, c = this.ctx; if (n && c) { n.g.gain.setTargetAtTime(0.4, c.currentTime, 0.08); n.g.gain.setTargetAtTime(0.9, c.currentTime + sec, 0.25); } },      // softer while he whispers
+    sneakStop: function () { this._snWant = 0; var n = this._sn, c = this.ctx; this._sn = null; if (n && c) try { n.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.03); n.s.stop(c.currentTime + 0.2); } catch (e) {} },
+    tip: function () { this._stepN = (this._stepN + 1) % 4; this.mv('road' + this._stepN, 0.55, 1.18); },
+    can: function () {
+      var c = this.ctx, b = this.scBuf.can; if (!c || this.muted) return; if (!b) { if (!this.mv('crash', 0.7, 1.3)) this.crash(); return; }
+      var s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.85; s.connect(g); g.connect(this.master); s.start();
+    },
     photo: function () { if (!this.mv('photo')) this.power(); },
     gift: function () { if (!this.mv('gift')) this.fanfare(); },
     stumble: function () { if (!this.mv('stumble')) this.crash(); },
@@ -430,7 +446,7 @@
     VOICE_CLIPS: (function () {
       var L = []; ['kid', 'aria', 'leo', 'maya', 'nova', 'dash'].forEach(function (h) {
         for (var n = 0; n < 6; n++) if (h !== 'kid' || n !== 2) L.push(h + '_' + n);      // the kid's third line is the one with the cat's name
-        ['rescue', 'pain', 'stumble', 'saved'].concat(['rain', 'night', 'wed', 'near', 'dogs', 'magnet', 'hover', 'coins', 'record', 'khan', 'nile', 'luxor', 'alex', 'again', 'train', 'suq', 'canal', 'fields', 'stad', 'airport', 'giza', 'qait', 'kulthum', 'aswan'].map(function (e) { return 'ev' + e; })).forEach(function (w) { L.push(w + '_' + h + '_ar'); });
+        ['rescue', 'pain', 'stumble', 'saved', 'hush', 'sorry'].concat(['rain', 'night', 'wed', 'near', 'dogs', 'magnet', 'hover', 'coins', 'record', 'khan', 'nile', 'luxor', 'alex', 'again', 'train', 'suq', 'canal', 'fields', 'stad', 'airport', 'giza', 'qait', 'kulthum', 'aswan'].map(function (e) { return 'ev' + e; })).forEach(function (w) { L.push(w + '_' + h + '_ar'); });
       });
       return L.concat(['tabby', 'smoky', 'midnight', 'ginger', 'snowy', 'ninja'].map(function (c) { return 'kid_c_' + c; }));
     })(),

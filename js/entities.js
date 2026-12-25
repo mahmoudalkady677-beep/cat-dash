@@ -851,7 +851,7 @@
 
   /* ---------- dogs (face -z, chase from behind) ---------- */
   var DOG_COLORS = [[0x9a6430, 0x5b3a1a, 0xe9cfa6], [0x767b85, 0x3e4148, 0xd7dbe2], [0x2d2a2a, 0xb98a4a, 0xc9a26a]];
-  Ent.createDog = function (variant) {
+  Ent.createDog = function (variant, actor) {
     var col = DOG_COLORS[variant % DOG_COLORS.length], body = std(col[0], { roughness: 0.55 }), dark = std(col[1], { roughness: 0.6 }), belly = std(col[2], { roughness: 0.7 });
     var g = new T.Group(), torso = grp(0, 0.82, 0, g);
     var trunk = cap(0.29, 0.62, body, 0, 0, 0.02, torso); trunk.rotation.x = Math.PI / 2;
@@ -889,11 +889,12 @@
     box(0.23, 0.07, 0.3, dark, 0, -0.04, -0.15, jaw);
     box(0.14, 0.03, 0.22, 0xff7a96, 0, 0.0, -0.13, jaw);                               // tongue
     for (var lf = -1; lf <= 1; lf += 2) { var lfang = new T.Mesh(new T.ConeGeometry(0.028, 0.1, 4), fangMat); lfang.position.set(lf * 0.085, 0.05, -0.27); jaw.add(lfang); }
-    var redEye = new T.MeshBasicMaterial({ color: 0xff2418 }), browMat = lam(0x1a1010);
+    var redEye = new T.MeshBasicMaterial({ color: 0xff2418 }), browMat = lam(0x1a1010), lids = [], brows = [];
     for (var s = -1; s <= 1; s += 2) {
       sph(0.062, redEye, s * 0.12, 0.07, -0.21, head);                                 // glowing red eyes
       sph(0.026, 0x110000, s * 0.12, 0.07, -0.265, head, 0.7, 1.4, 0.6);               // slit pupils
-      var brow = box(0.17, 0.045, 0.1, browMat, s * 0.115, 0.15, -0.22, head); brow.rotation.z = s * 0.5;   // angry slanted brows
+      var bg = actor ? grp(s * 0.115, 0.15, -0.22, head) : null, brow = bg ? box(0.17, 0.045, 0.1, browMat, 0, 0, 0, bg) : box(0.17, 0.045, 0.1, browMat, s * 0.115, 0.15, -0.22, head); if (bg) { bg.rotation.z = s * 0.5; brows.push(bg); } else brow.rotation.z = s * 0.5;   // angry slanted brows
+      if (actor) { var ld = grp(s * 0.12, 0.07, -0.21, head); sph(0.08, body, 0, 0, 0, ld); var ls = new T.Mesh(new T.TorusGeometry(0.05, 0.011, 5, 12, Math.PI), browMat); ls.rotation.z = Math.PI; ls.position.set(0, 0.012, -0.073); ld.add(ls); lids.push(ld); }   // eyelids: only the two dogs who act in the opening scene close their eyes
     }
     for (var wr = -1; wr <= 1; wr += 2) {                                               // wrinkled snarling nose
       box(0.05, 0.02, 0.14, dark, wr * 0.06, 0.04, -0.36, head).rotation.z = wr * 0.3;
@@ -919,7 +920,28 @@
     mergeByMaterial(head); mergeByMaterial(jaw); lowers.forEach(function (lo) { mergeByMaterial(lo); });   // fewer draw calls: same look, joints untouched
     skinBake(g);                                                                        // the whole dog: one skinned mesh per material, joints still animate
     g.scale.setScalar(1.12);
-    return { root: g, lunge: 0, torso: torso, legs: legs, lowers: lowers, tail: tail, tsegs: tsegs, head: head, jaw: jaw, ears: ears, bark: 0, barkT: 0, side: variant % 2 ? -1 : 1 };
+    return { root: g, lunge: 0, torso: torso, legs: legs, lowers: lowers, tail: tail, tsegs: tsegs, head: head, jaw: jaw, ears: ears, bark: 0, barkT: 0, side: variant % 2 ? -1 : 1, lids: lids, brows: brows };
+  };
+  /* the opening scene: w 0 = asleep on his belly, 1 = up on his feet and snarling; eye: how open his eyes are (dog 0 opens one first); ear: a listening ear; run: into the gallop */
+  Ent.sleepDog = function (d, t, k, w, eye, ear, run, bark) {
+    var L = d.legs, Lo = d.lowers, i, br = Math.sin(t * 2.1), z = 1 - w, m = function (a, b) { return a + (b - a) * w; };
+    if (run > 0) { d.bark = bark; d.lunge = 0; d.bite = 0; Ent.animDog(d, t, k); }
+    else {
+      var sn = Math.sin(t * 9 + k) * 0.5 + 0.5;
+      d.torso.position.y = m(0.36 + br * 0.012, 0.8); d.torso.rotation.x = m(0, 0.05) + Math.sin(w * Math.PI) * 0.28;             // front end first, then the back
+      d.torso.scale.set(1 + br * 0.018 * z, 1 + br * 0.03 * z, 1);
+      for (i = 0; i < 2; i++) { L[i].rotation.x = m(1.35, 0.08); Lo[i].rotation.x = m(0.12, -0.05); L[i + 2].rotation.x = m(1.2, -0.1); Lo[i + 2].rotation.x = m(-2.35, 0.1); }
+      d.head.position.set(0, m(-0.02 + br * 0.008, 0.3), m(-0.86, -0.86)); d.head.rotation.set(m(0.02, 0.12), bark * d.side * 0.25 * w, m((k ? -1 : 1) * 0.16, 0));
+      d.jaw.rotation.x = -(-0.05 + w * (0.2 + sn * 0.12) + bark * 0.55 * sn);
+      for (i = 0; i < 3; i++) d.tsegs[i].rotation.y = m(0.5 * (k ? -1 : 1), Math.sin(t * 5 - i) * 0.12);
+      d.tail.rotation.x = m(-0.1, -0.9);
+      d.ears[0].rotation.set(-0.35 * w, 0, -0.2 - 0.25 * w); d.ears[1].rotation.set(-0.35 * w, 0, 0.2 + 0.25 * w);
+      if (ear > 0) d.ears[1].rotation.z = 0.2 + (2.1 + Math.sin(t * 26) * 0.12 * (1 - w)) * ear * (1 - w) + 0.25 * w;               // the ear pops up at the noise
+    }
+    for (i = 0; i < 2; i++) {
+      var o = k ? eye : i ? eye : Math.max(0, Math.min(1, w * 3)); o = Math.max(o, run); d.lids[i].scale.set(1, Math.max(0.02, 1 - o), Math.max(0.02, 1 - o * 0.6)); d.lids[i].position.y = 0.07 + 0.075 * o;
+      d.brows[i].rotation.z = (i ? 1 : -1) * (0.5 * Math.max(o, 0) - 0.12 * (1 - o)); d.brows[i].position.y = 0.15 + 0.03 * (1 - o);
+    }
   };
   Ent.animDog = function (d, t, k) {
     var ph = t * (d.bite ? 8 : 14) + k * 1.7, s = Math.sin(ph), c = Math.cos(ph), L = d.legs, Lo = d.lowers, b = d.bark;
