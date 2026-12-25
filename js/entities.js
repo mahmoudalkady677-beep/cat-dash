@@ -4643,8 +4643,7 @@
         if (p.rn) {
           if (p.rn.st === 'umb' && isGuy(p)) say('man_rain', s, z); else if (p.rn.st === 'pose' && isLady(p)) say('lady_rain', s, z);
           else if (W && W.end && isKid(p)) say('boy_play', s, z);
-        } else if (p.rx === 'wave' || p.rx === 'race') { if (z > -17) say(isKid(p) ? 'boy_run' : isLady(p) ? 'lady_bravo' : 'man_run', s, z); }
-        else if (dogs && isGuy(p) && p.mode !== 'serve' && z > -16) say('man_dogs', s, z);
+        } else if (dogs && isGuy(p) && p.rx !== 'wave' && p.rx !== 'race' && p.mode !== 'serve' && z > -16) say('man_dogs', s, z);
       }
     }
     function turnTo(p, yaw, dt) { var d = yaw - p.root.rotation.y; p.root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 9); }

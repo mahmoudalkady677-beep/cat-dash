@@ -372,7 +372,7 @@
       return L.concat(['tabby', 'smoky', 'midnight', 'ginger', 'snowy', 'ninja'].map(function (c) { return 'kid_c_' + c; }));
     })(),
     /* the people of the street: heard only beside their owner, softer than the hero and never over him */
-    STREET_CLIPS: ['mother', 'boy_yes', 'boy_play', 'boy_run', 'man_rain', 'man_dogs', 'man_run', 'cover', 'tomato', 'ful', 'erqsous', 'ramses', 'lady_rain', 'lady_bravo'],
+    STREET_CLIPS: ['mother', 'boy_yes', 'boy_play', 'man_rain', 'man_dogs', 'cover', 'tomato', 'ful', 'erqsous', 'ramses', 'lady_rain'],
     vclips: {}, _vRaw: {}, _vBusy: {},
     loadVoices: function (dir) {
       var self = this;
