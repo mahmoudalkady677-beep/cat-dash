@@ -71,7 +71,7 @@
     var len = Sfx.street(k, side * 0.55, 1 - Math.min(1, -z / 45)); if (!len) return false;
     CALLS.at[k] = r ? 'r' + world.rain.n : t; CALLS.next = t + len + (r ? 2.5 : 14); CALLS.n++; Voice.duck(len + 0.2, 0.35); return true;
   };
-  scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
+  scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
   /* ---------- soft shadows under everything that stands on the ground, plus wind, birds and petals (flora.js) ---------- */

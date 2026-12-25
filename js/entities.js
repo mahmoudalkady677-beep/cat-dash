@@ -4651,7 +4651,8 @@
         kids.forEach(function (k) { k.food.visible = false; k.p0 = 0; });
         if (Math.random() < 0.5) {
           put(tk1, gx, gzp - 1.2, 0); put(tk2, gx, gzp + 1.2, Math.PI); put(tk3, gx, gzp, 0); tk1.mode = tk2.mode = 'turn'; tk3.mode = 'hop'; tk3.hopy = 0;
-          if (!sd.ropeBits) { sd.ropeBits = []; for (var rb = 0; rb < 9; rb++) { var rm = new T.Mesh(boxG(0.045, 0.045, 0.3), lam(0xf2d36b)); rm.visible = false; sd.grp.add(rm); sd.ropeBits.push(rm); } }
+          if (!sd.ropeBits) { sd.ropeBits = []; for (var rb = 0; rb < 9; rb++) { var rm = new T.Object3D(); rm.visible = false;                                   // (drawn by SMALL)
+            sd.grp.add(rm); sd.ropeBits.push(rm); } }
           sd.play = { type: 'rope', x: gx, z: gzp, a0: Math.random() * 6, j: tk3 }; sd.ropeBits.forEach(function (b) { b.visible = true; });
         } else {
           var wdir = Math.random() < 0.5 ? 1 : -1;
@@ -4839,6 +4840,40 @@
       var z = 20 - i * SEG, sl = makeSide(-1, z), sr = makeSide(1, z);
       randomize(sl); randomize(sr); segs.push(sl, sr);
     }
+    /* every street lamp, skipping rope and thing held in a hand, drawn together: one draw each instead of three per lamp, nine per rope and one per person */
+    var SMALL = (function () {
+      var M = new T.Matrix4(), S = new T.Matrix4(), ROPE = new T.Color(0xf2d36b), BOX = 260, L = [];
+      function inst(geo, m, cap) { var q = new T.InstancedMesh(geo, m, cap); q.count = 0; q.frustumCulled = false; q.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(q); return q; }
+      function put(q, m) { if (q.count < q.instanceMatrix.count) q.setMatrixAt(q.count++, m); }
+      var poles = {}, glass, halo;
+      segs.forEach(function (sd) {
+        var ch = sd.lamp.children.slice(), rec = { sd: sd }; if (ch.length !== 3) return;
+        ch.forEach(function (o) {
+          o.updateMatrix(); var k = o.material === lampHalo ? 'halo' : o.material.isMeshBasicMaterial ? 'glass' : 'pole'; rec[k] = o.matrix.clone();
+          if (k === 'pole') { if (!poles[sd.s]) poles[sd.s] = inst(o.geometry, o.material, segs.length); else o.geometry.dispose(); }
+          else if (k === 'glass') glass = glass || inst(o.geometry, o.material, segs.length);
+          else if (!halo) { halo = inst(o.geometry, o.material, segs.length); halo.renderOrder = 2; }
+          sd.lamp.remove(o);
+        });
+        L.push(rec);
+      });
+      var box = inst(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: 0xffffff }), BOX); box.setColorAt(0, ROPE); box.instanceColor.setUsage(T.DynamicDrawUsage);
+      segs.forEach(function (sd) { sd.people.forEach(function (p) { p.food.layers.disableAll(); }); });          // still posed with the arm, drawn from here
+      function putBox(o, w, h, d, c) { if (box.count >= BOX) return; box.setColorAt(box.count, c); put(box, M.multiplyMatrices(o.matrixWorld, S.makeScale(w, h, d))); }
+      return function () {                                             // called once per picture, when all positions are known
+        var i, j, sd, on = lampHalo.opacity > 0.03; poles[1].count = poles[-1].count = glass.count = halo.count = box.count = 0;      // by day the glow is too faint to see: not drawn
+        for (i = 0; i < L.length; i++) {
+          sd = L[i].sd; if (!sd.lamp.visible || !sd.grp.visible) continue; var W = sd.lamp.matrixWorld;
+          put(poles[sd.s], M.multiplyMatrices(W, L[i].pole)); put(glass, M.multiplyMatrices(W, L[i].glass)); if (on) put(halo, M.multiplyMatrices(W, L[i].halo));
+        }
+        for (i = 0; i < segs.length; i++) {
+          sd = segs[i]; if (!sd.grp.visible) continue; var P = sd.people, R = sd.ropeBits;
+          for (j = 0; j < P.length; j++) if (P[j].food.visible && P[j].root.visible) putBox(P[j].food, 0.16, 0.05, 0.07, P[j].food.material.color);
+          if (R && R[0].visible) for (j = 0; j < R.length; j++) putBox(R[j], 0.045, 0.045, 0.3, ROPE);
+        }
+        [poles[1], poles[-1], glass, halo, box].forEach(function (q) { if (q.count) q.instanceMatrix.needsUpdate = true; }); if (box.count) box.instanceColor.needsUpdate = true;
+      };
+    })();
 
     function lifeCritters(sd, gz, dt, t) {
       var f = sd.flock;
@@ -5092,11 +5127,16 @@
       railIn: function (z0, z1) { return segs.some(function (sd) { var z = sd.grp.position.z; return sd.railRoad.visible && z + SEG / 2 > z0 && z - SEG / 2 < z1; }); },
       roadIn: function (z0, z1) { return segs.some(function (sd) { var z = sd.grp.position.z; return !sd.railRoad.visible && z + SEG / 2 > z0 && z - SEG / 2 < z1; }); },
       stationNear: function (s, zw, half) { return segs.some(function (sd) { return sd.s === s && (sd.police.visible || sd.gas.visible) && Math.abs(sd.grp.position.z - zw) < half + SEG / 2; }); },
+      syncSmall: SMALL,
       clearSide: function (s, zw, half) {
         for (var i = 0; i < segs.length; i++) {
           var sd = segs[i]; if (sd.s !== s) continue;
           var gz = sd.grp.position.z; if (gz + SEG / 2 < zw - half - 1.5 || gz - SEG / 2 > zw + half + 1.5) continue;
           sd.kiosk.visible = sd.cart.visible = sd.tree.visible = sd.tree2.visible = sd.flw.visible = sd.bin.visible = sd.lamp.visible = sd.stalls.visible = false;
+          if (half <= 1 && !sd.play && !sd.foot && !sd.live && !sd.wet) {           // a zebra crossing needs only its own two metres: the rest of the pavement keeps its people
+            sd.people.forEach(function (p) { if (!p.active) return; if (Math.abs(gz + p.root.position.z - zw) < half + 1.8) { p.active = p.root.visible = false; } else if (p.walk) { p.walk = 0; p.mode = 'idle'; } });
+            continue;
+          }
           sd.people.forEach(function (p) { p.active = false; p.root.visible = false; });
           sd.foot = null; sd.flock = null; sd.kit = null; sd.ball.visible = false; killPlay(sd);
         }
@@ -5119,7 +5159,7 @@
             if (p.rn && rainMove(sd, p, dt, gz)) { hurry = true; }
             if (!p.root.visible) continue;
             if (p.circ) { var cc = p.circ; cc.a += dt * cc.w; var sg = cc.w > 0 ? 1 : -1; p.root.position.set(cc.x + Math.cos(cc.a) * cc.r, 0.28, cc.z + Math.sin(cc.a) * cc.r); p.root.rotation.y = Math.atan2(-Math.sin(cc.a) * sg, Math.cos(cc.a) * sg); }
-            if (p.walk) { p.root.position.z += p.walk * dt; if (Math.abs(p.root.position.z) > 7.3) { p.walk = 0; p.mode = 'idle'; } }
+            if (p.walk) { p.root.position.z += p.walk * dt * Math.max(0, Math.cos(p.root.rotation.y) * (p.walk > 0 ? 1 : -1));   /* turns round first, then sets off: never walks backwards */ if (Math.abs(p.root.position.z) > 7.3) { p.walk = 0; p.mode = 'idle'; } }
             var wz = gz + p.root.position.z;                                   // world z (runner is at 0, camera behind at +z)
             if (gz < -94 || gz > 18) continue;                                 // a whole pavement at a time: far ones are lost in the haze anyway
             anyP = true;
