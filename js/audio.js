@@ -367,7 +367,7 @@
     VOICE_CLIPS: (function () {
       var L = []; ['kid', 'aria', 'leo', 'maya', 'nova', 'dash'].forEach(function (h) {
         for (var n = 0; n < 6; n++) if (h !== 'kid' || n !== 2) L.push(h + '_' + n);      // the kid's third line is the one with the cat's name
-        ['rescue', 'pain', 'stumble', 'saved'].forEach(function (w) { L.push(w + '_' + h + '_ar'); });
+        ['rescue', 'pain', 'stumble', 'saved'].concat(['rain', 'night', 'wed', 'near', 'dogs', 'magnet', 'hover', 'coins', 'record', 'khan', 'nile', 'luxor', 'alex', 'again'].map(function (e) { return 'ev' + e; })).forEach(function (w) { L.push(w + '_' + h + '_ar'); });
       });
       return L.concat(['tabby', 'smoky', 'midnight', 'ginger', 'snowy', 'ninja'].map(function (c) { return 'kid_c_' + c; }));
     })(),
@@ -410,6 +410,9 @@
       src.connect(g); g.connect(this.master); src.start(c.currentTime + 0.01); this._vSrc = src;
       return buf.duration / (rate || 1);
     },
+    voiceStop: function () { if (this._vSrc) { try { this._vSrc.stop(); } catch (e) {} this._vSrc = null; } },
+    /* true while anybody (hero, street, stadium) is speaking */
+    talking: function () { var c = this.ctx, t = c ? c.currentTime : 0; return !!c && (t < (this._vEnd || 0) || t < (this._stEnd || 0) || !!(this._chant && t < this._chEnd)); },
     /* somebody in the street: pan = which side, near = 0..1. Returns the length, or 0 when it cannot be heard now (the hero or the stadium is speaking) */
     street: function (k, pan, near) {
       var c = this.ctx; if (!c || this.muted || c.state !== 'running') return 0;

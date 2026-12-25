@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v198';
+var VERSION = 'catdash-v199';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
@@ -11,6 +11,27 @@ var CORE = [
   'sfx/voice-aria_0.mp3', 'sfx/voice-aria_1.mp3', 'sfx/voice-aria_2.mp3', 'sfx/voice-aria_3.mp3',
   'sfx/voice-aria_4.mp3', 'sfx/voice-aria_5.mp3', 'sfx/voice-dash_0.mp3', 'sfx/voice-dash_1.mp3',
   'sfx/voice-dash_2.mp3', 'sfx/voice-dash_3.mp3', 'sfx/voice-dash_4.mp3', 'sfx/voice-dash_5.mp3',
+  'sfx/voice-evagain_aria_ar.mp3', 'sfx/voice-evagain_dash_ar.mp3', 'sfx/voice-evagain_kid_ar.mp3', 'sfx/voice-evagain_leo_ar.mp3',
+  'sfx/voice-evagain_maya_ar.mp3', 'sfx/voice-evagain_nova_ar.mp3', 'sfx/voice-evalex_aria_ar.mp3', 'sfx/voice-evalex_dash_ar.mp3',
+  'sfx/voice-evalex_kid_ar.mp3', 'sfx/voice-evalex_leo_ar.mp3', 'sfx/voice-evalex_maya_ar.mp3', 'sfx/voice-evalex_nova_ar.mp3',
+  'sfx/voice-evcoins_aria_ar.mp3', 'sfx/voice-evcoins_dash_ar.mp3', 'sfx/voice-evcoins_kid_ar.mp3', 'sfx/voice-evcoins_leo_ar.mp3',
+  'sfx/voice-evcoins_maya_ar.mp3', 'sfx/voice-evcoins_nova_ar.mp3', 'sfx/voice-evdogs_aria_ar.mp3', 'sfx/voice-evdogs_dash_ar.mp3',
+  'sfx/voice-evdogs_kid_ar.mp3', 'sfx/voice-evdogs_leo_ar.mp3', 'sfx/voice-evdogs_maya_ar.mp3', 'sfx/voice-evdogs_nova_ar.mp3',
+  'sfx/voice-evhover_aria_ar.mp3', 'sfx/voice-evhover_dash_ar.mp3', 'sfx/voice-evhover_kid_ar.mp3', 'sfx/voice-evhover_leo_ar.mp3',
+  'sfx/voice-evhover_maya_ar.mp3', 'sfx/voice-evhover_nova_ar.mp3', 'sfx/voice-evkhan_aria_ar.mp3', 'sfx/voice-evkhan_dash_ar.mp3',
+  'sfx/voice-evkhan_kid_ar.mp3', 'sfx/voice-evkhan_leo_ar.mp3', 'sfx/voice-evkhan_maya_ar.mp3', 'sfx/voice-evkhan_nova_ar.mp3',
+  'sfx/voice-evluxor_aria_ar.mp3', 'sfx/voice-evluxor_dash_ar.mp3', 'sfx/voice-evluxor_kid_ar.mp3', 'sfx/voice-evluxor_leo_ar.mp3',
+  'sfx/voice-evluxor_maya_ar.mp3', 'sfx/voice-evluxor_nova_ar.mp3', 'sfx/voice-evmagnet_aria_ar.mp3', 'sfx/voice-evmagnet_dash_ar.mp3',
+  'sfx/voice-evmagnet_kid_ar.mp3', 'sfx/voice-evmagnet_leo_ar.mp3', 'sfx/voice-evmagnet_maya_ar.mp3', 'sfx/voice-evmagnet_nova_ar.mp3',
+  'sfx/voice-evnear_aria_ar.mp3', 'sfx/voice-evnear_dash_ar.mp3', 'sfx/voice-evnear_kid_ar.mp3', 'sfx/voice-evnear_leo_ar.mp3',
+  'sfx/voice-evnear_maya_ar.mp3', 'sfx/voice-evnear_nova_ar.mp3', 'sfx/voice-evnight_aria_ar.mp3', 'sfx/voice-evnight_dash_ar.mp3',
+  'sfx/voice-evnight_kid_ar.mp3', 'sfx/voice-evnight_leo_ar.mp3', 'sfx/voice-evnight_maya_ar.mp3', 'sfx/voice-evnight_nova_ar.mp3',
+  'sfx/voice-evnile_aria_ar.mp3', 'sfx/voice-evnile_dash_ar.mp3', 'sfx/voice-evnile_kid_ar.mp3', 'sfx/voice-evnile_leo_ar.mp3',
+  'sfx/voice-evnile_maya_ar.mp3', 'sfx/voice-evnile_nova_ar.mp3', 'sfx/voice-evrain_aria_ar.mp3', 'sfx/voice-evrain_dash_ar.mp3',
+  'sfx/voice-evrain_kid_ar.mp3', 'sfx/voice-evrain_leo_ar.mp3', 'sfx/voice-evrain_maya_ar.mp3', 'sfx/voice-evrain_nova_ar.mp3',
+  'sfx/voice-evrecord_aria_ar.mp3', 'sfx/voice-evrecord_dash_ar.mp3', 'sfx/voice-evrecord_kid_ar.mp3', 'sfx/voice-evrecord_leo_ar.mp3',
+  'sfx/voice-evrecord_maya_ar.mp3', 'sfx/voice-evrecord_nova_ar.mp3', 'sfx/voice-evwed_aria_ar.mp3', 'sfx/voice-evwed_dash_ar.mp3',
+  'sfx/voice-evwed_kid_ar.mp3', 'sfx/voice-evwed_leo_ar.mp3', 'sfx/voice-evwed_maya_ar.mp3', 'sfx/voice-evwed_nova_ar.mp3',
   'sfx/voice-kid_0.mp3', 'sfx/voice-kid_1.mp3', 'sfx/voice-kid_3.mp3', 'sfx/voice-kid_4.mp3',
   'sfx/voice-kid_5.mp3', 'sfx/voice-kid_c_ginger.mp3', 'sfx/voice-kid_c_midnight.mp3', 'sfx/voice-kid_c_ninja.mp3',
   'sfx/voice-kid_c_smoky.mp3', 'sfx/voice-kid_c_snowy.mp3', 'sfx/voice-kid_c_tabby.mp3', 'sfx/voice-leo_0.mp3',

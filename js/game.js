@@ -115,7 +115,7 @@
   function nightCheck() {
     if (TUT.on) return;
     var c = G.runCoins || 0, nt = isNightCoins(c);
-    if (nt !== !!G.nightOn) { G.nightOn = nt; G.nightHint = 0; if (!nt) G.dayT0 = G.clockT || 0; toast(nt ? L('الليل نزل! 🌙', 'Night falls! 🌙') : L('طلع النهار! ☀️', 'Daybreak! ☀️'), true); return; }
+    if (nt !== !!G.nightOn) { G.nightOn = nt; G.nightHint = 0; if (!nt) G.dayT0 = G.clockT || 0; if (nt) evWant('night', 24, 2); toast(nt ? L('الليل نزل! 🌙', 'Night falls! 🌙') : L('طلع النهار! ☀️', 'Daybreak! ☀️'), true); return; }
     if (nt) return;
     var left = Math.floor(c / CYCLE) * CYCLE + NIGHT_ON - c;                                   // coins until the next night
     var msg = L('باقي ' + left + ' عملة ويجي الليل 🌙', left + ' coins left until night 🌙');
@@ -371,6 +371,30 @@
     Voice.say(txt, male, Sfx.muted, lang || save.lang, key, hero);
     heroSay.t = 0; $('heroSay').style.display = 'none';
   }
+  /* ---------- the hero talks about what is happening to him: each line once in a run, never within 20 s of another line of his, never over anybody ---------- */
+  var EV = {
+    near: 'يا ساتر! عدّت على خير!', hover: 'وسّع السكة!', magnet: 'الدهب جاي لوحده!', wed: 'ألف مبروك يا عرسان!', rain: 'الدنيا بتمطر! يلا بسرعة!', record: 'كسرنا الرقم!',
+    night: 'الليل دخل والشارع نوّر!', khan: 'خان الخليلي! ريحة زمان!', nile: 'هوا النيل يرد الروح!', luxor: 'الأقصر! بلد الفراعنة!', alex: 'إسكندرية! شامم ريحة البحر!',
+    coins: 'الجيب تقل!', dogs: 'هو أنا عملتلكم إيه؟!', again: 'جولة كمان؟ المرة دي هنوصل!'
+  }, EV_PLACE = { 7: 'khan', 8: 'nile', 12: 'luxor', 13: 'alex' }, EVQ = { said: {}, q: {}, at: -99, over: 0 };
+  function evReset() { EVQ.said = {}; EVQ.q = {}; EVQ.at = -99; }
+  function evWant(k, ttl, wait) { if (!TUT.on && !EVQ.said[k] && !EVQ.q[k]) EVQ.q[k] = { a: G.t + (wait || 0), b: G.t + (wait || 0) + ttl }; }     // worth saying from a to b, then it is stale
+  function evSpeak(k) {
+    var d = runnerById(curRunner()), key = 'ev' + k + '_' + d.id + '_ar'; if (Sfx.muted || !Sfx._vRaw[key]) return false;
+    EVQ.said[k] = 1; EVQ.at = G.t; heroSpeakText(EV[k], d.male, 'ar', key, d.id); return true;
+  }
+  function evTick() {
+    if (WX.on && WX.k > 0.3) evWant('rain', 24);
+    if (G.runCoins >= 100) evWant('coins', 24);
+    if (save.highCoins >= 50 && G.runCoins > save.highCoins) evWant('record', 24);
+    var free = G.t - EVQ.at >= 20 && !Sfx.talking();
+    for (var k in EV) {
+      var e = EVQ.q[k]; if (!e || G.t < e.a) continue;
+      if (G.t > e.b) { delete EVQ.q[k]; if (k === 'coins' || k === 'record' || k === 'rain') EVQ.said[k] = 1; continue; }
+      if (!free) continue;
+      delete EVQ.q[k]; if (evSpeak(k)) { G.sayT = Math.min(G.sayT, 25); if (!HV.active) G.gestT = 1.6; return; }
+    }
+  }
   function updateHeroSay(dt) {
     var el = $('heroSay'), on = heroSay.t > 0 && (G.state === 'playing' || G.state === 'dying' || G.state === 'intro' || (G.shop && G.shopK > 0.5));
     heroSay.t = Math.max(0, heroSay.t - dt);
@@ -538,6 +562,7 @@
       var nm = Ent.STAGE_NAMES[cur], el = $('stageBan');
       if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
       if (si > 0) Sfx.power();
+      if (EV_PLACE[cur]) evWant(EV_PLACE[cur], 17, 1.2);
     }
   }
   function resetRun() {
@@ -551,7 +576,7 @@
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
-  function startRun(forceStory) { callsReset(); winPreload(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
+  function startRun(forceStory) { callsReset(); evReset(); Sfx.voiceStop(); winPreload(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
    
     if (forceStory !== false) { startStory(); return; }
     Sfx.init(); Sfx.resume();
@@ -1100,6 +1125,7 @@
   function showResults() {
     if (G.state !== 'over') return;
     showScreen('over'); showTrialOffer();
+    if (EVQ.over++ % 3 === 0) setTimeout(function again(n) { if (G.state !== 'over') return; if (Sfx.talking() && !(n > 8)) setTimeout(again, 250, (n || 0) + 1); else evSpeak('again'); }, 700);     // one loss in three, so it never becomes a refrain
   }
 
   function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
@@ -1417,6 +1443,7 @@
       var w = WEDS[i]; w.z += step; w.root.position.z = w.z;
       if (w.z > 40) { scene.remove(w.root); wedPool[w.side].push(w.root); WEDS.splice(i, 1); continue; }
       if (w.z > -80 && w.z < 12) Ent.wedAnim(w.wl, G.t, 1);
+      if (w.z > -40 && w.z < 0 && G.state === 'playing') evWant('wed', 2.5);
       if (!w.warned && G.state === 'playing') { w.warned = true; wedWarn(w.side); }
       near = Math.max(near, Math.pow(Math.max(0, 1 - Math.abs(w.z + 2) / 75), 1.4));
     }
@@ -2130,7 +2157,7 @@
     if (tutGate('S')) return;
     if (HV.charges <= 0) { Sfx.deny(); toast(L('مفيش سكوتر دلوقتي', 'No scooter charge'), true); return; }
     buildHover(); HV.charges--; HV.active = true; HV.max = HV.t = upDur('hover'); Sfx.power(); Sfx.whoosh(); buzz(30); G.shake = Math.max(G.shake, 0.2); catLove(1.6, 6, true);
-    particles.burst(P.x, 0.3, 0, 0x6ff3ff, 24, 6, 2); toast(L('سكوتر الطيران!', 'HOVER-SCOOTER!'), true); tutAction('tap');
+    particles.burst(P.x, 0.3, 0, 0x6ff3ff, 24, 6, 2); toast(L('سكوتر الطيران!', 'HOVER-SCOOTER!'), true); tutAction('tap'); evWant('hover', 3, 0.5);
   }
   function breakScooter() {                                         // crash shield: the scooter absorbs the hit in a shockwave that wipes out everything close by
     HV.active = false; HV.t = 0; P.invuln = 1.6; G.shake = 0.9; flash(false); Sfx.shieldBreak(); Sfx.shock && Sfx.shock(); buzz([40, 30, 60, 30, 90]);
@@ -2260,6 +2287,8 @@
   /* after a stumble the hero catches himself: "hold on tight, <cat>!" (the kid has it with each cat's name) + "we nearly fell!" */
   function stumbleLine() {
     if (Sfx.muted || G.state !== 'playing') return;
+    if (!EVQ.said.dogs && (G.stumbles > 1 || Math.random() < 0.5) && evSpeak('dogs')) return;            // the dogs are at his heels: once in a run he complains to them instead
+    EVQ.at = G.t;
     var id = runnerById(curRunner()).id, rate = Voice.RATE[id] || 1, t = 0;
     if (id === 'kid') t = Sfx.playVoice('kid_c_' + curCat(), rate);
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
@@ -2299,11 +2328,12 @@
   function updatePlaying(dt) { var magR = perk('magnet25') ? 1 + 0.25 * lvK() : 1;
     G.t += dt;
     G.sayT = (G.sayT || 0) + dt;
-    if (G.sayT >= 45) {          // every 45 s of running: the cat meows, then the hero says something different
+    evTick();
+    if (G.sayT >= 45 && G.t - EVQ.at >= 20) {          // every 45 s of running: the cat meows, then the hero says something different
       G.sayT = 0; G.gestT = 1.6;
       G.lastAnyMeow = G.t; Sfx.catVoice(curCat()); sayCat.say(L('مياو~', 'Meow~')); runner.react.meowT = 0.5;
       var rid = curRunner(), cid = curCat();
-      setTimeout(function () { if (G.state === 'playing') heroSpeak(rid, cid); }, 1000);
+      EVQ.at = G.t + 1; setTimeout(function () { if (G.state === 'playing') heroSpeak(rid, cid); }, 1000);
     }
     G.speedMul += (1 - G.speedMul) * Math.min(1, dt * 0.45);
     G.speed = Math.min(MAX_SPEED, baseSpeed() * G.speedMul);
@@ -2375,6 +2405,10 @@
       if (gapX <= 0 && hi >= -lim) { hitObstacle(o); if (o.type === 'moto' && G.state === 'playing') { o.dead = false; o.ghost = true; } o.minGap = 99; continue; }   // swept test: fast obstacles can't tunnel through the runner
       if (o.minGap == null || o.minGap < 90) o.minGap = Math.min(o.minGap == null ? 9 : o.minGap, gapX);   // dodged: how late (the last ~0.1 s count)
     }
+    if (G.state === 'playing' && !EVQ.said.near && !HV.active) for (i = 0; i < obstacles.length; i++) {   // a vehicle that missed him by a hand's breadth
+      o = obstacles[i]; if (o.dead || o.ghost || o.passed || !LETHAL[o.type] || o.mesh.position.z - o.hit.halfD < 0.6) continue;
+      o.passed = true; if (o.minGap != null && o.minGap < 0.6) evWant('near', 1.2, 0.15);
+    }
     // (the WHISKER / near-miss bonus was removed on request: it popped up too often and cluttered the screen)
     if (G.state === 'playing' && G.t - (G.lastHorn || -9) > 1.3) {            // a moving car / tuk-tuk beeps as it rushes past close by
       for (i = 0; i < obstacles.length; i++) {
@@ -2429,7 +2463,7 @@
     } else {
       Sfx.power(); buzz(25); particles.burst(p.x, p.y, p.z, p.kind === 'magnet' ? 0xff5d8f : p.kind === 'sneakers' ? 0x3aa0ff : p.kind === 'double' ? 0xffc83d : p.kind === 'hover' ? 0x6ff3ff : 0x4de3d1, 24, 6, 2);
       missionEvent('power', 1);
-      if (p.kind === 'magnet') { P.magnetMax = P.magnet = upDur('magnet'); toast('MAGNET!'); }
+      if (p.kind === 'magnet') { P.magnetMax = P.magnet = upDur('magnet'); toast('MAGNET!'); evWant('magnet', 3, 0.4); }
       else if (p.kind === 'double') { P.dblMax = P.dbl = upDur('dbl'); toast(L('سكور ×2!', '2X SCORE!')); }
       else if (p.kind === 'hover') { if (HV.active) { HV.charges++; toast(L('سكوتر زيادة!', 'EXTRA SCOOTER!')); } else { HV.charges++; summonScooter(); } }
       else if (p.kind === 'sneakers') { P.sneakersMax = P.sneakers = upDur('sneakers'); toast('SUPER SNEAKERS!'); }
