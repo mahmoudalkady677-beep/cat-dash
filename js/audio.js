@@ -406,7 +406,7 @@
       if (this._vSrc) { try { this._vSrc.stop(); } catch (e) {} }
       this.streetStop(); this._vEnd = c.currentTime + buf.duration / (rate || 1);
       var src = c.createBufferSource(), g = c.createGain();
-      src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = 1.0;
+      src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = 2.0;                    // speech sits clearly above the music
       src.connect(g); g.connect(this.master); src.start(c.currentTime + 0.01); this._vSrc = src;
       return buf.duration / (rate || 1);
     },
@@ -415,7 +415,7 @@
       var c = this.ctx; if (!c || this.muted || c.state !== 'running') return 0;
       var t = c.currentTime; if (t < (this._vEnd || 0) + 0.5 || t < (this._stEnd || 0) + 0.12 || (this._chant && t < this._chEnd)) return 0;
       var buf = this.voiceBuf('st_' + k); if (!buf) return 0;
-      var src = c.createBufferSource(), g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null, v = 0.5;
+      var src = c.createBufferSource(), g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null, v = 2;
       src.buffer = buf; g.gain.setValueAtTime(v * (0.55 + 0.45 * near), t); g.gain.linearRampToValueAtTime(v, t + Math.min(1, buf.duration * 0.7));     // he swells a little as we come up to him
       src.connect(g); if (pn) { pn.pan.value = Math.max(-0.7, Math.min(0.7, pan)); g.connect(pn); pn.connect(this.master); } else g.connect(this.master);
       src.start(t + 0.01); this._st = { s: src, g: g }; this._stEnd = t + buf.duration; return buf.duration;
@@ -578,7 +578,7 @@
   function hit(p, b) { return p.charCodeAt(b) === 120; }
   var Music = {
     on: false, muted: false, gain: null, step: 0, nextT: 0, timer: null, mode: 'run',
-    vol: function () { return (Sfx.has() ? 0.36 : 0.42) * (this.mode === 'menu' ? 0.8 : 1); },   // the opening and the menu play the very same tune as the run, a little quieter
+    vol: function () { return (Sfx.has() ? 0.2 : 0.24) * (this.mode === 'menu' ? 0.8 : 1); },   // the opening and the menu play the very same tune as the run, a little quieter
     _ensure: function () {
       var c = Sfx.ctx; if (!c) return null;
       if (!this.gain) { this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(Sfx.master); }

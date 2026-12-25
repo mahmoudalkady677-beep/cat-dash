@@ -65,7 +65,7 @@
     if (CALLS.at[k] != null && (r ? CALLS.at[k] === 'r' + world.rain.n : t - CALLS.at[k] < 75)) return false;
     if (!reply && (world.rain.hold > 0 || t < CALLS.next || G.sayT > 42.5)) return false;                     // the hero is about to speak: leave him the floor
     var len = Sfx.street(k, side * 0.55, 1 - Math.min(1, -z / 45)); if (!len) return false;
-    CALLS.at[k] = r ? 'r' + world.rain.n : t; CALLS.next = t + len + (r ? 2.5 : 14); CALLS.n++; Voice.duck(len + 0.2, 0.62); return true;
+    CALLS.at[k] = r ? 'r' + world.rain.n : t; CALLS.next = t + len + (r ? 2.5 : 14); CALLS.n++; Voice.duck(len + 0.2, 0.35); return true;
   };
   scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
