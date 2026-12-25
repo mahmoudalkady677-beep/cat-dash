@@ -1191,6 +1191,7 @@
     return true;
   }
   function addObs(type, lane, z) {
+    if (type === 'pothole' && (G.nightOn || (atmV > 2.3 && atmV < 3.7))) return { skipped: true };       // a black hole on a black road can't be seen: no potholes from nightfall until it is light again
     var o = Ent.createObstacle(type); o.lane = type === 'laundry' ? 0 : lane; o.x = type === 'laundry' ? 0 : lx(lane);
     if (!laneClear(o, z)) { o.skipped = true; return o; }                       // not placed: patterns may still set o.vz on it harmlessly
     o.mesh.position.set(o.x, 0, z); scene.add(o.mesh); obstacles.push(o); return o;
