@@ -2208,7 +2208,7 @@
     $('nameLbl').textContent = L('اسمك إيه؟', "What's your name?"); $('ageLbl').textContent = L('عندك كام سنة؟', 'How old are you?');
     $('nameIn').placeholder = L('اكتب اسمك هنا', 'Type your name'); $('nameIn').value = save.nick || '';
     setAge(save.age > 0 ? save.age : 18); ov('screen-age', true);
-    if (window.__flip) waveHero(function (im) { window.__flip(document.querySelector('.ag-hero'), im, 4, 4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 0.5333, ['var(--ah)*388/600', 'var(--ah)'], 0, true); });
+    if (window.__flip) waveHero(function (im) { window.__flip(document.querySelector('.ag-hero'), im, 4, 4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 0.5333, ['var(--ah)*388/600', 'var(--ah)'], 0, true); im.onload = null; im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; });
   }
   function waveHero(f) {
     var im = window.__wave; window.__wave = null; if (!im) { im = new Image(); im.src = 'img/wave-kid.webp'; }
@@ -2231,7 +2231,7 @@
   btn('ageOk', function () {
     var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30), el = $('nameIn');
     if (!nm) { Sfx.deny(); el.focus(); $('ageErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'pulse .4s 2'; return; }
-    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); document.querySelector('.ag-hero').innerHTML = ''; HOME.waveIn = 0.2;
+    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); if (window.__unflip) window.__unflip(document.querySelector('.ag-hero')); else document.querySelector('.ag-hero').innerHTML = ''; HOME.waveIn = 0.2;
   });
 
   /* ---------- v2 gameplay: hover-scooter (double tap), M-E-O-W letters, first-run tutorial ---------- */

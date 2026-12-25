@@ -24,7 +24,7 @@
         for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         this.noiseBuf = b;
       } catch (e) { this.ctx = null; }
-      this._decode(); this._decodeMoves();
+      this._makeMoves(); this._decode(); this._decodeMoves();
       for (var ck in this._chantRaw) this._decodeChant(ck);
       for (var ck in this._catRaw) this._decodeCat(ck);                         // decode every cat voice / catchphrase up front
     },
@@ -95,23 +95,15 @@
     },
 
     whoosh: function () { if (this.mv('whoosh', 1, 0.95 + Math.random() * 0.1)) return; this.noise(0.2, { f0: 500, f1: 2400, q: 0.9, vol: 0.22, attack: 0.05 }); },
-    jump: function () { if (this.mv('jump', 1, 0.97 + Math.random() * 0.06)) return; this.noise(0.14, { f0: 600, f1: 1800, vol: 0.14, attack: 0.03 }); this.tone(280, 0.16, { to: 620, type: 'triangle', vol: 0.2 }); },
-    slide: function () { if (this.mv('slide')) return; this.noise(0.28, { type: 'lowpass', f0: 1800, f1: 260, q: 0.7, vol: 0.28, attack: 0.03 }); },
-    land: function () { if (this.mv('land', 1, 0.95 + Math.random() * 0.1)) return; this.tone(110, 0.1, { to: 55, vol: 0.25 }); this.noise(0.07, { type: 'lowpass', f0: 500, f1: 150, vol: 0.12 }); },
-    coin: function (n) {                   // pentatonic chime that climbs one step for every coin in an unbroken chain (n = chain length so far, 0-based)
+    jump: function () { this.mk('jump', 0.7, 0.96 + Math.random() * 0.08); },
+    slide: function () { this.mk('slide', 0.8, 0.96 + Math.random() * 0.08); },
+    land: function () { this.mk('land', 0.45, 0.95 + Math.random() * 0.1); },
+    coin: function (n) {                   // one clear note; it climbs a step for every coin in an unbroken chain and stays at the top (n = chain length so far, 0-based)
       if (!this.ctx) return;
       var now = this.ctx.currentTime, step;
-      if (n == null) { if (now - this.lastCoinT < 0.7) this.coinStep = Math.min(this.coinStep + 1, 14); else this.coinStep = 0; step = this.coinStep; }
-      else step = Math.max(0, Math.min(14, n | 0));
+      if (n == null) { this.coinStep = now - this.lastCoinT < 0.7 ? this.coinStep + 1 : 0; step = this.coinStep; } else step = Math.max(0, n | 0);
       this.lastCoinT = now;
-      var pent = [0, 2, 4, 7, 9], semis = pent[step % 5] + 12 * Math.floor(step / 5);
-      var f = 622 * Math.pow(2, semis / 12);
-      if (this.mv('coin', 1, Math.pow(2, step * 0.35 / 12))) {                              // the real coin ring lifts a little, a soft bell under it carries the climbing tune
-        this.tone(f, 0.16, { type: 'sine', vol: 0.07 }); this.tone(f * 2, 0.2, { type: 'sine', vol: 0.06, delay: 0.02 }); return;
-      }
-      this.tone(f, 0.15, { type: 'square', vol: 0.07, to: f * 1.012 });
-      this.tone(f * 2, 0.22, { type: 'sine', vol: 0.13, delay: 0.03 });
-      if (step >= 10) this.tone(f * 3, 0.16, { type: 'triangle', vol: 0.05, delay: 0.06 });   // long chains get a sparkle on top
+      this.mk('coin', 0.75, Math.pow(2, [0, 2, 4, 7, 9, 12][Math.min(5, step >> 1)] / 12));
     },
     horn: function (kind) {                // friendly cartoon "beep-beep": squeaky for tuk-tuks, rounder for cars, deeper for trucks
       if (!this.ctx || this.muted) return;
@@ -233,6 +225,26 @@
         self.mvDelay = Math.max(0, Math.min(0.12, i / sr - 0.0515)); self.mvBuf = buf; self._mvBusy = false; self._mvRaw = null;
       }, bad = function () { self._mvBusy = false; };
       try { var pr = c.decodeAudioData(this._mvRaw.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+    },
+    /* ---------- jump, landing, slide and coin: made here from filtered air and pure tones, original to this game (no file, no download) ---------- */
+    gen: null,
+    _makeMoves: function () {
+      var c = this.ctx, sr = c.sampleRate, self = this, TAU = Math.PI * 2; if (this.gen) return; this.gen = {};
+      function make(name, len, f) { var b = c.createBuffer(1, Math.ceil(len * sr), sr), d = b.getChannelData(0), n = d.length, i, fade = sr * 0.012; f(d, n); for (i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / fade); self.gen[name] = b; }
+      /* a breath of air: noise through a moving two-stage band filter; f = pitch of the air, a = loudness, both over 0..1 */
+      function air(d, n, f, q, a) { var l1 = 0, b1 = 0, l2 = 0, b2 = 0, i, k, g, h; for (i = 0; i < n; i++) { k = i / n; g = 2 * Math.sin(Math.PI * Math.min(0.16, f(k) / sr)); h = (Math.random() * 2 - 1) - l1 - q * b1; b1 += g * h; l1 += g * b1; h = b1 * q - l2 - q * b2; b2 += g * h; l2 += g * b2; d[i] += b2 * q * a(k); } }
+      function bell(k, p) { return k < p ? Math.pow(Math.sin(k / p * Math.PI / 2), 2) : Math.pow(Math.cos((k - p) / (1 - p) * Math.PI / 2), 2); }
+      make('jump', 0.24, function (d, n) { air(d, n, function (k) { return 620 + 1500 * k; }, 0.9, function (k) { return 0.62 * bell(k, 0.3); });
+        for (var i = 0, ph = 0; i < n; i++) { var k = i / n; ph += TAU * (300 + 330 * Math.sqrt(k)) / sr; d[i] += Math.sin(ph) * 0.085 * bell(k, 0.18); } });
+      make('slide', 0.4, function (d, n) { air(d, n, function (k) { return 1750 - 1200 * Math.sqrt(k); }, 0.85, function (k) { return 0.6 * bell(k, 0.2); }); });
+      make('land', 0.12, function (d, n) { air(d, n, function () { return 420; }, 1.1, function (k) { return 0.3 * bell(k, 0.05); });
+        for (var i = 0, ph = 0; i < n; i++) { var k = i / n; ph += TAU * (140 + 110 * Math.exp(-k * 7)) / sr; d[i] += Math.sin(ph) * 0.3 * bell(k, 0.06); } });
+      make('coin', 0.34, function (d, n) { for (var i = 0; i < n; i++) { var t = i / sr, on = Math.min(1, t / 0.003), w = TAU * 1174.66 * t;          // one clear round note with a little sparkle on top
+        d[i] = on * (0.17 * Math.sin(w) * Math.exp(-t * 13) + 0.075 * Math.sin(w * 2) * Math.exp(-t * 19) + 0.022 * Math.sin(w * 3.01) * Math.exp(-t * 32)); } });
+    },
+    mk: function (name, vol, rate) {
+      var c = this.ctx, b = this.gen && this.gen[name]; if (!c || !b || this.muted) return;
+      var s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g); g.connect(this.master); s.start();
     },
     /* play one recorded clip; false = not loaded yet, use the synthesised one */
     mv: function (name, vol, rate, delay) {

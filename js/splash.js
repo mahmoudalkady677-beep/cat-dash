@@ -22,6 +22,9 @@
       st.animation = back ? 'wv' + k + ' ' + dur + 's linear infinite alternate' : name + ' ' + dur + 's linear ' + (k * dur / N - dur - (shift || 0)).toFixed(5) + 's infinite'; box.appendChild(i);
     });
   };
+  /* gives the memory of a flipbook back at once: iPhones keep a removed canvas for a long time unless it is shrunk to nothing first */
+  window.__unflip = function (box) { if (!box) return; box.querySelectorAll('canvas').forEach(function (c) { c.width = c.height = 0; }); box.innerHTML = ''; };
+  function drop(im) { im.onload = im.onerror = null; im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }      // the unpacked picture sheet is not needed once its frames are cut
   function upTo(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
   function build(p, im) {
     if (p === 'run-' + HID) window.__flip(he, im, 8, 4, upTo(32), 0.5333);
@@ -43,7 +46,7 @@
   var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length;
   pics.forEach(function (p) {
     var im = new Image(), done = false; if (p === 'street') window.__street = im;   // the home screen uses the same street
-    function ok() { if (done) return; done = true; if (sp.parentNode) build(p, im); if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
+    function ok() { if (done) return; done = true; if (sp.parentNode) build(p, im); if (/^(run|dog)-/.test(p)) drop(im); if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
     im.onerror = ok; im.onload = function () { if (++got === pics.length) fetchCode(); if (im.decode) im.decode().then(ok, ok); else ok(); }; im.src = 'img/' + p + '.webp';
   });
   setTimeout(show, 6000);                       // very slow network: go on anyway
