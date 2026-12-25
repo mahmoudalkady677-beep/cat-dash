@@ -676,7 +676,52 @@
     }
   };
 
+  /* the hover-scooter's deck: a long board with a lifted nose and tail, gold rim, tent-maker (khayamiya) star on top, sunrise over the pyramids underneath */
+  var boardTex = null;
+  function boardArt() {
+    if (boardTex) return boardTex;
+    function cv(draw) { var c = document.createElement('canvas'); c.width = 256; c.height = 640; draw(c.getContext('2d')); var x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x; }
+    function star(g, x, y, R, r2, n, col) { g.beginPath(); for (var i = 0; i < n * 2; i++) { var a = i * Math.PI / n - Math.PI / 2, q = i % 2 ? r2 : R; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = col; g.fill(); }
+    var top = cv(function (g) {
+      g.fillStyle = '#0a9fd8'; g.fillRect(0, 0, 256, 640);
+      g.fillStyle = '#0c5fc0'; g.fillRect(0, 150, 256, 340);
+      [150, 490].forEach(function (y) { g.fillStyle = '#ffd23c'; g.fillRect(0, y - 9, 256, 18); });
+      for (var i = 0; i < 8; i++) for (var k = 0; k < 2; k++) { var y0 = k ? 512 : 128, d = k ? 46 : -46; g.fillStyle = i % 2 ? '#ffffff' : '#ff4a3d'; g.beginPath(); g.moveTo(i * 32, y0); g.lineTo(i * 32 + 32, y0); g.lineTo(i * 32 + 16, y0 + d); g.fill(); }
+      star(g, 128, 320, 118, 74, 8, '#ffd23c'); star(g, 128, 320, 98, 60, 8, '#ff4a3d'); star(g, 128, 320, 70, 40, 8, '#ffffff'); star(g, 128, 320, 44, 24, 8, '#0a9fd8');
+      g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(128, 320, 13, 0, 7); g.fill();
+      [[128, 48], [128, 592]].forEach(function (p) { star(g, p[0], p[1], 34, 15, 8, '#ffd23c'); });
+    });
+    var bot = cv(function (g) {
+      var gr = g.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, '#ff3f7f'); gr.addColorStop(0.45, '#ff8a1f'); gr.addColorStop(0.7, '#ffd23c'); g.fillStyle = gr; g.fillRect(0, 0, 256, 640);
+      g.fillStyle = 'rgba(255,255,255,.28)'; for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6; g.beginPath(); g.moveTo(128, 300); g.lineTo(128 + Math.cos(a) * 420, 300 + Math.sin(a) * 420); g.lineTo(128 + Math.cos(a + 0.22) * 420, 300 + Math.sin(a + 0.22) * 420); g.fill(); }
+      g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(128, 300, 62, 0, 7); g.fill();
+      g.fillStyle = '#8a3a12'; g.beginPath(); g.moveTo(-10, 440); g.lineTo(84, 300); g.lineTo(178, 440); g.fill(); g.fillStyle = '#b5521a'; g.beginPath(); g.moveTo(100, 440); g.lineTo(182, 330); g.lineTo(266, 440); g.fill();
+      g.fillStyle = '#0a7fd0'; g.fillRect(0, 438, 256, 202); g.strokeStyle = '#ffffff'; g.lineWidth = 9; for (var w = 0; w < 4; w++) { g.beginPath(); for (var x = 0; x <= 256; x += 8) g.lineTo(x, 474 + w * 40 + Math.sin(x / 20 + w) * 8); g.stroke(); }
+    });
+    return (boardTex = [top, bot]);
+  }
+  Ent.createBoard = function () {
+    var g = new T.Group(), art = boardArt(), HW = 0.52, HL = 1.2, NI = 26, NJ = 6;
+    function hw(s) { return HW * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s), 3.4)), 0.5); }
+    function lift(s) { var n = Math.max(0, -s - 0.5) / 0.5, b = Math.max(0, s - 0.6) / 0.4; return n * n * 0.3 + b * b * 0.2; }     // s = -1 is the nose
+    function face(y, m, flip) {
+      var P = [], U = [], I = [], i, j;
+      for (i = 0; i <= NI; i++) { var s = Math.sin((i / NI - 0.5) * Math.PI); for (j = 0; j <= NJ; j++) { var x = (j / NJ * 2 - 1) * hw(s); P.push(x, y + lift(s), s * HL); U.push(0.5 + x / HW / 2, 0.5 - s / 2); } }
+      for (i = 0; i < NI; i++) for (j = 0; j < NJ; j++) { var a = i * (NJ + 1) + j, b = a + NJ + 1; if (flip) I.push(a, a + 1, b, a + 1, b + 1, b); else I.push(a, b, a + 1, a + 1, b, b + 1); }
+      var q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals();
+      var o = new T.Mesh(q, m); g.add(o); return o;
+    }
+    function mt(tx) { return new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.4, metalness: 0 }); }
+    face(0.05, mt(art[0]), false); face(-0.05, mt(art[1]), true);
+    var pts = [], k; for (k = 0; k < 44; k++) { var an = k / 44 * Math.PI * 2, sz = Math.sin(an), sg = Math.cos(an) >= 0 ? 1 : -1; pts.push(new T.Vector3(sg * hw(sz), lift(sz), sz * HL)); }
+    var rim = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 80, 0.062, 8, true), new T.MeshStandardMaterial({ color: 0xffc62e, emissive: 0x7a4a00, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.25 })); g.add(rim);
+    return g;
+  };
+
   /* mode: 'run' | 'jump' | 'slide' | 'dead' | 'idle'.  r.react.{jump,meow,hurt} are 0..1 values driven by the game. */
+  Ent.keepPose = function (r) {                                       // a gesture was laid over the run: the next move starts from there
+    var g = r._gb || (r._gb = new Float32Array(r._J ? r._J.length : 20)); if (r._J) { for (var j = 0; j < g.length; j++) g[j] = r._J[j][0][r._J[j][1]]; r._gest = g; }
+  };
   Ent.animRunner = function (r, t, mode, speed) {
     // run cadence: the phase is integrated (no jumps when the speed changes) and capped at a natural sprint rhythm
     var RUN_CYCLE_MAX = 14.5, runCycleSpeed = Math.min(RUN_CYCLE_MAX, 7.5 + speed * 0.3);
@@ -684,6 +729,8 @@
     r._ph = (r._ph || 0) + fdt * runCycleSpeed;
     var ph = r._ph, sn = Math.sin(ph), cs = Math.cos(ph);
     var H = r.hips, K = r.knees, F = r.feet, S = r.shoulders, E = r.elbows;
+    var live = mode === 'run' || mode === 'jump' || mode === 'slide';
+    r.rig.position.z = 0; r.rig.rotation.y = 0; if (live) { H[0].rotation.z = H[1].rotation.z = 0; r.torso.rotation.x = 0; }
     var idx = Math.floor(ph / Math.PI); r.stepped = (mode === 'run' || mode === 'idle') && idx !== r._step; r._step = idx;
     if (mode === 'run' || mode === 'idle') {
       var a = 0.85;
@@ -694,16 +741,24 @@
       S[0].rotation.x = -sn * 0.9; S[1].rotation.x = sn * 0.9; S[0].rotation.z = -0.12; S[1].rotation.z = 0.12;
       E[0].rotation.x = 1.35 - sn * 0.25; E[1].rotation.x = 1.35 + sn * 0.25;
       r.head.rotation.x = 0.08; r.head.rotation.y = -sn * 0.1;
-    } else if (mode === 'jump') {
-      r.rig.position.y = 0.95; r.rig.rotation.x = -0.06; r.torso.rotation.y = 0;
-      H[0].rotation.x = 1.15; H[1].rotation.x = 0.2; K[0].rotation.x = -1.55; K[1].rotation.x = -0.7;
-      S[0].rotation.x = S[1].rotation.x = 2.7; S[0].rotation.z = -0.45; S[1].rotation.z = 0.45;
-      E[0].rotation.x = E[1].rotation.x = 0.35; r.head.rotation.x = -0.15; r.head.rotation.y = 0;
-    } else if (mode === 'slide') {
-      r.rig.position.y = 0.42; r.rig.rotation.x = 1.1; r.torso.rotation.y = 0;
-      H[0].rotation.x = 0.4; H[1].rotation.x = 0.1; K[0].rotation.x = -0.08; K[1].rotation.x = -1.2;
-      S[0].rotation.x = S[1].rotation.x = -0.5; S[0].rotation.z = -0.55; S[1].rotation.z = 0.55;
-      E[0].rotation.x = E[1].rotation.x = 0.4; r.head.rotation.x = -0.6; r.head.rotation.y = 0;
+      var ld = r.land || 0;                                             // touchdown: the knees soak up the landing, then he is running again
+      if (ld > 0) { r.rig.position.y -= 0.14 * ld; r.rig.rotation.x -= 0.1 * ld; for (var l = 0; l < 2; l++) { H[l].rotation.x += 0.35 * ld; K[l].rotation.x -= 0.6 * ld; S[l].rotation.z += (l ? 0.55 : -0.55) * ld; } }
+    } else if (mode === 'jump') {                                         // push-off -> arms open wide at the top -> knees come forward to land (r.air: 0 at take-off, 1 at touchdown)
+      var ar = Math.max(0, Math.min(1, r.air == null ? 0.5 : r.air)), hi = ar > 0.5, w = hi ? ar * 2 - 1 : ar * 2; w = w * w * (3 - 2 * w);
+      var k3 = function (p, q, z) { return hi ? q + (z - q) * w : p + (q - p) * w; }, pd = sn * 0.12;
+      r.rig.position.y = 0.95; r.rig.rotation.x = k3(-0.24, 0.03, -0.12); r.torso.rotation.y = k3(0.14, 0, 0);
+      H[0].rotation.x = k3(1.25, 0.8, 0.8) + pd; H[1].rotation.x = k3(-0.6, 0.05, 0.45) - pd; K[0].rotation.x = k3(-1.55, -1.15, -0.8); K[1].rotation.x = k3(-0.3, -0.95, -0.7);
+      S[0].rotation.x = k3(-0.8, 0.1, 0.35); S[1].rotation.x = k3(-0.5, 0.1, 0.35);
+      S[1].rotation.z = k3(0.35, 1.72, 1.05) + sn * 0.05; S[0].rotation.z = -S[1].rotation.z;
+      E[0].rotation.x = E[1].rotation.x = k3(0.6, 0.15, 0.45); r.head.rotation.x = k3(0.1, -0.05, 0.12); r.head.rotation.y = 0;
+    } else if (mode === 'slide') {                                        // a full forward roll, tucked in a ball around his middle, straight back up into the run (r.slideU: 0..1)
+      var su = Math.max(0, Math.min(1, r.slideU || 0)), tk = Math.min(1, su / 0.12 + 0.3, (1 - su) / 0.13); tk = tk * tk * (3 - 2 * tk);
+      var th = -Math.PI * 2 * su;
+      r.rig.position.y = 0.95 + (0.58 - 0.34 * Math.cos(th) - 0.95) * tk; r.rig.position.z = -0.34 * Math.sin(th) * tk; r.rig.rotation.x = th - 0.14 * (1 - tk);
+      r.torso.rotation.y = 0; r.torso.rotation.x = -0.75 * tk;
+      H[0].rotation.x = 2.05 * tk + 0.35 * (1 - tk); H[1].rotation.x = 1.85 * tk - 0.2 * (1 - tk); K[0].rotation.x = -0.3 - 1.95 * tk; K[1].rotation.x = -0.3 - 1.75 * tk;
+      S[0].rotation.x = S[1].rotation.x = 1.25 * tk; S[0].rotation.z = -0.15; S[1].rotation.z = 0.15;
+      E[0].rotation.x = E[1].rotation.x = 0.9 + 0.7 * tk; r.head.rotation.x = -0.6 * tk; r.head.rotation.y = 0;
     } else if (mode === 'stand') {
       var br = Math.sin(t * 2.2);
       r.rig.position.y = 0.95 + br * 0.008; r.rig.rotation.x = 0; r.torso.rotation.y = 0; r.torso.rotation.x = 0;
@@ -717,22 +772,36 @@
       S[0].rotation.x = 2.8 + fl2 * 0.4; S[1].rotation.x = 2.8 - fl * 0.4; S[0].rotation.z = -0.3 - fl * 0.25; S[1].rotation.z = 0.3 + fl2 * 0.25; E[0].rotation.x = E[1].rotation.x = 0.2 + Math.abs(fl) * 0.5;
       r.head.rotation.x = -0.3 + fl2 * 0.15; r.head.rotation.y = fl * 0.3;
     }
-    if (r.surf > 0.02 && mode !== 'dead' && mode !== 'idle') {          // riding the hover-scooter: surfer stance, feet planted on the deck, arms out for balance
-      var sk = Math.min(1, r.surf), sw = Math.sin(t * 5) * 0.03, ln = (r.lean || 0) * 1.4;
+    if (r.surf > 0.02 && mode !== 'dead' && mode !== 'idle') {          // riding the board: stands sideways, knees soft, arms out, the whole body leans with every move
+      var sk = Math.min(1, r.surf), sw = Math.sin(t * 5) * 0.05, ln = (r.lean || 0), bk = (r.bankIn || 0), cr = Math.min(1.2, r.crouch || 0), up = r.airK || 0;
       var tr = function (cur, tg) { return cur + (tg - cur) * sk; };
-      r.rig.position.y = tr(r.rig.position.y, 0.84); r.rig.rotation.x = tr(r.rig.rotation.x, -0.1 - ln);
-      H[0].rotation.x = tr(H[0].rotation.x, 0.5); H[1].rotation.x = tr(H[1].rotation.x, -0.28);
-      K[0].rotation.x = tr(K[0].rotation.x, -0.75); K[1].rotation.x = tr(K[1].rotation.x, -0.5);
-      S[0].rotation.x = tr(S[0].rotation.x, 0.95 + sw); S[1].rotation.x = tr(S[1].rotation.x, 0.95 - sw);          // both hands reach forward to the handlebar
-      S[0].rotation.z = tr(S[0].rotation.z, -0.5); S[1].rotation.z = tr(S[1].rotation.z, 0.5);
-      E[0].rotation.x = tr(E[0].rotation.x, 0.35); E[1].rotation.x = tr(E[1].rotation.x, 0.35);
-      r.torso.rotation.y = tr(r.torso.rotation.y, 0.05); r.head.rotation.y = tr(r.head.rotation.y, -0.05);
-      var cr = (r.crouch || 0) * sk;                                    // ducking on the scooter: knees bent, body folded forward, arms tucked on the bars
-      if (cr > 0.01) {
-        r.rig.position.y -= 0.52 * cr; r.rig.rotation.x -= 0.95 * cr; H[0].rotation.x += 1.0 * cr; H[1].rotation.x += 0.8 * cr;
-        K[0].rotation.x -= 1.25 * cr; K[1].rotation.x -= 1.25 * cr; S[0].rotation.x += 0.85 * cr; S[1].rotation.x += 0.85 * cr; r.head.rotation.x += 0.55 * cr;
-      }
+      r.rig.position.y = tr(r.rig.position.y, 0.92 - 0.58 * cr + sw * 0.2); r.rig.position.z = tr(r.rig.position.z, 0.05);
+      r.rig.rotation.x = tr(r.rig.rotation.x, -0.12 - ln * 0.5 - 0.3 * cr); r.rig.rotation.y = tr(0, -1.0);
+      r.torso.rotation.x = tr(r.torso.rotation.x, -0.12 - 1.2 * cr); r.torso.rotation.y = tr(r.torso.rotation.y, 0.3 + sw * 0.5);
+      H[0].rotation.x = tr(H[0].rotation.x, 0.4 + 1.0 * cr); H[1].rotation.x = tr(H[1].rotation.x, 0.3 + 1.0 * cr);
+      H[0].rotation.z = tr(0, -0.42 - 0.12 * cr); H[1].rotation.z = tr(0, 0.42 + 0.12 * cr);
+      K[0].rotation.x = tr(K[0].rotation.x, -0.65 - 1.25 * cr); K[1].rotation.x = tr(K[1].rotation.x, -0.65 - 1.25 * cr);
+      S[0].rotation.x = tr(S[0].rotation.x, 0.15 + 0.3 * cr); S[1].rotation.x = tr(S[1].rotation.x, 0.15 + 0.3 * cr);
+      S[0].rotation.z = tr(S[0].rotation.z, -1.2 - 0.5 * up + sw + bk * 1.3); S[1].rotation.z = tr(S[1].rotation.z, 1.2 + 0.5 * up + sw + bk * 1.3);
+      E[0].rotation.x = tr(E[0].rotation.x, 0.3); E[1].rotation.x = tr(E[1].rotation.x, 0.3);
+      r.head.rotation.y = tr(r.head.rotation.y, 0.6); r.head.rotation.x = tr(r.head.rotation.x, 0.05 + 0.6 * cr);
     }
+    if (live) {                                                         // every move flows out of the one before it: cross-fade from the pose he was in
+      var J = r._J || (r._J = [[r.rig.position, 'y'], [r.rig.position, 'z'], [r.rig.rotation, 'x'], [r.rig.rotation, 'y'], [r.torso.rotation, 'x'], [r.torso.rotation, 'y'], [r.head.rotation, 'x'], [r.head.rotation, 'y'],
+        [H[0].rotation, 'x'], [H[1].rotation, 'x'], [H[0].rotation, 'z'], [H[1].rotation, 'z'], [K[0].rotation, 'x'], [K[1].rotation, 'x'], [S[0].rotation, 'x'], [S[1].rotation, 'x'], [S[0].rotation, 'z'], [S[1].rotation, 'z'], [E[0].rotation, 'x'], [E[1].rotation, 'x']]);
+      var fr = r._from || (r._from = new Float32Array(J.length)), ls = r._last || (r._last = new Float32Array(J.length)), j;
+      if (r._mode !== mode) {
+        if (r._gest) { for (j = 0; j < J.length; j++) ls[j] = r._gest[j]; }
+        if (r._live) { fr.set(ls); if (mode !== 'slide' && fr[2] < -Math.PI) fr[2] += Math.PI * 2; r._bl = 0; r._bd = mode === 'run' ? 0.13 : 0.085; } else r._bl = 1;
+        r._mode = mode;
+      }
+      if (r._bl < 1) {
+        r._bl = Math.min(1, r._bl + fdt / r._bd); var q = r._bl * r._bl * (3 - 2 * r._bl);
+        for (j = 0; j < J.length; j++) J[j][0][J[j][1]] = fr[j] + (J[j][0][J[j][1]] - fr[j]) * q;
+      }
+      for (j = 0; j < J.length; j++) ls[j] = J[j][0][J[j][1]];
+    } else r._mode = null;
+    r._live = live; r._gest = null;
     // keep the soles roughly parallel to the ground
     for (var i = 0; i < 2; i++) F[i].rotation.x = -(H[i].rotation.x + K[i].rotation.x + r.rig.rotation.x) * 0.75;
 
@@ -2495,11 +2564,8 @@
         g.font = '900 64px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#7a4a00'; g.strokeText('x2', 64, 68); g.fillStyle = '#fff'; g.fillText('x2', 64, 68);
       });
       var dsp = new T.Sprite(new T.SpriteMaterial({ map: dc, transparent: true })); dsp.scale.set(1.0, 1.0, 1); inner.add(dsp);
-    } else if (kind === 'hover') {                                   // a little hover-scooter lying ready to ride: deck, steering column, handlebar, glowing pad
-      var dk = em(0xdfe8f2, 0x3a4658), bk = em(0x2a3340, 0x10151c), gl = new T.MeshBasicMaterial({ color: 0x6ff3ff });
-      box(0.95, 0.1, 0.34, dk, 0, -0.12, 0, inner); box(0.98, 0.04, 0.38, gl, 0, -0.2, 0, inner);
-      var col2 = box(0.07, 0.62, 0.07, bk, 0.34, 0.2, 0, inner); col2.rotation.z = -0.18; box(0.07, 0.07, 0.44, bk, 0.28, 0.52, 0, inner);
-      sph(0.1, gl, -0.4, -0.12, 0, inner); inner.scale.setScalar(2.1);
+    } else if (kind === 'hover') {                                   // the board itself, standing tilted so its star reads from far away
+      var bd = Ent.createBoard(); bd.rotation.set(1.05, 0, 0); inner.add(bd); inner.scale.setScalar(0.95);
     } else {
       var sp = new T.Mesh(new T.SphereGeometry(0.44, 14, 10), new T.MeshBasicMaterial({ color: 0x4de3d1, transparent: true, opacity: 0.45 })); inner.add(sp);
       box(0.34, 0.42, 0.1, em(0xffffff, 0x666666), 0, 0, 0, inner); box(0.22, 0.3, 0.12, em(0x2bbfae, 0x0a4a40), 0, 0, 0, inner);

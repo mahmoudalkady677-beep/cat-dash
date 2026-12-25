@@ -591,7 +591,7 @@
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.nextCrate = 120 + Math.random() * 120; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
     G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); bakerOff(); G.goldAt = 0; G.nextBaker = 150 + Math.random() * 100; G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
-    wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
+    wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; HV.jumps = 0; HV.flip = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
@@ -2241,56 +2241,30 @@
   });
 
   /* ---------- v2 gameplay: hover-scooter (double tap), M-E-O-W letters, first-run tutorial ---------- */
-  var HV = { active: false, t: 0, max: 10, charges: 1, k: 0, grp: null, rim: null, flash: 0 };
+  var HV = { active: false, t: 0, max: 10, charges: 1, k: 0, grp: null, rim: null, flash: 0, jumps: 0, flip: 0 };
   function buildHover() {
     if (HV.grp) return;
     var g = new T.Group();
-    function deckShape(sx, sy) {                                  // top view: rounded teardrop, nose toward +y (becomes -z)
-      var sh = new T.Shape(), X = function (v) { return v * sx; }, Y = function (v) { return v * sy; };
-      sh.moveTo(X(-0.36), Y(-0.85)); sh.lineTo(X(0.36), Y(-0.85)); sh.quadraticCurveTo(X(0.53), Y(-0.85), X(0.5), Y(-0.5));
-      sh.bezierCurveTo(X(0.5), Y(0.2), X(0.34), Y(0.7), 0, Y(0.98)); sh.bezierCurveTo(X(-0.34), Y(0.7), X(-0.5), Y(0.2), X(-0.5), Y(-0.5));
-      sh.quadraticCurveTo(X(-0.53), Y(-0.85), X(-0.36), Y(-0.85)); return sh;
-    }
-    function slab(sx, sy, depth, bev, mat, y) {
-      var geo = new T.ExtrudeGeometry(deckShape(sx, sy), { depth: depth, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 10 });
-      var m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = y; g.add(m); return m;
-    }
-    var metal = new T.MeshStandardMaterial({ color: 0xc4d3e6, metalness: 0.5, roughness: 0.28 }), gun = new T.MeshStandardMaterial({ color: 0x1c2a42, metalness: 0.6, roughness: 0.4 });
-    slab(1.05, 1.03, 0.05, 0.03, gun, 0.06);                                       // dark skirt under the deck
-    slab(1, 1, 0.1, 0.04, metal, 0.12);                                            // curved aerodynamic deck
-    slab(0.7, 0.78, 0.02, 0, new T.MeshStandardMaterial({ color: 0x172033, roughness: 0.95, metalness: 0 }), 0.265).position.z = 0.04;   // grip pad
-    var neon = new T.MeshBasicMaterial({ color: 0x59f2ff }), neonG = new T.MeshBasicMaterial({ color: 0x2ad2ff, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false });
-    [-1, 1].forEach(function (sd) {                                                // glowing side rails: straight run + angled front
-      [[0.5, 0.1, 1.15, 0], [0.4, -0.52, 0.5, sd * 0.45]].forEach(function (c) {
-        var len = c[2], x = sd * c[0], z = c[1];
-        var r = new T.Mesh(new T.BoxGeometry(0.04, 0.05, len), neon); r.position.set(x, 0.2, z); r.rotation.y = c[3]; g.add(r);
-        var gl = new T.Mesh(new T.BoxGeometry(0.1, 0.09, len), neonG); gl.position.copy(r.position); gl.rotation.y = c[3]; g.add(gl);
-      });
-    });
-    var post = new T.Mesh(new T.CylinderGeometry(0.035, 0.045, 1.0, 10), metal); post.position.set(0, 0.68, -0.62); post.rotation.x = 0.18; g.add(post);     // steering column with a handlebar, so it reads as a scooter
-    var bar = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 1.05, 10), metal); bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.17, -0.69); g.add(bar);
-    [-1, 1].forEach(function (sd) { var gr = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.16, 10), gun); gr.rotation.z = Math.PI / 2; gr.position.set(sd * 0.55, 1.17, -0.69); g.add(gr); });
-    var lamp = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), new T.MeshBasicMaterial({ color: 0xfff6c8 })); lamp.scale.set(1.2, 0.9, 0.7); lamp.position.set(0, 1.04, -0.78); g.add(lamp);
-    var cowl = new T.Mesh(new T.SphereGeometry(0.22, 14, 10), metal); cowl.scale.set(1.5, 0.6, 1.2); cowl.position.set(0, 0.33, -0.78); g.add(cowl);   // nose cowl
-    var led = new T.Mesh(new T.SphereGeometry(0.065, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff })); led.position.set(0, 0.34, -1.0); g.add(led);
+    var gun = new T.MeshStandardMaterial({ color: 0x24324c, metalness: 0.4, roughness: 0.4 });
+    var deck = Ent.createBoard(); deck.position.y = 0.2; g.add(deck);
+    var led = new T.Mesh(new T.SphereGeometry(0.075, 10, 8), new T.MeshBasicMaterial({ color: 0xfff6c8 })); led.position.set(0, 0.46, -1.2); g.add(led);     // headlamp on the nose
     var beam = new T.Mesh(new T.ConeGeometry(1.05, 6.5, 20, 1, true), new T.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     beam.rotation.x = Math.PI / 2; beam.position.set(0, 0.3, -1.05 - 3.25); g.add(beam); HV.beam = beam;
     HV.flames = []; HV.rings = [];
     [-1, 1].forEach(function (sd) {                                                // twin plasma thrusters
-      var hx = sd * 0.27;
-      var hous = new T.Mesh(new T.CylinderGeometry(0.13, 0.16, 0.36, 14), gun); hous.rotation.x = Math.PI / 2; hous.position.set(hx, 0.17, 0.8); g.add(hous);
-      var noz = new T.Mesh(new T.TorusGeometry(0.135, 0.028, 8, 18), new T.MeshBasicMaterial({ color: 0x7ff6ff })); noz.position.set(hx, 0.17, 0.99); g.add(noz);
-      [[0.13, 1.1, 0x35c8ff, 0.62], [0.065, 0.7, 0xe8ffff, 0.95]].forEach(function (c) {
+      var hx = sd * 0.2;
+      var hous = new T.Mesh(new T.CylinderGeometry(0.075, 0.095, 0.34, 12), gun); hous.rotation.x = Math.PI / 2; hous.position.set(hx, 0.1, 0.82); g.add(hous);
+      [[0.075, 0.55, 0x35c8ff, 0.5], [0.04, 0.36, 0xe8ffff, 0.9]].forEach(function (c) {
         var fl = new T.Mesh(new T.ConeGeometry(c[0], c[1], 12, 1, true), new T.MeshBasicMaterial({ color: c[2], transparent: true, opacity: c[3], blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-        fl.rotation.x = Math.PI / 2; fl.position.set(hx, 0.17, 0.99 + c[1] / 2); fl.userData.len = c[1]; g.add(fl); HV.flames.push(fl);
+        fl.rotation.x = Math.PI / 2; fl.position.set(hx, 0.1, 0.99 + c[1] / 2); fl.userData.len = c[1]; g.add(fl); HV.flames.push(fl);
       });
       for (var i = 0; i < 2; i++) {                                                // energy rings pulsing out under the thruster
         var er = new T.Mesh(new T.TorusGeometry(0.2, 0.018, 6, 22), new T.MeshBasicMaterial({ color: 0x6af0ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
-        er.rotation.x = Math.PI / 2; er.position.set(hx, 0.05, 0.8); er.userData.ph = i * 0.5 + (sd > 0 ? 0.25 : 0); g.add(er); HV.rings.push(er);
+        er.rotation.x = Math.PI / 2; er.position.set(hx, 0.02, 0.8); er.userData.ph = i * 0.5 + (sd > 0 ? 0.25 : 0); g.add(er); HV.rings.push(er);
       }
     });
-    var halo = new T.Mesh(new T.CircleGeometry(1.25, 28), new T.MeshBasicMaterial({ color: 0x38d8ff, transparent: true, opacity: 0.28, blending: T.AdditiveBlending, depthWrite: false }));
-    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.025; halo.scale.set(1, 1.3, 1); g.add(halo); HV.rim = halo;
+    var halo = new T.Mesh(new T.CircleGeometry(0.8, 28), new T.MeshBasicMaterial({ color: 0x38d8ff, transparent: true, opacity: 0.28, blending: T.AdditiveBlending, depthWrite: false }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.025; halo.scale.set(0.9, 1.5, 1); g.add(halo); HV.rim = halo;
     g.visible = false; scene.add(g); HV.grp = g; HV.bank = 0; HV.pitch = 0;
   }
   function summonScooter() {
@@ -2312,9 +2286,15 @@
     particles.burst(P.x, 0.5, 0, 0x6ff3ff, 40, 10, 3.5); particles.burst(P.x, 0.5, 0, 0xffffff, 22, 8, 3); particles.burst(P.x, 0.8, 0, 0xffd45a, 18, 9, 3);
     toast(L('السكوتر اتحطم وفجّر اللي قدامك!', 'SCOOTER BLAST!'), true);
   }
+  function flipPose(o) {                                            // turns the board and its rider around one shared point at his waist
+    if (!(HV.flip > 0)) return;
+    var u = HV.flip, a = -Math.PI * 2 * (0.5 * u + 0.5 * u * u * (3 - 2 * u)), py = (G.ground || 0) + P.y + 1.12, y = o.position.y - py, z = o.position.z;
+    o.position.y = py + y * Math.cos(a) - z * Math.sin(a); o.position.z = y * Math.sin(a) + z * Math.cos(a); o.rotation.x += a;
+  }
   function updateHover(dt, tt) {
     if (HV.active) { HV.t -= dt; if (HV.t <= 0) { HV.active = false; HV.t = 0; particles.burst(P.x, 0.4, 0, 0x6ff3ff, 14, 4, 1.5); } }
     HV.k += ((HV.active ? 1 : 0) - HV.k) * Math.min(1, dt * 10);
+    if (HV.flip > 0) { HV.flip += dt / 0.46 * (P.grounded || P.wantSlide || !HV.active ? 3 : 1); if (HV.flip >= 1 || G.state !== 'playing' && G.state !== 'paused') HV.flip = 0; }
     if (!HV.grp) return;
     var vis = HV.k > 0.02 && (G.state === 'playing' || G.state === 'paused' || G.state === 'dying');
     HV.grp.visible = vis; if (!vis) return;
@@ -2323,24 +2303,21 @@
     HV.bank += (bt - HV.bank) * Math.min(1, dt * 11);
     var pt = P.grounded ? 0 : Math.max(-0.4, Math.min(0.4, -P.vy * 0.035 + 0.14));        // nose up on jumps (rider leans back)
     if (P.slideT > 0 && P.grounded) pt -= 0.32;                                           // ducking: the nose dips hard with the rider
-    // jump trick: a full barrel roll in the air (scooter + rider together), landing squash, takeoff stretch
-    if (!P.grounded) { HV.wasAir = true; HV.roll = 0; }
-    else {
-      if (HV.wasAir) { HV.wasAir = false; HV.sq = 1; if (G.state === 'playing') particles.burst(P.x, 0.12 + (G.ground || 0), 0.4, 0x6ff3ff, 12, 3.5, 1); }
-      var rt = (HV.roll || 0) > Math.PI ? Math.PI * 2 : 0; HV.roll += (rt - HV.roll) * Math.min(1, dt * 18); if (Math.abs(HV.roll - Math.PI * 2) < 0.05 || Math.abs(HV.roll) < 0.02) HV.roll = 0;
-    }
+    // jump trick: a full forward flip (board + rider together) on the first jump and then every third one; landing squash, takeoff stretch
+    if (!P.grounded) { if (!HV.wasAir) { HV.wasAir = true; if (HV.active && P.vy > 0 && HV.jumps++ % 3 === 0) HV.flip = 1e-4; } }
+    else if (HV.wasAir) { HV.wasAir = false; HV.sq = 1; if (G.state === 'playing') particles.burst(P.x, 0.12 + (G.ground || 0), 0.4, 0x6ff3ff, 12, 3.5, 1); }
     HV.sq = Math.max(0, (HV.sq || 0) - dt * 4.5);
     HV.pitch += (pt - HV.pitch) * Math.min(1, dt * 8);
     var bob = Math.sin(tt * 6.5) * 0.035 * HV.k;
-    if (G.state === 'playing' && Math.random() < dt * 28) particles.burst(P.x + (Math.random() - 0.5) * 0.5, 0.16 + (G.ground || 0) + P.y, 0.9, 0x6ff3ff, 1, 2.2, 0.7);   // glowing exhaust trail
+    if (G.state === 'playing' && Math.random() < dt * 12) particles.burst(P.x + (Math.random() - 0.5) * 0.5, 0.16 + (G.ground || 0) + P.y, 0.9, 0x6ff3ff, 1, 2.2, 0.7);   // glowing exhaust trail
     var duck = (P.slideT > 0 && P.grounded) ? 1 : 0;
-    HV.grp.position.set(P.x, (G.ground || 0) + P.y + 0.04 + bob - 0.05 * duck, -0.3);
-    HV.grp.rotation.set(HV.pitch + Math.sin(tt * 4.3) * 0.015, runner.root.rotation.y * 0.6, HV.bank + (HV.roll || 0));
+    HV.grp.position.set(P.x, (G.ground || 0) + P.y + 0.04 + bob - 0.05 * duck, -0.05);
+    HV.grp.rotation.set(HV.pitch + Math.sin(tt * 4.3) * 0.015, runner.root.rotation.y * 0.6, HV.bank); flipPose(HV.grp);
     var stretch = (!P.grounded && P.vy > 0) ? Math.min(0.1, P.vy * 0.008) : 0, hk = Math.max(0.01, HV.k);
     HV.grp.scale.set(hk * (1 + 0.12 * HV.sq - stretch * 0.4), hk * (1 - 0.2 * HV.sq + stretch), hk * (1 + 0.12 * HV.sq - stretch * 0.4));
-    HV.rim.material.opacity = 0.25 + Math.sin(tt * 12) * 0.08;
+    HV.rim.material.opacity = 0.13 + Math.sin(tt * 12) * 0.03;
     for (var i = 0; i < HV.flames.length; i++) { var f = HV.flames[i], L0 = f.userData.len, fl = 0.85 + 0.2 * Math.sin(tt * 38 + i * 2.1) + 0.1 * Math.sin(tt * 73 + i); f.scale.set(1 + 0.12 * Math.sin(tt * 50 + i), fl, 1 + 0.12 * Math.cos(tt * 47 + i)); f.position.z = 0.99 + L0 * fl / 2; }
-    for (var r = 0; r < HV.rings.length; r++) { var er = HV.rings[r], ph = (tt * 1.9 + er.userData.ph) % 1; er.scale.setScalar(0.5 + ph * 1.2); er.material.opacity = (1 - ph) * 0.65; }
+    for (var r = 0; r < HV.rings.length; r++) { var er = HV.rings[r], ph = (tt * 1.9 + er.userData.ph) % 1; er.scale.setScalar(0.5 + ph * 1.2); er.material.opacity = (1 - ph) * 0.3; }
     HV.beam.material.opacity = Math.max(atmN > 0 ? atmN : 0, WX.k * 0.8) * (0.1 + Math.sin(tt * 9) * 0.015);
     if (G.state === 'playing' && Math.random() < 0.7) particles.burst(P.x + (Math.random() > 0.5 ? 0.27 : -0.27), 0.14, 1.2, 0x62efff, 1, 1.6, 0.5);
   }
@@ -2719,12 +2696,16 @@
     R.cheer += (chT - R.cheer) * Math.min(1, dt * 9); R.glance += (glT - R.glance) * Math.min(1, dt * 12);
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
-    runner.surf = HV.k; runner.lean = HV.pitch || 0;
-    var cT = HV.k > 0.5 ? ((P.slideT > 0 && P.grounded) ? 1 : (!P.grounded ? 0.45 : 0) + 0.7 * (HV.sq || 0)) : 0;      // deep crouch for ducks, a tuck in the air, a bend on landing
+    runner.surf = HV.k; runner.lean = HV.pitch || 0; runner.bankIn = HV.bank || 0; runner.airK = (runner.airK || 0) + ((P.grounded ? 0 : 1) - (runner.airK || 0)) * Math.min(1, dt * 10);
+    if (mode === 'jump') { var v0 = P.vy > JUMP_V ? JUMP_V_HI : (runner.v0 || JUMP_V); if (runner.wasMode !== 'jump') v0 = P.vy > JUMP_V ? JUMP_V_HI : JUMP_V; runner.v0 = v0; runner.air = (v0 - P.vy) / (2 * v0); }
+    else if (mode === 'run' && runner.wasMode === 'jump' && playing) runner.land = 1;
+    if (runner.land > 0) runner.land = Math.max(0, runner.land - dt * 5.5);
+    runner.slideU = 1 - Math.max(0, P.slideT) / SLIDE_T; runner.wasMode = mode;
+    var cT = HV.k > 0.5 ? ((P.slideT > 0 && P.grounded) ? 1 : (!P.grounded ? 0.4 : 0) + 0.7 * (HV.sq || 0)) : 0;      // deep crouch for ducks, a tuck in the air, a bend on landing
     runner.crouch = (runner.crouch || 0) + (Math.min(1.2, cT) - (runner.crouch || 0)) * Math.min(1, dt * 14);
         Ent.animRunner(runner, t, mode, G.speed); Ent.animGear(runner, t, mode, G.danceT > 0);
     if (G.state === 'intro') { if (!IN.rescue) poseIntro(t); } else if (G.state === 'story') poseStory();
-    if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); }
+    if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') { poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); Ent.keepPose(runner); } else G.gestT = 0; }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
       var fx = P.x + (runner._step % 2 ? 0.16 : -0.16), stg = world.stage();
       if (P.slideT <= 0 && HV.k < 0.3) Sfx.step(P.y < 0.2 && (stg === 3 || stg === 6 || stg === 12 || stg === 14));        // sand in the fields, at the pyramids, Luxor and Aswan
@@ -2735,8 +2716,9 @@
     if (trail && G.state === 'playing' && Math.random() < 0.55) particles.burst(P.x + (Math.random() - 0.5) * 0.35, P.y + 0.12 + Math.random() * 0.5, 0.45, trail, 1, 0.5, 0.6);
     var G0 = G.ground || 0;
     runner.root.position.set(P.x, G0 + P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(performance.now() / 1000 * 6.5) * 0.035 * HV.k : 0), 0);
-    runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? ((HV.bank || 0) * 0.8 + (HV.roll || 0)) * HV.k : 0);
+    runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? (HV.bank || 0) * 0.8 * HV.k : 0);
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
+    runner.root.rotation.x = 0; if (G.state === 'playing' || G.state === 'paused') flipPose(runner.root);
     pedestal.visible = G.state === 'menu' && !!G.shop; homeShade.visible = G.state === 'menu' && !G.shop; homeUpdate(dt, t);
     if (G.state === 'menu') {
       var pk = 1, hm = 1 - G.shopK;                                                       // hm: 1 on the home stage, 0 in the shop
