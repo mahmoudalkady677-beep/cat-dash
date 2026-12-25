@@ -1432,8 +1432,8 @@
   function wedWarn(side) {
     var el = $('wedWarn'); if (!el) return;
     el.className = ''; void el.offsetWidth; el.classList.add('show', side > 0 ? 'r' : 'l');
-    el.querySelector('.ww-ar').textContent = side > 0 ? '➡' : '⬅';
-    el.querySelector('.ww-tx').textContent = side > 0 ? L('🎉 فرح على يمينك!', '🎉 Wedding on your right!') : L('🎉 فرح على شمالك!', '🎉 Wedding on your left!');
+    el.querySelector('.ww-ar').textContent = side > 0 ? '→' : '←';
+    el.querySelector('.ww-tx').textContent = side > 0 ? L('🎉 فرح\nعلى يمينك!', '🎉 Wedding\non the right!') : L('🎉 فرح\nعلى شمالك!', '🎉 Wedding\non the left!');
     clearTimeout(wedWarnT); wedWarnT = setTimeout(function () { el.className = ''; }, 4200);
     Sfx.tone(988, 0.16, { type: 'triangle', vol: 0.25 }); Sfx.tone(1319, 0.16, { type: 'triangle', vol: 0.25, delay: 0.16 }); Sfx.tone(1568, 0.3, { type: 'triangle', vol: 0.25, delay: 0.32 });
   }

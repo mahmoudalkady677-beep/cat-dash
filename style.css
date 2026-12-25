@@ -507,18 +507,19 @@ html[dir=rtl] .hug-flip{transform:scaleX(-1)}
 /* wedding warning v164 */
 #wedWarn{position:fixed;inset:0;pointer-events:none;z-index:40;display:none}
 #wedWarn.show{display:block}
-#wedWarn .ww-glow{position:absolute;top:0;bottom:0;width:38%;opacity:0;animation:wwGlow .5s ease-in-out 7 alternate}
+#wedWarn .ww-glow{position:absolute;top:0;bottom:0;width:20%;opacity:0;animation:wwGlow .5s ease-in-out 7 alternate}
 #wedWarn.r .ww-glow{right:0;background:linear-gradient(270deg,rgba(255,200,40,.75),rgba(255,200,40,0))}
 #wedWarn.l .ww-glow{left:0;background:linear-gradient(90deg,rgba(255,200,40,.75),rgba(255,200,40,0))}
-#wedWarn .ww-box{position:absolute;top:calc(max(19%,186px) + var(--sat, 0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:14px 22px;border-radius:20px;background:linear-gradient(180deg,#d63a4a,#9b1b30);border:4px solid #ffd86b;box-shadow:0 8px 28px rgba(0,0,0,.45);color:#fff;font-weight:900;font-size:clamp(22px,6.4vw,34px);white-space:nowrap;animation:wwPop .35s cubic-bezier(.2,1.6,.4,1) both,wwPulse .6s ease-in-out .35s 6 alternate}
-#wedWarn .ww-ar{font-size:1.5em;line-height:1;color:#ffd86b}
-#wedWarn .ww-box{direction:ltr}
-#wedWarn .ww-tx{direction:rtl;unicode-bidi:plaintext}
-#wedWarn.r .ww-box{flex-direction:row-reverse}
-#wedWarn.l .ww-box{flex-direction:row}
+/* a sign on the wedding's own side, so the road ahead stays in view */
+#wedWarn .ww-box{position:absolute;top:calc(max(25%,222px) + var(--sat, 0px));width:min(30vw,150px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 6px;background:linear-gradient(180deg,#d63a4a,#9b1b30);border:3px solid #ffd86b;box-shadow:0 6px 18px rgba(0,0,0,.4);color:#fff;text-align:center;font-weight:900;font-size:clamp(17px,4.9vw,24px);line-height:1.2}
+#wedWarn.r .ww-box{right:0;border-right:0;border-radius:18px 0 0 18px;animation:wwInR .35s ease-out,wwPulse .55s ease-in-out .35s 6 alternate;transform-origin:100% 50%}
+#wedWarn.l .ww-box{left:0;border-left:0;border-radius:0 18px 18px 0;animation:wwInL .35s ease-out,wwPulse .55s ease-in-out .35s 6 alternate;transform-origin:0 50%}
+#wedWarn .ww-tx{white-space:pre-line;unicode-bidi:plaintext}
+#wedWarn .ww-ar{font-size:1.5em;line-height:1;color:#ffd86b;font-family:system-ui,sans-serif}
+@keyframes wwInR{from{transform:translateX(110%)}to{transform:none}}
+@keyframes wwInL{from{transform:translateX(-110%)}to{transform:none}}
+@keyframes wwPulse{from{transform:none}to{transform:scale(1.08)}}
 @keyframes wwGlow{from{opacity:.15}to{opacity:1}}
-@keyframes wwPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
-@keyframes wwPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.08)}}
 
 /* ===== opening screens (v169): loading chase, name card, home stage ===== */
 @font-face{font-family:Cairo;font-weight:200 1000;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EFD-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1}
@@ -649,7 +650,7 @@ html[data-lang=ar] .home .langsw [data-l=ar],html[data-lang=en] .home .langsw [d
   .home-ar.l{left:33vw}.home-ar.r{right:39vw}
 }
 @media (prefers-reduced-motion:reduce){.s-bg,.home-play,.home-logo{animation:none}}
-@media (orientation:landscape) and (max-height:520px){#wedWarn .ww-box{top:calc(134px + var(--sat, 0px))}}
+@media (orientation:landscape) and (max-height:520px){#wedWarn .ww-box{top:calc(134px + var(--sat, 0px));width:min(20vw,150px)}}
 /* v187: comfortable touch targets and small-phone fit */
 .shop-dock .tab{min-height:40px}
 .ui-btn.small,.b-tab{min-height:40px}
