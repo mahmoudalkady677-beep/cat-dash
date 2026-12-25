@@ -7,7 +7,7 @@
   var sv = {}; try { sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null') || {}; } catch (e) {}
   var EN = sv.lang === 'en', MUTED = !!sv.muted, FXOFF = MUTED || !!sv.fxOff, $ = function (id) { return document.getElementById(id); };
   try { Sfx.setMuted(FXOFF); Sfx.setLevels(typeof sv.volF === 'number' ? sv.volF : 70, typeof sv.volM === 'number' ? sv.volM : 70); Music.setMuted(MUTED || sv.music === false); } catch (e) {}
-  var FW = { kid: 277, aria: 275, leo: 284, maya: 298, nova: 332, dash: 325 };          // width of one frame (every frame is 540 high, 8 x 4 frames in a sheet)
+  var FW = { kid: 243, aria: 275, leo: 284, maya: 298, nova: 332, dash: 325 };          // width of one frame (every frame is 540 high, 8 x 4 frames in a sheet)
   var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms the scene stays on screen, counted from the moment everything in it is visible
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; }
   var he = $('spHero'); he.style.setProperty('--fw', FW[HID]);
@@ -35,7 +35,7 @@
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
-  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0;
+  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/dash.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0;
   function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
   function show() {
     if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) { window.__wave = new Image(); window.__wave.fetchPriority = 'low'; window.__wave.src = 'img/wave-kid.webp'; } t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();

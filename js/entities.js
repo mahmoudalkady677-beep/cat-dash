@@ -639,7 +639,7 @@
     return set;
   }
   Ent.applyRunner = function (r, d) {
-    unbakeRunner(r);
+    unbakeRunner(r); if (window.DashHero) DashHero.off(r);
     var m = r.mats; r.def = d;
     m.top.color.setHex(d.top); m.topDk.color.setHex(d.topDk); m.sleeve.color.setHex(d.sleeve); m.fore.color.setHex(d.fore != null ? d.fore : d.sleeve);
     m.pants.color.setHex(d.pants); m.shin.color.setHex(d.shin != null ? d.shin : d.pants);
@@ -651,7 +651,7 @@
     var g = d.gear || [];
     for (var k in r.acc) { var on = g.indexOf(k) >= 0; r.acc[k].forEach(function (p) { p.visible = on; }); }
     if (r.hat) { r.hat.position.set(0, 0.17, 0); r.hat.rotation.set(-0.06, 0, 0); }
-    bakeRunner(r);
+    if (d.id === 'kid' && window.DashHero) DashHero.on(r); else bakeRunner(r);
   };
 
   /* cloth (scarf tails, headband tails, capes) streams out behind while running and sways when standing; Atlas's aura pulses */

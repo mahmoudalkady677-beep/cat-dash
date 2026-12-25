@@ -596,7 +596,7 @@ html[data-lang=ar] .ag-card{direction:rtl}html[data-lang=en] .ag-card{direction:
 .ag-bg{position:absolute;inset:0;background:url(img/street.webp) 50% 40%/cover}
 .ag-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:calc(62px + 1.2svh + var(--sat)) 18px calc(16px + var(--sab))}
 .ag-logo{position:relative;flex:none}
-.ag-hero{--ah:min(74svh,150vw,640px);position:relative;flex:1 1 0;min-height:0;width:calc(var(--ah)*388/600);margin:6px 0 -14px;overflow:hidden}
+.ag-hero{--ah:min(74svh,150vw,640px);position:relative;flex:1 1 0;min-height:0;width:calc(var(--ah)*343/600);margin:6px 0 -14px;overflow:hidden}
 .ag-card{position:relative;width:100%;max-width:390px;flex:none;padding:14px 20px 10px;border-radius:28px;background:#fffaf0;color:#3a2415;box-shadow:0 7px 0 #d9a441,0 16px 30px rgba(0,0,0,.45);animation:fadeUp .4s ease both}
 .ag-card h3{margin:0;text-align:center;color:#b4520a;font:400 32px/1.15 Lalezar,Lilita,Cairo,sans-serif!important}
 .ag-card label{display:block;margin:6px 4px 3px;font-size:15px;font-weight:900;line-height:1.5}
