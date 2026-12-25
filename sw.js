@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v200';
+var VERSION = 'catdash-v201';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',

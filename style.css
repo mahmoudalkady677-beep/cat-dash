@@ -664,3 +664,34 @@ html[data-lang=ar] .home .langsw [data-l=ar],html[data-lang=en] .home .langsw [d
 @media (orientation:portrait) and (max-height:720px){.board-panel{gap:5px}.board-panel h3{font-size:24px;line-height:1.25}.board-panel .podium{margin-top:10px}.b-scroll{max-height:21vh}.b-more{padding:5px;font-size:14px}.b-me{padding:5px 12px;font-size:13px}.b-tab{padding:4px}.board-panel>.ui-btn{padding-block:7px;font-size:20px}}
 @media (orientation:portrait) and (min-height:721px){.scard{max-width:172px}.scard small{white-space:normal}}
 @media (orientation:portrait) and (max-height:600px){.b-scroll{max-height:11vh}}
+
+/* ===== cream panels (v201): missions, leaderboard, settings, privacy, pause and results share the look of the name card ===== */
+.screen.center{background:rgba(48,27,10,.5)}
+.panel{background:#fffaf0;color:#3a2415;box-shadow:0 7px 0 #d9a441,0 16px 30px rgba(0,0,0,.45)}
+.panel h3{color:#b4520a;text-shadow:none;letter-spacing:0;font:400 clamp(30px,9vw,42px)/1.2 Lalezar,Lilita,Cairo,sans-serif}
+.panel small,.panel .hint,.brow .nm small,.board-empty,.res-row span,.trial-txt small{color:#765b42;text-shadow:none}
+.panel .credits{color:#765b42;opacity:1}
+.mbox small b,.board-cap,.brow .pt,.res-row:first-child b,.set-row em,.legal-body h4,.trial-txt b{color:#a84800}
+.mrow,.brow,.res-row{background:#fbecd0}
+.mbar{background:#e6cfa6}
+.mbar i{background:linear-gradient(90deg,#ffc13b,#f08a12)}
+.mrow.done{background:#dff3d3}.mrow.done .mbar i{background:linear-gradient(90deg,#37c97a,#1c9a58)}.mrow.done .mtxt{color:#17683a}
+.b-tabs{background:#f3dfb9}.b-tab{color:#765b42}
+.b-tab.on{background:linear-gradient(#ffe45c,#ffab14);color:#5a2204;box-shadow:0 3px 0 #b96200}
+.board-nick{border:3px solid #ffc13b;background:#fff;color:#3a2415}.board-nick::placeholder{color:#8a745c}
+.brow .rk{background:#8a5a2b}.brow.me{outline-color:#f08a12;background:#ffe9b0}
+.board-empty,#boardHint{unicode-bidi:plaintext}#boardHint{opacity:1}
+.b-more,.b-me{border-color:#e9a52a;background:#fff3d6;color:#7a3a06}.b-me b{color:#a84800}
+.legal-body{color:#3a2415}
+.panel .age-links a{color:#6b2d00}.panel .age-links i{color:#a35a00}
+.panel .ui-btn.big:not(.go){background:linear-gradient(#ffe45c,#ffab14);color:#5a2204;box-shadow:0 5px 0 #b96200,0 8px 14px rgba(90,50,10,.28)}
+.panel .ui-btn.set-row,#screen-pause .panel .ui-btn:not(.big){background:#fbecd0;color:#3a2415;box-shadow:0 4px 0 #e0bd80;text-shadow:none}
+.panel .ui-btn.go{box-shadow:0 5px 0 #0f6a3b,0 8px 14px rgba(90,50,10,.28)}
+.trialrow{background:#fff3d6;border-color:#ffc13b;box-shadow:none}
+.res-row b,.res-row b span{color:#3a2415}.res-row:first-child b{color:#a84800}
+.pod.p2{background:linear-gradient(#e9edf2,#b4c0cc);color:#2c3440}
+#btnShare{background:linear-gradient(#36c7ff,#0f86e0);box-shadow:0 5px 0 #075a9c}#btnShopOver{background:linear-gradient(#ff7a92,#e6294f);box-shadow:0 5px 0 #9c1231}#btnHome{background:linear-gradient(#4fd06c,#17913a);box-shadow:0 5px 0 #0f6529}
+.res-icons .ui-btn.round{text-shadow:0 1px 2px rgba(0,0,0,.45)}
+#app:has(.screen.center:not(.hidden)) #vignette{display:none}
+@media (orientation:portrait) and (max-height:720px){.board-panel h3{font-size:26px;line-height:1.2}}
+@media (orientation:landscape) and (max-height:520px){.panel h3{font-size:24px;line-height:1.1}.mbox{gap:4px}.mrow{padding:3px 10px}.mrow .mtxt{font-size:13px}.mbar{height:5px;margin:2px 0}.panel .ui-btn.big:not(.go){font-size:20px;padding:5px 30px}.set-row{padding:4px 14px}.panel .set-credits{display:none!important}.panel .age-links a{padding:2px 4px}#screen-pause .panel .ui-btn:not(.big){padding-block:3px;min-height:0;font-size:14px}}
