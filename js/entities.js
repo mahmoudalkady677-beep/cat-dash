@@ -2582,7 +2582,7 @@
   };
 
   /* ---------- world: road, pavements, buildings, props ---------- */
-  var LANE = 2.2, SEG = 16, NSEG = 9, ROAD_W = 7.2;
+  var LANE = 2.2, SEG = 16, NSEG = 9, ROAD_W = 7.2; Ent.SEG = SEG;
   Ent.LANE = LANE;
   /* ---------- the street: richer facades, shopfronts, roofs, road and sky ---------- */
   // [wall, trim, shutters, accent]
@@ -3064,12 +3064,13 @@
       put(0.05, h + w * 0.42, 0.06, FRM, u, y + w * 0.2, 0.1); put(0.05, 0.06, w, FRM, u, y + h / 2 - 0.1, 0.1); put(0.2, 0.12, w + 0.5, SAND, u, y - h / 2 - 0.1, 0.12);
     }
     function road(t, h, w, c, u, y, o) { box(t, h, w, c, s * (FC + 2 - o), y, u, stand); }                       // on the road front
-    road.disc = function (rd, c, u, y, o) { cyl(rd, rd, 0.05, c, s * (FC + 2 - o), y, u, stand, 18).rotation.z = Math.PI / 2; };
+    function face(rd, c, x, y, z, ry) { var m = new T.Mesh(new T.CircleGeometry(rd, 18), mat(c)); m.position.set(x, y, z); m.rotation.y = ry; stand.add(m); }
+    road.disc = function (rd, c, u, y, o) { face(rd, c, s * (FC + 1.974 - o), y, u, -s * Math.PI / 2); };
     [-6.4, -3.7, 3.7, 6.4].forEach(function (u) { arch(road, u, 3.1, 1.3, 1.9); }); [-6.4, -3.2, 0, 3.2, 6.4].forEach(function (u) { arch(road, u, 7.0, 1.3, 1.7); });
     [-7.75, -5.05, -2.45, 2.45, 5.05, 7.75].forEach(function (u) { road(0.16, 11.6, 0.42, 0xf1e9d2, u, 6.9, 0.08); });   // pilasters
-    [-1, 1].forEach(function (e) {                                                                                   // the two side walls, finished like the front
+    [1].forEach(function (e) {                                                                                       // the side wall that faces the runner, finished like the front (nobody ever sees the other one)
       function side(t, h, w, c, u, y, o) { box(w, h, t, c, s * (FC + 6.5 + u), y, e * (HB + o), stand); }
-      side.disc = function (rd, c, u, y, o) { cyl(rd, rd, 0.05, c, s * (FC + 6.5 + u), y, e * (HB + o), stand, 18).rotation.x = Math.PI / 2; };
+      side.disc = function (rd, c, u, y, o) { face(rd, c, s * (FC + 6.5 + u), y, e * (HB + o + 0.026), 0); };
       [-2.8, 0, 2.8].forEach(function (u) { arch(side, u, 3.1, 1.3, 1.9); arch(side, u, 7.0, 1.3, 1.7); }); [-4.25, -1.4, 1.4, 4.25].forEach(function (u) { side(0.16, 11.6, 0.42, 0xf1e9d2, u, 6.9, 0.08); });
       for (var k = 0; k < 4; k++) side(0.08, 1.0, 2.2, k % 2 ? ALT : SHIRT, -3.3 + k * 2.2, 10.7, 0.1);
       var cr = new T.Mesh(new T.PlaneGeometry(3.4, 2.2), CREST); cr.position.set(s * (FC + 6.5), 11.0, e * (HB + 0.2)); cr.rotation.y = e > 0 ? 0 : Math.PI; crestSide.push(cr);
@@ -3100,7 +3101,7 @@
     box(0.05, 0.06, SEG, 0x8a9099, s * (FC + 1.4), 1.9, 0, pitch); box(0.03, 0.03, SEG, 0x8a9099, s * (FC + 1.4), 1.2, 0, pitch); box(0.03, 0.03, SEG, 0x8a9099, s * (FC + 1.4), 0.5, 0, pitch);
     var TA = [[-3, -3.5], [2, -4.5], [-1, -1.2], [3.5, -0.4], [-4, 1.6], [0.5, 3.2]], TB = [[3, -2.8], [-2.5, -0.6], [1.5, 0.9], [-3.8, 3.4], [4, 4.2], [-0.5, 5.8]];
     /* the far tribune: stepped rows full of supporters, a roof and a club banner */
-    var TX = FC + 18.1, trib = [new T.Group(), new T.Group(), new T.Group()];
+    var TX = FC + 18.1, trib = [new T.Group(), new T.Group(), new T.Group()], tribLo = [new T.Group(), new T.Group(), new T.Group()];
     for (var st = 0; st < 6; st++) box(0.9, 0.9 + st * 0.62, SEG - 0.3, st % 2 ? 0xd9d3c4 : 0xe6e0d0, s * (TX + st * 0.9), (0.9 + st * 0.62) / 2, 0, pitch);
     for (var bn2 = 0; bn2 < 8; bn2++) box(0.08, 0.8, 1.96, bn2 % 2 ? ALT : SHIRT, s * (TX - 0.5), 0.45, -6.85 + bn2 * 1.96, pitch);
     box(6.4, 0.22, SEG - 0.2, 0x8f2a2a, s * (TX + 2.7), 7.7, 0, pitch); box(0.2, 0.6, SEG - 0.2, ALT, s * (TX - 0.45), 7.6, 0, pitch); box(0.3, 7.6, SEG - 0.2, 0xcfc5ae, s * (TX + 5.2), 3.8, 0, pitch);
@@ -3108,6 +3109,8 @@
     for (var rw = 0; rw < 6; rw++) for (var sc2 = 0; sc2 < 21; sc2++) {
       if (Math.random() < 0.07) continue; var bx = s * (TX + rw * 0.9), by = 0.9 + rw * 0.62, bz = -7.3 + sc2 * 0.73 + rnd(-0.1, 0.1), r3 = Math.random(), cc = r3 < 0.62 ? SHIRT : r3 < 0.85 ? ALT : r3 < 0.93 ? 0x23262d : 0x3a6fb0, sk = pick(EV_SKIN), tg3 = trib[(sc2 + rw) % 3], arm = Math.random();
       function lo(geo, c, x, y, z, rx) { var m = new T.Mesh(geo, mat(c)); m.position.set(x, y, z); if (rx) m.rotation.x = rx; tg3.add(m); }
+      [[boxG(0.36, 0.62, 0.3), cc, 0.42, 0], [boxG(0.25, 0.25, 0.25), sk, 0.86, 0], [boxG(0.27, 0.12, 0.27), 0x2a1a12, 1.0, 0.03]].forEach(function (q) { var m = new T.Mesh(q[0], mat(q[1])); m.position.set(bx + s * q[3], by + q[2], bz); tribLo[(sc2 + rw) % 3].add(m); });      // the same supporter from far away: a few pixels tall
+      if (arm < 0.6) [-0.26, 0.26].forEach(function (e) { var m = new T.Mesh(boxG(0.08, 0.46, 0.08), mat(cc)); m.position.set(bx, by + 0.95, bz + e); tribLo[(sc2 + rw) % 3].add(m); });
       lo(cylG(0.17, 0.2, 0.62, 6), cc, bx, by + 0.42, bz); lo(sphG(0.145, 7, 5), sk, bx, by + 0.88, bz); lo(sphG(0.15, 7, 4), Math.random() < 0.3 ? ALT : 0x2a1a12, bx + s * 0.03, by + 0.94, bz);
       if (arm < 0.6) { lo(boxG(0.08, 0.46, 0.08), cc, bx, by + 0.95, bz - 0.26, -0.35); lo(boxG(0.08, 0.46, 0.08), cc, bx, by + 0.95, bz + 0.26, 0.35); } else if (arm < 0.75) lo(boxG(0.05, 0.2, 0.7), rw % 2 ? SHIRT : ALT, bx - s * 0.12, by + 1.25, bz);
     }
@@ -3126,9 +3129,12 @@
     player([0, -6.6], 0xf2c14e, 0x1c1c20, 0, true); player([0, 6.7], 0x2e9a5a, 0x1c1c20, 2, true);
     player([0, 0], RED, WH, 0); squad[squad.length - 1].r = [2.7, 3.2, 0, 0.95];                             // the one on the ball
     (function () { var g = new T.Group(), b = new T.Mesh(sphG(0.17, 12, 9), mat(0xffffff)); b.position.y = 0.17; g.add(b); for (var k = 0; k < 5; k++) { var d = new T.Mesh(sphG(0.06, 5, 4), mat(0x222222)); d.position.set(Math.cos(k * 1.256) * 0.13, 0.22, Math.sin(k * 1.256) * 0.13); g.add(d); } squad.push({ g: g, h: [s * PX, 0.03, 0], r: [2.7, 3.2, 0.24, 0.95], ball: 1 }); })();
-    pitch.userData.squad = squadMesh(squad);
-    bake(pitch); mergeVC(pitch); pitch.add(pitch.userData.squad); delete pitch.userData.squad;
-    trib.forEach(function (g, q) { mergeVC(mergeByMaterial(g)); g.userData.bob = q; pitch.add(g); });
+    var sqB = new T.Box3(), sqS = new T.Vector3(), sqC = new T.Vector3(), squadLo = squadMesh(squad.map(function (q) {            // the same match in plain blocks, for far away
+      var g = new T.Group(); q.g.children.forEach(function (m) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); sqB.copy(m.geometry.boundingBox); sqB.getSize(sqS); sqB.getCenter(sqC); if (sqS.y < 0.13 && q.g.children.length > 8) return; var b = new T.Mesh(boxG(sqS.x * 0.9, sqS.y, sqS.z * 0.9), m.material); b.position.copy(m.position); b.scale.copy(m.scale); b.userData = m.userData; g.add(b); });
+      return { g: g, h: q.h, r: q.r }; }));
+    var squads = new T.Group(); squads.userData.bob = 0; squads.userData.lod = 2; squads.add(squadMesh(squad), squadLo); squadLo.visible = false;
+    bake(pitch); mergeVC(pitch); pitch.add(squads);
+    trib.forEach(function (g, q) { var row = new T.Group(); [g, tribLo[q]].forEach(function (h) { mergeVC(mergeByMaterial(h)); row.add(h); }); tribLo[q].visible = false; row.userData.bob = q; row.userData.lod = 1; pitch.add(row); });
     crowdRows(pitch, 3, function (row, q) { for (var sp = q; sp < 12; sp += 3) fan(row, s * (FC + 0.5 + Math.random() * 1.2), -6.8 + sp * 1.2 + Math.random() * 0.4, OUT + (Math.random() - 0.5) * 0.6, null); });
     /* --- fans outside: a big crowd with flags, balloons and a banner --- */
     var fans = new T.Group();
@@ -4699,7 +4705,7 @@
           sd.play = { type: 'rope', x: gx, z: gzp, a0: Math.random() * 6, j: tk3 }; sd.ropeBits.forEach(function (b) { b.visible = true; });
         } else {
           var wdir = Math.random() < 0.5 ? 1 : -1;
-          kids.forEach(function (k, i) { k.mode = 'run'; k.circ = { x: gx, z: gzp, r: 0.85, a: i * 2.1 + Math.random() * 0.4, w: wdir * (2.7 + i * 0.12) }; });
+          kids.forEach(function (k, i) { k.mode = 'run'; k.circ = { x: gx, z: gzp, r: 0.85, a: i * 2.1 + Math.random() * 0.4, w: wdir * (2.7 + i * 0.12) }; k.root.position.set(gx + Math.cos(k.circ.a) * 0.85, 0.28, gzp + Math.sin(k.circ.a) * 0.85); });   // on the circle from the very first moment
         }
       }
       // pigeons pecking by the curb (they burst into the air when the runner gets close)
@@ -5192,7 +5198,7 @@
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
           if (sd.gz && gz > -100 && gz < 12) GZ.draw(sd, gz, dt, t); lifeCritters(sd, gz, dt, t); if (sd.live && gz > -96) animLive(sd, t);
-          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { if (bg.userData.lod) { bg.children[0].visible = gz >= -24; bg.children[1].visible = gz < -24; if (gz < -60) continue; } var bu = bg.userData.bob; var bw = t * 5.4 - bu * 0.95; bg.position.y = Math.pow(Math.abs(Math.sin(bw * 0.5)), 1.3) * (bu % 2 ? 0.26 : 0.17); bg.position.z = Math.sin(t * 1.9 + bu * 1.7) * 0.07; } }   // the fans jump up and down, each row out of step
+          if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { if (bg.userData.lod) { bg.children[0].visible = gz >= -24; bg.children[1].visible = gz < -24; if (gz < -60 || bg.userData.lod === 2) continue; } var bu = bg.userData.bob; var bw = t * 5.4 - bu * 0.95; bg.position.y = Math.pow(Math.abs(Math.sin(bw * 0.5)), 1.3) * (bu % 2 ? 0.26 : 0.17); bg.position.z = Math.sin(t * 1.9 + bu * 1.7) * 0.07; } }   // the fans jump up and down, each row out of step
           if (sd.nx && sd.nx.boat.visible) { sd.nx.boat.position.y = BOATY + Math.sin(t * 1.1 + sd.grp.id) * 0.07; sd.nx.boat.rotation.z = Math.sin(t * 0.9 + sd.grp.id) * 0.05; }   // boats ride the swell
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
             for (var wi = 0; wi < sd.nx.swim.length; wi++) { var sw = sd.nx.swim[wi]; if (!sw.g.visible) continue; sw.g.position.y = SEAY + 0.08 + Math.sin(t * 2.1 + sw.ph) * 0.05; sw.g.rotation.z = Math.sin(t * 3 + sw.ph) * 0.35; sw.g.rotation.x = Math.sin(t * 2.2 + sw.ph) * 0.12; }

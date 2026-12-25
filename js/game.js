@@ -72,7 +72,7 @@
     var len = Sfx.street(k, side * 0.55, 1 - Math.min(1, -z / 45)); if (!len) return false;
     CALLS.at[k] = r ? 'r' + world.rain.n : t; CALLS.next = t + len + (r ? 2.5 : 14); CALLS.n++; Voice.duck(len + 0.2, 0.35); return true;
   };
-  scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
+  scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { if (world) hideBehind(); Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
   /* ---------- soft shadows under everything that stands on the ground, plus wind, birds and petals (flora.js) ---------- */
@@ -934,6 +934,12 @@
   function drawFrame() {
     if (G.state === 'menu' && HOME.warm > 0) { HOME.warm--; tinyDraw(); }
     renderer.render(scene, camera);
+  }
+  /* pavements that have already passed the camera are not drawn (their wide outlines used to slip through the renderer's own check) */
+  var bhD = new T.Vector3();
+  function hideBehind() {
+    var fwd = G.state === 'playing' && camera.getWorldDirection(bhD).z < -0.75, L = world.segs;
+    for (var i = 0; i < L.length; i++) L[i].grp.visible = !(fwd && L[i].grp.position.z - Ent.SEG / 2 - 0.4 > camera.position.z);
   }
   function tinyDraw() {                                            // draw the street into one pixel: uploads whatever changed in it
     var ly = camera.layers.mask; camera.layers.set(0); renderer.getViewport(_pv); renderer.setViewport(0, 0, 1, 1);
@@ -2910,29 +2916,30 @@
     var raw = (now - last) / 1000; last = now;
     var dt = Math.min(0.05, raw);
     if (!G.manual) {
-      // adaptive resolution: drop pixel ratio when frames run long, bring it back when there is headroom
       if (G.pbSkip) G.pbSkip = false;                                   // the frame after a background pre-build is not a sign of a slow phone
       else G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08;
-      G.adT = (G.adT || 0) + raw;
+      if (G.pbSkip || raw > 0.25) G.pbSkip = false;                     // the frame after a background pre-build, or after coming back to the game, says nothing about the phone
+      else { G.adT = (G.adT || 0) + raw; G.qN = (G.qN || 0) + 1; }
       if (G.adT > 1.2) {
-        G.adT = 0; G.at30 = G.at30 || 0;
-        // each change reallocates the canvas (a small hitch), so step down quickly but only step back up after a calm spell,
-        // and wait longer after every drop so a phone sitting on the edge does not bounce up and down
-        G.upOk = (G.upOk || 0) - 1.2;
+        /* Sharpness is only given up when giving it up really makes the game faster. When the pace drops, one lower setting is tried and timed:
+           no clear gain (battery saver holding 30 pictures a second, a phone busy with something else) -> the full sharpness comes straight back.
+           A lower setting that did help is not for ever either: every so often the sharper one is tried again and kept if the pace holds. */
+        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.024, 0.024, 0.034, 0.042];
         var setPr = function (v) { G.pr = v; renderer.setPixelRatio(v); renderer.setSize(window.innerWidth, window.innerHeight, false); };
-        /* a phone held at 30 pictures a second (battery saver) is not a slow phone: at the lowest resolution it still shows a steady 1/30 s.
-           Then sharpness costs nothing, so it is brought back step by step for as long as the pace holds. */
-        var at30 = G.ft > 0.0305 && G.ft < 0.0355;
-        if (G.cap30 && G.ft < 0.0265) { G.cap30 = 0; G.at30 = 0; }                                             // battery saver switched off
-        if (G.cap30) {
-          if (G.ft > 0.038 && G.pr > 0.8) { setPr(Math.max(0.8, G.pr - 0.2)); G.cap30 = 2; }                     // too much: one step back and stay there
-          else if (G.cap30 === 1 && at30 && G.pr < G.prMax && ++G.at30 >= 2) { G.at30 = 0; setPr(Math.min(G.prMax, G.pr + 0.2)); }
-        }
-        else if (G.ft > 0.024 && G.pr > 0.8) { G.drops = (G.drops || 0) + 1; G.upOk = Math.min(60, 6 * G.drops); G.calm = 0; G.at30 = 0; setPr(Math.max(0.8, G.pr - 0.2)); }
-        else if (at30 && G.pr <= 0.8 && G.prMax > 0.8) { if (++G.at30 >= 3) { G.at30 = 0; G.cap30 = 1; } }
-        else if (G.ft > 0.042 && G.pr > 0.65) { G.drops = (G.drops || 0) + 1; G.upOk = 30; G.at30 = 0; setPr(0.65); }    // a very weak phone: smooth comes before sharp
-        else if (G.ft < 0.0175 && G.pr < G.prMax) { G.calm = (G.calm || 0) + 1; if (G.calm >= 3 && G.upOk <= 0) { G.calm = 0; setPr(Math.min(G.prMax, G.pr + 0.1)); } }
-        else G.calm = 0;
+        var at = 0; while (at < 4 && G.pr < lv[at] - 0.01) at++;
+        Q.wait -= G.adT; Q.up -= G.adT; G.adT = 0; G.qN = 0;
+        if (Q.trial) {
+          if (Q.trial === 1) {                                                                          // went lower: was it worth it?
+            if (qms <= Q.ms * 0.85) { Q.up = Q.upW; Q.bad = 0; Q.trial = 0; }
+            else if (at - Q.from < 2 && at < 4 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) setPr(lv[at + 1]);         // not yet: one more notch before giving up
+            else { setPr(lv[Q.from]); Q.bad = Q.ms; Q.wait = Q.pause = Math.min(300, (Q.pause || 45) * 2); Q.trial = 0; }
+          }
+          else { if (qms > 0.0215 && qms > Q.ms * 1.12) { setPr(lv[Q.from]); Q.upW = Math.min(180, Q.upW * 2); Q.up = Q.upW; }                                                     // went sharper: did it hold?
+            else Q.up = 5; Q.trial = 0; }
+          Q.slow = 0;
+        } else if (at < 4 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) {
+          if (++Q.slow >= 2 && Q.wait <= 0) { Q.trial = 1; Q.ms = qms; Q.from = at; setPr(lv[at + 1]); }                                                       // two slow readings in a row, not one hiccup
+        } else { Q.slow = 0; if (at > 0 && Q.up <= 0) { Q.trial = 2; Q.ms = qms; Q.from = at; setPr(lv[at - 1]); } }
       }
       step(dt);
       if (!G.prebuilt) {
