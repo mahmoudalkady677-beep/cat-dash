@@ -18,7 +18,7 @@
     'EQUIPPED': 'مُجهَّز', 'SELECT': 'اختيار', 'CONFIRM?': 'تأكيد؟', 'MAXED': 'أقصى مستوى', 'POWER-UPS': 'الدعمات', 'Longer power-ups, level by level.': 'دعمات أطول مع كل مستوى.',
     'MAGNET': 'المغناطيس', '2X SCORE': 'سكور ×2', '2X SCORE!': 'سكور ×2!', 'SHIELD': 'الدرع', 'SUPER SNEAKERS': 'الحذاء السريع', 'MEOW': 'مياو',
     /* leaderboard */
-    'LEADERBOARD': 'المتصدرين', 'WORLD': 'العالم', 'MY RUNS': 'جولاتي',
+    'LEADERBOARD': 'المتصدرين', 'GIFT': 'هدية', 'ALBUM': 'الألبوم', 'DAILY GIFT': 'هدية كل يوم', 'PHOTO ALBUM': 'ألبوم مصر', 'WORLD': 'العالم', 'MY RUNS': 'جولاتي',
     /* missions */
     'SCORE MULTIPLIER': 'مضاعف النقاط', 'NEXT': 'التالي', 'Finish all 3 to raise your score multiplier forever.': 'خلّص التلاتة وارفع مضاعف نقاطك للأبد.',
     'or': 'أو', 'coins': 'عملة',

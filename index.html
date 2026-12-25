@@ -91,6 +91,8 @@
     <p id="tagline" class="hidden"></p>
     <button id="homePrev" class="home-ar l" aria-label="Previous hero"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="homeNext" class="home-ar r" aria-label="Next hero"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="btnGift" class="home-side l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM4.500 13.500h6V21h-6zM13.500 13.500h6V21h-6z" fill="currentColor"/><path d="M12 8C8 8 6 6.500 6.500 4.500S10.500 3 12 8c1.500-5 5-5.500 5.500-3.500S16 8 12 8zM12 8v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>GIFT</span><i class="dot"></i></button>
+    <button id="btnAlbum" class="home-side r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM5 7v8l4-4 3.500 3.500L16 11l3 3V7z" fill="currentColor" fill-rule="evenodd"/><circle cx="15.500" cy="9" r="1.300" fill="currentColor"/></svg><span>ALBUM</span><i class="dot"></i></button>
     <div class="home-bottom" id="homeBottom">
       <button id="homeTag" class="home-tag"><b></b><small></small></button>
       <button id="btnPlay" class="home-play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>PLAY</span></button>
@@ -182,6 +184,27 @@
       <button id="btnBoardBack" class="ui-btn big">BACK</button>
     </div>
   </section>
+  <section id="screen-gift" class="screen hidden center">
+    <div class="panel">
+      <h3>DAILY GIFT</h3>
+      <div id="giftDays"></div>
+      <p class="hint" id="giftMsg"></p>
+      <button id="btnGiftTake" class="ui-btn big"></button>
+      <button id="btnGiftBack" class="pn-x" aria-label="Close">✕</button>
+    </div>
+  </section>
+
+  <section id="screen-album" class="screen hidden center">
+    <div class="panel album-panel">
+      <h3>PHOTO ALBUM</h3>
+      <p class="hint" id="albMsg"></p>
+      <div id="albGrid"></div>
+      <button id="albPrize" class="ui-btn go"></button>
+      <button id="btnAlbumBack" class="ui-btn big">BACK</button>
+      <button id="albBig"><img alt=""><b></b><small></small></button>
+    </div>
+  </section>
+
   <section id="screen-missions" class="screen hidden center">
     <div class="panel">
       <h3>MISSIONS</h3>

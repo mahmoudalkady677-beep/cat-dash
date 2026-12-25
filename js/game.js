@@ -29,6 +29,10 @@
   if (!save.heroRuns || typeof save.heroRuns !== 'object' || Array.isArray(save.heroRuns)) save.heroRuns = {};
   if (!Array.isArray(save.missions)) save.missions = null;
   if (!Array.isArray(save.boardC)) save.boardC = []; save.boardC = save.boardC.filter(function (e) { return e && +e.s > 0; }).slice(0, 10).map(function (e) { return { n: String(e.n || '').slice(0, 30), s: Math.floor(+e.s), d: Math.floor(+e.d) || 0, st: Math.max(0, Math.floor(+e.st) || 0), t: +e.t || 0 }; }); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
+  /* daily gift: g.n = days taken in this round of seven, g.last = the local day of the last one. photo album: the places reached so far */
+  save.gift = save.gift && typeof save.gift === 'object' ? { n: Math.max(0, Math.min(7, Math.floor(+save.gift.n) || 0)), last: /^\d{4}-\d\d-\d\d$/.test(save.gift.last) ? save.gift.last : '' } : { n: 0, last: '' };
+  if (!Array.isArray(save.album)) { save.album = []; var far = save.boardC.reduce(function (m, e) { return Math.max(m, Math.min(14, e.st)); }, -1); for (var ai = 0; ai <= far; ai++) save.album.push(ai); }   // players from before the album keep the places they had already reached
+  save.album = save.album.filter(function (v, i, a) { return v === Math.floor(v) && v >= 0 && v < 15 && a.indexOf(v) === i; });
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -434,7 +438,7 @@
   function skinById(id) { for (var i = 0; i < Ent.SKINS.length; i++) if (Ent.SKINS[i].id === id) return Ent.SKINS[i]; return Ent.SKINS[0]; }
     function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
     Ent.applySkin(runner.cat, skinById(save.skin)); Ent.applyRunner(runner, runnerById(save.runner));
-    $('totalCoins').textContent = fmt(save.coins); $('bestScore').textContent = fmt(save.high); $('mScoreMult').textContent = 'x' + save.pm;
+    $('totalCoins').textContent = fmt(save.coins); $('bestScore').textContent = fmt(save.high); sideDots(); $('mScoreMult').textContent = 'x' + save.pm;
     homeCat(); homeShow(save.runner); HOME.frame = null;
   }
 
@@ -510,7 +514,7 @@
   }
 
   /* ---------- UI plumbing ---------- */
-  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), board: $('screen-board'), record: $('screen-record') };
+  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), board: $('screen-board'), gift: $('screen-gift'), album: $('screen-album'), record: $('screen-record') };
   function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); if (name !== null && name !== 'pause') { $('letters').classList.add('hidden'); $('scooterBar').classList.add('hidden'); } }
   var toastEl = $('toast');
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -560,7 +564,7 @@
     if (cur !== G.stage) {
       G.stage = cur; G.stageMax = Math.max(G.stageMax, cur);
       var nm = Ent.STAGE_NAMES[cur], el = $('stageBan');
-      if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+      if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1) + (albumAdd(cur) ? L(' · صورة جديدة 📷', ' · NEW PHOTO 📷') : ''); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
       if (si > 0) Sfx.power();
       if (EV_PLACE[cur]) evWant(EV_PLACE[cur], 17, 1.2);
     }
@@ -1737,7 +1741,7 @@
   window.addEventListener('popstate', function () {
     if (!backArmed) return; backArmed = false;
     if (G.state === 'playing') { pause(); return; }
-    var open = [['screen-legal', 'legalBack'], ['screen-settings', 'setBack'], ['screen-missions', 'btnMissionsBack'], ['screen-board', 'btnBoardBack'], ['screen-shop', 'btnShopBack'], ['screen-over', 'btnHome']];
+    var open = [['screen-legal', 'legalBack'], ['screen-settings', 'setBack'], ['screen-missions', 'btnMissionsBack'], ['screen-board', 'btnBoardBack'], ['screen-gift', 'btnGiftBack'], ['screen-album', 'btnAlbumBack'], ['screen-shop', 'btnShopBack'], ['screen-over', 'btnHome']];
     for (var i = 0; i < open.length; i++) if (!$(open[i][0]).classList.contains('hidden')) { $(open[i][1]).click(); return; }
     toast(L('اضغط رجوع تاني للخروج', 'Press back again to exit'), true);
   });
@@ -1990,6 +1994,55 @@
   btn('boardMore', function () { Sfx.click(); boardMore = !boardMore; paintBoard(); });
   btn('btnBoardBack', function () { Sfx.click(); persist(); showScreen('start'); });
   if ($('boardNick')) $('boardNick').addEventListener('input', function () { save.nick = this.value.replace(/[<>&"]/g, '').slice(0, 30); persist(); paintBoard(); });
+  /* ---------- daily gift ---------- */
+  var GIFTS = [200, 300, 400, 500, 700, 1000, 2500], ALBUM_PRIZE = 5000;
+  function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function giftReady() {
+    var today = dayKey(new Date()), tm = new Date(); tm.setDate(tm.getDate() + 1);
+    if (save.gift.last > dayKey(tm)) { save.gift.last = today; persist(); }   // the clock had been set ahead: carry on from tomorrow instead of locking the gift
+    return today > save.gift.last;
+  }
+  function sideDots() {
+    $('btnGift').classList.toggle('on', giftReady());
+    $('btnAlbum').classList.toggle('on', save.album.length >= 15 && !save.albumPaid);
+  }
+  function paintGift() {
+    var ready = giftReady(), n = ready && save.gift.n >= 7 ? 0 : save.gift.n;
+    $('giftDays').innerHTML = GIFTS.map(function (v, i) {
+      return '<div class="gd' + (i < n ? ' got' : i === n && ready ? ' now' : '') + (i === 6 ? ' last' : '') + '"><small>' + L('يوم ', 'Day ') + (i + 1) + '</small><i class="coin-ic"></i><b>' + fmt(v) + '</b>' + (i < n ? '<em>✓</em>' : '') + '</div>';
+    }).join('');
+    $('giftMsg').textContent = ready ? L('هدية النهارده مستنياك!', 'Today’s gift is waiting!') : L('خدت هدية النهارده. تعالى بكرة تاخد اللي بعدها!', 'You have today’s gift. Come back tomorrow for the next one!');
+    $('btnGiftTake').textContent = ready ? L('خد الهدية', 'Take it') : L('رجوع', 'Back');
+  }
+  btn('btnGift', function () { Sfx.click(); paintGift(); showScreen('gift'); });
+  btn('btnGiftBack', function () { Sfx.click(); sideDots(); showScreen('start'); });
+  btn('btnGiftTake', function () {
+    if (!giftReady()) { $('btnGiftBack').click(); return; }
+    if (save.gift.n >= 7) save.gift.n = 0;
+    save.coins += GIFTS[save.gift.n]; save.gift.n++; save.gift.last = dayKey(new Date()); persist();
+    Sfx.fanfare(); buzz([30, 30, 60]); $('totalCoins').textContent = fmt(save.coins); paintGift(); sideDots();
+  });
+  /* ---------- photo album: one picture for each place, kept the first time it is reached ---------- */
+  function albumAdd(st) { if (save.album.indexOf(st) >= 0) return false; save.album.push(st); persist(); return true; }
+  function paintAlbum() {
+    var n = save.album.length, full = n >= 15;
+    $('albMsg').textContent = full ? L('جمعت الـ 15 مكان كلهم!', 'You found all 15 places!') : L('معاك ' + n + ' من 15 · كمّلهم وخد ' + fmt(ALBUM_PRIZE) + ' عملة', n + ' of 15 · find them all for ' + fmt(ALBUM_PRIZE) + ' coins');
+    $('albGrid').innerHTML = Ent.STAGE_NAMES.map(function (nm, i) {
+      var got = save.album.indexOf(i) >= 0;
+      return '<button class="alb' + (got ? '' : ' no') + '" data-i="' + i + '"' + (got ? '' : ' disabled') + '><span class="ph">' + (got ? '<img src="img/alb-' + i + '.webp" width="480" height="300" alt="">' : '<b>' + L('؟', '?') + '</b><small>' + fmt(i * STAGE_LEN) + L(' م', ' m') + '</small>') + '</span><span class="nm">' + L(nm[0], nm[1]) + '</span></button>';
+    }).join('');
+    $('albPrize').style.display = full && !save.albumPaid ? '' : 'none'; $('albPrize').textContent = L('خد ' + fmt(ALBUM_PRIZE) + ' عملة', 'Take ' + fmt(ALBUM_PRIZE) + ' coins');
+    $('albBig').classList.remove('show');
+  }
+  btn('btnAlbum', function () { Sfx.click(); paintAlbum(); showScreen('album'); $('albGrid').scrollTop = 0; });
+  btn('btnAlbumBack', function () { Sfx.click(); if ($('albBig').classList.contains('show')) { $('albBig').classList.remove('show'); return; } sideDots(); showScreen('start'); });
+  btn('albBig', function () { Sfx.click(); $('albBig').classList.remove('show'); });
+  btn('albPrize', function () { if (save.albumPaid || save.album.length < 15) return; save.albumPaid = true; save.coins += ALBUM_PRIZE; persist(); Sfx.fanfare(); buzz([40, 40, 80]); $('totalCoins').textContent = fmt(save.coins); toast('+' + fmt(ALBUM_PRIZE), true); paintAlbum(); });
+  $('albGrid').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.alb:not(.no)'); if (!b) return; Sfx.click(); var i = +b.dataset.i, nm = Ent.STAGE_NAMES[i], big = $('albBig');
+    big.querySelector('img').src = 'img/alb-' + i + '.webp'; big.querySelector('b').textContent = L(nm[0], nm[1]); big.querySelector('small').textContent = L('اضغط للرجوع', 'Tap to go back'); big.classList.add('show');
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) sideDots(); });   // left open overnight: the new gift shows by itself
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
   btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
   function refreshSoundBtns() {
