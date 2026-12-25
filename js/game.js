@@ -59,9 +59,9 @@
   Ent.onFlock = function (n) { if ((G.state === 'playing' || G.state === 'intro') && G.t - (G.lastFlutter == null ? -99 : G.lastFlutter) > 8) { G.lastFlutter = G.t; Sfx.flutter(n); } };   // pigeons bursting into the air as the runner nears
   /* voices of the street: a few seconds of quiet between any two, the same call not again for over a minute, each rain line once in a shower */
   var CALLS = { rain: { mother: 1, boy_yes: 1, boy_play: 1, man_rain: 1, lady_rain: 1, cover: 1 }, at: {}, next: 0, n: 0 };
-  function callsReset() { CALLS.at = {}; CALLS.next = 6; }
+  function callsReset() { CALLS.at = {}; CALLS.next = 0; }
   Ent.onCall = function (k, side, z, reply) {
-    var r = CALLS.rain[k], t = G.t; if (G.state !== 'playing' || TUT.on || Sfx.muted) return false;
+    var r = CALLS.rain[k], t = G.t; if (G.state !== 'playing' || TUT.on || Sfx.muted || t < 60) return false;                     // the first minute of a run belongs to the runner alone
     if (CALLS.at[k] != null && (r ? CALLS.at[k] === 'r' + world.rain.n : t - CALLS.at[k] < 75)) return false;
     if (!reply && (world.rain.hold > 0 || t < CALLS.next || G.sayT > 42.5)) return false;                     // the hero is about to speak: leave him the floor
     var len = Sfx.street(k, side * 0.55, 1 - Math.min(1, -z / 45)); if (!len) return false;
