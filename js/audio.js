@@ -23,7 +23,7 @@
         for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         this.noiseBuf = b;
       } catch (e) { this.ctx = null; }
-      this._decode();
+      this._decode(); this._decodeMoves();
       for (var ck in this._chantRaw) this._decodeChant(ck);
       for (var ck in this._catRaw) this._decodeCat(ck);                         // decode every cat voice / catchphrase up front
     },
@@ -87,10 +87,10 @@
       src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
     },
 
-    whoosh: function () { this.noise(0.2, { f0: 500, f1: 2400, q: 0.9, vol: 0.22, attack: 0.05 }); },
-    jump: function () { this.noise(0.14, { f0: 600, f1: 1800, vol: 0.14, attack: 0.03 }); this.tone(280, 0.16, { to: 620, type: 'triangle', vol: 0.2 }); },
-    slide: function () { this.noise(0.28, { type: 'lowpass', f0: 1800, f1: 260, q: 0.7, vol: 0.28, attack: 0.03 }); },
-    land: function () { this.tone(110, 0.1, { to: 55, vol: 0.25 }); this.noise(0.07, { type: 'lowpass', f0: 500, f1: 150, vol: 0.12 }); },
+    whoosh: function () { if (this.mv('whoosh', 1, 0.95 + Math.random() * 0.1)) return; this.noise(0.2, { f0: 500, f1: 2400, q: 0.9, vol: 0.22, attack: 0.05 }); },
+    jump: function () { if (this.mv('jump', 1, 0.97 + Math.random() * 0.06)) return; this.noise(0.14, { f0: 600, f1: 1800, vol: 0.14, attack: 0.03 }); this.tone(280, 0.16, { to: 620, type: 'triangle', vol: 0.2 }); },
+    slide: function () { if (this.mv('slide')) return; this.noise(0.28, { type: 'lowpass', f0: 1800, f1: 260, q: 0.7, vol: 0.28, attack: 0.03 }); },
+    land: function () { if (this.mv('land', 1, 0.95 + Math.random() * 0.1)) return; this.tone(110, 0.1, { to: 55, vol: 0.25 }); this.noise(0.07, { type: 'lowpass', f0: 500, f1: 150, vol: 0.12 }); },
     coin: function (n) {                   // pentatonic chime that climbs one step for every coin in an unbroken chain (n = chain length so far, 0-based)
       if (!this.ctx) return;
       var now = this.ctx.currentTime, step;
@@ -99,6 +99,9 @@
       this.lastCoinT = now;
       var pent = [0, 2, 4, 7, 9], semis = pent[step % 5] + 12 * Math.floor(step / 5);
       var f = 622 * Math.pow(2, semis / 12);
+      if (this.mv('coin', 1, Math.pow(2, step * 0.35 / 12))) {                              // the real coin ring lifts a little, a soft bell under it carries the climbing tune
+        this.tone(f, 0.16, { type: 'sine', vol: 0.07 }); this.tone(f * 2, 0.2, { type: 'sine', vol: 0.06, delay: 0.02 }); return;
+      }
       this.tone(f, 0.15, { type: 'square', vol: 0.07, to: f * 1.012 });
       this.tone(f * 2, 0.22, { type: 'sine', vol: 0.13, delay: 0.03 });
       if (step >= 10) this.tone(f * 3, 0.16, { type: 'triangle', vol: 0.05, delay: 0.06 });   // long chains get a sparkle on top
@@ -157,6 +160,7 @@
       this.tone(f * 1.5, 0.18, { type: 'sine', vol: 0.16, delay: 0.09 });
     },
     power: function () {
+      if (this.mv('power')) return;
       var n = [523, 659, 784, 1047, 1319];
       for (var i = 0; i < n.length; i++) this.tone(n[i], 0.22, { type: 'triangle', vol: 0.2, delay: i * 0.065 });
       this.tone(2093, 0.4, { vol: 0.08, delay: 0.3 });
@@ -201,6 +205,46 @@
       var bad = function () { self._decoding = false; self.packFail = true; };
       try { var pr = c.decodeAudioData(ab.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
     },
+    /* ---------- recorded movement / coin / menu sounds: one small mp3 with every clip back to back (sfx/moves.mp3) ----------
+       every sound below keeps its synthesised version as the fallback while this file is still loading */
+    MV: ['click', 'jump', 'land', 'slide', 'whoosh', 'stumble', 'crash', 'coin', 'buy', 'photo', 'power', 'gift', 'record', 'road0', 'road1', 'road2', 'road3', 'sand0', 'sand1', 'sand2', 'sand3'],
+    MVO: [0.05, 0.2639, 0.5893, 0.8599, 1.3949, 1.6355, 1.8811, 2.6206, 3.1588, 3.7318, 4.0155, 4.9795, 6.4923, 8.6186, 8.9086, 9.1986, 9.4886, 9.7786, 10.0686, 10.3586, 10.6486],
+    MVL: [0.094, 0.205, 0.151, 0.415, 0.121, 0.126, 0.62, 0.418, 0.453, 0.164, 0.844, 1.393, 2.006, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17],
+    MVG: [0.121, 0.297, 0.404, 0.285, 0.138, 0.6, 0.541, 0.227, 0.522, 0.392, 0.297, 0.768, 0.421, 0.159, 0.154, 0.159, 0.147, 0.122, 0.087, 0.1, 0.101],
+    mvBuf: null, mvDelay: 0, _mvRaw: null, _mvBusy: false,
+    loadMoves: function (url) {
+      var self = this; if (this._mvAsked) return; this._mvAsked = true;
+      try { fetch(url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._mvRaw = b; self._decodeMoves(); }).catch(function () { self._mvAsked = false; }); } catch (e) {}
+    },
+    _decodeMoves: function () {
+      var self = this, c = this.ctx; if (!c || !this._mvRaw || this._mvBusy || this.mvBuf) return;
+      this._mvBusy = true;
+      var ok = function (buf) {              // same trick as the other pack: find the first click to learn how much silence the decoder added
+        var d = buf.getChannelData(0), sr = buf.sampleRate, end = Math.min(d.length, (sr * 0.2) | 0), pk = 0, i;
+        for (i = 0; i < end; i++) pk = Math.max(pk, Math.abs(d[i]));
+        for (i = 0; i < end; i++) if (Math.abs(d[i]) > pk * 0.04) break;
+        self.mvDelay = Math.max(0, Math.min(0.12, i / sr - 0.0515)); self.mvBuf = buf; self._mvBusy = false; self._mvRaw = null;
+      }, bad = function () { self._mvBusy = false; };
+      try { var pr = c.decodeAudioData(this._mvRaw.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+    },
+    /* play one recorded clip; false = not loaded yet, use the synthesised one */
+    mv: function (name, vol, rate, delay) {
+      var c = this.ctx, i = this.MV.indexOf(name); if (!c || !this.mvBuf || i < 0) return false;
+      if (this.muted) return true;
+      var src = c.createBufferSource(), g = c.createGain();
+      src.buffer = this.mvBuf; src.playbackRate.value = rate || 1; g.gain.value = this.MVG[i] * (vol == null ? 1 : vol);
+      src.connect(g); g.connect(this.master);
+      src.start(c.currentTime + (delay || 0), this.MVO[i] + this.mvDelay, this.MVL[i] + 0.03);
+      return true;
+    },
+    _stepN: 0,
+    step: function (sand) {                  // one footfall, called when a shoe touches the ground: never the same clip twice in a row
+      this._stepN = (this._stepN + 1 + (Math.random() < 0.4 ? 1 : 0)) % 4;
+      this.mv((sand ? 'sand' : 'road') + this._stepN, 0.85 + Math.random() * 0.3, 0.94 + Math.random() * 0.12);
+    },
+    photo: function () { if (!this.mv('photo')) this.power(); },
+    gift: function () { if (!this.mv('gift')) this.fanfare(); },
+    stumble: function () { if (!this.mv('stumble')) this.crash(); },
     has: function () { return !!this.pack; },
     /* play one slot: o = { vol, rate, delay, dest, len } ; returns the source or null */
     play: function (name, o) {
@@ -498,6 +542,7 @@
     growl: function () { if (this.has() && !this.muted) this.play('growl', { vol: 0.8, rate: 0.95 }); },
 
     crash: function () {
+      if (this.mv('crash')) return;
       this.noise(0.5, { type: 'lowpass', f0: 900, f1: 90, q: 0.8, vol: 0.7, attack: 0.005 });
       this.tone(130, 0.4, { to: 38, vol: 0.55, attack: 0.005 });
     },
@@ -540,13 +585,14 @@
       this.tone(160, 0.5, { to: 700, type: 'sawtooth', vol: 0.2, filter: 'lowpass', ff: 2000 });
       this.noise(0.5, { f0: 300, f1: 3000, vol: 0.25 });
     },
-    click: function () { this.tone(660, 0.07, { type: 'triangle', vol: 0.18 }); },
+    click: function () { if (this.mv('click')) return; this.tone(660, 0.07, { type: 'triangle', vol: 0.18 }); },
     fanfare: function () {                 // missions complete: bright rising arpeggio + sparkle
+      if (this.mv('record')) return;
       var n = [523, 659, 784, 1047, 1319];
       for (var i = 0; i < n.length; i++) this.tone(n[i], 0.28, { type: 'triangle', vol: 0.22, delay: i * 0.09 });
       this.tone(1568, 0.7, { type: 'sine', vol: 0.18, delay: 0.5 }); this.tone(2093, 0.8, { type: 'sine', vol: 0.12, delay: 0.62 });
     },
-    buy: function () { this.tone(880, 0.09, { type: 'triangle', vol: 0.2 }); this.tone(1320, 0.16, { type: 'triangle', vol: 0.2, delay: 0.08 }); },
+    buy: function () { if (this.mv('buy')) return; this.tone(880, 0.09, { type: 'triangle', vol: 0.2 }); this.tone(1320, 0.16, { type: 'triangle', vol: 0.2, delay: 0.08 }); },
     deny: function () { this.tone(180, 0.18, { type: 'square', vol: 0.12, to: 120 }); },
     gameover: function () {
       var n = [392, 330, 262, 196];

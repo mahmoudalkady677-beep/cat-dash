@@ -18,6 +18,9 @@ All sounds are packed into `sfx/sounds.mp3` (trimmed, filtered and level-matched
 The Oculus barks (CC BY 4.0) need credit; it is shown on the start screen. The per-cat clips were trimmed, filtered, lightly denoised and peak-normalised; they are played at their natural speed.
 "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0. Files were trimmed and converted.
 
+## Movement, coin and menu sounds
+- `sfx/moves.mp3` (steps, jump, landing, slide, side step, stumble, crash, coin, button, purchase, photo, power-up, gift, record) was generated with ElevenLabs sound effects in December 2026 on the project owner's paid Starter plan, then trimmed and level-matched.
+
 ## Character catchphrases
 - Every voice (`sfx/voice-*.mp3`) was generated with ElevenLabs text-to-speech (Eleven v3) in December 2026 on the project owner's paid Starter plan, which includes a commercial licence. The earlier clips, made on a free plan, were all removed.
 - Heroes: "Ziad" (kid), "Farida" (aria), "Mostafa" (leo), "Ghozlan" (maya), "Nadia" (nova), "Gamal" (dash).

@@ -562,10 +562,10 @@
     if (ws !== world.stage()) world.setStage(ws);
     var si = Math.floor(G.dist / STAGE_LEN), cur = si % n;
     if (cur !== G.stage) {
-      G.stage = cur; G.stageMax = Math.max(G.stageMax, cur);
+      G.stage = cur; G.stageMax = Math.max(G.stageMax, cur); var newPic = albumAdd(cur);
       var nm = Ent.STAGE_NAMES[cur], el = $('stageBan');
-      if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1) + (albumAdd(cur) ? L(' · صورة جديدة 📷', ' · NEW PHOTO 📷') : ''); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
-      if (si > 0) Sfx.power();
+      if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1) + (newPic ? L(' · صورة جديدة 📷', ' · NEW PHOTO 📷') : ''); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+      if (newPic && si > 0) Sfx.photo(); else if (si > 0) Sfx.power();
       if (EV_PLACE[cur]) evWant(EV_PLACE[cur], 17, 1.2);
     }
   }
@@ -2020,7 +2020,7 @@
     if (!giftReady()) { $('btnGiftBack').click(); return; }
     if (save.gift.n >= 7) save.gift.n = 0;
     save.coins += GIFTS[save.gift.n]; save.gift.n++; save.gift.last = dayKey(new Date()); persist();
-    Sfx.fanfare(); buzz([30, 30, 60]); $('totalCoins').textContent = fmt(save.coins); paintGift(); sideDots();
+    Sfx.gift(); buzz([30, 30, 60]); $('totalCoins').textContent = fmt(save.coins); paintGift(); sideDots();
   });
   /* ---------- photo album: one picture for each place, kept the first time it is reached ---------- */
   function albumAdd(st) { if (save.album.indexOf(st) >= 0) return false; save.album.push(st); persist(); return true; }
@@ -2365,7 +2365,7 @@
     if (G.dogTimer > 0) { gameOver(); return; }     // a car / van / ambulance / fire truck is instant death (the dogs jump on him); a small obstacle is only a stumble
     // stumble: dogs catch up for a few seconds
     G.stumbles++; P.stumbleT = 0.5; P.invuln = 1.4; G.dogTimer = 5.0; G.speedMul = 0.66; G.whisk = 0; G.whiskT = 0; G.shake = 0.8; G.bubbleT = 0.5; G.barkDog = 0; dogs[0].barkT = dogs[1].barkT = 0.5; G.barkT = 0.95;
-    flash(true); Sfx.crash(); Sfx.meow(false); Sfx.bark(true); buzz(80); setTimeout(stumbleLine, 350); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
+    flash(true); Sfx.stumble(); Sfx.meow(false); Sfx.bark(true); buzz(80); setTimeout(stumbleLine, 350); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
   }
 
   /* ---------- update ---------- */
@@ -2624,7 +2624,8 @@
     if (G.state === 'intro') { if (!IN.rescue) poseIntro(t); } else if (G.state === 'story') poseStory();
     if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
-      var fx = P.x + (runner._step % 2 ? 0.16 : -0.16);
+      var fx = P.x + (runner._step % 2 ? 0.16 : -0.16), stg = world.stage();
+      if (P.slideT <= 0 && HV.k < 0.3) Sfx.step(P.y < 0.2 && (stg === 3 || stg === 6 || stg === 12 || stg === 14));        // sand in the fields, at the pyramids, Luxor and Aswan
       dust.burst(fx, 0.08, 0.25, 0xcdbfa6, 2 + (G.speed > 24 ? 1 : 0), 1.1, 1.0);
     }
     if (G.state === 'playing' && P.slideT > 0 && P.grounded && Math.random() < 0.7) dust.burst(P.x, 0.08, -0.3, 0xcdbfa6, 1, 1.6, 0.8);
@@ -2880,7 +2881,7 @@
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
   Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
-  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
+  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadMoves('sfx/moves.mp3'); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
   requestAnimationFrame(frame);
 
   /* test hook, only on the developer's own computer: on the live site nobody can reach the coins, the save or the game state through it */
