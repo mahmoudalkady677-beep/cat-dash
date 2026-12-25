@@ -26,6 +26,7 @@
   ['magnet', 'shield', 'sneakers', 'meow', 'hover', 'dbl'].forEach(function (k) { save.up[k] = Math.max(0, Math.min(5, Math.floor(save.up[k]) || 0)); });
   save.pm = Math.max(1, Math.min(10, Math.floor(save.pm) || 1));
   save.coins = Math.max(0, Math.floor(+save.coins) || 0); save.high = Math.max(0, Math.floor(+save.high) || 0); save.highCoins = Math.max(0, Math.floor(+save.highCoins) || 0);   // a damaged save never shows NaN or negative coins
+  ['volM', 'volF'].forEach(function (k) { save[k] = typeof save[k] === 'number' && save[k] >= 0 && save[k] <= 100 ? Math.round(save[k]) : 70; }); save.vib = save.vib !== false; save.fxOff = !!save.fxOff;
   if (!save.heroRuns || typeof save.heroRuns !== 'object' || Array.isArray(save.heroRuns)) save.heroRuns = {};
   if (!Array.isArray(save.missions)) save.missions = null;
   if (!Array.isArray(save.boardC)) save.boardC = []; save.boardC = save.boardC.filter(function (e) { return e && +e.s > 0; }).slice(0, 10).map(function (e) { return { n: String(e.n || '').slice(0, 30), s: Math.floor(+e.s), d: Math.floor(+e.d) || 0, st: Math.max(0, Math.floor(+e.st) || 0), t: +e.t || 0 }; }); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
@@ -532,7 +533,7 @@
   var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), board: $('screen-board'), gift: $('screen-gift'), album: $('screen-album'), record: $('screen-record') };
   function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); if (name !== null && name !== 'pause') { $('letters').classList.add('hidden'); $('scooterBar').classList.add('hidden'); } }
   var toastEl = $('toast');
-  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  function buzz(ms) { try { if (save.vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function shareScore() {                   // "Challenge a Friend": best score + game link (share sheet, or copy to clipboard)
     var url = location.origin + location.pathname, best = Math.max(save.highCoins, Math.floor(G.runCoins || 0));
     var text = 'I collected ' + best + ' coins in one run of MeowRun: Street Escape! \uD83D\uDC31\uD83D\uDC15 Think you can beat me?';
@@ -1751,7 +1752,7 @@
   stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', function () { ptr = null; });
   ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(function (n) {
     stage.addEventListener(n, function (e) {
-      if (n === 'touchmove' && e.target.closest && e.target.closest('.carousel, .scrollable, .age-card')) return;   // let the shop cards (and lists) scroll natively
+      if (n === 'touchmove' && e.target.closest && e.target.closest('.carousel, .scrollable, .age-card') && !e.target.closest('.vol')) return;   // let the shop cards (and lists) scroll natively
       e.preventDefault();
     }, { passive: false });
   });
@@ -1768,7 +1769,7 @@
   window.addEventListener('popstate', function () {
     if (!backArmed) return; backArmed = false;
     if (G.state === 'playing') { pause(); return; }
-    var open = [['screen-legal', 'legalBack'], ['screen-settings', 'setBack'], ['screen-missions', 'btnMissionsBack'], ['screen-board', 'btnBoardBack'], ['screen-gift', 'btnGiftBack'], ['screen-album', 'btnAlbumBack'], ['screen-shop', 'btnShopBack'], ['screen-over', 'btnHome']];
+    var open = [['screen-legal', 'legalBack'], ['screen-name', 'nmBack'], ['screen-settings', 'setBack'], ['screen-missions', 'btnMissionsBack'], ['screen-board', 'btnBoardBack'], ['screen-gift', 'btnGiftBack'], ['screen-album', 'btnAlbumBack'], ['screen-shop', 'btnShopBack'], ['screen-over', 'btnHome']];
     for (var i = 0; i < open.length; i++) if (!$(open[i][0]).classList.contains('hidden')) { $(open[i][1]).click(); return; }
     toast(L('اضغط رجوع تاني للخروج', 'Press back again to exit'), true);
   });
@@ -1782,8 +1783,8 @@
   btn('btnPause', function () { Sfx.click(); pause(); });
   btn('btnResume', resume);
   refreshMissionUI();
-  function refreshMusicBtn() { $('btnMusic').textContent = save.music ? 'MUSIC: ON' : 'MUSIC: OFF'; $('btnMusic').classList.toggle('off', !save.music); }
-  btn('btnMusic', function () { save.music = !save.music; Music.setMuted(!save.music); persist(); refreshMusicBtn(); Sfx.click(); });
+  function refreshMusicBtn() { var on = !save.muted && !!save.music; $('btnMusic').textContent = on ? 'MUSIC: ON' : 'MUSIC: OFF'; $('btnMusic').classList.toggle('off', !on); }
+  btn('btnMusic', function () { setMusicOn(!musicOn()); Sfx.click(); });
   btn('btnQuit', function () { Sfx.click(); goMenu(); });
   btn('btnAgain', function () { Sfx.click(); stopContinueCountdown(); endTrial(); startRun(); });
   btn('btnHome', function () { Sfx.click(); stopContinueCountdown(); endTrial(); goMenu(); });
@@ -2073,11 +2074,23 @@
   btn('btnMissions', function () { Sfx.click(); refreshMissionUI(); showScreen('missions'); });
   btn('btnMissionsBack', function () { Sfx.click(); showScreen('start'); });
   function refreshSoundBtns() {
-    $('sndOn').style.display = save.muted ? 'none' : ''; $('sndOff').style.display = save.muted ? '' : 'none';
-    $('hudSndOn').style.display = save.muted ? 'none' : ''; $('hudSndOff').style.display = save.muted ? '' : 'none';
-    $('btnHudSound').classList.toggle('off', save.muted);
+    var off = !musicOn() && !fxOn(); $('sndOn').style.display = off ? 'none' : ''; $('sndOff').style.display = off ? '' : 'none';
+    $('hudSndOn').style.display = off ? 'none' : ''; $('hudSndOff').style.display = off ? '' : 'none';
+    $('btnHudSound').classList.toggle('off', off);
   }
-  function toggleSound() { save.muted = !save.muted; Sfx.setMuted(save.muted); persist(); refreshSoundBtns(); if (!save.muted) Sfx.click(); }
+  /* three switches: save.muted (the speaker button: everything), save.music and save.fxOff (settings), and a level for each */
+  function musicOn() { return !save.muted && !!save.music; }
+  function fxOn() { return !save.muted && !save.fxOff; }
+  function applySound() {
+    Sfx.setMuted(!fxOn()); Sfx.setLevels(save.volF, save.volM); Music.setMuted(!musicOn()); persist();
+    refreshSoundBtns(); refreshMusicBtn(); refreshSettings();
+  }
+  function setMusicOn(on) { if (on && save.muted) { save.muted = false; save.fxOff = true; } save.music = on; if (on && !save.volM) save.volM = 70; applySound(); }
+  function setFxOn(on) { if (on && save.muted) { save.muted = false; save.music = false; } save.fxOff = !on; if (on && !save.volF) save.volF = 70; applySound(); }
+  function toggleSound() {
+    if (!musicOn() && !fxOn()) { save.muted = false; if (!save.music && save.fxOff) { save.music = true; save.fxOff = false; } if (!save.volM && !save.volF) save.volM = save.volF = 70; } else save.muted = true;
+    applySound(); Sfx.click();
+  }
   btn('btnSound', toggleSound);
   /* Arabic / English: the start-screen tagline, the rescue cinematic's captions and the hero's shout */
   function applyLang() {
@@ -2091,6 +2104,8 @@
   /* ---------- v2 UI: settings, legal pages, age gate ---------- */
   function ov(id, on) { $(id).classList.toggle('hidden', !on); }
   var SET_ICO = {
+    vib: '<path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3zm.8 2.500v11h6.400v-11zM12 17.800a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM3.200 8H5v8H3.200zM19 8h1.800v8H19zM.500 10h1.700v4H.500zM21.800 10h1.700v4h-1.700z"/>',
+    name: '<path d="M12 12a4.800 4.800 0 1 0 0-9.600 4.800 4.800 0 0 0 0 9.600zm0 2c-4.600 0-8.600 2.300-8.600 5.600V21h17.200v-1.400c0-3.300-4-5.600-8.600-5.600z"/>',
     music: '<path d="M9 18.5a3 3 0 1 1-2-2.8V5.2l12-2.4v12.7a3 3 0 1 1-2-2.8V7.3L9 8.9z"/>',
     sound: '<path d="M3 9v6h4l5 4.5v-15L7 9zm11.5-.9v7.8a4.4 4.4 0 0 0 0-7.8zm0-4.3v2.1a6.6 6.6 0 0 1 0 12.2v2.1a8.6 8.6 0 0 0 0-16.4z"/>',
     lang: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15 15 0 0 0-1.4-3.5A8 8 0 0 1 18.9 8zM12 4.100c.8 1.200 1.500 2.500 1.900 3.900h-3.800c.4-1.400 1.100-2.700 1.900-3.900zM4.300 14a8 8 0 0 1 0-4h3.400a16 16 0 0 0 0 4zm.8 2h2.900c.3 1.200.8 2.400 1.400 3.500A8 8 0 0 1 5.100 16zM8 8H5.100a8 8 0 0 1 4.300-3.500A15 15 0 0 0 8 8zm4 11.900c-.8-1.200-1.500-2.500-1.900-3.900h3.800c-.4 1.400-1.100 2.700-1.900 3.900zm2.300-5.900H9.700a14 14 0 0 1 0-4h4.600a14 14 0 0 1 0 4zm.3 5.500c.6-1.100 1.100-2.300 1.400-3.500h2.900a8 8 0 0 1-4.300 3.500zm1.700-5.500a16 16 0 0 0 0-4h3.400a8 8 0 0 1 0 4z"/>',
@@ -2102,8 +2117,12 @@
   }
   function refreshSettings() {
     var onT = L('شغّالة', 'ON'), offT = L('مقفولة', 'OFF');
-    setRow('setMusic', 'music', L('الموسيقى', 'Music'), !!save.music, save.music ? onT : offT);
-    setRow('setSound', 'sound', L('المؤثرات الصوتية', 'Sound effects'), !save.muted, save.muted ? offT : onT);
+    setRow('setMusic', 'music', L('الموسيقى', 'Music'), musicOn(), musicOn() ? save.volM + '%' : offT);
+    setRow('setSound', 'sound', L('المؤثرات الصوتية', 'Sound effects'), fxOn(), fxOn() ? save.volF + '%' : offT);
+    [['volMusic', musicOn() ? save.volM : 0, L('درجة صوت الموسيقى', 'Music volume')], ['volSound', fxOn() ? save.volF : 0, L('درجة صوت المؤثرات', 'Effects volume')]].forEach(function (q) { var el = $(q[0]); el.style.setProperty('--v', q[1] / 100); el.setAttribute('aria-valuenow', q[1]); el.setAttribute('aria-label', q[2]); });
+    var canVib = !!navigator.vibrate && !/iPhone|iPad|iPod/.test(navigator.userAgent); $('setVib').hidden = !canVib; $('setGrid').classList.toggle('novib', !canVib);     // iPhones have no vibration for web games
+    setRow('setVib', 'vib', L('الاهتزاز', 'Vibration'), !!save.vib, save.vib ? L('شغّال', 'ON') : L('مقفول', 'OFF'));
+    setRow('setName', 'name', L('الاسم', 'Name'), null, ''); $('setName').querySelector('em').textContent = save.nick || L('اكتب اسمك', 'Your name');
     setRow('setLang', 'lang', L('اللغة', 'Language'), null, L('العربية', 'English'));
     setRow('setTut', 'tut', L('إعادة الشرح', 'Replay tutorial'), null, '');
     $('setBack').textContent = L('رجوع', 'Back');
@@ -2154,8 +2173,33 @@
   btn('legalBack', function () { Sfx.click(); ov('screen-legal', false); });
   btn('btnSettings', function () { Sfx.click(); refreshSettings(); ov('screen-settings', true); });
   btn('setBack', function () { Sfx.click(); ov('screen-settings', false); });
-  btn('setMusic', function () { save.music = !save.music; Music.setMuted(!save.music); persist(); refreshMusicBtn(); refreshSettings(); Sfx.click(); });
-  btn('setSound', function () { toggleSound(); refreshSettings(); });
+  btn('setMusic', function () { setMusicOn(!musicOn()); Sfx.click(); });
+  btn('setSound', function () { setFxOn(!fxOn()); Sfx.click(); });
+  btn('setVib', function () { save.vib = !save.vib; persist(); refreshSettings(); Sfx.click(); buzz(60); });
+  /* volume sliders: drag anywhere on the bar, or the arrow keys */
+  [['volMusic', 'volM', musicOn, setMusicOn], ['volSound', 'volF', fxOn, setFxOn]].forEach(function (q) {
+    var el = $(q[0]), k = q[1], drag = false;
+    function put(v) {
+      v = Math.max(0, Math.min(100, Math.round(v / 5) * 5)); if (v === save[k] && (v > 0) === q[2]()) return;
+      save[k] = v; if ((v > 0) !== q[2]()) q[3](v > 0); else applySound();
+    }
+    function at(e) { var r = el.getBoundingClientRect(), u = (e.clientX - r.left - 12) / (r.width - 24); put((getComputedStyle(el).direction === 'rtl' ? 1 - u : u) * 100); }
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); Sfx.init(); Sfx.resume(); drag = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} at(e); });
+    el.addEventListener('pointermove', function (e) { if (drag) at(e); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { el.addEventListener(n, function () { if (drag && k === 'volF') Sfx.power(); drag = false; }); });      // a sample at the new loudness
+    el.addEventListener('keydown', function (e) { var d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); if (getComputedStyle(el).direction === 'rtl' && /Left|Right/.test(e.key)) d = -d; put((q[2]() ? save[k] : 0) + d); });
+  });
+  /* change the player's name */
+  btn('setName', function () { Sfx.click(); $('nmTitle').textContent = L('غيّر اسمك', 'Change your name'); $('nmIn').placeholder = L('اكتب اسمك هنا', 'Type your name'); $('nmIn').value = save.nick || ''; $('nmErr').textContent = ''; $('nmOk').textContent = L('حفظ', 'Save'); $('nmBack').textContent = L('رجوع', 'Back'); ov('screen-name', true); });
+  btn('nmBack', function () { Sfx.click(); $('nmIn').blur(); ov('screen-name', false); });
+  btn('nmOk', function () {
+    var nm = $('nmIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30);
+    if (!nm) { Sfx.deny(); $('nmErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); $('nmIn').focus(); return; }
+    save.nick = nm; persist(); $('nmIn').blur(); refreshSettings(); Sfx.power(); ov('screen-name', false);
+  });
+  $('nmIn').addEventListener('input', function () { $('nmErr').textContent = ''; });
+  $('nmIn').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') $('nmOk').click(); });
+  $('nmIn').addEventListener('blur', function () { setTimeout(function () { window.scrollTo(0, 0); }, 200); });
   btn('setLang', function () { $('btnLang').click(); });
   btn('setTut', function () { Sfx.click(); save.tutDone = false; persist(); try { localStorage.removeItem('tutorialCompleted'); } catch (e) {} ov('screen-settings', false); if (G.state === 'menu') startRun(false); });
   function ageGateOpen() { return !$('screen-age').classList.contains('hidden'); }
@@ -2936,7 +2980,7 @@
   goMenu(); applyLang(); if (!save.ageDone || !save.nick) showAgeGate();
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
-  Sfx.setMuted(save.muted); Music.setMuted(!save.music); refreshMusicBtn(); refreshSoundBtns();
+  applySound();
   Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadMoves('sfx/moves.mp3'); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx');
   requestAnimationFrame(frame);
 

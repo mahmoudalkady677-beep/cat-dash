@@ -246,15 +246,30 @@
 
   <!-- SETTINGS -->
   <section id="screen-settings" class="screen hidden center ov">
-    <div class="panel">
+    <div class="panel scrollable">
       <h3>SETTINGS</h3>
-      <button id="setMusic" class="ui-btn set-row"></button>
-      <button id="setSound" class="ui-btn set-row"></button>
-      <button id="setLang" class="ui-btn set-row"></button>
-      <button id="setTut" class="ui-btn set-row">REPLAY TUTORIAL</button>
+      <div id="setGrid" class="set-grid">
+        <div class="set-card"><button id="setMusic" class="ui-btn set-row"></button><div id="volMusic" class="vol" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+        <div class="set-card"><button id="setSound" class="ui-btn set-row"></button><div id="volSound" class="vol" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+        <button id="setVib" class="ui-btn set-row"></button>
+        <button id="setName" class="ui-btn set-row"></button>
+        <button id="setLang" class="ui-btn set-row"></button>
+        <button id="setTut" class="ui-btn set-row">REPLAY TUTORIAL</button>
+      </div>
       <p class="credits set-credits">Sounds: Oculus Audio Pack 01 &copy; Oculus VR (CC BY 4.0) &middot; VCSL &amp; OpenGameArt (CC0)</p>
       <div class="age-links"><a href="#" data-legal="privacy">PRIVACY POLICY</a><i>&middot;</i><a href="#" data-legal="terms">TERMS OF USE</a></div>
       <button id="setBack" class="ui-btn big">BACK</button>
+    </div>
+  </section>
+
+  <!-- CHANGE NAME -->
+  <section id="screen-name" class="screen hidden center ov">
+    <div class="panel">
+      <h3 id="nmTitle"></h3>
+      <input id="nmIn" class="ag-name" type="text" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-labelledby="nmTitle">
+      <p id="nmErr" class="age-err" aria-live="polite"></p>
+      <button id="nmOk" class="ui-btn big">SAVE</button>
+      <button id="nmBack" class="ui-btn set-row nm-b">BACK</button>
     </div>
   </section>
 

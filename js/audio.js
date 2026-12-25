@@ -5,7 +5,7 @@
   'use strict';
 
   var Sfx = {
-    ctx: null, master: null, noiseBuf: null, muted: false,
+    ctx: null, master: null, mbus: null, level: 1, mlevel: 1, noiseBuf: null, muted: false,
     coinStep: 0, lastCoinT: 0,
 
     init: function () {
@@ -16,9 +16,10 @@
         this.ctx = new AC();
         var self0 = this; setTimeout(function () { self0.voicesFor(); }, 0);   // decode this hero's lines as soon as audio exists
         this.master = this.ctx.createGain();
-        this.master.gain.value = this.muted ? 0 : 0.55;
+        this.master.gain.value = this.muted ? 0 : 0.55 * this.level;                 // effects and voices
+        this.mbus = this.ctx.createGain(); this.mbus.gain.value = 0.55 * this.mlevel;                 // the music has its own fader
         var comp = this.ctx.createDynamicsCompressor();
-        this.master.connect(comp); comp.connect(this.ctx.destination);
+        this.master.connect(comp); this.mbus.connect(comp); comp.connect(this.ctx.destination);
         var len = this.ctx.sampleRate, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
         for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         this.noiseBuf = b;
@@ -44,7 +45,13 @@
     },
     setMuted: function (m) {
       this.muted = m;
-      if (this.master) this.master.gain.value = m ? 0 : 0.55;
+      if (this.master) this.master.gain.value = m ? 0 : 0.55 * this.level;
+    },
+    /* slider positions 0-100; 70 is the loudness the game was mixed at */
+    lev: function (v) { return Math.pow(Math.max(0, Math.min(100, v)) / 70, 1.5); },
+    setLevels: function (fx, music) {
+      this.level = this.lev(fx); this.mlevel = this.lev(music); this.setMuted(this.muted);
+      if (this.mbus) this.mbus.gain.setTargetAtTime(0.55 * this.mlevel, this.ctx.currentTime, 0.03);
     },
 
     /* oscillator with pitch glide + envelope */
@@ -630,7 +637,7 @@
     vol: function () { return (Sfx.has() ? 0.2 : 0.24) * (this.mode === 'menu' ? 0.8 : 1); },   // the opening and the menu play the very same tune as the run, a little quieter
     _ensure: function () {
       var c = Sfx.ctx; if (!c) return null;
-      if (!this.gain) { this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(Sfx.master); }
+      if (!this.gain) { this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(Sfx.mbus); }
       return c;
     },
     setMuted: function (m) { this.muted = m; if (this.gain && Sfx.ctx) this.gain.gain.setTargetAtTime(m || !this.on ? 0 : this.vol(), Sfx.ctx.currentTime, 0.08); },
@@ -783,7 +790,7 @@
         speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(text), p = this.pick(male, lang);
         u.lang = p ? p.v.lang : (lang === 'en' ? 'en-US' : 'ar-EG'); if (p) u.voice = p.v;
-        u.rate = 1.05; u.volume = 1;
+        u.rate = 1.05; u.volume = Math.min(1, Sfx.level);
         u.pitch = male ? (p && p.matched ? 1.0 : 0.8) : (p && p.matched ? 1.15 : 1.45);   // no voice of the right gender: shift the pitch instead
         var self = this; u.onend = u.onerror = function () { self.unduck(0.25); };
         this.duck(dur);

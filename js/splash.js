@@ -5,7 +5,8 @@
   'use strict';
   var sp = document.getElementById('splash'); if (!sp) return;
   var sv = {}; try { sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null') || {}; } catch (e) {}
-  var EN = sv.lang === 'en', MUTED = !!sv.muted, $ = function (id) { return document.getElementById(id); };
+  var EN = sv.lang === 'en', MUTED = !!sv.muted, FXOFF = MUTED || !!sv.fxOff, $ = function (id) { return document.getElementById(id); };
+  try { Sfx.setMuted(FXOFF); Sfx.setLevels(typeof sv.volF === 'number' ? sv.volF : 70, typeof sv.volM === 'number' ? sv.volM : 70); Music.setMuted(MUTED || sv.music === false); } catch (e) {}
   var FW = { kid: 277, aria: 275, leo: 284, maya: 298, nova: 332, dash: 325 };          // width of one frame (every frame is 540 high, 8 x 4 frames in a sheet)
   var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms the scene stays on screen, counted from the moment everything in it is visible
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; }
@@ -47,7 +48,7 @@
   });
   setTimeout(show, 6000);                       // very slow network: go on anyway
   function cue(n) {
-    if (MUTED || !window.Sfx || !Sfx.ctx || Sfx.ctx.state !== 'running') return;
+    if (FXOFF || !window.Sfx || !Sfx.ctx || Sfx.ctx.state !== 'running') return;
     try { if (n === 'bark') Sfx.bark(false); } catch (e) {}
   }
   function loop() {
