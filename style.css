@@ -694,7 +694,7 @@ html[data-lang=ar] .home .langsw [data-l=ar],html[data-lang=en] .home .langsw [d
 .res-icons .ui-btn.round{text-shadow:0 1px 2px rgba(0,0,0,.45)}
 #app:has(.screen.center:not(.hidden)) #vignette{display:none}
 @media (orientation:portrait) and (max-height:720px){.board-panel h3{font-size:26px;line-height:1.2}}
-@media (orientation:landscape) and (max-height:520px){.panel h3{font-size:24px;line-height:1.1}.mbox{gap:4px}.mrow{padding:3px 10px}.mrow .mtxt{font-size:13px}.mbar{height:5px;margin:2px 0}.panel .ui-btn.big:not(.go){font-size:20px;padding:5px 30px}.set-row{padding:4px 14px}.panel .set-credits{display:none!important}.panel .age-links a{padding:2px 4px}#screen-pause .panel .ui-btn:not(.big){padding-block:3px;min-height:0;font-size:14px}}
+@media (orientation:landscape) and (max-height:520px){.panel h3{font-size:24px;line-height:1.1}.mbox{gap:4px}.mrow{padding:3px 10px}.mrow .mtxt{font-size:13px}.mbar{height:5px;margin:2px 0}.panel .ui-btn.big:not(.go){font-size:20px;padding:5px 30px}.set-row{padding:4px 14px}.panel .set-credits{margin:0;font-size:9px;line-height:1.25}.panel .age-links a{padding:2px 4px}#screen-pause .panel .ui-btn:not(.big){padding-block:7px;min-height:38px;font-size:15px}}
 
 /* ===== daily gift + photo album (v202) ===== */
 .home-side{top:calc(47% + 66px);width:58px;height:60px;padding:3px 0 0;border:0;border-radius:18px;color:#fff;font:900 13px/1.2 Cairo,Tahoma,Arial,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.45);cursor:pointer}
@@ -746,3 +746,22 @@ html[dir=rtl] #banner small,html[dir=rtl] #banner b{unicode-bidi:plaintext}
 #app:has(#screen-pause:not(.hidden)) :is(#toast,#stageBan,#banner){visibility:hidden}
 @media (orientation:landscape) and (max-height:520px){#screen-board #btnBoardBack{order:-1;position:sticky;top:0;z-index:3;align-self:flex-start;font-size:15px;line-height:22px;padding:4px 14px 5px;margin:0 0 -39px}#screen-board .board-panel h3{min-height:36px;line-height:34px;margin:0}.rec-score{font-size:clamp(44px,17vh,80px)}.rec-hero{margin-top:5vh}}
 @media (orientation:landscape) and (max-height:520px){#screen-shop .shop-title{line-height:1.1}#screen-shop .info-mid{line-height:1.2}#screen-shop .info-mid *{line-height:1.25}.scard.up{padding:9px 6px 6px;gap:1px}.scard.up .art{width:36px;height:36px}.scard.up b{font-size:13px;margin-top:0}.scard.up .lvl{margin:2px 0}.scard:not(.up) .art{width:48px;height:48px}.scard:not(.up){padding-top:10px}}
+
+/* settings rows (v213): an icon, the name, and a real switch, so on and off are told apart at a glance */
+.set-l,.set-r{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.set-l svg{width:24px;height:24px;flex:none;fill:#c2540a}
+.set-r em{font-size:.86em}
+.set-sw{position:relative;flex:none;width:46px;height:26px;border-radius:13px;background:#2f9e5b;box-shadow:inset 0 2px 3px rgba(0,0,0,.22);transition:background .18s}
+.set-sw::after{content:"";position:absolute;top:3px;inset-inline-end:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.is-off .set-sw{background:#b9a88f}.is-off .set-sw::after{inset-inline-end:23px}
+.panel .set-row.is-off em{color:#7d6a52}.is-off .set-l svg{fill:#9a8469}
+.set-go{flex:none;width:9px;height:9px;margin-inline-end:4px;border:solid #c2540a;border-width:3px 3px 0 0;transform:rotate(45deg)}
+html[dir=rtl] .set-go{transform:rotate(-135deg)}
+@media (orientation:landscape) and (max-height:520px){.set-l svg{width:20px;height:20px}.set-sw{width:40px;height:22px}.set-sw::after{width:16px;height:16px}.is-off .set-sw::after{inset-inline-end:21px}}
+.set-l{white-space:nowrap}
+@media (max-width:350px){.set-sw{width:40px;height:22px}.set-sw::after{width:16px;height:16px}.is-off .set-sw::after{inset-inline-end:21px}.set-l,.set-r{gap:7px}.set-row{font-size:14px;padding-inline:12px}}
+@media (orientation:landscape) and (max-height:520px){.panel .ui-btn.set-row{min-height:38px}#screen-settings .panel .ui-btn.big,#screen-pause .panel .ui-btn.big{min-height:40px}}
+@media (orientation:landscape) and (max-height:520px){#screen-pause .panel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px}#screen-pause .panel>*{grid-column:1/-1}#screen-pause .panel>.ui-btn{grid-column:auto;width:100%;min-width:0;min-height:42px;padding-inline:6px;margin:4px 0 0}}
+@media (orientation:landscape) and (max-height:520px){#screen-pause .panel>.ui-btn{height:44px;padding:2px 4px;font-size:13.5px;line-height:1.15;white-space:nowrap}#screen-pause .panel>.ui-btn.big{font-size:19px}}
+@media (orientation:landscape) and (max-height:345px){#screen-pause .mrow{padding-block:1px;line-height:1.25}#screen-pause .mrow .mtxt{font-size:12px;line-height:1.35}#screen-pause .mrow *{margin-block:1px}#screen-pause .panel h3{font-size:20px}}
+@media (orientation:landscape) and (max-height:520px){#screen-pause .panel{grid-template-columns:.8fr 1.1fr 1.1fr}#app #screen-pause .panel>.ui-btn:not(.big){font-size:13px;letter-spacing:0}}

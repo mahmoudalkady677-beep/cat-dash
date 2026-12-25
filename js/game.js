@@ -86,7 +86,7 @@
       for (j = 0; j < sd.people.length; j++) { var p = sd.people[j]; if (p.active && p.root.visible) SHD.add(0, p.root.position.x + 0.1, 0.296, gz + p.root.position.z - 0.08, 1.5, 1.25); }
       if (sd.kiosk.visible) SHD.add(0, sd.kiosk.position.x, 0.293, gz + sd.kiosk.position.z, 2.6, 3.0);
       if (sd.cart.visible) SHD.add(0, sd.cart.position.x, 0.293, gz + sd.cart.position.z, 2.2, 2.8);
-      if (sd.lamp.visible) SHD.add(0, sd.lamp.position.x, 0.293, gz, 0.9, 0.9);
+      if (sd.lamp.visible && !sd.high) SHD.add(0, sd.lamp.position.x, 0.293, gz, 0.9, 0.9);
     }
     for (i = 0; i < WEDS.length; i++) for (j = -4; j <= 4; j += 2) SHD.add(0, WEDS[i].side * 4.15, 0.296, WEDS[i].z + j, 1.7, 3.2);
     if (flat) for (i = 0; i < obstacles.length; i++) { var o = obstacles[i]; z = o.mesh.position.z; if (o.dead || !o.mesh.visible || z < -80 || z > 8 || o.hit.wide || o.hit.slide || o.hit.isl) continue; SHD.add(0, o.mesh.position.x, 0.018, z, o.hit.halfW * 2.9 + 0.3, o.hit.halfD * 2.6 + 0.5); }
@@ -555,7 +555,7 @@
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear(); spray.clear();
     xings.forEach(function (x) { scene.remove(x.mesh); }); xings.length = 0;
-    FEAT.forEach(function (f) { scene.remove(f.mesh); }); FEAT.length = 0; world.setGround(null); G.ground = 0;
+    FEAT.forEach(function (f) { scene.remove(f.mesh); }); FEAT.length = 0; world.setGround(null); G.ground = 0; G.hadFeat = true;
   }
   /* ---------- opening cinematic: petting the cat on a street corner, dogs sneak up and bark,
      the cat goes into the carrier and the runner sprints off while the camera swings behind him ---------- */
@@ -2090,11 +2090,22 @@
 
   /* ---------- v2 UI: settings, legal pages, age gate ---------- */
   function ov(id, on) { $(id).classList.toggle('hidden', !on); }
+  var SET_ICO = {
+    music: '<path d="M9 18.5a3 3 0 1 1-2-2.8V5.2l12-2.4v12.7a3 3 0 1 1-2-2.8V7.3L9 8.9z"/>',
+    sound: '<path d="M3 9v6h4l5 4.5v-15L7 9zm11.5-.9v7.8a4.4 4.4 0 0 0 0-7.8zm0-4.3v2.1a6.6 6.6 0 0 1 0 12.2v2.1a8.6 8.6 0 0 0 0-16.4z"/>',
+    lang: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15 15 0 0 0-1.4-3.5A8 8 0 0 1 18.9 8zM12 4.100c.8 1.200 1.500 2.500 1.900 3.900h-3.800c.4-1.400 1.100-2.700 1.900-3.900zM4.300 14a8 8 0 0 1 0-4h3.400a16 16 0 0 0 0 4zm.8 2h2.900c.3 1.200.8 2.400 1.400 3.500A8 8 0 0 1 5.100 16zM8 8H5.100a8 8 0 0 1 4.300-3.500A15 15 0 0 0 8 8zm4 11.900c-.8-1.200-1.500-2.500-1.900-3.900h3.800c-.4 1.400-1.100 2.700-1.900 3.900zm2.300-5.900H9.700a14 14 0 0 1 0-4h4.600a14 14 0 0 1 0 4zm.3 5.500c.6-1.100 1.100-2.300 1.400-3.500h2.900a8 8 0 0 1-4.300 3.500zm1.700-5.500a16 16 0 0 0 0-4h3.400a8 8 0 0 1 0 4z"/>',
+    tut: '<path d="M12 5V1.500L6.500 6.500 12 11.500V8a5.500 5.500 0 1 1-5.500 5.500h-3A8.500 8.500 0 1 0 12 5z"/>'
+  };
+  function setRow(id, ico, label, on, text) {                          // icon, name, then a switch (on = true / false) or a plain value
+    var b = $(id); b.innerHTML = '<span class="set-l"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_ICO[ico] + '</svg>' + label + '</span><span class="set-r"><em>' + text + '</em>' + (on == null ? '<i class="set-go"></i>' : '<i class="set-sw"></i>') + '</span>';
+    b.classList.toggle('is-off', on === false); if (on != null) { b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); }
+  }
   function refreshSettings() {
-    $('setMusic').innerHTML = L('الموسيقى', 'Music') + '<em>' + (save.music ? L('شغّالة', 'ON') : L('مقفولة', 'OFF')) + '</em>';
-    $('setSound').innerHTML = L('المؤثرات الصوتية', 'Sound effects') + '<em>' + (save.muted ? L('مقفولة', 'OFF') : L('شغّالة', 'ON')) + '</em>';
-    $('setLang').innerHTML = L('اللغة', 'Language') + '<em>' + L('العربية', 'English') + '</em>';
-    $('setTut').textContent = L('إعادة الشرح', 'Replay tutorial');
+    var onT = L('شغّالة', 'ON'), offT = L('مقفولة', 'OFF');
+    setRow('setMusic', 'music', L('الموسيقى', 'Music'), !!save.music, save.music ? onT : offT);
+    setRow('setSound', 'sound', L('المؤثرات الصوتية', 'Sound effects'), !save.muted, save.muted ? offT : onT);
+    setRow('setLang', 'lang', L('اللغة', 'Language'), null, L('العربية', 'English'));
+    setRow('setTut', 'tut', L('إعادة الشرح', 'Replay tutorial'), null, '');
     $('setBack').textContent = L('رجوع', 'Back');
     $('legalBack').textContent = L('رجوع', 'Back');
   }
@@ -2456,6 +2467,10 @@
     updateWeds(dt, step); updateRoads(step); updateMotos(); updateBaker(step, dt);
     for (i = FEAT.length - 1; i >= 0; i--) { var ft = FEAT[i]; ft.z += step; ft.mesh.position.z = ft.z; if (ft.z - ft.L > 34) { scene.remove(ft.mesh); FEAT.splice(i, 1); } }
     world.setGround(FEAT.length ? gh : null); G.ground = gh(0);
+    if (FEAT.length || G.hadFeat) {                                       // where the road rides over a bridge: no flags or lanterns at eye level, and the bridge's own lamps instead of the street's
+      G.hadFeat = FEAT.length > 0;
+      for (i = 0; i < world.segs.length; i++) { var hs = world.segs[i], hz = hs.grp.position.z, up = Math.max(gh(hz), gh(hz - 5), gh(hz + 5)) > 0.9; if (up !== !!hs.high) { hs.high = up; hs.bunt.scale.setScalar(up ? 0.0001 : 1); hs.lant.scale.setScalar(up ? 0.0001 : 1); } }
+    }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }

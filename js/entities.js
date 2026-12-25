@@ -2099,7 +2099,7 @@
   function buildCrossing(s) {
     var g = new T.Group(), RW = 7.2;
     var zeb = new T.Group(); g.add(zeb);
-    for (var i = 0; i < 8; i++) box(0.46, 0.02, 2.6, 0xf4f4ee, -RW / 2 + 0.45 + i * ((RW - 0.9) / 7), 0.012, 0, zeb);
+    for (var i = 0; i < 10; i++) box(0.42, 0.02, 2.6, 0xf4f4ee, (i - 4.5) * 2.2 / 3, 0.012, 0, zeb);                        // two of the bars lie exactly on the lane lines, so no dash shows between the stripes
     box(RW, 0.02, 0.14, 0xf4f4ee, 0, 0.012, -1.75, zeb);                                                               // stop line
     mergeByMaterial(zeb);
     var px = s * (RW / 2 + 0.35), pole = new T.Group(); g.add(pole);
@@ -2204,7 +2204,7 @@
     if (_paint[kind]) return _paint[kind];
     var W = 512, H = 512, t = arTex(W, H, function (g) {
       g.fillStyle = '#f7f5ea';
-      if (kind === 'zebra') { for (var i = 0; i < 8; i++) g.fillRect(12 + i * 63, 90, 40, 332); g.fillRect(0, 470, W, 22); g.fillRect(0, 20, W, 22); }
+      if (kind === 'zebra') { for (var i = 0; i < 8; i++) g.fillRect(41 + i * 56, 90, 38, 332); g.fillRect(0, 470, W, 22); g.fillRect(0, 20, W, 22); }
       else if (kind === 'arrows') [85, 256, 427].forEach(function (x) { paintArrow(g, x, 500, 20, 88); });
       else if (kind === 'split') { paintArrow(g, 190, 500, 40, 92, -1); paintArrow(g, 322, 500, 40, 92, 1); }
       else {
@@ -2214,7 +2214,7 @@
       wearOff(g, W, H);
     });
     t.anisotropy = 8;
-    return (_paint[kind] = new T.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.93, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    return (_paint[kind] = new T.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, opacity: kind === 'zebra' ? 1 : 0.93, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   }
   function waitPerson(parent, x, z, ry, kind, pose) {                         // someone standing on the kerb: the same townsfolk as the pavements, arms at rest / on the phone / raised to ask the cars to stop
     var FK = Ent.folkKit(), w = FK.look(kind), M = {}, kid = kind === 'kid', fem = kind === 'woman' || kind === 'hijab', g = grp(x, 0.28, z, parent); g.rotation.y = ry;
@@ -2812,7 +2812,7 @@
       var zebra = new T.Mesh(new T.PlaneGeometry(ROAD_W, 3), new T.MeshLambertMaterial({ map: stripeTexR('#f4f4f4', '#3d414b') })); zebra.rotation.x = -Math.PI / 2; zebra.position.set(0, 0.31, -(c0 + c1) / 2); g.add(zebra);
       var lampM = new T.MeshBasicMaterial({ color: 0xffe2a0 });
       for (var tl = c0 + 2; tl < c1; tl += 4) { box(0.25, 0.06, 1.6, lampM, 0, -0.62, -tl, g); [-1, 1].forEach(function (sd) { box(0.06, 0.18, 1.2, lampM, sd * (W2 - 0.04), st.H + 4.2, -tl, g); }); }
-      var tm = new T.Mesh(ribbon(c1 - c0, 2, function () { return [[-W2, st.H + 1.0], [-W2, st.H + 2.2]]; }), new T.MeshLambertMaterial({ color: 0xe8b04a, side: T.DoubleSide })); tm.position.z = -c0; g.add(tm);   // painted stripe along the walls
+      var tm = new T.Mesh(ribbon(c1 - c0, 2, function () { return [[-W2 + 0.03, st.H + 1.0], [-W2 + 0.03, st.H + 2.2]]; }), new T.MeshLambertMaterial({ color: 0xe8b04a, side: T.DoubleSide })); tm.position.z = -c0; g.add(tm);   // painted stripe along the walls
       var tm2 = tm.clone(); tm2.scale.x = -1; g.add(tm2);
       var ps = new T.Mesh(new T.PlaneGeometry(4.2, 0.8), structSign(name || 'نفق القرية', '#1d4f8f')); ps.position.set(0, -0.15, -c0 + 0.47); g.add(ps);
     }
@@ -3442,7 +3442,8 @@
       for (var q = -1; q <= 1; q += 2) for (var r2 = -1; r2 <= 1; r2 += 2) { cyl(0.13, 0.15, 9, 0xe8e8e8, q * 2.3, 4.5, r2 * 2.1, c, 6); }
       for (var lv = 0; lv < 3; lv++) { box(4.6, 0.12, 0.12, 0xc4202e, 0, 1.5 + lv * 3, 2.1, c); box(4.6, 0.12, 0.12, 0xc4202e, 0, 1.5 + lv * 3, -2.1, c); box(0.12, 0.12, 4.2, 0xc4202e, 2.3, 1.5 + lv * 3, 0, c); box(0.12, 0.12, 4.2, 0xc4202e, -2.3, 1.5 + lv * 3, 0, c); }   // cross bracing
       box(5.2, 0.4, 5.0, 0xc4202e, 0, 9.2, 0, c); box(1.5, 0.6, 16, 0xc4202e, 0, 9.7, -5, c); box(1.2, 0.5, 5, 0x555a62, 0, 9.0, 0.2, c);
-      box(0.5, 5.6, 0.5, 0xe8e8e8, 0, 12.2, 2.0, c); 
+      box(0.5, 5.6, 0.5, 0xe8e8e8, 0, 12.2, 2.0, c); box(1.1, 0.35, 0.8, 0xc4202e, 0, 15.1, 2.0, c);
+      [[-12.4, 10.0], [-5.5, 10.0], [4.4, 9.5]].forEach(function (e) { [-0.5, 0.5].forEach(function (x) { var dz = e[0] - 2, dy = e[1] - 15, L = Math.sqrt(dz * dz + dy * dy), st = box(0.09, 0.09, L, 0x555a62, x, 15 + dy / 2, 2 + dz / 2, c); st.rotation.x = -Math.atan2(dy, dz); }); });   // stays holding the boom up
       cyl(0.04, 0.04, 5.4, 0x333333, 0, 6.8, -9, c, 5); box(2.2, 0.45, 1.6, 0x2a6bff, 0, 4.0, -9, c); box(0.5, 0.5, 0.5, 0xf2c14e, 0, 11.0, -9, c);
       mergeVC(mergeByMaterial(c)); return c;
     }
@@ -4845,33 +4846,34 @@
       var M = new T.Matrix4(), S = new T.Matrix4(), ROPE = new T.Color(0xf2d36b), BOX = 260, L = [];
       function inst(geo, m, cap) { var q = new T.InstancedMesh(geo, m, cap); q.count = 0; q.frustumCulled = false; q.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(q); return q; }
       function put(q, m) { if (q.count < q.instanceMatrix.count) q.setMatrixAt(q.count++, m); }
-      var poles = {}, glass, halo;
+      var poles = {}, glass = {}, halo = {};                             // one set per side of the road: the arm and its bulb point the other way
       segs.forEach(function (sd) {
         var ch = sd.lamp.children.slice(), rec = { sd: sd }; if (ch.length !== 3) return;
         ch.forEach(function (o) {
           o.updateMatrix(); var k = o.material === lampHalo ? 'halo' : o.material.isMeshBasicMaterial ? 'glass' : 'pole'; rec[k] = o.matrix.clone();
           if (k === 'pole') { if (!poles[sd.s]) poles[sd.s] = inst(o.geometry, o.material, segs.length); else o.geometry.dispose(); }
-          else if (k === 'glass') glass = glass || inst(o.geometry, o.material, segs.length);
-          else if (!halo) { halo = inst(o.geometry, o.material, segs.length); halo.renderOrder = 2; }
+          else if (k === 'glass') { if (!glass[sd.s]) glass[sd.s] = inst(o.geometry, o.material, segs.length); }
+          else if (!halo[sd.s]) { halo[sd.s] = inst(o.geometry, o.material, segs.length); halo[sd.s].renderOrder = 2; }
           sd.lamp.remove(o);
         });
         L.push(rec);
       });
       var box = inst(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: 0xffffff }), BOX); box.setColorAt(0, ROPE); box.instanceColor.setUsage(T.DynamicDrawUsage);
       segs.forEach(function (sd) { sd.people.forEach(function (p) { p.food.layers.disableAll(); }); });          // still posed with the arm, drawn from here
+      var ALL = [poles[1], poles[-1], glass[1], glass[-1], halo[1], halo[-1], box];
       function putBox(o, w, h, d, c) { if (box.count >= BOX) return; box.setColorAt(box.count, c); put(box, M.multiplyMatrices(o.matrixWorld, S.makeScale(w, h, d))); }
       return function () {                                             // called once per picture, when all positions are known
-        var i, j, sd, on = lampHalo.opacity > 0.03; poles[1].count = poles[-1].count = glass.count = halo.count = box.count = 0;      // by day the glow is too faint to see: not drawn
+        var i, j, sd, on = lampHalo.opacity > 0.03; ALL.forEach(function (q) { q.count = 0; });      // by day the glow is too faint to see: not drawn
         for (i = 0; i < L.length; i++) {
-          sd = L[i].sd; if (!sd.lamp.visible || !sd.grp.visible) continue; var W = sd.lamp.matrixWorld;
-          put(poles[sd.s], M.multiplyMatrices(W, L[i].pole)); put(glass, M.multiplyMatrices(W, L[i].glass)); if (on) put(halo, M.multiplyMatrices(W, L[i].halo));
+          sd = L[i].sd; if (!sd.lamp.visible || !sd.grp.visible || sd.high) continue; var W = sd.lamp.matrixWorld;
+          put(poles[sd.s], M.multiplyMatrices(W, L[i].pole)); put(glass[sd.s], M.multiplyMatrices(W, L[i].glass)); if (on) put(halo[sd.s], M.multiplyMatrices(W, L[i].halo));
         }
         for (i = 0; i < segs.length; i++) {
           sd = segs[i]; if (!sd.grp.visible) continue; var P = sd.people, R = sd.ropeBits;
           for (j = 0; j < P.length; j++) if (P[j].food.visible && P[j].root.visible) putBox(P[j].food, 0.16, 0.05, 0.07, P[j].food.material.color);
           if (R && R[0].visible) for (j = 0; j < R.length; j++) putBox(R[j], 0.045, 0.045, 0.3, ROPE);
         }
-        [poles[1], poles[-1], glass, halo, box].forEach(function (q) { if (q.count) q.instanceMatrix.needsUpdate = true; }); if (box.count) box.instanceColor.needsUpdate = true;
+        ALL.forEach(function (q) { if (q.count) q.instanceMatrix.needsUpdate = true; }); if (box.count) box.instanceColor.needsUpdate = true;
       };
     })();
 
