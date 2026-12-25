@@ -2228,6 +2228,36 @@
     FK.folk(kind, w, M, J); if (pose === 'phone') box(0.075, 0.15, 0.015, 0x14161c, 0, -0.34, 0.05, J.el[1]);
     return g;
   }
+  /* Giza: visitors on the sand and camels walking past the pyramids. Real folk of the game (same bodies as the pavements), each pose baked to one geometry and drawn as instances. */
+  function joinVC(gs) {                                                                         // several vertex-coloured geometries -> one
+    var n = 0, k = 0, P, N, C, I; gs.forEach(function (g) { n += g.attributes.position.count; k += g.index.count; }); P = new Float32Array(n * 3); N = new Float32Array(n * 3); C = new Float32Array(n * 3); I = new Uint16Array(k); n = k = 0;
+    gs.forEach(function (g) { P.set(g.attributes.position.array, n * 3); N.set(g.attributes.normal.array, n * 3); C.set(g.attributes.color.array, n * 3); for (var i = 0; i < g.index.count; i++) I[k++] = g.index.array[i] + n; n += g.attributes.position.count; });
+    return bufGeo(P, N, null, C, I);
+  }
+  function visitor(kind, o) {
+    var FK = Ent.folkKit(), w = FK.look(kind), M = {}, fem = kind === 'woman' || kind === 'hijab', P = new T.Group(); w.cap = 0; w.hair = 0; w.band = 0; w.fit = o.fit || 0; w.bag = o.bag || 0; w.face = o.face || 0;
+    ['skin', 'shirt', 'pants', 'hair', 'acc', 'shoe'].forEach(function (q) { M[q] = new T.MeshLambertMaterial(); }); FK.paintFolk(M, kind, w); for (var c in o.c) M[c].color.setHex(o.c[c]);
+    var b = grp(0, 0, 0, P), J = { body: b, hips: [], knees: [], sh: [], el: [], head: grp(0, 1.6, 0, b) }; J.head.scale.setScalar(1.08);
+    [-1, 1].forEach(function (q, i) {
+      var hip = grp(q * 0.1, 0.82, 0, b), kn = grp(0, -0.375, 0, hip), a = grp(q * (fem ? 0.235 : 0.262), 1.355, 0, b), el = grp(0, -0.27, 0, a), ar = o.arm[i];
+      J.hips.push(hip); J.knees.push(kn); J.sh.push(a); J.el.push(el); a.rotation.set(ar[0], 0, ar[1]); el.rotation.set(ar[2], 0, ar[3] || 0);
+      if (o.ride) { hip.rotation.set(-0.95, 0, q * 0.62); kn.rotation.x = 1.0; }
+    });
+    FK.folk(kind, w, M, J);
+    if (o.hat) { cyl(0.34, 0.36, 0.03, o.hat, 0, 0.13, -0.01, J.head, 14); cyl(0.17, 0.215, 0.17, o.hat, 0, 0.215, -0.01, J.head, 12); cyl(0.218, 0.222, 0.05, o.band || 0x8a4a2a, 0, 0.165, -0.01, J.head, 12); }
+    if (o.turban) { sph(0.19, 0xf6f1e4, 0, 0.12, -0.02, J.head, 1.05, 0.62, 1.08); box(0.2, 0.3, 0.05, 0xf6f1e4, 0, -0.08, -0.17, J.head); }
+    if (o.shades) { box(0.1, 0.055, 0.03, 0x15161c, -0.062, 0.03, 0.155, J.head); box(0.1, 0.055, 0.03, 0x15161c, 0.062, 0.03, 0.155, J.head); }
+    if (o.cam) { box(0.2, 0.13, 0.09, 0x22242c, 0, 1.66, 0.33, b); var ln = cyl(0.045, 0.05, 0.09, 0x3a3d48, 0, 1.66, 0.41, b, 10); ln.rotation.x = Math.PI / 2; }
+    if (o.neckCam) { box(0.16, 0.11, 0.08, 0x22242c, 0, 1.12, 0.21, b); [-1, 1].forEach(function (q) { var st = box(0.02, 0.36, 0.015, 0x3a2a20, q * 0.09, 1.31, 0.17, b); st.rotation.z = -q * 0.12; }); }
+    if (o.phone) box(0.085, 0.16, 0.015, 0x14161c, 0, -0.33, 0.04, J.el[1]);
+    bake(P); mergeVC(P); var gs = [], c0 = new T.Color(); P.updateMatrixWorld(true);
+    P.traverse(function (q) {                                                                    // anything the bake left apart is brought in, painted in its own colour
+      if (!q.isMesh) return; var g = q.geometry.clone().applyMatrix4(q.matrixWorld), n = g.attributes.position.count, j;
+      if (!g.attributes.color) { var C = new Float32Array(n * 3); c0.copy(q.material.color); for (j = 0; j < n; j++) { C[j * 3] = c0.r; C[j * 3 + 1] = c0.g; C[j * 3 + 2] = c0.b; } g.setAttribute('color', new T.BufferAttribute(C, 3)); }
+      gs.push(g);
+    });
+    return joinVC(gs);
+  }
   var ZEB = [[['man', -1, 'stop'], ['woman', -1, ''], ['hijab', 1, 'phone'], ['galabiya', 1, ''], ['kid', 1, 'wave']], [['hijab', 1, ''], ['man', 1, 'phone'], ['man', -1, 'phone'], ['woman', -1, '']], [['kid', -1, 'wave'], ['kid', -1, ''], ['woman', -1, 'stop'], ['kid', 1, ''], ['kid', 1, 'wave'], ['man', 1, '']]];
   function buildZebra(i) {
     var g = new T.Group(), n = { '-1': 0, '1': 0 }, P = new T.Group(); g.add(P);
@@ -2547,7 +2577,7 @@
     { pals: [0, 2, 5, 6, 9, 11, 14], house: 0.2, shops: 0.5, field: 0.85, flat: 0.6, tall: false, ground: 0x707262, pad: 0xe4e2da, crop: 'airport',
       signs: ['استراحة المسافرين', 'تاكسي المطار', 'صرافة', 'كافيتريا الطيارة', 'شحن وتخليص جمركي', 'فندق المطار'],
       streets: ['طريق المطار', 'شارع صالة السفر', 'طريق الشحن', 'بوابة ٣'] },
-    { pals: [13, 16, 18, 17, 14], house: 0.55, shops: 0.35, field: 0.9, flat: 0.9, tall: false, ground: 0xc9a868, pad: 0xe9d9b0, crop: 'desert',
+    { pals: [13, 16, 18, 17, 14], house: 0.55, shops: 0.35, field: 0.96, flat: 0.9, tall: false, ground: 0xc9a868, pad: 0xe9d9b0, crop: 'desert',
       signs: ['جمال للإيجار', 'كازينو الأهرامات', 'بازار الهرم', 'بردي وبابيروس', 'تحف فرعونية', 'استراحة الجيزة'],
       streets: ['طريق الأهرامات', 'شارع الهرم', 'طريق الفيوم', 'سكة أبو الهول'] },
     { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0.1, shops: 0.85, field: 0, flat: 0.3, tall: false, ground: 0x6f5a45, pad: 0xe6d3a8, crop: null, bunt: 0.9,
@@ -3930,7 +3960,70 @@
       var cg = vcMerge(sheet(1.12, 0.74, 1.9, 0)), cp = cg.attributes.position; for (var v = 0; v < cp.count; v++) { var vy = cp.getY(v), tp = 1 - 0.3 * Math.max(0, Math.min(1, vy / 0.74)); cp.setX(v, cp.getX(v) * tp); cp.setZ(v, cp.getZ(v) * (tp * 0.5 + 0.5)); if (vy > 0.6) cp.setY(v, vy - 0.12 * Math.pow(Math.abs(cp.getZ(v)), 2)); } cg.computeVertexNormals();   // hangs loose: narrower on top, sagging at the ends
       return { cart: cg, stall: vcMerge(sheet(1.42, 0.42, 2.02, -2.5).concat(sheet(1.42, 0.42, 2.02, 0), sheet(1.42, 0.42, 2.02, 2.5))) };
     })();
-    var segs = [];
+  function buildGizaLife(scene) {
+    function inst(geo, cap) { var m = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ vertexColors: true }), cap); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); return m; }
+    // the walking camel is the one from the crossing, let off the rope
+    var lp0 = LOWP; LOWP = 2;                                                                   // seen from a few metres away at a run: light geometry
+    var ob = buildObstacle('camel').mesh, cam = null, neck = null; ob.traverse(function (q) { if (q.name === 'cam') cam = q; if (q.name === 'neck') neck = q; });
+    var legs = cam.children.filter(function (q) { return !q.isMesh; }), body = cam.children.filter(function (q) { return q.isMesh; })[0].geometry;
+    neck.position.set(0, 0, 0); neck.rotation.set(0, 0, 0); neck.updateMatrixWorld(true);
+    var NP = new T.Group(), n0 = neck.matrixWorld.clone().invert(); neck.traverse(function (q) { if (q.isMesh) { var m = new T.Mesh(q.geometry.clone().applyMatrix4(n0.clone().multiply(q.matrixWorld)), q.material); NP.add(m); } });
+    var parts = []; NP.children.forEach(function (m) { parts.push(m.geometry); });
+    var NG = joinVC(parts), HANG = [[0.05, 0.07, -0.12], [0.05, -0.07, -0.12]];
+    var K = { body: inst(body, 32), neck: inst(NG, 32), legF: inst(legs[0].children[0].geometry, 64), legB: inst(legs[2].children[0].geometry, 64) };
+    var UP = [-1.62, -0.16, -1.05, 0.35], UPL = [-1.62, 0.16, -1.05, -0.35];
+    var V = {                                                                                   // who is there
+      photo: visitor('man', { fit: 0, arm: [UP, UPL], hat: 0xe9d3a0, cam: 1, bag: 1, c: { shirt: 0x3fa7d6, pants: 0xcdb98c, skin: 0xf0c4a0, hair: 0x8a5a2a } }),
+      point: visitor('woman', { fit: 1, arm: [[0, -0.07, -0.3], [-1.75, 0.25, -0.05]], hat: 0xf6ead0, band: 0xd8344a, shades: 1, neckCam: 1, c: { shirt: 0xff8a5c, pants: 0xf4f1e8, skin: 0xf3cdb0, hair: 0xc98a3a } }),
+      selfie: visitor('woman', { fit: 0, arm: [[0, -0.5, -1.6], [-1.9, 0.12, -0.15]], hat: 0xf3e2b4, band: 0x2a7f9e, shades: 1, phone: 1, c: { shirt: 0xffd23f, acc: 0x2a7f9e, skin: 0xd99e74, hair: 0x2a1a10 } }),
+      look: visitor('man', { fit: 1, arm: [[0, -0.07, -0.2], [-2.5, -0.35, -1.0, -0.5]], hat: 0xb98a54, band: 0x4a2f1a, bag: 1, neckCam: 1, c: { shirt: 0xf4f1e8, pants: 0x6b7f4a, skin: 0xe2ab84, hair: 0xb8b8b8 } }),
+      guide: visitor('galabiya', { arm: [[0, -0.07, -0.15], [-1.95, 0.35, -0.1]], face: 1, turban: 1, c: { shirt: 0x8fb4d8 } }),
+      lead: visitor('galabiya', { arm: [[0.1, -0.07, -0.25], [0.55, 0.2, -0.35]], face: 1, turban: 1, c: { shirt: 0xf3eee0 } }),
+      rideA: visitor('man', { ride: 1, fit: 0, arm: [[-0.75, 0.12, -0.75], [-0.75, -0.12, -0.75]], hat: 0xe9d3a0, shades: 1, neckCam: 1, c: { shirt: 0x2fb39a, pants: 0xcdb98c, skin: 0xf0c4a0 } }),
+      rideB: visitor('woman', { ride: 1, fit: 1, arm: [[-0.75, 0.12, -0.75], [0, 2.5, 0, 0.35]], hat: 0xf6ead0, band: 0xb03a8a, c: { shirt: 0xe84f8a, pants: 0x4a6a94, skin: 0xd99e74, hair: 0x3a2012 } })
+    }, k; for (k in V) V[k] = inst(V[k], 18);
+    LOWP = lp0; 
+    var all = [K.body, K.neck, K.legF, K.legB]; for (k in V) all.push(V[k]);
+    var A = new T.Matrix4(), B = new T.Matrix4(), LP = legs.map(function (l) { return l.position; });
+    function put(m, M) { if (m.count < m.instanceMatrix.count) m.setMatrixAt(m.count++, M); }
+    function camel(x, z, ry, ph, walk, rider) {
+      var bob = walk ? Math.abs(Math.sin(ph)) * 0.05 : Math.sin(ph * 0.3) * 0.01, i;
+      A.copy(TRS(x, bob, z, 0, ry, walk ? Math.sin(ph * 2) * 0.012 : 0)); put(K.body, A);
+      put(K.neck, B.copy(TRS(0.78, 1.62, 0, 0, 0, 0.12 + (walk ? Math.sin(ph * 2 + 0.6) * 0.07 : Math.sin(ph * 0.35) * 0.06))).premultiply(A));
+      for (i = 0; i < 4; i++) put(i < 2 ? K.legF : K.legB, B.copy(TRS(LP[i].x, LP[i].y - bob * 0.6, LP[i].z, 0, 0, walk ? Math.sin(ph + (i % 2 ? Math.PI : 0) + (i < 2 ? 0 : 0.45)) * 0.34 : 0)).premultiply(A));   // a camel paces: both legs of a side together
+      if (rider) put(rider, B.copy(TRS(-0.02, 1.45, 0, 0, Math.PI / 2, 0)).premultiply(A));
+    }
+    var L = {
+      dress: function (sd) {                                                                    // what is on this stretch of sand?
+        var q = Math.random(), s = sd.s, d = Math.random() < 0.6 ? 1 : -1;
+        sd.gz = q < 0.42 ? { t: 'walk', d: d, x: s * (8.3 + Math.random() * 1.8), z: -d * 2.4, ph: Math.random() * 6, a: Math.random() < 0.5 } : q < 0.66 ? { t: 'pose', x: s * (8.6 + Math.random() * 1.6), z: rnd(-2.5, 2.5), ph: Math.random() * 6 } : q < 0.9 ? { t: 'group', x: s * (8.4 + Math.random() * 1.8), z: rnd(-2.5, 2.5), ph: Math.random() * 6, a: Math.random() < 0.5 } : null;
+        sd.palms.forEach(function (p) { if (sd.gz && p.visible) p.position.x = s * rnd(14, 19); });                                  // room for them between the palms and the road
+      },
+      begin: function () { all.forEach(function (m) { m.count = 0; }); },
+      draw: function (sd, gz, dt, t) {
+        var g = sd.gz, s = sd.s, F = Math.PI, tr = Math.sin(t * 0.8 + g.ph) * 0.12; g.ph += dt * (g.t === 'walk' ? 3.4 : 1);
+        if (g.t === 'walk') {                                                                   // a little caravan: the camel man on foot, then two camels with visitors on their backs
+          g.z += g.d * 1.05 * dt; var z = gz + g.z, ry = -g.d * F / 2;
+          put(V.lead, A.copy(TRS(g.x, 0.02 + Math.abs(Math.sin(g.ph)) * 0.04, z + g.d * 3.0, 0, g.d > 0 ? 0 : F, Math.sin(g.ph) * 0.03)));
+          camel(g.x + 0.1, z, ry, g.ph, true, g.a ? V.rideA : V.rideB); camel(g.x - 0.1, z - g.d * 3.7, ry, g.ph + 1.7, true, g.a ? V.rideB : V.rideA);
+        } else if (g.t === 'pose') {                                                            // a camel standing for a photograph
+          camel(g.x + s * 0.9, gz + g.z, s > 0 ? F * 0.86 : F * 0.14, g.ph, false, null);
+          put(V.guide, A.copy(TRS(g.x + s * 2.7, 0, gz + g.z + 0.5, 0, -s * 0.5 + tr * 0.4)));
+          put(V.selfie, A.copy(TRS(g.x - s * 0.35, 0, gz + g.z + 1.15, 0, -s * 0.35 + tr)));
+          put(V.photo, A.copy(TRS(g.x - s * 0.7, 0, gz + g.z + 3.7, 0, F - s * 0.25 + tr * 0.3)));
+        } else {                                                                                // visitors with their guide, turned towards the pyramids
+          put(V.guide, A.copy(TRS(g.x + s * 0.2, 0, gz + g.z - 1.7, 0, -s * 0.9 + tr)));
+          put(V.photo, A.copy(TRS(g.x - s * 0.7, 0, gz + g.z + 0.2, 0, F + s * 0.35 + tr * 0.4)));
+          put(g.a ? V.point : V.look, A.copy(TRS(g.x + s * 0.35, 0, gz + g.z + 0.6, 0, F - s * 0.2 + tr * 0.7)));
+          put(g.a ? V.look : V.selfie, A.copy(TRS(g.x + s * 1.5, 0, gz + g.z + 0.1, 0, g.a ? F - s * 0.3 : -s * 0.2)));
+        }
+      },
+      end: function () { all.forEach(function (m) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; }); }
+    };
+    L.camelGeo = { body: body, neck: NG, legF: legs[0].children[0].geometry, legB: legs[2].children[0].geometry, LP: LP };
+    return L;
+  }
+    var segs = [], GZ = buildGizaLife(scene);
     /* ================= stages 10-13: Qaitbay Citadel, Umm Kulthum Square, Luxor, Alexandria Corniche ================= */
     function nb(g, geo, c, x, y, z, rx, ry, rz) { var m = new T.Mesh(geo, mat(c)); m.position.set(x || 0, y || 0, z || 0); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m; }
     var nxBoards = {};
@@ -4320,7 +4413,7 @@
       var pals = st.pals;
       do { pi = pals[(Math.random() * pals.length) | 0]; } while (pi === L.p && pals.length > 1);
       L.t = isField ? 'field' : type; L.p = pi;
-      sd.field.visible = isField; sd.railRoad.visible = st.crop === 'rail';            // the tracks run on past the houses too
+      sd.gz = null; sd.field.visible = isField; sd.railRoad.visible = st.crop === 'rail';            // the tracks run on past the houses too
       var bld = !isField;
       sd.b.visible = sd.roof.visible = bld;
       sd.sign.visible = sd.plaque.visible = sd.bill.visible = false;
@@ -4359,7 +4452,7 @@
         });
         nxApply(sd, (kind === 'sea' || kind === 'corniche' || kind === 'plaza' || kind === 'sand') ? kind : null);
         sd.vine.visible = false; var vk = VERGE_OF[kind]; sd.verge.visible = !!vk; if (vk) { sd.verge.geometry = VERGE_G[vk]; sd.verge.position.x = sd.s * (FACE + (canal ? 0 : kind === 'airport' ? 0.9 : 0.15)); }
-        sd.tree.visible = false; sd.flw.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5;
+        sd.tree.visible = false; sd.flw.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5; if (kind === 'desert') GZ.dress(sd);
         sd.tree2.visible = (kind === 'crop' || kind === 'wheat' || canal || stad) && Math.random() < 0.7; if (sd.tree2.visible) dressTree(sd.tree2, sd.tree2Kinds, curStage);
         placeLife(sd); return;
       }
@@ -4808,18 +4901,30 @@
     }
     var giza = new T.Group(), gizaMats = [], gizaK = 0;
     (function () {
-      function gm(hex, rep) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); footHaze(m, 13); gizaMats.push({ m: m, base: new T.Color(hex) }); return m; }
-      function pyramid(r, x, z, hex) {
-        var m = gm(hex), g = new T.Mesh(cylG(0, r, r * 0.9, 4), m); g.rotation.y = Math.PI / 4; g.position.set(x, r * 0.45, z); giza.add(g);
-        var side = gm(hex - 0x161006); var lit = new T.Mesh(cylG(0, r * 1.002, r * 0.9, 4), side); lit.rotation.y = Math.PI / 4; lit.position.copy(g.position); lit.scale.set(1, 1, 1);   // (kept for a subtle second tone)
-        giza.remove(lit);
-        var cap = new T.Mesh(cylG(0, r * 0.09, r * 0.08, 4), gm(0xeadcb0)); cap.rotation.y = Math.PI / 4; cap.position.set(x, r * 0.9 - r * 0.04, z); giza.add(cap);
-        // a few darker course lines so the flanks read as stepped stone, not a smooth cone
-        for (var c = 1; c <= 5; c++) { var f = 1 - c * 0.15, ln = new T.Mesh(cylG(r * f, r * (f + 0.01), r * 0.012, 4), gm(0xb89a64)); ln.rotation.y = Math.PI / 4; ln.position.set(x, r * 0.9 * (1 - f) + r * 0.006, z); giza.add(ln); }
+      function gm(hex, rep) { var m = new T.MeshLambertMaterial({ color: hex, fog: false, transparent: true, opacity: 0 }); footHaze(m, rep || 13); gizaMats.push({ m: m, base: new T.Color(hex) }); return m; }
+      // real courses of stone: a stack of square steps (each one catches the light on its ledge) over a texture of blocks, no two courses quite alike
+      var stone = canvasTex(256, 256, function (c, w, h) {
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+        for (var y = 0; y < 8; y++) for (var x = -1; x < 9; x++) { var v = 205 + Math.random() * 50 | 0; c.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 14) + ')'; c.fillRect(x * 32 + (y % 2) * 16 + 1, y * 32 + 1, 30.5, 30); }
+        for (var i = 0; i < 260; i++) { c.fillStyle = 'rgba(90,60,20,' + (Math.random() * 0.18).toFixed(2) + ')'; c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 9, 2 + Math.random() * 4); }
+      });
+      stone.wrapS = stone.wrapT = T.RepeatWrapping; stone.anisotropy = 4;
+      function pyramid(r, x, z, hex, n, casing) {
+        var hw = r / Math.SQRT2, H = r * 0.9, st = H / n, P = [], N = [], U = [], I = [], c, f, m = gm(hex); m.map = stone;
+        function quad(a, b2, c2, d, nx, ny, nz, uw, uh, u0) { var k = P.length / 3; P.push.apply(P, a.concat(b2, c2, d)); for (var i = 0; i < 4; i++) N.push(nx, ny, nz); U.push(u0, 0, u0 + uw, 0, u0 + uw, uh, u0, uh); I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+        var top = casing ? Math.round(n * (1 - casing)) : n;
+        for (c = 0; c < top; c++) {
+          var w = hw * (1 - c / n) * (0.992 + Math.random() * 0.012), y0 = c * st, y1 = y0 + st, w2 = hw * (1 - (c + 1) / n) * 0.98, uw = w * 2 / 12, uh = 0.25, u0 = Math.random();
+          quad([-w, y0, w], [w, y0, w], [w, y1, w], [-w, y1, w], 0, 0, 1, uw, uh, u0); quad([-w, y0, -w], [-w, y0, w], [-w, y1, w], [-w, y1, -w], -1, 0, 0, uw, uh, u0); quad([w, y0, w], [w, y0, -w], [w, y1, -w], [w, y1, w], 1, 0, 0, uw, uh, u0);
+          quad([-w, y1, w], [w, y1, w], [w2, y1, w2], [-w2, y1, w2], 0, 1, 0, uw, 0.1, u0);
+        }
+        var g = new T.Mesh(bufGeo(new Float32Array(P), new Float32Array(N), new Float32Array(U), null, new Uint16Array(I)), m); g.position.set(x, 0, z); giza.add(g);
+        if (casing) { var cw = hw * casing * 1.06, chh = H * casing, cg = new T.CylinderGeometry(0, cw * Math.SQRT2, chh, 4); cg.rotateY(Math.PI / 4); var cs = new T.Mesh(cg, gm(0xf0e2bd)); cs.position.set(x, H - chh / 2, z); giza.add(cs); }       // the smooth old casing still sits on top of Khafre
       }
-      pyramid(44, -18, -205, 0xd9bd86);      // Khufu: the biggest, furthest
-      pyramid(38, 26, -185, 0xdcc08a);       // Khafre: nearly as tall, a little nearer, to the right
-      pyramid(21, 54, -165, 0xe0c286);       // Menkaure: the small one in front
+      pyramid(58, -20, -205, 0xe2c48a, 34);              // Khufu: the biggest, furthest
+      pyramid(52, 32, -190, 0xe4c78f, 32, 0.24);         // Khafre: nearly as tall, a little nearer, to the right
+      pyramid(27, 66, -165, 0xe6ca94, 20);               // Menkaure, with the little queens' pyramids beside it
+      pyramid(9, 86, -158, 0xdcbd84, 9); pyramid(8, 97, -156, 0xdcbd84, 8); pyramid(8.5, -58, -160, 0xdcbd84, 9);
       // sand under and around them (fades into the haze)
       var sand = new T.Mesh(new T.PlaneGeometry(520, 150), gm(0xd9bd82)); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.08, -170); giza.add(sand);
       // the Sphinx, seen from the front-left: lion body, paws, haunches, head with nemes and a worn face
@@ -4843,6 +4948,21 @@
       b(0.3, 0.6, 0.3, SG, 0, 7.1, 5.05);                                                      // uraeus
       b(0.5, 0.5, 6, SD, 3.4, 0.9, -7);                                                        // tail
       sp.scale.setScalar(2.6); sp.position.set(-25, 0, -122); sp.rotation.y = 0.62; giza.add(sp);
+      // a long dune on the right, and a caravan crossing its crest against the pyramids
+      var DX0 = 9, DX1 = 170, DZ = -128, sh = new T.Shape(), di; function crest(x) { var u = (x - DX0) / (DX1 - DX0); return u <= 0 || u >= 1 ? 0 : 9.4 * Math.pow(Math.sin(Math.min(1, u * 2.4) * Math.PI / 2), 0.8) * Math.min(1, (1 - u) * 2.2) + Math.sin(x * 0.16) * 0.5 * Math.min(1, u * 2) * (1 - u); }
+      sh.moveTo(DX0, -2); for (di = 0; di <= 40; di++) { var dx = DX0 + (DX1 - DX0) * di / 40; sh.lineTo(dx, crest(dx)); } sh.lineTo(DX1, -2);
+      var dn = new T.Mesh(new T.ShapeGeometry(sh), gm(0xd6ac66, 7)); dn.position.z = DZ; giza.add(dn);
+      var CG = GZ.camelGeo, cm = new T.MeshLambertMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0 }), fn = 5, mk = function (g, n) { var q = new T.InstancedMesh(g, cm, n); q.frustumCulled = false; q.instanceMatrix.setUsage(T.DynamicDrawUsage); giza.add(q); return q; };
+      gizaMats.push({ m: cm, base: new T.Color(0xffffff) }); cm.userData.hz = { value: new T.Color() };
+      var FB = mk(CG.body, fn), FN = mk(CG.neck, fn), FF = mk(CG.legF, fn * 2), FH = mk(CG.legB, fn * 2), fA = new T.Matrix4(), fB = new T.Matrix4();
+      giza.userData.walk = function (t) {
+        for (var i = 0; i < fn; i++) {
+          var x = 74 - ((t * 1.5) % 62) - i * 8.4; if (x < 14) x += 62; var y = crest(x), sl = Math.atan2(crest(x - 2) - crest(x + 2), 4), ph = t * 3 + i * 1.3, k = 2.5 * Math.min(1, Math.max(0.01, (x - 14) / 5), Math.max(0.01, (76 - x) / 5));
+          fA.copy(TRS(x, y - 0.15, DZ + 1.2, 0, Math.PI, 0, k)); fB.makeRotationZ(sl); fA.multiply(fB); FB.setMatrixAt(i, fA); FN.setMatrixAt(i, fB.copy(TRS(0.78, 1.62, 0, 0, 0, 0.12 + Math.sin(ph * 2) * 0.06)).premultiply(fA));
+          for (var j = 0; j < 4; j++) (j < 2 ? FF : FH).setMatrixAt(i * 2 + j % 2, fB.copy(TRS(CG.LP[j].x, CG.LP[j].y, CG.LP[j].z, 0, 0, Math.sin(ph + (j % 2 ? Math.PI : 0) + (j < 2 ? 0 : 0.45)) * 0.34)).premultiply(fA));
+        }
+        FB.instanceMatrix.needsUpdate = FN.instanceMatrix.needsUpdate = FF.instanceMatrix.needsUpdate = FH.instanceMatrix.needsUpdate = true;
+      };
     })();
     giza.visible = false; scene.add(giza);
     /* Cairo Stadium from afar: the big arcaded bowl with its red-and-white crown and four floodlight pylons, at the end of the road on the stadium stage only (hazed like Giza) */
@@ -4918,7 +5038,7 @@
         var ck = Math.min(1, dt * 0.6); groundMat.color.lerp(groundTgt, ck); padMat.color.lerp(padTgt, ck);
         gizaK += ((curStage === 6 ? 1 : 0) - gizaK) * Math.min(1, dt * 0.7);
         if (gizaK < 0.01 && !giza.visible) { /* hidden */ } else {
-          giza.visible = gizaK >= 0.01;
+          giza.visible = gizaK >= 0.01; if (giza.visible) giza.userData.walk(performance.now() / 1000);
           var fc = scene.fog ? scene.fog.color : null;
           for (var gi = 0; gi < gizaMats.length; gi++) { var gmx = gizaMats[gi]; gmx.m.opacity = gizaK; if (fc) { gmx.m.color.copy(gmx.base).lerp(fc, 0.22); gmx.m.userData.hz.value.copy(fc); } }
         }
@@ -4976,11 +5096,11 @@
       },
       /* animate the townspeople; react = true while the runner is sprinting (heads turn, some wave as he flashes past) */
       updateLife: function (dt, t, react, dogs) {
-        CR.begin(); dt = Math.min(dt, 0.1); rainTick(dt);
+        CR.begin(); GZ.begin(); dt = Math.min(dt, 0.1); rainTick(dt);
         for (var i = 0; i < segs.length; i++) {
           var sd = segs[i], gz = sd.grp.position.z;
           if (gz < -110 || gz > 30) { sd.crowd.visible = false; continue; }
-          lifeCritters(sd, gz, dt, t); if (sd.live && gz > -96) animLive(sd, t);
+          if (sd.gz && gz > -100 && gz < 12) GZ.draw(sd, gz, dt, t); lifeCritters(sd, gz, dt, t); if (sd.live && gz > -96) animLive(sd, t);
           if (sd.stBobs.length && sd.field.visible) for (var bi = 0; bi < sd.stBobs.length; bi++) { var bg = sd.stBobs[bi]; if (bg.parent.visible) { if (bg.userData.lod) { bg.children[0].visible = gz >= -24; bg.children[1].visible = gz < -24; if (gz < -60) continue; } var bu = bg.userData.bob; var bw = t * 5.4 - bu * 0.95; bg.position.y = Math.pow(Math.abs(Math.sin(bw * 0.5)), 1.3) * (bu % 2 ? 0.26 : 0.17); bg.position.z = Math.sin(t * 1.9 + bu * 1.7) * 0.07; } }   // the fans jump up and down, each row out of step
           if (sd.nx && sd.nx.boat.visible) { sd.nx.boat.position.y = BOATY + Math.sin(t * 1.1 + sd.grp.id) * 0.07; sd.nx.boat.rotation.z = Math.sin(t * 0.9 + sd.grp.id) * 0.05; }   // boats ride the swell
           if (sd.nx && sd.nx.swim[0].g.visible) {                              // the swimmers bob in the Mediterranean and windmill their arms
@@ -5014,7 +5134,7 @@
           }
           sd.crowd.visible = anyP; if (anyP) { sd.crowd.trim(gz < -21); var rest = gz < -30 && !hurry && sd.crowd.posed() && (sd.tick = (sd.tick || i) + 1) % 4 !== 0; sd.crowd.rest = rest; for (j = 0; j < sd.people.length; j++) sd.people[j].root.resting = rest && !sd.people[j].food.visible; }
         }
-        CR.end();
+        CR.end(); GZ.end();
       }
     };
   };
