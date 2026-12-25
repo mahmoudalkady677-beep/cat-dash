@@ -741,3 +741,8 @@ html[dir=rtl] #banner small,html[dir=rtl] #banner b{unicode-bidi:plaintext}
 @media (orientation:portrait){#banner{top:max(31%,calc(248px + var(--sat)))}}
 @media (orientation:portrait){.pw{width:104px;padding:5px 9px;box-sizing:border-box}#powers{gap:6px}}
 @media (orientation:landscape) and (max-height:520px){#stageBan{top:calc(78px + var(--sat))}#banner{left:auto;right:calc(12px + var(--sar));top:calc(192px + var(--sat));transform-origin:50% 50%;translate:50% 0}#toast,#toast.small,#stageBan.show~#toast,#app:has(#stageBan.show) #toast{top:calc(120px + var(--sat))}}
+
+/* v210: nothing left over the pause window; BACK always in reach on the board; the record picture clear of its caption in landscape */
+#app:has(#screen-pause:not(.hidden)) :is(#toast,#stageBan,#banner){visibility:hidden}
+@media (orientation:landscape) and (max-height:520px){#screen-board #btnBoardBack{order:-1;position:sticky;top:0;z-index:3;align-self:flex-start;font-size:15px;line-height:22px;padding:4px 14px 5px;margin:0 0 -39px}#screen-board .board-panel h3{min-height:36px;line-height:34px;margin:0}.rec-score{font-size:clamp(44px,17vh,80px)}.rec-hero{margin-top:5vh}}
+@media (orientation:landscape) and (max-height:520px){#screen-shop .shop-title{line-height:1.1}#screen-shop .info-mid{line-height:1.2}#screen-shop .info-mid *{line-height:1.25}.scard.up{padding:9px 6px 6px;gap:1px}.scard.up .art{width:36px;height:36px}.scard.up b{font-size:13px;margin-top:0}.scard.up .lvl{margin:2px 0}.scard:not(.up) .art{width:48px;height:48px}.scard:not(.up){padding-top:10px}}

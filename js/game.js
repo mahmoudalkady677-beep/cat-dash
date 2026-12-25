@@ -2585,9 +2585,10 @@
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
       var sk3 = G.shopK * G.shopK * (3 - 2 * G.shopK);
       var catV = shopTab === 'cats', sf = sk3;      // cats tab: look at the cat on his back
-      if (catV) tmpV.set(portrait ? 0.5 : 0.2, portrait ? 2.1 : 1.7, portrait ? -5.8 : -3.6); else tmpV.set(portrait ? 0 : -0.2, portrait ? 2.0 : 1.5, portrait ? 7.6 : 5.6);
+      if (catV) tmpV.set(portrait ? 0.5 : 0.2, portrait ? 2.1 : 1.9, portrait ? -5.8 : -4.7); else tmpV.set(portrait ? 0 : -0.2, portrait ? 2.0 : 1.5, portrait ? 7.6 : 5.6);
       menuPos.lerp(tmpV, sf);
-      if (catV) tmpV.set(portrait ? 0.35 : 0, portrait ? 0.35 : 1.1, 0); else tmpV.set(portrait ? 0 : 1.6, portrait ? -0.15 : 1.0, 0);
+      if (catV) tmpV.set(portrait ? 0.35 : -1.75, portrait ? 0.35 : 1.2, 0); else tmpV.set(portrait ? 0 : 1.85,        // landscape: he stands in the free left part, not behind the cards
+        portrait ? -0.15 : 1.0, 0);
       menuLook.lerp(tmpV, sf);
     }
     var target = (G.state === 'menu') ? 0 : 1;
