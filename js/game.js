@@ -1170,7 +1170,7 @@
 
   /* ---------- pickups ---------- */
   function newPickup(kind, x, y, z) {
-    var p = { kind: kind, x: x, y: y, z: z, taken: false, mag: false, spin: Math.random() * 6 };
+    var p = { kind: kind, x: x, y: y, z: z, taken: false, mag: false, spin: kind === 'coin' ? (z * 0.22) % 6.2832 : Math.random() * 6 };
     if (kind === 'coin') p.obj = coinPool.pop() || Ent.createCoin();
     else if (kind === 'tuna') p.obj = tunaPool.pop() || Ent.createTuna();
     else if (kind === 'letter') { p.letter = 0; p.obj = new T.Group(); }
@@ -2577,7 +2577,8 @@
       if (p.pop != null) { p.pop += dt; var pu = Math.max(0, Math.min(1, p.pop / 0.22)); p.obj.scale.setScalar(Math.max(0.001, pu * (1 + 0.35 * Math.sin(pu * Math.PI)))); if (pu >= 1) p.pop = null; }
       p.obj.position.set(p.x, (p.lift || 0) + (gold ? p.y : p.y + Math.sin(G.t * 3 + p.spin) * 0.12) + (FEAT.length ? gh(p.z) : 0), p.z);
       if (p.kind === 'letter') { if (!p.spr) { p.spr = letterSprite(p.letter); p.obj.add(p.spr); } p.obj.position.y = (p.lift || 0) + p.y + Math.sin(G.t * 3 + p.spin) * 0.18 + (FEAT.length ? gh(p.z) : 0); var ls = 1.9 + Math.sin(G.t * 5 + p.spin) * 0.18; p.spr.scale.set(ls, ls, 1); }
-      else if (p.kind === 'coin' || p.kind === 'tuna') p.obj.rotation.y = p.spin;
+      else if (p.kind === 'coin') p.obj.rotation.y = p.spin - 0.4 * Math.sin(2 * p.spin);      // lingers face-on, so the cat can be seen
+      else if (p.kind === 'tuna') p.obj.rotation.y = p.spin;
       else { p.inner.rotation.y = p.spin; var near = Math.max(0, Math.min(1, (p.z + 62) / 22)), gp = (2.4 + Math.sin(G.t * 6 + p.spin) * 0.35) * near; p.glow.scale.set(gp + 0.001, gp + 0.001, 1); p.glow.visible = near > 0.02; p.rays.visible = near > 0.02; var rs = (4.3 + Math.sin(G.t * 4 + p.spin) * 0.18) * near; p.rays.scale.set(rs + 0.001, rs + 0.001, 1); p.rays.material.rotation = G.t * 0.7; var rp = 1 + ((G.t * 1.5 + p.spin) % 1) * 0.6; p.ring.scale.set(rp, rp, rp); p.ring.material.opacity = 0.75 * (1 - (rp - 1) / 0.6); }
       if (!p.taken && !p.missed && p.kind === 'coin' && p.z > 1.3) { p.missed = true; G.coinChain = 0; }   // a coin slipped past: the chime restarts low
       if (!p.taken && Math.abs(p.z) < 0.95 && Math.abs(p.x - P.x) < 0.95 && p.y + (p.lift || 0) > y0 - 0.35 && p.y + (p.lift || 0) < y1 + 0.3) collect(p);

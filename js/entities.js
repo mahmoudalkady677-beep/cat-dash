@@ -2395,25 +2395,35 @@
   };
 
   /* ---------- pickups ---------- */
-  var coinGeo, coinMat, labelTex, coinDay = new T.Color(0x8a7a66), coinDark = new T.Color(0xe6d8c0);
+  var coinGeo, coinMat, labelTex, coinGlowMat;
   function initPickups() {
-    /* a minted coin: sunk face, raised rim, and our cat stamped on both sides; it catches the sun as it turns */
-    var cR = 0.36, prof = [[0.001, -0.03], [0.265, -0.03], [0.285, -0.055], [0.335, -0.055], [cR, -0.03], [cR, 0.03], [0.335, 0.055], [0.285, 0.055], [0.265, 0.03], [0.001, 0.03]];
-    coinGeo = new T.LatheGeometry(prof.map(function (q) { return new T.Vector2(q[0], q[1]); }), 20); coinGeo.rotateX(Math.PI / 2);
-    var cp = coinGeo.attributes.position, cu = coinGeo.attributes.uv; for (var ci = 0; ci < cp.count; ci++) cu.setXY(ci, 0.5 + cp.getX(ci) / (cR * 2) * 0.98, 0.5 + cp.getY(ci) / (cR * 2) * 0.98);
-    var coinTex = canvasTex(128, 128, function (g) {
-      g.fillStyle = '#ffd34f'; g.fillRect(0, 0, 128, 128);
-      var f = g.createLinearGradient(20, 16, 108, 112); f.addColorStop(0, '#ffc02e'); f.addColorStop(0.5, '#ffb01c'); f.addColorStop(1, '#f59a0a'); g.fillStyle = f; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.fill();
-      g.lineWidth = 3.5; g.strokeStyle = '#c87808'; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.stroke();
-      function cat(dy, col) {
-        g.fillStyle = col; g.beginPath(); g.moveTo(37, 62 + dy); g.lineTo(38, 30 + dy); g.lineTo(58, 44 + dy); g.lineTo(70, 44 + dy); g.lineTo(90, 30 + dy); g.lineTo(91, 62 + dy); g.closePath(); g.fill();
-        g.beginPath(); g.ellipse(64, 67 + dy, 28, 24, 0, 0, 7); g.fill();
+    /* a thick minted coin: ridged edge, bright raised rim, deep orange bowl and our cat standing out of it. The light is painted in, so gold looks the same by day and by night */
+    var cR = 0.43, cH = 0.085, pos = [], uvs = [], ix = [], SG = 24;
+    function ring(pts, back) {                                                 // one face, from the centre out to the rim
+      var o = pos.length / 3, n = pts.length;
+      for (var a = 0; a <= SG; a++) for (var k = 0; k < n; k++) { var t = a / SG * Math.PI * 2, x = Math.cos(t) * pts[k][0], y = Math.sin(t) * pts[k][0]; pos.push(x, y, back ? -pts[k][1] : pts[k][1]); uvs.push(0.25 + (back ? -x : x) / (cR * 2) * 0.48, 0.5 + y / (cR * 2) * 0.96); }
+      for (a = 0; a < SG; a++) for (k = 0; k < n - 1; k++) { var q = o + a * n + k; if (back) ix.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else ix.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
+    }
+    var face = [[0, cH - 0.04], [0.30, cH - 0.04], [0.33, cH], [cR - 0.015, cH], [cR, cH - 0.015]]; ring(face, false); ring(face, true);
+    var eo = pos.length / 3; for (var ea = 0; ea <= SG; ea++) { var et = ea / SG * Math.PI * 2, ex = Math.cos(et) * cR, ey = Math.sin(et) * cR, ev = 0.5 + Math.sin(et) * 0.48; pos.push(ex, ey, cH - 0.015, ex, ey, 0.015 - cH); uvs.push(ea % 2 ? 0.76 : 0.99, ev, ea % 2 ? 0.76 : 0.99, ev); if (ea < SG) { var eq = eo + ea * 2; ix.push(eq, eq + 1, eq + 2, eq + 1, eq + 3, eq + 2); } }
+    coinGeo = new T.BufferGeometry(); coinGeo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); coinGeo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); coinGeo.setIndex(ix);
+    var coinTex = canvasTex(512, 256, function (g) {
+      function lin(x0, y0, x1, y1, st) { var q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(function (c, i) { q.addColorStop(i / (st.length - 1), c); }); return q; }
+      function disc(r, f) { g.fillStyle = f; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); }
+      g.fillStyle = '#f59a00'; g.fillRect(0, 0, 512, 256);
+      disc(128, '#e07800'); disc(121, lin(50, 20, 200, 236, ['#fff27a', '#ffd91f', '#ffb600']));                 // rim, lit from the top left
+      disc(96, lin(60, 50, 190, 210, ['#b84a00', '#e87400', '#ffc23a'])); disc(88, lin(70, 50, 180, 206, ['#e06c00', '#f58a00', '#ffa51a']));     // the bowl: shadow under the upper rim, light on the lower one
+      function cat(dx, dy, col) {
+        g.fillStyle = col; g.beginPath(); g.moveTo(76 + dx, 130 + dy); g.lineTo(74 + dx, 66 + dy); g.lineTo(112 + dx, 91 + dy); g.lineTo(144 + dx, 91 + dy); g.lineTo(182 + dx, 66 + dy); g.lineTo(180 + dx, 130 + dy); g.closePath(); g.fill();
+        g.beginPath(); g.ellipse(128 + dx, 138 + dy, 55, 47, 0, 0, 7); g.fill();
       }
-      cat(3, '#c47406'); cat(0, '#ffe58c');
-      g.fillStyle = '#b26604'; [[53, 64], [75, 64]].forEach(function (q) { g.beginPath(); g.ellipse(q[0], q[1], 4.6, 6.4, 0, 0, 7); g.fill(); });
-      g.beginPath(); g.moveTo(59, 74); g.lineTo(69, 74); g.lineTo(64, 80); g.closePath(); g.fill();
+      cat(4, 7, '#b85000'); cat(-2, -3, '#fff59a'); cat(0, 0, lin(80, 70, 176, 186, ['#ffe840', '#ffd21c', '#ffbe0a']));
+      g.fillStyle = '#b04c00'; [[105, 132], [151, 132]].forEach(function (q) { g.beginPath(); g.ellipse(q[0], q[1], 9.5, 13, 0, 0, 7); g.fill(); });
+      g.beginPath(); g.moveTo(117, 153); g.lineTo(139, 153); g.lineTo(128, 165); g.closePath(); g.fill();
+      g.fillStyle = lin(0, 0, 0, 256, ['#fff04a', '#ffb400', '#d86400']); g.fillRect(256, 0, 256, 256); g.fillStyle = lin(256, 0, 512, 0, ['rgba(190,80,0,.55)', 'rgba(190,80,0,0)']); g.fillRect(256, 0, 256, 256);   // the edge: every other ridge falls into shade
     });
-    coinMat = new T.MeshPhongMaterial({ map: coinTex, emissive: coinDay, emissiveMap: coinTex, specular: 0xffe9b0, shininess: 26 });
+    coinMat = new T.MeshBasicMaterial({ map: coinTex, toneMapped: false });
+    coinGlowMat = new T.MeshBasicMaterial({ map: GLOW_TEX, color: 0xffb43a, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false });
     labelTex = canvasTex(128, 64, function (g, w, h) {
       g.fillStyle = '#2c7be5'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(64, 32, 26, 12, 0, 0, 7); g.fill();
       g.fillStyle = '#2c7be5'; g.beginPath(); g.moveTo(88, 32); g.lineTo(108, 18); g.lineTo(108, 46); g.fill(); g.fillRect(48, 30, 8, 3);
@@ -2421,17 +2431,17 @@
   }
   /* all road coins draw in ONE instanced call: each coin is an empty Group (the game moves/spins it as before) and
      syncCoins copies the world matrix of every coin that is on screen into the instanced mesh right before a render */
-  var coinInst = null, coinList = [], COIN_CAP = 256;
+  var coinHalo = null, haloM = new T.Matrix4(), coinInst = null, coinList = [], COIN_CAP = 256;
   Ent.coinInstanced = function () {
     coinInst = new T.InstancedMesh(coinGeo, coinMat, COIN_CAP); coinInst.count = 0; coinInst.frustumCulled = false;
-    coinInst.instanceMatrix.setUsage(T.DynamicDrawUsage); return coinInst;
+    coinInst.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    coinHalo = new T.InstancedMesh(new T.PlaneGeometry(1.75, 1.75), coinGlowMat, COIN_CAP); coinHalo.count = 0; coinHalo.frustumCulled = false; coinHalo.instanceMatrix.setUsage(T.DynamicDrawUsage); coinInst.add(coinHalo); return coinInst;
   };
-  /* gold must stay gold after dark: the coins light up as the night comes in */
-  Ent.coinNight = function (n) { if (coinMat) coinMat.emissive.copy(coinDay).lerp(coinDark, Math.max(0, Math.min(1, n))); };
+  Ent.coinNight = function (n) { if (coinGlowMat) coinGlowMat.opacity = 0.34 + 0.22 * Math.max(0, Math.min(1, n)); };    // the warm halo shows a little more after dark
   Ent.syncCoins = function (scene) {
     if (!coinInst) return; var n = 0;
-    for (var i = 0; i < coinList.length; i++) { var o = coinList[i]; while (o && o.visible && o !== scene) o = o.parent; if (o === scene) coinInst.setMatrixAt(n++, coinList[i].matrixWorld); }
-    if (n || coinInst.count) coinInst.instanceMatrix.needsUpdate = true; coinInst.count = n;
+    for (var i = 0; i < coinList.length; i++) { var o = coinList[i]; while (o && o.visible && o !== scene) o = o.parent; if (o === scene) { var e = coinList[i].matrixWorld; coinInst.setMatrixAt(n, e); haloM.makeTranslation(e.elements[12], e.elements[13], e.elements[14] - 0.45); coinHalo.setMatrixAt(n++, haloM); } }
+    if (n || coinInst.count) coinInst.instanceMatrix.needsUpdate = coinHalo.instanceMatrix.needsUpdate = true; coinInst.count = coinHalo.count = n;
   };
   Ent.createCoin = function () {
     var g = new T.Group();
