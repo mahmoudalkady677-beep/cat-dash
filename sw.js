@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v195';
+var VERSION = 'catdash-v196';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
@@ -23,10 +23,10 @@ var CORE = [
   'sfx/voice-rescue_dash_ar.mp3', 'sfx/voice-rescue_kid_ar.mp3', 'sfx/voice-rescue_leo_ar.mp3', 'sfx/voice-rescue_maya_ar.mp3',
   'sfx/voice-rescue_nova_ar.mp3', 'sfx/voice-saved_aria_ar.mp3', 'sfx/voice-saved_dash_ar.mp3', 'sfx/voice-saved_kid_ar.mp3',
   'sfx/voice-saved_leo_ar.mp3', 'sfx/voice-saved_maya_ar.mp3', 'sfx/voice-saved_nova_ar.mp3', 'sfx/voice-st_boy_play.mp3',
-  'sfx/voice-st_boy_yes.mp3', 'sfx/voice-st_cover.mp3', 'sfx/voice-st_erqsous.mp3',
-  'sfx/voice-st_ful.mp3', 'sfx/voice-st_lady_rain.mp3', 'sfx/voice-st_man_dogs.mp3',
+  'sfx/voice-st_boy_yes.mp3', 
+  'sfx/voice-st_lady_rain.mp3', 'sfx/voice-st_man_dogs.mp3',
   'sfx/voice-st_man_rain.mp3', 'sfx/voice-st_mother.mp3', 'sfx/voice-st_ramses.mp3',
-  'sfx/voice-st_tomato.mp3', 'sfx/voice-stumble_aria_ar.mp3', 'sfx/voice-stumble_dash_ar.mp3', 'sfx/voice-stumble_kid_ar.mp3',
+  'sfx/voice-stumble_aria_ar.mp3', 'sfx/voice-stumble_dash_ar.mp3', 'sfx/voice-stumble_kid_ar.mp3',
   'sfx/voice-stumble_leo_ar.mp3', 'sfx/voice-stumble_maya_ar.mp3', 'sfx/voice-stumble_nova_ar.mp3',
   'sfx/chant-ahly.mp3', 'sfx/chant-zamalek.mp3',
   'img/street.webp', 'img/street-blur.webp', 'img/logo.webp', 'img/logo-ar.webp', 'img/dog-0.webp', 'img/dog-1.webp', 'img/wave-kid.webp',

@@ -4636,8 +4636,6 @@
         z = gz + W.mum.root.position.z; if (!W.mumS) { if (z > -92 && z < -8) RN.hold = 0.4; if (z > -58 && z < -12 && say('mother', s, z, true)) W.mumS = 1; }          // the others keep quiet until she has called
         else if (W.mumS === 1 && W.boy && z < 10 && say('boy_yes', s, z, true)) W.mumS = 2;
       }
-      if (W && !W.end && W.t > 1 && W.t < 9 && (sd.cart.visible || sd.stalls.visible) && gz > -36 && gz < -8) say('cover', s, gz - 3);
-      if (!W && gz > -24 && gz < -9) { if (sd.stalls.visible) say('tomato', s, gz - 3); else if (sd.cart.visible) say('ful', s, gz - 3); }
       for (i = 0; i < sd.people.length; i++) {
         p = sd.people[i]; if (!p.active || !p.root.visible) continue; z = gz + p.root.position.z; if (z < -26 || z > -5) continue;
         if (p.rn) {

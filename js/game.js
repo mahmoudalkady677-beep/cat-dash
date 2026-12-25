@@ -58,7 +58,7 @@
   Ent.init();
   Ent.onFlock = function (n) { if ((G.state === 'playing' || G.state === 'intro') && G.t - (G.lastFlutter == null ? -99 : G.lastFlutter) > 8) { G.lastFlutter = G.t; Sfx.flutter(n); } };   // pigeons bursting into the air as the runner nears
   /* voices of the street: a few seconds of quiet between any two, the same call not again for over a minute, each rain line once in a shower */
-  var CALLS = { rain: { mother: 1, boy_yes: 1, boy_play: 1, man_rain: 1, lady_rain: 1, cover: 1 }, at: {}, next: 0, n: 0 };
+  var CALLS = { rain: { mother: 1, boy_yes: 1, boy_play: 1, man_rain: 1, lady_rain: 1 }, at: {}, next: 0, n: 0 };
   function callsReset() { CALLS.at = {}; CALLS.next = 0; }
   Ent.onCall = function (k, side, z, reply) {
     var r = CALLS.rain[k], t = G.t; if (G.state !== 'playing' || TUT.on || Sfx.muted || t < 60) return false;                     // the first minute of a run belongs to the runner alone
@@ -1318,7 +1318,7 @@
     var mk = 0, mp = 0, mr = 1;
     for (var i = 0; i < obstacles.length; i++) {
       var o = obstacles[i], oz = o.mesh.position.z;
-      if (!o.dead && oz > -30 && oz < -12) { if (o.type === 'licorice') Ent.onCall('erqsous', Math.sign(o.mesh.position.x - P.x) * 0.7, oz); else if (o.micro && RAMSES[world.stage()]) Ent.onCall('ramses', Math.sign(o.mesh.position.x - P.x) * 0.7, oz); }
+      if (!o.dead && oz > -30 && oz < -12) { if (o.micro && RAMSES[world.stage()]) Ent.onCall('ramses', Math.sign(o.mesh.position.x - P.x) * 0.7, oz); }
       if (o.type !== 'moto' || o.dead) continue; var z = o.mesh.position.z;
       o.mesh.rotation.z = Math.sin(G.t * 3.1 + o.lane) * 0.05; if (G.state !== 'playing') continue;
       var mq = z < 0 ? Math.pow(Math.max(0, 1 + z / 78), 1.8) : Math.max(0, 1 - z / 26); if (mq > mk) { mk = mq; mp = Math.max(-0.8, Math.min(0.8, (o.mesh.position.x - P.x) * 0.5)); mr = 1.12 - 0.24 / (1 + Math.exp(-z / 2.2)); }   // engine: nearest bike wins
