@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var T = THREE, Ent = window.Ent, Sfx = window.Sfx, Music = window.Music;
-  var LANE = Ent.LANE, SPAWN_Z = -95, GRAV = 38, JUMP_V = 12.0, JUMP_V_HI = 20.5;   // Super Sneakers: a really high jump (about 5.5 m, over cars and trucks)
+  var LANE = Ent.LANE, SPAWN_Z = -95, GRAV = 31, JUMP_V = 12.6, JUMP_V_HI = 18.6;   // an easy, floating jump: 0.81 s in the air, 2.55 m high.   // Super Sneakers: a really high jump (about 5.5 m, over cars and trucks)
  
   var SLIDE_T = 0.7;
   var $ = function (id) { return document.getElementById(id); };
@@ -37,7 +37,7 @@
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
-  var canvas = $('view');
+  var canvas = $('view'), CLK = performance.now() / 1000;
   T.ShaderChunk.colorspace_fragment += '\n { float lumA = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)); gl_FragColor.rgb = clamp(mix(vec3(lumA), gl_FragColor.rgb, 1.2) * 1.05 - 0.028, 0.0, 1.0); }';   // richer, deeper colours everywhere
   /* hidden things cost nothing: while the scene is being drawn, branches that are not on show (or are resting, see the far pavements)
      are skipped when positions are worked out, and are brought up to date the moment they appear */
@@ -1020,7 +1020,7 @@
     });
   }
   function updateLove(dt) {
-    var R = runner.react, nowS = performance.now() / 1000;
+    var R = runner.react, nowS = CLK;
     R.loveT = Math.max(0, (R.loveT || 0) - dt); R.petT = Math.max(0, (R.petT || 0) - dt);
     var amb = 0;
     if (G.state === 'menu') {                                  // idling on the start screen: she cuddles up to him, then looks around for a moment
@@ -1422,7 +1422,7 @@
   function coinLine(lane, z, n, y, kind) { n = thin(n); for (var i = 0; i < n; i++) newPickup(kind || 'coin', lx(lane), y == null ? 0.85 : y, z - i * 2); return n * 2; }
   function coinArc(lane, z, n, peak) {
     n = thin(n);
-    for (var i = 0; i < n; i++) { var u = n === 1 ? 0 : i / (n - 1); newPickup('coin', lx(lane), 0.85 + Math.sin(u * Math.PI) * peak, z - i * 1.7); } return n * 1.7;
+    for (var i = 0; i < n; i++) { var u = n === 1 ? 0 : i / (n - 1); newPickup('coin', lx(lane), 0.85 + Math.sin(u * Math.PI) * peak * 1.3, z - i * 1.9); } return n * 1.9;
   }
   var LANES = [-1, 0, 1];
   function shuffled() { var a = LANES.slice(); for (var i = 2; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -1663,7 +1663,7 @@
     if (gotGold) G.goldAt = G.dist;
     for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.4, 0.7 - G.dist / 2600) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
+    var react = Math.max(0.68, 0.9 - G.dist / 4500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -2295,7 +2295,7 @@
   function updateHover(dt, tt) {
     if (HV.active) { HV.t -= dt; if (HV.t <= 0) { HV.active = false; HV.t = 0; particles.burst(P.x, 0.4, 0, 0x6ff3ff, 14, 4, 1.5); } }
     HV.k += ((HV.active ? 1 : 0) - HV.k) * Math.min(1, dt * 10);
-    if (HV.flip > 0) { HV.flip += dt / 0.46 * (P.grounded || P.wantSlide || !HV.active ? 3 : 1); if (HV.flip >= 1 || G.state !== 'playing' && G.state !== 'paused') HV.flip = 0; }
+    if (HV.flip > 0) { HV.flip += dt / 0.6 * (P.grounded || P.wantSlide || !HV.active ? 3 : 1); if (HV.flip >= 1 || G.state !== 'playing' && G.state !== 'paused') HV.flip = 0; }
     if (!HV.grp) return;
     var vis = HV.k > 0.02 && (G.state === 'playing' || G.state === 'paused' || G.state === 'dying');
     HV.grp.visible = vis; if (!vis) return;
@@ -2436,8 +2436,8 @@
 
   /* ---------- update ---------- */
   var tmpV = new T.Vector3(), auraCol = new T.Color(), tmpCol = new T.Color();
-  var MAX_SPEED = 42;          // top speed cap
-  var SPEED_RAMP = [[0, 17], [500, 25], [1500, 32], [5000, 42]];   // metres run -> m/s: a gentle first 500 m to settle in, then a steady climb to the cap
+  var MAX_SPEED = 31;          // top speed cap: faster than this the houses and people beside the road turn into a blur that tires the eyes
+  var SPEED_RAMP = [[0, 17], [1000, 21], [3000, 25], [7000, 29], [11000, 31]];   // metres run -> m/s: a slow, even climb nobody notices from one moment to the next
   function baseSpeed() {
     var d = G.dist, r = SPEED_RAMP, i;
     if (d <= 0) return r[0][1]; if (d >= r[r.length - 1][0]) return r[r.length - 1][1];
@@ -2483,7 +2483,7 @@
 
     // spawner
     if (!TUT.on) { G.spawnGap -= step; if (G.spawnGap <= 0) spawnPattern(); }
-    updateHover(dt, performance.now() / 1000);
+    updateHover(dt, CLK);
 
     // move world entities
     var i, o, p;
@@ -2671,11 +2671,10 @@
       G.camBlend = 1; b = 1;
     }
 
-    if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.2); var s = G.shake * 0.35; camPos.x += (Math.random() - 0.5) * s; camPos.y += (Math.random() - 0.5) * s; camPos.z += (Math.random() - 0.5) * s * 0.6; }
+    if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.2); var s = Math.min(1, G.shake) * 0.09; camPos.x += Math.sin(CLK * 47) * s * 0.6; camPos.y += Math.sin(CLK * 39 + 1) * s; }      // a short soft nudge, never a random tremble
     camera.position.copy(camPos); camera.lookAt(camLook);
-    // dynamic FOV: widens as the run gets faster (and a bit more with Super Sneakers)
-    var sp01 = G.state === 'playing' ? Math.max(0, Math.min(1, (G.speed - 14) / 18)) : 0;
-    var fovT = G.baseFov + (sp01 * 9 + (P.sneakers > 0 && G.state === 'playing' ? 3 : 0)) * b;
+    // the view keeps one width at every speed: widening it made the houses at the sides race past
+    var fovT = G.baseFov + 1.5 * b;
     if (G.state === 'menu') { var hk = G.shopK * G.shopK * (3 - 2 * G.shopK); G.fov = HOME.FOV + (G.baseFov - HOME.FOV) * hk; } else G.fov += (fovT - G.fov) * Math.min(1, dt * 3);
     if (Math.abs(camera.fov - G.fov) > 0.01) { camera.fov = G.fov; camera.updateProjectionMatrix(); }
     sky.position.copy(camera.position);
@@ -2689,7 +2688,7 @@
     else if (G.state === 'menu') mode = 'stand';
     else if (P.slideT > 0 && P.grounded) mode = 'slide';
     else if (!P.grounded) mode = 'jump';
-    var t = performance.now() / 1000, R = runner.react;
+    var t = CLK, R = runner.react;
     // cat reactions (smoothed so the cat pops and settles instead of snapping)
     R.meowT = Math.max(0, (R.meowT || 0) - dt); R.hurtT = Math.max(0, (R.hurtT || 0) - dt); R.glanceT = Math.max(0, (R.glanceT || 0) - dt);
     var chT = (G.state === 'playing' && (HV.active || (!P.grounded && P.y > 1.2))) ? 1 : 0, glT = R.glanceT > 0 ? 1 : 0;
@@ -2716,7 +2715,7 @@
     var trail = runner.def && runner.def.trail;                                   // premium heroes leave their own coloured trail
     if (trail && G.state === 'playing' && Math.random() < 0.55) particles.burst(P.x + (Math.random() - 0.5) * 0.35, P.y + 0.12 + Math.random() * 0.5, 0.45, trail, 1, 0.5, 0.6);
     var G0 = G.ground || 0;
-    runner.root.position.set(P.x, G0 + P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(performance.now() / 1000 * 6.5) * 0.035 * HV.k : 0), 0);
+    runner.root.position.set(P.x, G0 + P.y + 0.3 * HV.k + 0.04 * HV.k + (HV.grp && HV.k > 0.02 ? Math.sin(CLK * 6.5) * 0.035 * HV.k : 0), 0);
     runner.root.rotation.z = (lx(P.lane) - P.x) * -0.12 + (HV.k > 0.02 ? (HV.bank || 0) * 0.8 * HV.k : 0);
     runner.root.rotation.y = (lx(P.lane) - P.x) * -0.18;
     runner.root.rotation.x = 0; if (G.state === 'playing' || G.state === 'paused') flipPose(runner.root);
@@ -2835,7 +2834,7 @@
    
     if (missionDirty && G.state === 'paused') { missionDirty = false; refreshMissionUI(); }   // lists are only on screen when paused (pause/menu open re-render them anyway)
     if (G.state === 'playing') missionEvent('score', Math.floor(G.score));
-    setStyle($('speedfx'), 'speedfx', 'opacity', String(Math.round(Math.max(0, Math.min(1, (G.speed - 20) / 14)) * 50) / 50));
+    setStyle($('speedfx'), 'speedfx', 'opacity', '0');
   }
 
   /* ---------- main loop ---------- */
@@ -2852,7 +2851,9 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeSoon);
   resize();
 
+  /* one clock for everything that moves: the hero's legs used to follow the real time and the street the picture time, so a picture that came a little late put them out of step */
   function step(dt) {
+    CLK += dt; Ent.clock = CLK;
     var menuSpeed = 0;
     if (G.state !== 'playing' && Sfx._moto) Sfx.motoLoop(0, 0, 1);
     if (G.state === 'playing') updatePlaying(dt);
@@ -2861,21 +2862,21 @@
     else if (G.state === 'dying') {
       G.deadT += dt; G.speed = Math.max(0, G.speed - 40 * dt); P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 10);
       if (G.carHit > 0) { G.carHit = Math.max(0, G.carHit - dt); P.y = Math.sin((1 - G.carHit / 0.45) * Math.PI) * 0.55; } else P.y = 0;   // knocked up and back by the car
-      updateCaught(dt); updateSafeCat(dt, performance.now() / 1000);
+      updateCaught(dt); updateSafeCat(dt, CLK);
       if (G.deadT > 2.8) showOver();
     } else if (G.state === 'menu') G.speed = G.shop ? Math.max(0, G.speed - 30 * dt) : menuSpeed;
-    else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { if (G.state === 'paused' && G.cdT > 0) tickCountdown(dt); G.speed = 0; if (G.state === 'over') updateSafeCat(dt, performance.now() / 1000); }
+    else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { if (G.state === 'paused' && G.cdT > 0) tickCountdown(dt); G.speed = 0; if (G.state === 'over') updateSafeCat(dt, CLK); }
     if (G.state === 'menu') { G.t += dt; }
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
     updateWeather(dt); updateAtmosphere(dt);
     world.update(dt, ws); groundLife(dt, ws);
-    world.updateLife(dt, performance.now() / 1000, G.state === 'playing' && G.speed > 10, G.dogTimer > 0);
-    Ent.updateFx(performance.now() / 1000, obstacles);
-    Ent.updateDrivers(performance.now() / 1000, obstacles, P.x);
-    Ent.updateVehicles(performance.now() / 1000, (G.state === 'paused' || G.state === 'ad') ? 0 : dt * (TUT.on ? TUT.fz : 1), obstacles, Math.max(0, Math.min(1, atmN)));
+    world.updateLife(dt, CLK, G.state === 'playing' && G.speed > 10, G.dogTimer > 0);
+    Ent.updateFx(CLK, obstacles);
+    Ent.updateDrivers(CLK, obstacles, P.x);
+    Ent.updateVehicles(CLK, (G.state === 'paused' || G.state === 'ad') ? 0 : dt * (TUT.on ? TUT.fz : 1), obstacles, Math.max(0, Math.min(1, atmN)));
     if (G.state === 'menu') G.dogTimer = 0;
     particles.update(dt, G.shopK > 0.5 ? 0 : ws); dust.update(dt, ws); spray.update(dt, ws);
-    lines.update(dt, G.speed, G.state === 'playing' ? Math.max(0, Math.min(0.22, (G.speed - 20) / 14 * 0.22)) : 0);
+    lines.update(dt, G.speed, 0);      // no streaks over the street: they tired the eyes
     updateVisuals(dt);
     if (G.state === 'story') storyBubble();
     updateHeroSay(dt);
@@ -2897,7 +2898,10 @@
   function frame(now) {
     requestAnimationFrame(frame);
     var raw = (now - last) / 1000; last = now;
-    var dt = Math.min(0.05, raw);
+    /* phones report the time of a picture a little early or late (Safari only in whole milliseconds): even that out, so the street glides instead of trembling. Really missed pictures are not touched. */
+    var dt = Math.min(0.05, raw), sm = G.sm || (G.sm = { a: raw, debt: 0, off: 0 });
+    if (raw > 0 && Math.abs(raw - sm.a) < sm.a * 0.35) { sm.off = 0; sm.a += (raw - sm.a) * 0.06; sm.debt += raw; dt = Math.min(0.05, sm.a + (sm.debt - sm.a) * 0.08); sm.debt -= dt; }
+    else if (++sm.off > 8) { sm.a = Math.max(0.004, Math.min(0.05, raw)); sm.debt = 0; sm.off = 0; }
     if (!G.manual) {
       if (G.pbSkip) G.pbSkip = false;                                   // the frame after a background pre-build is not a sign of a slow phone
       else G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08;
@@ -2907,22 +2911,22 @@
         /* Sharpness is only given up when giving it up really makes the game faster. When the pace drops, one lower setting is tried and timed:
            no clear gain (battery saver holding 30 pictures a second, a phone busy with something else) -> the full sharpness comes straight back.
            A lower setting that did help is not for ever either: every so often the sharper one is tried again and kept if the pace holds. */
-        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.024, 0.024, 0.034, 0.042];
+        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.86, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.0185, 0.0185, 0.024, 0.034, 0.042];
         var setPr = function (v) { G.pr = v; renderer.setPixelRatio(v); renderer.setSize(window.innerWidth, window.innerHeight, false); };
-        var at = 0; while (at < 4 && G.pr < lv[at] - 0.01) at++;
+        var at = 0; while (at < 5 && G.pr < lv[at] - 0.01) at++;
         Q.wait -= G.adT; Q.up -= G.adT; G.adT = 0; G.qN = 0;
         if (Q.trial) {
           if (Q.trial === 1) {                                                                          // went lower: was it worth it?
-            if (qms <= Q.ms * 0.85) { Q.up = Q.upW; Q.bad = 0; Q.trial = 0; }
-            else if (at - Q.from < 2 && at < 4 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) setPr(lv[at + 1]);         // not yet: one more notch before giving up
+            if (qms <= 0.0178 || qms <= Q.ms * 0.85) { Q.up = Q.upW; Q.bad = 0; Q.trial = 0; }
+            else if (at - Q.from < 3 && at < 5 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) setPr(lv[at + 1]);         // not yet: one more notch before giving up
             else { setPr(lv[Q.from]); Q.bad = Q.ms; Q.wait = Q.pause = Math.min(300, (Q.pause || 45) * 2); Q.trial = 0; }
           }
-          else { if (qms > 0.0215 && qms > Q.ms * 1.12) { setPr(lv[Q.from]); Q.upW = Math.min(180, Q.upW * 2); Q.up = Q.upW; }                                                     // went sharper: did it hold?
+          else { if (qms > 0.0188 && qms > Q.ms * 1.08) { setPr(lv[Q.from]); Q.no = true; Q.upW = Math.min(180, Q.upW * 2); Q.up = Q.upW; }                                                     // went sharper: did it hold?
             else Q.up = 5; Q.trial = 0; }
           Q.slow = 0;
-        } else if (at < 4 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) {
+        } else if (at < 5 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) {
           if (++Q.slow >= 2 && Q.wait <= 0) { Q.trial = 1; Q.ms = qms; Q.from = at; setPr(lv[at + 1]); }                                                       // two slow readings in a row, not one hiccup
-        } else { Q.slow = 0; if (at > 0 && Q.up <= 0) { Q.trial = 2; Q.ms = qms; Q.from = at; setPr(lv[at - 1]); } }
+        } else { Q.slow = 0; if (at > 0 && Q.up <= 0 && !(Q.no && G.state === 'playing')) { Q.trial = 2; Q.ms = qms; Q.from = at; setPr(lv[at - 1]); } }
       }
       step(dt);
       if (!G.prebuilt) {

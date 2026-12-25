@@ -5197,7 +5197,7 @@
         var ck = Math.min(1, dt * 0.6); groundMat.color.lerp(groundTgt, ck); padMat.color.lerp(padTgt, ck);
         gizaK += ((curStage === 6 ? 1 : 0) - gizaK) * Math.min(1, dt * 0.7);
         if (gizaK < 0.01 && !giza.visible) { /* hidden */ } else {
-          giza.visible = gizaK >= 0.01; if (giza.visible) giza.userData.walk(performance.now() / 1000);
+          giza.visible = gizaK >= 0.01; if (giza.visible) giza.userData.walk(Ent.clock || 0);
           var fc = scene.fog ? scene.fog.color : null;
           for (var gi = 0; gi < gizaMats.length; gi++) { var gmx = gizaMats[gi]; gmx.m.opacity = gizaK; if (fc) { gmx.m.color.copy(gmx.base).lerp(fc, 0.22); gmx.m.userData.hz.value.copy(fc); } }
         }
