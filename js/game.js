@@ -72,7 +72,8 @@
     var len = Sfx.street(k, side * 0.55, 1 - Math.min(1, -z / 45)); if (!len) return false;
     CALLS.at[k] = r ? 'r' + world.rain.n : t; CALLS.next = t + len + (r ? 2.5 : 14); CALLS.n++; Voice.duck(len + 0.2, 0.35); return true;
   };
-  scene.add(Ent.coinInstanced()); scene.onBeforeRender = function () { if (world) hideBehind(); Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
+  scene.add(Ent.coinInstanced()); scene.updateMatrixWorld = function (f) { if (world) hideBehind(); T.Scene.prototype.updateMatrixWorld.call(this, f); };      // before the positions are worked out: a pavement coming back into view must never be drawn with old ones
+  scene.onBeforeRender = function () { Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   var world = Ent.createWorld(scene, renderer);
   /* ---------- soft shadows under everything that stands on the ground, plus wind, birds and petals (flora.js) ---------- */
@@ -2966,7 +2967,9 @@
       ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
+      ['hover', 'magnet', 'sneakers', 'double', 'shield', 'tuna'].forEach(function (k, i) { try { var g = k === 'tuna' ? Ent.createTuna() : Ent.createPower(k).root; g.position.set(0, 1, -20 - i * 3); scene.add(g); tmp.push(g); } catch (e) {} });      // gifts too: the first scooter (140 m into every run) used to stop the picture for a moment
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
+      Object.keys(Ent.fieldMats || {}).forEach(function (k) { var q = new T.Mesh(new T.PlaneGeometry(1, 1), Ent.fieldMats[k]); scene.add(q); tmp.push(q); });      // fields, sand and both seas
       scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
       renderer.compile(scene, camera);
       upTex(scene);                                                               // upload every texture now, so none is first sent to the GPU mid-run

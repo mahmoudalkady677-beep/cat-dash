@@ -3452,6 +3452,7 @@
     var RR_GEO = {};
     [-1, 1].forEach(function (sg) { var gg = new T.PlaneGeometry(ROAD_W / 2, SEG), uv = gg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setX(u, (sg > 0 ? 0.5 : 0) + uv.getX(u) * 0.5); RR_GEO[sg] = gg; });
     var fieldMats = {}; ['crop', 'wheat', 'canal', 'suez', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    Ent.fieldMats = fieldMats;                                       // game.js prepares every one of them behind the loading scene
     ['sea', 'corniche'].forEach(function (k) {                       // living water: rollers coming in, foam on the crests and along the shore, sun glints; deeper blue further out
       var m = fieldMats[k], calm = k === 'corniche'; m.customProgramCacheKey = function () { return 'water' + k; }; m.onBeforeCompile = function (o) {
         o.uniforms.uT = Flora.time; o.uniforms.uG = { value: groundMat.color }; o.vertexShader = 'varying vec2 vS;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = vec2(abs((modelMatrix * vec4(position, 1.0)).x) - ' + (FACE + 2.2).toFixed(2) + ', position.y);');
