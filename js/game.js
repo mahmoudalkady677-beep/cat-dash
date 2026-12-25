@@ -2847,12 +2847,23 @@
       else G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08;
       G.adT = (G.adT || 0) + raw;
       if (G.adT > 1.2) {
-        G.adT = 0;
+        G.adT = 0; G.at30 = G.at30 || 0;
         // each change reallocates the canvas (a small hitch), so step down quickly but only step back up after a calm spell,
         // and wait longer after every drop so a phone sitting on the edge does not bounce up and down
         G.upOk = (G.upOk || 0) - 1.2;
-        if (G.ft > 0.024 && G.pr > 0.8) { G.pr = Math.max(0.8, G.pr - 0.2); G.drops = (G.drops || 0) + 1; G.upOk = Math.min(60, 6 * G.drops); G.calm = 0; renderer.setPixelRatio(G.pr); renderer.setSize(window.innerWidth, window.innerHeight, false); }
-        else if (G.ft < 0.0175 && G.pr < G.prMax) { G.calm = (G.calm || 0) + 1; if (G.calm >= 3 && G.upOk <= 0) { G.calm = 0; G.pr = Math.min(G.prMax, G.pr + 0.1); renderer.setPixelRatio(G.pr); renderer.setSize(window.innerWidth, window.innerHeight, false); } }
+        var setPr = function (v) { G.pr = v; renderer.setPixelRatio(v); renderer.setSize(window.innerWidth, window.innerHeight, false); };
+        /* a phone held at 30 pictures a second (battery saver) is not a slow phone: at the lowest resolution it still shows a steady 1/30 s.
+           Then sharpness costs nothing, so it is brought back step by step for as long as the pace holds. */
+        var at30 = G.ft > 0.0305 && G.ft < 0.0355;
+        if (G.cap30 && G.ft < 0.0265) { G.cap30 = 0; G.at30 = 0; }                                             // battery saver switched off
+        if (G.cap30) {
+          if (G.ft > 0.038 && G.pr > 0.8) { setPr(Math.max(0.8, G.pr - 0.2)); G.cap30 = 2; }                     // too much: one step back and stay there
+          else if (G.cap30 === 1 && at30 && G.pr < G.prMax && ++G.at30 >= 2) { G.at30 = 0; setPr(Math.min(G.prMax, G.pr + 0.2)); }
+        }
+        else if (G.ft > 0.024 && G.pr > 0.8) { G.drops = (G.drops || 0) + 1; G.upOk = Math.min(60, 6 * G.drops); G.calm = 0; G.at30 = 0; setPr(Math.max(0.8, G.pr - 0.2)); }
+        else if (at30 && G.pr <= 0.8 && G.prMax > 0.8) { if (++G.at30 >= 3) { G.at30 = 0; G.cap30 = 1; } }
+        else if (G.ft > 0.042 && G.pr > 0.65) { G.drops = (G.drops || 0) + 1; G.upOk = 30; G.at30 = 0; setPr(0.65); }    // a very weak phone: smooth comes before sharp
+        else if (G.ft < 0.0175 && G.pr < G.prMax) { G.calm = (G.calm || 0) + 1; if (G.calm >= 3 && G.upOk <= 0) { G.calm = 0; setPr(Math.min(G.prMax, G.pr + 0.1)); } }
         else G.calm = 0;
       }
       step(dt);

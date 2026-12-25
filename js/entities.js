@@ -3846,14 +3846,21 @@
   function dressPerson(p) {
     var kind = p.kind; paintFolk(p.mats, kind, p.o);
     p.root.scale.setScalar((kind === 'woman' || kind === 'hijab' ? 0.95 : kind === 'kid' ? 0.64 : 1.02) * rnd(0.95, 1.06));
-    p.head.scale.setScalar(kind === 'kid' ? 1.34 : 1.1); p.head.position.y = kind === 'kid' ? 1.55 : 1.6; p.food.visible = false; phoneFood(p, false); p.look = 0; p.wave = 0; p.waver = false; p.rx = null; p.raced = false; p.rn = null; p.cover = 0; p.umb = 0; p.umbK = 0; p.sc = 0; p.pull = 0; p.legs[0].rotation.z = p.legs[1].rotation.z = 0; p.body.rotation.set(0, 0, 0); p.head.rotation.set(0, 0, 0); p.arms[0].rotation.set(0, 0, 0); p.arms[1].rotation.set(0, 0, 0); colourFar(p);
+    p.head.scale.setScalar(kind === 'kid' ? 1.34 : 1.1); p.head.position.y = kind === 'kid' ? 1.55 : 1.6; p.food.visible = false; phoneFood(p, false); p.look = 0; p.wave = 0; p.waver = false; p.rx = null; p.raced = false; p.rn = null; p.cover = 0; p.umb = 0; p.umbK = 0; p.sc = 0; p.pull = 0; p.md0 = null; p.bl = 0; p.legs[0].rotation.z = p.legs[1].rotation.z = 0; p.body.rotation.set(0, 0, 0); p.head.rotation.set(0, 0, 0); p.arms[0].rotation.set(0, 0, 0); p.arms[1].rotation.set(0, 0, 0); colourFar(p);
   }
   function phoneFood(p, on) { p.food.material = lam(on ? 0x15181f : 0xd9a45a); if (on) p.food.scale.set(0.5, 0.4, 2); else p.food.scale.set(1, 1, 1); }
   function personKind() { var r = Math.random(); return r < 0.3 ? 'man' : r < 0.5 ? 'galabiya' : r < 0.72 ? 'hijab' : 'woman'; }
+  /* pose for this moment; when somebody stops walking the limbs ease into the standing pose (a quarter of a second) instead of snapping */
   function animPerson(p, dt, t) {
+    var J = p.J || (p.J = p.legs.concat(p.knees, p.arms, p.elbows)), i;
+    if (p.md0 !== p.mode) { p.bl = 0; if (dt > 0 && p.md0) { p.bl = 1; p.j0 = p.j0 || []; for (i = 0; i < 8; i++) p.j0[i] = J[i].rotation.x; } p.md0 = p.mode; }
+    poseP(p, dt, t);
+    if (p.bl > 0) { p.bl = Math.max(0, p.bl - dt * 4); var k = p.bl * p.bl * (3 - 2 * p.bl); if (k > 0) for (i = 0; i < 8; i++) J[i].rotation.x += (p.j0[i] - J[i].rotation.x) * k; }
+  }
+  function poseP(p, dt, t) {
     var L = p.legs, A = p.arms, K = p.knees, E = p.elbows, md = p.mode;
     if (md === 'run' || md === 'walk' || md === 'skip') {
-      var run = md === 'run', sk = md === 'skip'; p.ph += dt * (run ? 11.5 : sk ? 8.5 : 6.0 * (p.spd || 1));
+      var run = md === 'run', sk = md === 'skip'; p.ph += dt * (run ? 11.5 : sk ? 8.5 : p.walk ? Math.max(3.2, Math.min(9, Math.abs(p.walk) / p.root.scale.x * (p.long ? 6.5 : 3.95))) : 6.0 * (p.spd || 1));   // the steps match the ground covered: no skating
       var s = Math.sin(p.ph), c = Math.cos(p.ph), am = run ? 0.9 : sk ? 0.75 : p.long ? 0.17 : 0.52, kb = run ? 1.5 : sk ? 1.35 : p.long ? 0.2 : 0.95;
       L[0].rotation.x = s * am - (run ? 0.2 : 0); L[1].rotation.x = -s * am - (run ? 0.2 : 0);
       K[0].rotation.x = 0.06 + Math.max(0, -c) * kb; K[1].rotation.x = 0.06 + Math.max(0, c) * kb;                         // the knee folds while the leg swings forward
@@ -4103,7 +4110,7 @@
       limb([-0.44, 2.6, 0], [-0.62, 2.12, 0.1], 0.115, 0.085, B); limb([-0.62, 2.12, 0.1], [-0.42, 1.86, 0.4], 0.085, 0.06, B); nb(st, sphG(0.085), F, -0.38, 1.84, 0.46).scale.set(1.1, 0.8, 1.2);
       limb([0.44, 2.6, 0], [0.74, 2.28, 0.2], 0.115, 0.085, B); limb([0.74, 2.28, 0.2], [0.7, 2.62, 0.58], 0.085, 0.06, B); nb(st, sphG(0.085), F, 0.7, 2.69, 0.63).scale.set(0.9, 1.15, 0.9);                                                           // right hand raised, holding...
       [[0, 0.62, 0.17, 0], [0.09, 0.5, 0.12, 0.22], [-0.08, 0.54, 0.12, -0.18]].forEach(function (h) { nb(st, cylG(0.03, h[2], h[1], 7), 0xf9f5ea, 0.7 + h[0], 2.62 - h[1] / 2, 0.7, 0, 0, h[3]).scale.z = 0.35; });                                           // ...the handkerchief, hanging in folds
-      mergeVC(g);
+      mergeVC(st); mergeVC(g);
       var pl = new T.Mesh(new T.PlaneGeometry(2.0, 1.1), nxBoard('أم كلثوم', 'كوكب الشرق', 2.0, 1.1, '#1d4f3a', '#fff6dc', '#e0b44c'));
       pl.position.set(0, 1.95, 1.17); g.add(pl);
       var pb = new T.Mesh(new T.PlaneGeometry(2.0, 1.1), pl.material); pb.position.set(0, 1.95, -1.17); pb.rotation.y = Math.PI; g.add(pb);
@@ -5117,7 +5124,8 @@
             if (gz < -94 || gz > 18) continue;                                 // a whole pavement at a time: far ones are lost in the haze anyway
             anyP = true;
             if (p.umb) CR.brolly(p.root.position.x + Math.cos(p.root.rotation.y) * 0.2 + Math.sin(p.root.rotation.y) * 0.22, p.root.position.y + 1.2 * p.root.scale.x, wz - Math.sin(p.root.rotation.y) * 0.2 + Math.cos(p.root.rotation.y) * 0.22, p.root.rotation.y, p.umbK, p.umb, p.kind === 'kid' ? 0.74 : 1);
-            if (wz <= -19 && !(p.rn && wz > -52 && (p.rn.st === 'go' || p.rn.st === 'back' || p.rn.st === 'pose' || p.mode === 'call'))) continue;                                           // far away: the joints stop animating (still one draw call)
+            if (wz <= -19 && !(p.rn && wz > -52 && (p.rn.st === 'go' || p.rn.st === 'back' || p.rn.st === 'pose' || p.mode === 'call'))) { if (wz > -64 && (p.walk || p.circ) && (p.mode === 'walk' || p.mode === 'run' || p.mode === 'skip' || p.mode === 'waiter')) animPerson(p, dt, t); continue; }   // strollers keep stepping until they are lost in the haze (they used to slide along with stiff legs)
+                                                     // far away: the joints stop animating (still one draw call)
             var near = false;                                                  // most townspeople mind their own business; only the few picked in placeLife take notice
             if (p.rx && react) {
               if (p.rx === 'wave') { near = wz > -18 && wz < 2; p.waver = true; if (near) { p.walk = 0; p.mode = 'idle'; var tw = -p.s * (wz < -4 ? 0.9 : 1.6) - p.root.rotation.y; p.root.rotation.y += Math.atan2(Math.sin(tw), Math.cos(tw)) * Math.min(1, dt * 8); } }
