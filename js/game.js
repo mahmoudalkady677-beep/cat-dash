@@ -2955,6 +2955,7 @@
           G.texI = ti; if (ti >= all.length) G.prebuilt = true;
         }
   }
+  canvas.addEventListener('webglcontextrestored', function () { if (Ent.freed) location.reload(); });      // the phone took the graphics chip away and gave it back: load everything again
   window.__gameBusy = true;
   function frame(now) {
     requestAnimationFrame(frame);
@@ -2996,6 +2997,7 @@
           if (!G.prebuilt && performance.now() - HOME.t0 < 9000) return;
         } else if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && (G.pbT = (G.pbT || 0) + raw) > 0.12) { G.pbT = 0; G.pbSkip = true; prebuildStep(); }
       }
+      if (G.prebuilt && (G.fcT = (G.fcT || 0) - raw) < 0) G.fcT = Ent.freeCopies(upDone, function (t) { renderer.initTexture(t); }) ? 0.05 : 3;      // let go of copies the graphics chip already has
       if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 9000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; setTimeout(function () { HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); }      // a few finished frames first, then the loading scene may leave
     }
     sky.material.uniforms.time.value += dt;
@@ -3008,7 +3010,7 @@
   function preUpload(pm) {
     var p0 = pm.position.clone(), q0 = pm.quaternion.clone();
     camera.getWorldDirection(_pd); pm.position.copy(camera.position).addScaledVector(_pd, 12); scene.add(pm); pm.updateMatrixWorld(true);
-    var fc = []; pm.traverse(function (o) { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } });      // long models (the planted island) reach behind the camera: send every part to the GPU, not only the visible ones
+    var fc = []; pm.traverse(function (o) { if (o.isMesh && o.frustumCulled) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); fc.push(o); o.frustumCulled = false; } });      // long models (the planted island) reach behind the camera: send every part to the GPU, not only the visible ones
     try { tinyDraw(); } finally { fc.forEach(function (o) { o.frustumCulled = true; }); scene.remove(pm); pm.position.copy(p0); pm.quaternion.copy(q0); pm.updateMatrixWorld(true); }
   }
   /* compile every shader up front (hidden storm, scooter, night and effect materials too), so nothing stalls the first time it shows up mid-run */

@@ -90,7 +90,7 @@
     var wp = [], wi = []; for (s = -1; s <= 1; s += 2) for (i = 0; i < 3; i++) { var A0 = [s * .062, .050 + i * .014, .262], len = .30 - .02 * i, up = (i - 1) * .10 - .02, N = 5, b0 = wp.length / 3; for (j = 0; j <= N; j++) { var t = j / N, r = .0032 * (1 - t * .85), px = A0[0] + s * len * t, py = A0[1] + up * t - .05 * t * t, pz = A0[2] - .10 * t * t - .02 * t; wp.push(px, py + r, pz, px, py - r, pz, px, py, pz + r); if (j < N) for (w = 0; w < 3; w++) { var a0 = b0 + j * 3 + w, a1 = b0 + j * 3 + (w + 1) % 3; wi.push(a0, a0 + 3, a1, a1, a0 + 3, a1 + 3); } } }
     var wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(wp, 3)); wg.setIndex(wi); head.add(new T.Mesh(wg, new T.MeshBasicMaterial({ color: 0xfffaf0, side: T.DoubleSide })));
     bake(root);                                                                         // the small face parts: one mesh per material
-    var g = geo('cat'), n = g.attributes.position.count, col = new T.BufferAttribute(new Uint16Array(n * 4), 4, true); g.setAttribute('color', col);
+    var g = geo('cat'), n = g.attributes.position.count, col = new T.BufferAttribute(new Uint16Array(n * 4), 4, true); col.keepCopy = true; g.setAttribute('color', col);
     var me = skinned(g, catFur(U), bones, root, 1.1); root.updateMatrixWorld(true); me.bind(new T.Skeleton(bones), me.matrixWorld.clone());
     // the open mouth when she meows, rosy cheeks when she is loved: hidden until needed
     var mouth = new T.Mesh(new T.SphereGeometry(.052, 14, 10), new T.MeshLambertMaterial({ color: 0x6a1c2c })), tg = new T.Mesh(new T.SphereGeometry(.030, 10, 8), new T.MeshLambertMaterial({ color: 0xff8fa6 })); tg.position.set(0, -.022, .024); tg.scale.y = .8; mouth.add(tg); mouth.position.set(0, .030, .262); mouth.visible = false; head.add(mouth);
@@ -157,7 +157,7 @@
     x.globalCompositeOperation = 'multiply'; x.fillStyle = x.createPattern(w, 'repeat'); x.fillRect(0, 0, S, H); x.globalCompositeOperation = 'source-over';
   }
   function bag() {
-    var T = THREE, g = new T.Group(), b = geo('bag'), n = b.attributes.position.count, col = new T.BufferAttribute(new Uint16Array(n * 4), 4, true), i; b.setAttribute('color', col);
+    var T = THREE, g = new T.Group(), b = geo('bag'), n = b.attributes.position.count, col = new T.BufferAttribute(new Uint16Array(n * 4), 4, true), i; col.keepCopy = true; b.setAttribute('color', col);
  var NOI='varying vec3 vO,nO;\nfloat h2(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}\n';
  var m=new T.MeshStandardMaterial({vertexColors:true,roughness:.93});m.onBeforeCompile=function(s){s.vertexShader='varying vec3 vO,nO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vO=position;nO=normal;');
   s.fragmentShader=NOI+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n {vec3 a=abs(nO);vec2 q=a.z>a.x?(a.z>a.y?vO.xy:vO.xz):(a.x>a.y?vO.zy:vO.xz);vec2 u=q*330.;float fd=1.-smoothstep(.5,1.6,max(fwidth(u.x),fwidth(u.y)));'

@@ -2083,7 +2083,7 @@
       }
       wearOff(g, W, H);
     });
-    t.anisotropy = 8;
+    t.anisotropy = 8; t.userData.redraw = kind === 'word';
     return (_paint[kind] = new T.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, opacity: kind === 'zebra' ? 1 : 0.93, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   }
   function waitPerson(parent, x, z, ry, kind, pose) {                         // someone standing on the kerb: the same townsfolk as the pavements, arms at rest / on the phone / raised to ask the cars to stop
@@ -2154,7 +2154,7 @@
       c.textAlign = 'right'; c.font = '900 70px Cairo, Tahoma, Arial'; c.fillStyle = '#ffe14d'; c.direction = 'rtl'; c.fillText(info.m + ' متر', w - 44, 222);
       c.fillStyle = '#ffffff'; paintArrow(c, 100, 176, 34, 84);
     });
-    t.anisotropy = 8; var f = new T.Mesh(new T.PlaneGeometry(6.9, 2.55), new T.MeshBasicMaterial({ map: t })); f.position.set(0, by, 0.04); g.add(f);
+    t.anisotropy = 8; t.userData.redraw = true; var f = new T.Mesh(new T.PlaneGeometry(6.9, 2.55), new T.MeshBasicMaterial({ map: t })); f.position.set(0, by, 0.04); g.add(f);
     g.userData.set = function (ar, en, m) { info.ar = ar; info.en = en; info.m = m; var im = t.image, c = im.getContext('2d'); c.clearRect(0, 0, im.width, im.height); arTexList.forEach(function (a) { if (a.t === t) a.draw(c, im.width, im.height); }); t.needsUpdate = true; };
     return g;
   }
@@ -2502,11 +2502,11 @@
   ];
   Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق قناة السويس', 'Suez Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche'], ['أسوان', 'Aswan']];
   /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
-  var arTexList = [];
+  var arTexList = [], arReady = false;
   function arTex(w, h, draw) {
     var t = canvasTex(w, h, draw); arTexList.push({ t: t, draw: draw }); return t;
   }
-  function redrawArabic() { arTexList.forEach(function (a) { var g = a.t.image.getContext('2d'); g.clearRect(0, 0, a.t.image.width, a.t.image.height); a.draw(g, a.t.image.width, a.t.image.height); a.t.needsUpdate = true; }); }
+  function redrawArabic() { arTexList.forEach(function (a) { var g = a.t.image.getContext('2d'); g.clearRect(0, 0, a.t.image.width, a.t.image.height); a.draw(g, a.t.image.width, a.t.image.height); a.t.needsUpdate = true; }); arReady = true; }
   try { if (document.fonts && document.fonts.load) document.fonts.load('800 34px Cairo').then(function () { setTimeout(redrawArabic, 0); }, function () {}); } catch (e) {}
   function fitText(g, txt, maxW, size, weight) {
     var s = size; g.font = weight + ' ' + s + 'px Cairo, Tahoma, Arial'; while (g.measureText(txt).width > maxW && s > 12) { s -= 2; g.font = weight + ' ' + s + 'px Cairo, Tahoma, Arial'; }
@@ -3153,6 +3153,7 @@
     [-1, 1].forEach(function (s) {                                          // two strips either side of the road (none underneath it, so the road can dip into a tunnel)
       var gw = 100 - ROAD_W / 2, ground = new T.Mesh(new T.PlaneGeometry(gw, roadLen + 40), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.set(s * (ROAD_W / 2 + gw / 2), -0.02, -roadLen / 2 + 30); scene.add(ground);
     });
+    [road.geometry.index].concat(Object.values(road.geometry.attributes)).forEach(function (q) { q.keepCopy = true; });      // the road bends to follow the ground of every stage
     var underRoad = new T.Mesh(new T.PlaneGeometry(ROAD_W, roadLen + 40), groundMat); underRoad.rotation.x = -Math.PI / 2; underRoad.position.set(0, -12, -roadLen / 2 + 30); scene.add(underRoad);   // far below: never a hole to the sky
 
     // buildings & props recycled in segments
@@ -3675,7 +3676,7 @@
     grp.updateMatrixWorld(true);
     var inv = new T.Matrix4().copy(grp.matrixWorld).invert(), M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3();
     var total = 0, itotal = 0; people.forEach(function (p) { total += p.far.geometry.attributes.position.count; itotal += p.far.geometry.index.count; });
-    var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), sk = new Uint16Array(total * 4), sw = new Float32Array(total * 4), idx = new Uint32Array(itotal);
+    var pos = new Float32Array(total * 3), nor = new Int8Array(total * 4), sk = new Uint16Array(total * 4), sw = new Uint8Array(total * 4), idx = new Uint32Array(itotal);
     var bones = [], n = 0, ni = 0;
     var col = new T.BufferAttribute(new Uint8Array(total * 4), 4, true);
     people.forEach(function (p, j) {
@@ -3683,8 +3684,8 @@
       M.multiplyMatrices(inv, p.far.matrixWorld); N.getNormalMatrix(M);
       for (var i = 0; i < pa.count; i++) {
         v.fromBufferAttribute(pa, i).applyMatrix4(M); pos[(n + i) * 3] = v.x; pos[(n + i) * 3 + 1] = v.y; pos[(n + i) * 3 + 2] = v.z;
-        v.fromBufferAttribute(na, i).applyMatrix3(N).normalize(); nor[(n + i) * 3] = v.x; nor[(n + i) * 3 + 1] = v.y; nor[(n + i) * 3 + 2] = v.z;
-        sk[(n + i) * 4] = ska.getX(i) + j * NB; sw[(n + i) * 4] = 1;
+        v.fromBufferAttribute(na, i).applyMatrix3(N).normalize(); nor[(n + i) * 4] = Math.round(v.x * 127); nor[(n + i) * 4 + 1] = Math.round(v.y * 127); nor[(n + i) * 4 + 2] = Math.round(v.z * 127);
+        sk[(n + i) * 4] = ska.getX(i) + j * NB; sw[(n + i) * 4] = 255;
       }
       for (var k = 0; k < ix.count; k++) idx[ni + k] = ix.getX(k) + n;
       p.far.skeleton.bones.forEach(function (b) { bones.push(b); });
@@ -3693,8 +3694,8 @@
       p.root.remove(p.far); g.dispose(); p.far = null;
     });
     var geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', col);
-    geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(sk, 4)); geo.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); geo.setIndex(new T.BufferAttribute(idx, 1));
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 4, true)); geo.setAttribute('color', col); col.keepCopy = true;   // re-coloured whenever people change clothes
+    geo.setAttribute('skinIndex', new T.BufferAttribute(sk, 4)); geo.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true));
     var crowd = new T.SkinnedMesh(geo, farMat); grp.add(crowd);
     crowd.boundingSphere = new T.Sphere(new T.Vector3(people[0].s * (ROAD_W / 2 + 2.5), 1, 0), 10);   // the sidewalk strip of this segment, every pose
     crowd.updateMatrixWorld(true); crowd.bind(new T.Skeleton(bones), crowd.matrixWorld);
@@ -3702,7 +3703,8 @@
     /* index = [everyone on show, all parts][everyone on show, big parts only]: rebuilt only when a different set of people is on show
        (once per recycled pavement), so nothing is sent to the GPU while the street scrolls. Far pavements draw the second half. */
     var runs = [], at = 0, last = -1, nF = 0, nL = 0; people.forEach(function (p) { var st = at; runs.push({ full: [st, st + p.idxN], low: p.lowRuns.map(function (q) { return [q[0] + st, q[1] + st]; }) }); at += p.idxN; });
-    var full = idx.slice(), out = new (total < 65536 ? Uint16Array : Uint32Array)(itotal * 2), ib = new T.BufferAttribute(out, 1); geo.setIndex(ib);
+    var Ix = total < 65536 ? Uint16Array : Uint32Array, full = new Ix(idx), out = new Ix(itotal * 2), ib = new T.BufferAttribute(out, 1); ib.keepCopy = true; geo.setIndex(ib);
+    pos = nor = sk = sw = idx = null;                                                    // the graphics chip has them; no second copy stays behind
     crowd.trim = function (far) {
       var key = 0, k = 0, j; for (j = 0; j < people.length; j++) if (people[j].root.visible) key |= 1 << j;
       if (key !== last) {
@@ -5118,6 +5120,18 @@
     return dome;
   };
 
+  /* Memory: once a picture or a model is on the graphics chip, the page's own copy is never read again, yet it used to stay for the whole visit
+     (about 200 MB, enough for an iPhone to throw the page out and reload it). The copies are let go here, in small groups.
+     Kept: anything redrawn later (painted words, overhead signs), re-coloured later (keepCopy) or small. */
+  var spare = [];
+  T.BufferAttribute.prototype.onUploadCallback = function () { if (this.count >= 600 && this.usage === T.StaticDrawUsage && !this.isInstancedBufferAttribute && !this.keepCopy) spare.push(this); };
+  Ent.freed = false;
+  Ent.freeCopies = function (done, send) {
+    for (var n = 0; spare.length && n < 60; n++) { var a = spare.pop(); if (a.array.length && !a.keepCopy) { a.array = new a.array.constructor(0); Ent.freed = true; } }
+    var all = Ent.allTex, i = 0; n = 0;
+    for (; i < all.length && n < 20; i++) { var t = all[i], im = t.image; if (!im || !im.getContext || !im.width || t.freed || !done.has(t)) continue; if (t.userData.redraw || (!arReady && arTexList.some(function (q) { return q.t === t; }))) continue; send(t); t.freed = true; im.width = im.height = 0; Ent.freed = true; n++; }
+    return spare.length > 0 || n > 0;
+  };
   Ent.init = function () { initTextures(); initPickups(); };
   global.Ent = Ent;
 })(window);
