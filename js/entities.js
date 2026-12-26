@@ -1496,6 +1496,21 @@
       if (hasLoco) { trainLoco(g, tz0 - TR_LEN_LOCO / 2); tz0 -= TR_LEN_LOCO + 0.35; }
       for (var tcn = 0; tcn < (vi === 2 ? 2 : nCar); tcn++) { trainCar(g, tz0 - TR_LEN_CAR / 2, TR_LEN_CAR, vi === 2 ? 1 : 0, vi === 2 && tcn === 0); tz0 -= TR_LEN_CAR + 0.35; }
       hit = { halfW: 1.4, halfD: tl / 2, y0: 0, y1: 3.4, color: TR_GREEN, tall: true };
+    } else if (type === 'ramp') {                                         // عربية نقل فاضية: an empty flat wagon coupled in front of a train, its deck rises like a stairway to the roofs
+      var rL = 10.5, rA = Math.atan(3.4 / rL), rS = Math.sqrt(rL * rL + 3.4 * 3.4), rq;
+      var rm = trMat('ramp', 256, 1024, function (c, w, h) {
+        for (var k = 0; k < 16; k++) { c.fillStyle = k % 2 ? '#b9803f' : '#c98f4a'; c.fillRect(0, k * 64, w, 64); c.fillStyle = 'rgba(60,30,8,.45)'; c.fillRect(0, k * 64 + 60, w, 4); }
+        c.lineWidth = 30; c.lineJoin = 'round'; for (k = 0; k < 5; k++) { var y = 70 + k * 200; c.strokeStyle = '#7a4a12'; c.beginPath(); c.moveTo(62, y + 88); c.lineTo(128, y + 22); c.lineTo(194, y + 88); c.stroke(); c.strokeStyle = '#ffd23c'; c.beginPath(); c.moveTo(62, y + 78); c.lineTo(128, y + 12); c.lineTo(194, y + 78); c.stroke(); } });
+      var rp = trPlane(2.5, rS, rm, 0, 1.72, 0.75, g); rp.rotation.x = -Math.PI / 2 + rA;
+      box(2.6, 0.16, rS, 0x6d4a22, 0, 1.6, 0.75, g).rotation.x = rA;
+      box(2.6, 0.18, 1.55, 0xc98f4a, 0, 3.3, -5.25, g);
+      for (rq = 0; rq < 12; rq++) { var rt = (rq + 0.6) / 12; box(2.42, 0.09, 0.13, 0xfff1c9, 0, 3.4 * rt + 0.05, 6 - rL * rt, g).rotation.x = rA; }                       // the steps
+      for (rq = -1; rq <= 1; rq += 2) {
+        box(0.16, 0.3, rS, 0x1f6fb5, rq * 1.32, 1.72, 0.75, g).rotation.x = rA; box(0.16, 0.3, 1.6, 0x1f6fb5, rq * 1.32, 3.36, -5.25, g);
+        for (var rz = -5.7; rz < 3; rz += 1.7) { var ry = rz < -4.5 ? 3.25 : (6 - rz) / rL * 3.4 - 0.1; box(0.14, ry - 0.6, 0.14, 0xf2c14e, rq * 1.2, (ry + 0.6) / 2, rz, g); }
+      }
+      box(2.5, 0.28, 9.2, 0x2c3037, 0, 0.62, -1.4, g); trainWheels(g, 1.2, 2, 0.4); trainWheels(g, -4.2, 2, 0.4);
+      hit = { halfW: 1.4, halfD: 6, y0: 0, y1: 3.4, color: 0xf2c14e, tall: true, ramp: rL };
     } else if (type === 'loco') {                                         // a single green locomotive on its own: tall, change lane
       trainLoco(g, 0);
       hit = { halfW: 1.4, halfD: TR_LEN_LOCO / 2, y0: 0, y1: 3.4, color: TR_GREEN, tall: true };

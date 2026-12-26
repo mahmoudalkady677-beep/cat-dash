@@ -402,7 +402,7 @@
     if (WX.on && WX.k > 0.3) evWant('rain', 24);
     if (G.runCoins >= 100) evWant('coins', 24);
     if (save.highCoins >= 50 && G.runCoins > save.highCoins) evWant('record', 24);
-    var tr = 0; for (var i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if ((o.type !== 'train' && o.type !== 'loco') || o.dead) continue; EVQ.trT = G.t; var tz = -(o.mesh.position.z + o.hit.halfD); if (tz > G.speed * 0.9 && tz < G.speed * 2.6) tr = 1; }
+    var tr = 0; for (var i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if ((o.type !== 'train' && o.type !== 'loco') || o.dead) continue; EVQ.trT = G.t; var tz = -(o.mesh.position.z + o.hit.halfD); if (tz > (G.speed + (o.vz || 0)) * 0.9 && tz < (G.speed + (o.vz || 0)) * 2.6) tr = 1; }
     if (EVQ.said.train && G.t - EVQ.trT > 15) EVQ.said.train = 0;                                       // the warning is for each visit to the railway road, not for each train
     if (tr) evWant('train', 0.3);
     var quiet = !Sfx.talking(), free = G.t - EVQ.at >= 20 && quiet;
@@ -1256,6 +1256,7 @@
   /* ---- anti-overlap: nothing may spawn (or drive) into another object in its lane. Wide objects (laundry lines) block every lane. ---- */
   var MIN_GAP_Z = 2.0, MIN_GAP_MOVING = 1.2;
   function sameLane(a, b) {                                            // (the delivery bike rides on the line between two lanes, lane = ±0.5: only something wide enough to reach that line is in its way)
+    if (a.type === 'crossing' || b.type === 'crossing') return false;       // only dressing: the trains roll over it
     if (a.hit.wide || b.hit.wide || a.lane === b.lane) return true;
     return (a.type === 'moto' || b.type === 'moto') && Math.abs(a.lane - b.lane) < 0.9 && a.hit.halfW + b.hit.halfW > 1.12;
   }
@@ -1274,7 +1275,7 @@
     }
     return true;
   }
-  var ONRAIL = { train: 1, loco: 1, crossing: 1 };
+  var ONRAIL = { train: 1, loco: 1, ramp: 1, crossing: 1 };
   function addObs(type, lane, z) {
     if (type === 'pothole' && (G.nightOn || (atmV > 2.3 && atmV < 3.7))) return { skipped: true };       // a black hole on a black road can't be seen: no potholes from nightfall until it is light again
     if (!ONRAIL[type] && world.railIn(z - 4, z + 4)) return { skipped: true };                          // the tracks belong to the trains: nobody walks, stands or drives on them
@@ -1510,6 +1511,28 @@
     }
     return o;
   }
+  /* the trains of the railway road come rolling towards the runner, all at one speed so none ever runs into another.
+     n of them are coupled nose to tail; the first one's nose meets him where it would have stood at z. gold = a line of coins on the roofs, riding along. */
+  var TRAIN_V = 9;
+  function rollTrain(type, lane, z, n, gold, ramp) {
+    var sp = Math.max(16, G.speed), k = (sp + TRAIN_V) / sp, nose = null, first = null, back = 0, i, c;
+    if (STAGE_LEN - (G.dist + 130) % STAGE_LEN < 70) ramp = false;                                                     // the end of the line: no room for a longer train
+    for (i = ramp ? -1 : 0; i < (n || 1); i++) {
+      var o = Ent.createObstacle(i < 0 ? 'ramp' : type), hd = o.hit.halfD; o.lane = lane; o.x = lx(lane); o.vz = o.vz0 = TRAIN_V;
+      if (nose == null) nose = z * k;
+      if (!laneClear(o, nose - hd)) break;
+      o.mesh.position.set(o.x, 0, nose - hd); scene.add(o.mesh); obstacles.push(o); first = first || o;
+      back += (hd * 2 + 2.1) / k; o.eqZ = z - back + hd;                      // how much road it takes up, seen from the runner
+      if (i < 0) for (c = 2; c < 10.5; c += 2.6) newPickup('coin', o.x, c / 10.5 * 3.4 + 0.85, nose - c).vz = TRAIN_V;
+      else if (gold) for (c = 3; c < hd * 2 - 2; c += 2.6) { var q = newPickup('coin', o.x, o.hit.y1 + 0.85, nose - c); q.vz = TRAIN_V; }
+      nose -= hd * 2 + 2.1;
+    }
+    return first;
+  }
+  /* coins that climb in front of a train: follow them with a jump and he lands on its roof */
+  function climbGold(lane, z) {
+    for (var t = 0.06; t < 0.5; t += 0.1) { var c = newPickup('coin', lx(lane), 0.85 + JUMP_V_ROOF * t - GRAV * t * t / 2, z + (0.52 - t) * Math.max(16, G.speed)); c.climb = true; }
+  }
   function drive(type, lane, z, v) { return launch(addObs(type, lane, z), v); }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
   var BRIDGE_NAMES = ['كوبري القرية', 'كوبري المحطة', 'كوبري السلام', 'كوبري السكة الحديد'], TUNNEL_NAMES = ['نفق القرية', 'نفق المحطة', 'نفق الجامع', 'نفق السوق'];
@@ -1579,11 +1602,11 @@
     { w: 4, st: 4, min: 0, f: function (z) { var l = shuffled(); addObs('balls', l[0], z); addObs('balls', l[1], z); coinArc(l[2], z + 3, 6, 1.2); return 3; } },
     { w: 3, st: 4, min: 0, f: function (z) { addObs('balls', -1, z); addObs('balls', 0, z); addObs('balls', 1, z); coinArc(0, z + 3, 6, 1.5); return 3; } },
     // ---- railway road: big passenger trains and locomotives to dodge by changing lane, a level crossing ----
-    { w: 6, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); coinLine(l[1], z, 9); coinLine(l[2], z, 9); return 4; } },
-    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); addObs('train', l[1], z); coinLine(l[2], z, 10); return 5; } },
-    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('train', l[0], z); addObs('train', l[1], z - 32); coinLine(l[2], z, 8); coinLine(l[2], z - 30, 8); return 6; } },
-    { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('loco', l[0], z); addObs('train', l[1], z - 4); coinLine(l[2], z, 9); return 5; } },
-    { w: 3, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('crossing', 0, z); addObs('train', l[0], z - 14); coinLine(l[1], z, 8); coinLine(l[2], z - 10, 8); return 5; } },
+    { w: 6, st: 9, min: 0, f: function (z) { var l = shuffled(); rollTrain('train', l[0], z, STAGE_LEN - (G.dist + 130) % STAGE_LEN > 95 ? 3 : 2, true, true); coinLine(l[1], z, 9); return 4; } },
+    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); rollTrain('train', l[0], z, 2, true, true); rollTrain('train', l[1], z - 16, 1, true); coinLine(l[2], z, 10); return 5; } },
+    { w: 5, st: 9, min: 0, f: function (z) { var l = shuffled(); rollTrain('train', l[0], z, 1, true, true); rollTrain('train', l[1], z - 22, 2, true); coinLine(l[2], z, 8); coinLine(l[2], z - 26, 8); return 6; } },      // from one roof across to the next
+    { w: 4, st: 9, min: 0, f: function (z) { var l = shuffled(); rollTrain('train', l[0], z, 1, true); climbGold(l[0], z); rollTrain('train', l[1], z - 4, 1, true); coinLine(l[2], z, 9); return 5; } },
+    { w: 3, st: 9, min: 0, f: function (z) { var l = shuffled(); addObs('crossing', 0, z); rollTrain('train', l[0], z - 14, 1, true, true); coinLine(l[1], z, 8); coinLine(l[2], z - 10, 8); return 5; } },
     // ---- airport road: luggage trolleys left in the road, airport taxis ----
     { w: 3, st: null, min: 200, f: function (z) { var l = shuffled(); addObs('pothole', l[0], z); coinArc(l[0], z + 3, 5, 1.2); coinLine(l[1], z, 7); return 3; } },
     { w: 3, st: null, min: 260, f: function (z) { var l = shuffled(); addObs('licorice', l[0], z); coinLine(l[1], z, 8); return 3; } },
@@ -1663,6 +1686,7 @@
     [[0, -12], [a, -31], [-a, -50], [0, -69]].slice(0, short ? 1 : 4).forEach(function (q) { for (var i = 0; i < 6; i++) { var c = newPickup('coin', lx(q[0]), 0.85, q[1] - i * 2); c.pop = -0.035 * n++; c.obj.scale.setScalar(0.001); } });
   }
   function coinUnsafe(pk) {
+    if (pk.climb || pk.vz) return false;                                        // laid out together with its train
     var cz = pk.z, ghost = { hit: { halfD: 0.3 } };
     for (var i = 0; i < obstacles.length; i++) {
       var q = obstacles[i]; if (q.dead || q.hit.wide || q.hit.slide || q.type === 'moto') continue;
@@ -1722,7 +1746,7 @@
       for (i = 0; i < 3 && !gotGold; i++) { var ok = true; for (var gi = 0; gi < 4; gi++) if (coinUnsafe({ x: lx(gl[i]), y: 0.85, z: gz - gi * 2 })) ok = false; if (ok) { gotGold = true; for (gi = 0; gi < 4; gi++) newPickup('coin', lx(gl[i]), 0.85, gz - gi * 2); } }
     }
     if (gotGold) G.goldAt = G.dist;
-    for (i = p0; i < pickups.length; i++) pkEnd = Math.min(pkEnd, pickups[i].z);
+    for (i = p0; i < pickups.length; i++) if (!pickups[i].vz) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
     var react = Math.max(0.66, 0.8 - G.dist / 4500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
@@ -1738,21 +1762,30 @@
   var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1, tractor: 1 };
   var LANE_T = 0.16;
   // a train / locomotive roof is solid ground: you can land on it and run along it. With the Super Sneakers every car, van and truck is too
-  function roofed(o) { return o.type === 'train' || o.type === 'loco' ? 1 : P.snk && LETHAL[o.type] ? 2 : 0; }
+  function roofed(o) { return isTrain(o) ? 1 : P.snk && LETHAL[o.type] ? 2 : 0; }
   function roofAt() {
     var r = 0;
     for (var i = 0; i < obstacles.length; i++) {
       var o = obstacles[i], k = o.dead ? 0 : roofed(o); if (!k) continue;
       var h = o.hit, z = o.mesh.position.z;
-      if (Math.abs(P.x - o.x) < h.halfW + (k > 1 ? 0.3 : -0.1) && Math.abs(z) < h.halfD + (k > 1 ? 0.35 : -0.05) && h.y1 > r) r = h.y1;
+      if (Math.abs(P.x - o.x) < h.halfW + (k > 1 ? 0.3 : -0.1) && Math.abs(z) < h.halfD + (k > 1 ? 0.35 : 1.15) && !(h.ramp && z + h.halfD < 0) && topOf(o) > r) { r = topOf(o); if (h.ramp) G.onRamp = G.t; }
     }
     return r;
+  }
+  /* on the railway his jump is just high enough to get onto a train that is close (his ordinary jump is 2.55 m, a roof is 3.4 m) */
+  var JUMP_V_ROOF = 15.8;
+  function isTrain(o) { return o.type === 'train' || o.type === 'loco' || o.type === 'ramp'; }
+  function topOf(o) { return o.hit.ramp ? Math.max(0, Math.min(1, (o.mesh.position.z + o.hit.halfD) / o.hit.ramp)) * o.hit.y1 : o.hit.y1; }      // how high its top is right where he stands: the ramp wagon climbs
+  function trainNear() {
+    if (P.y > 0.6) return false;
+    for (var i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if (o.dead || !isTrain(o) || o.hit.ramp) continue; var z = o.mesh.position.z, d = o.hit.halfD; if (z - d < 1 && z + d > -(G.speed + (o.vz || 0)) * 1.05) return true; }
+    return false;
   }
   function jump() {
     if (G.state !== 'playing') return;
     if (!P.grounded) { P.jumpBuf = 0.14; return; }                             // jump pressed a hair before landing: it fires on touchdown
     if (P.grounded) {
-      P.vy = P.sneakers > 0 ? JUMP_V_HI : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); if (P.sneakers > 0) Sfx.whooshHigh(); missionEvent('jumps', 1); tutAction('up');
+      P.vy = P.v0 = P.sneakers > 0 ? JUMP_V_HI : trainNear() ? JUMP_V_ROOF : JUMP_V; P.grounded = false; P.slideT = 0; P.wantSlide = false; Sfx.jump(); if (P.sneakers > 0) Sfx.whooshHigh(); missionEvent('jumps', 1); tutAction('up');
       if (Math.random() < 0.12 && meowOk(14)) { Sfx.meow(false); runner.react.meowT = 0.45; }
       particles.burst(P.x, 0.1, 0, 0xcccccc, 6, 2, 1);
     }
@@ -2487,8 +2520,31 @@
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
     Voice.duck(t + 1.4);
   }
-  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], wagon: ['عربية قطر! نط فوقها 🚂', 'TRAIN WAGON! JUMP! 🚂'], loco: ['قاطرة! تفاداها 🚂', 'LOCOMOTIVE! DODGE! 🚂'], crossing: ['مزلقان! 🚧', 'LEVEL CROSSING! 🚧'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
+  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], wagon: ['عربية قطر! نط فوقها 🚂', 'TRAIN WAGON! JUMP! 🚂'], ramp: ['اطلع السلم واجري فوق القطر! 🚆', 'RUN UP THE RAMP, ONTO THE TRAIN! 🚆'], crossing: ['مزلقان! 🚧', 'LEVEL CROSSING! 🚧'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
   var LETHAL = { ambu: 1, cop: 1, van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
+  /* a train never vanishes. Head-on it ends the run like a car does; a shield or the scooter takes the blow and throws him up onto its roof.
+     Running into its side only knocks him back into the lane he came from. */
+  function coupled(o) {                                                     // another car hangs right in front of this one: he stepped into the gap from the side, that is no head-on crash
+    var nose = o.mesh.position.z + o.hit.halfD;
+    for (var i = 0; i < obstacles.length; i++) { var q = obstacles[i]; if (q !== o && !q.dead && isTrain(q) && q.lane === o.lane) { var gap = q.mesh.position.z - q.hit.halfD - nose; if (gap > -0.5 && gap < 3) return true; } }
+    return false;
+  }
+  function hitTrain(o, front) {
+    if (front && (P.invuln > 0 || P.shield || HV.active)) {
+      if (!(P.invuln > 0)) { if (HV.active) breakScooter(); else { P.shield = false; P.shieldT = 0; G.shake = 0.5; flash(false); Sfx.shieldBreak(); } }
+      P.invuln = Math.max(P.invuln, 0.8); P.slideT = 0; P.wantSlide = P.fastFall = false; P.grounded = false; P.v0 = JUMP_V_HI; P.vy = Math.max(P.vy, Math.sqrt(2 * GRAV * (o.hit.y1 + 0.5 - P.y))); P.y = Math.max(P.y, 0.02);
+      return;
+    }
+    if (front) { G.hits++; particles.burst(P.x, 1, 0, o.hit.color, 18, 6, 3); for (var i = 0; i < obstacles.length; i++) if (isTrain(obstacles[i])) obstacles[i].vz = obstacles[i].vz0 = 0; G.carHit = 0.45; var d = Math.min(0, -(o.hit.halfD + 2.7) - o.mesh.position.z); o.mesh.position.z += d; for (i = 0; i < obstacles.length; i++) if (obstacles[i] !== o && isTrain(obstacles[i]) && obstacles[i].lane === o.lane && obstacles[i].mesh.position.z < o.mesh.position.z) obstacles[i].mesh.position.z += d; gameOver(); return; }
+    var side = P.x < o.x ? -1 : 1, home = Math.max(-1, Math.min(1, o.lane + side));
+    if (home !== P.lane) { P.lx0 = P.x; P.lt = 0; P.lane = home; }
+    if (P.invuln > 0) return;
+    G.hits++; particles.burst((P.x + o.x) / 2, 1.2, 0, o.hit.color, 12, 5, 3);
+    if (HV.active) { breakScooter(); P.invuln = Math.max(P.invuln, 0.8); return; }
+    if (P.shield) { P.shield = false; P.shieldT = 0; P.invuln = 1.2; G.shake = 0.5; flash(false); Sfx.shieldBreak(); return; }
+    if (G.dogTimer > 0) { gameOver(); return; }
+    stumble();
+  }
   function hitObstacle(o) {
     if (P.invuln > 0) return;
     G.hits++;
@@ -2503,7 +2559,9 @@
     }
     o.dead = true;
     if (G.dogTimer > 0) { gameOver(); return; }     // a car / van / ambulance / fire truck is instant death (the dogs jump on him); a small obstacle is only a stumble
-    // stumble: dogs catch up for a few seconds
+    stumble();
+  }
+  function stumble() {                                                     // the dogs catch up for a few seconds
     G.stumbles++; P.stumbleT = 0.5; P.invuln = 1.4; G.dogTimer = 5.0; G.speedMul = 0.66; G.whisk = 0; G.whiskT = 0; G.shake = 0.8; G.bubbleT = 0.5; G.barkDog = 0; dogs[0].barkT = dogs[1].barkT = 0.5; G.barkT = 0.95;
     flash(true); Sfx.stumble(); Sfx.meow(false); Sfx.bark(true); buzz(80); setTimeout(stumbleLine, 350); runner.react.hurtT = 1.0; runner.react.meowT = 0.5;
   }
@@ -2541,11 +2599,12 @@
     P.snk = P.sneakers > 0 || (!!P.snk && P.y > 0);                             // the shoes ran out while he is still up there: roofs stay safe until he is back on the road
     if (!P.grounded) {
       var prevY = P.y; P.vy -= GRAV * dt; P.y += P.vy * dt;
-      var rfY = roofAt(), flY = (rfY > 0 && prevY >= rfY - 0.15) ? rfY : 0;       // came down from above a train's roof: land on it
+      var rfY = roofAt(), flY = (rfY > 0 && prevY >= rfY - (G.onRamp === G.t ? 0.9 : 0.15)) ? rfY : 0;       // came down from above a train's roof: land on it
       if (P.y <= flY) { P.y = flY; P.vy = 0; P.grounded = true; Sfx.land(); particles.burst(P.x, flY + 0.1, 0, 0xd9cdb5, 8, 2.5, 1); if (P.wantSlide) { P.wantSlide = false; P.slideT = SLIDE_T; Sfx.slide(); if (P.fastFall) { G.shake = Math.max(G.shake, 0.18); particles.burst(P.x, 0.12, 0.2, 0xd9cdb5, 12, 3.5, 1.2); missionEvent('slides', 1); tutAction('down'); } P.fastFall = false; }
         else if (P.jumpBuf > 0) { P.jumpBuf = 0; jump(); } }
       if (P.jumpBuf > 0) P.jumpBuf -= dt;
-    } else if (P.y > 0 && roofAt() < P.y - 0.01) { P.grounded = false; P.vy = 0; }   // ran off the end of the roof (or changed to a lane with no train): fall
+    } else if (roofAt() > P.y && G.onRamp === G.t && roofAt() - P.y < 1.3) P.y = roofAt();                  // running up the ramp wagon
+    else if (P.y > 0 && roofAt() < P.y - 0.01) { P.grounded = false; P.vy = 0; }   // ran off the end of the roof (or changed to a lane with no train): fall
     if (P.slideT > 0) P.slideT -= dt;
     if (P.lt != null && P.lt < 1) { P.lt = Math.min(1, P.lt + dt / LANE_T); var lk = 1 - Math.pow(1 - P.lt, 2.2); P.x = P.lx0 + (lx(P.lane) - P.lx0) * lk; }   // adjacent lane in ~0.16 s, gentle ease-out
     else P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 14);
@@ -2600,10 +2659,12 @@
       if (!blocksY) continue;
       if (h.isl) { if (gapX <= 0 && hi >= -lim) hitIsland(o); continue; }
       if (o.ghost) continue;
-      if (P.snk && gapX <= 0 && y0 >= h.y1 - 1.1 && roofed(o)) {                 // his shoes catch the edge of the roof: a small hop up onto it, never a crash
+      if ((P.snk || isTrain(o)) && !h.ramp && gapX <= 0 && y0 >= h.y1 - 1.1 && roofed(o)) {                 // his shoes catch the edge of the roof: a small hop up onto it, never a crash
         if (hi >= -lim && oz < 0 && P.vy < 5) { P.vy = Math.sqrt(2 * GRAV * (h.y1 - y0 + 0.2)); P.grounded = false; P.wantSlide = P.fastFall = false; }
         continue;
       }
+      if (h.ramp && gapX <= 0 && y0 >= topOf(o) - 1.3) continue;                 // he is on the slope
+      if (isTrain(o)) { if (gapX <= 0 && hi >= -lim) hitTrain(o, (opz + h.halfD < -0.1 || Math.abs(P.x - o.x) < 0.7) && !coupled(o)); continue; }
       if (gapX <= 0 && hi >= -lim) { hitObstacle(o); if (o.type === 'moto' && G.state === 'playing') { o.dead = false; o.ghost = true; } o.minGap = 99; continue; }   // swept test: fast obstacles can't tunnel through the runner
       if (o.minGap == null || o.minGap < 90) o.minGap = Math.min(o.minGap == null ? 9 : o.minGap, gapX);   // dodged: how late (the last ~0.1 s count)
     }
@@ -2634,7 +2695,7 @@
       if (p.mag) {
         var k = Math.min(1, dt * 9);
         p.x += (P.x - p.x) * k; p.y += (P.y + 0.9 - p.y) * k; p.z += (0 - p.z) * k + step * 0.2;
-      } else p.z += step;
+      } else p.z += step + (p.vz || 0) * dt;
       var gold = p.kind === 'coin' || p.kind === 'tuna';
       if (gold && p.mag && p.lift) { p.y += p.lift; p.lift = 0; } else if (!p.mag) p.lift = p.z < 6 && p.z > -92 ? coinLift(p) : 0;   // (a letter or a power-up rides over a passing car in the same way)
       if (p.pop != null) { p.pop += dt; var pu = Math.max(0, Math.min(1, p.pop / 0.22)); p.obj.scale.setScalar(Math.max(0.001, pu * (1 + 0.35 * Math.sin(pu * Math.PI)))); if (pu >= 1) p.pop = null; }
@@ -2771,7 +2832,7 @@
     var jT = (mode === 'jump') ? 1 : 0, mT = R.meowT > 0 ? 1 : 0, hT = R.hurtT > 0 ? 1 : 0;
     R.jump += (jT - R.jump) * Math.min(1, dt * (jT ? 14 : 7)); R.meow += (mT - R.meow) * Math.min(1, dt * 12); R.hurt += (hT - R.hurt) * Math.min(1, dt * 10);
     runner.surf = HV.k; runner.lean = HV.pitch || 0; runner.bankIn = HV.bank || 0; runner.airK = (runner.airK || 0) + ((P.grounded ? 0 : 1) - (runner.airK || 0)) * Math.min(1, dt * 10);
-    if (mode === 'jump') { var v0 = P.vy > JUMP_V ? JUMP_V_HI : (runner.v0 || JUMP_V); if (runner.wasMode !== 'jump') v0 = P.vy > JUMP_V ? JUMP_V_HI : JUMP_V; runner.v0 = v0; runner.air = (v0 - P.vy) / (2 * v0); }
+    if (mode === 'jump') { var v0 = P.v0 || JUMP_V; runner.v0 = v0; runner.air = (v0 - P.vy) / (2 * v0); }
     else if (mode === 'run' && runner.wasMode === 'jump' && playing) runner.land = 1;
     if (runner.land > 0) runner.land = Math.max(0, runner.land - dt * 5.5);
     runner.slideU = 1 - Math.max(0, P.slideT) / SLIDE_T; runner.wasMode = mode;
@@ -3044,7 +3105,7 @@
       if (!WX.bolt) makeBolt(); buildStory();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'ramp', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['hover', 'magnet', 'sneakers', 'double', 'shield', 'tuna'].forEach(function (k, i) { try { var g = k === 'tuna' ? Ent.createTuna() : Ent.createPower(k).root; g.position.set(0, 1, -20 - i * 3); scene.add(g); tmp.push(g); } catch (e) {} });      // gifts too: the first scooter (140 m into every run) used to stop the picture for a moment
