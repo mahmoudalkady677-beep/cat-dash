@@ -136,160 +136,11 @@
   function cap(r, len, c, x, y, z, parent) { var m = new T.Mesh(capG(r, len), mat(c)); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
   function grp(x, y, z, parent) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(g); return g; }
 
-  /* fur textures (grey, multiplied by the skin colour): fine strands + optional tabby stripes */
-  var furTexCache = {};
-  function furTex(stripes) {
-    var key = stripes ? 's' : 'p';
-    if (furTexCache[key]) return furTexCache[key];
-    var t = canvasTex(256, 256, function (c, w, h) {
-      c.fillStyle = 'rgb(222,222,222)'; c.fillRect(0, 0, w, h);
-      var i, x, y;
-      if (stripes) {
-        for (i = 0; i < 7; i++) {
-          x = (i + 0.5) * w / 7 + rnd(-8, 8);
-          var gr = c.createLinearGradient(x - 15, 0, x + 15, 0);
-          gr.addColorStop(0, 'rgba(120,120,120,0)'); gr.addColorStop(0.5, 'rgba(120,120,120,0.85)'); gr.addColorStop(1, 'rgba(120,120,120,0)');
-          c.fillStyle = gr; c.beginPath(); c.moveTo(x - 15, 0);
-          for (y = 0; y <= h; y += 16) c.lineTo(x - 15 + Math.sin(y * 0.05 + i) * 6, y);
-          for (y = h; y >= 0; y -= 16) c.lineTo(x + 15 + Math.sin(y * 0.05 + i) * 6, y);
-          c.closePath(); c.fill();
-        }
-      }
-      for (i = 0; i < 3200; i++) {
-        x = Math.random() * w; y = Math.random() * h;
-        var a = Math.PI / 2 + rnd(-0.35, 0.35), len = rnd(5, 13), light = Math.random() < 0.5;
-        c.strokeStyle = light ? 'rgba(255,255,255,' + rnd(0.1, 0.28).toFixed(2) + ')' : 'rgba(40,30,20,' + rnd(0.07, 0.2).toFixed(2) + ')';
-        c.lineWidth = rnd(0.7, 1.5); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); c.stroke();
-      }
-    });
-    t.wrapS = t.wrapT = T.RepeatWrapping; furTexCache[key] = t; return t;
-  }
-  var eyeTexCache = null;
-  function eyeTex() {
-    return eyeTexCache || (eyeTexCache = canvasTex(128, 128, function (c, w, h) {
-      var cx = 64, cy = 64, i;
-      c.clearRect(0, 0, w, h);
-      c.fillStyle = '#0c0c10'; c.beginPath(); c.arc(cx, cy, 62, 0, 7); c.fill();                    // dark rim (limbal ring)
-      var gr = c.createRadialGradient(cx, cy, 6, cx, cy, 56);
-      gr.addColorStop(0, 'rgb(255,255,255)'); gr.addColorStop(0.55, 'rgb(225,225,225)'); gr.addColorStop(1, 'rgb(120,120,120)');
-      c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, 55, 0, 7); c.fill();
-      for (i = 0; i < 46; i++) {                                                                      // iris fibres
-        var a = Math.random() * 6.283, r0 = rnd(12, 22), r1 = rnd(38, 54);
-        c.strokeStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)'; c.lineWidth = rnd(1, 2.2);
-        c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke();
-      }
-      var pg = c.createRadialGradient(cx, cy, 2, cx, cy, 40);                                          // slit pupil
-      pg.addColorStop(0, '#000'); pg.addColorStop(1, '#101014');
-      c.fillStyle = pg; c.beginPath(); c.ellipse(cx, cy, 11, 44, 0, 0, 7); c.fill();
-    }));
-  }
-
-  function createCat() {
-    var g = new T.Group(), M = {};
-    var fp = furTex(false);
-    M.body = new T.MeshStandardMaterial({ color: 0xf08a24, map: furTex(true), bumpMap: furTex(true), bumpScale: 1.2, roughness: 0.9, metalness: 0 });
-    M.light = new T.MeshStandardMaterial({ color: 0xffe3b8, map: fp, bumpMap: fp, bumpScale: 1.2, roughness: 0.9, metalness: 0 });
-    M.patch = new T.MeshStandardMaterial({ color: 0xe0782a, map: fp, roughness: 0.9, metalness: 0 });
-    M.patch2 = new T.MeshStandardMaterial({ color: 0x2b2b30, map: fp, roughness: 0.9, metalness: 0 });
-    M.eye = new T.MeshStandardMaterial({ color: 0x3aa655, emissive: 0x112211, roughness: 0.15, metalness: 0 });
-    M.stripe = new T.MeshLambertMaterial({ color: 0x7a3f10 });
-    M.eyeDisc = new T.MeshBasicMaterial({ color: 0x3aa655, map: eyeTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    var dark = std(0x15151a), pink = std(0xff9fb5, { roughness: 0.5 }), nosePink = std(0xf08aa0, { roughness: 0.35 }), white = new T.MeshBasicMaterial({ color: 0xffffff });
-    function sphH(r, c, x, y, z, parent, sx, sy, sz) {                                                // smoother spheres for the fur
-      var m = new T.Mesh(sphG(r, 28, 18), mat(c)); m.position.set(x || 0, y || 0, z || 0);
-      if (sx) m.scale.set(sx, sy, sz); if (parent) parent.add(m); return m;
-    }
-
-    var bodyParts = [];
-    bodyParts.push(sphH(0.3, M.body, 0, 0, 0, g, 0.85, 0.95, 0.8));    // body (hidden inside the carrier)
-    bodyParts.push(sphH(0.2, M.light, 0, -0.04, 0.16, g, 0.9, 1, 0.6)); // chest
-    var head = grp(0, 0.42, 0.04, g);
-    sphH(0.26, M.body, 0, 0, 0, head, 1.14, 0.94, 1);                 // head
-    sphH(0.12, M.light, 0, -0.08, 0.19, head, 1.25, 0.8, 0.8);        // muzzle
-    sphH(0.05, M.light, -0.075, -0.095, 0.245, head, 1, 0.8, 0.8);    // whisker pads
-    sphH(0.05, M.light, 0.075, -0.095, 0.245, head, 1, 0.8, 0.8);
-    sphH(0.04, nosePink, 0, -0.035, 0.292, head, 1.25, 0.8, 0.85);    // nose
-    box(0.006, 0.04, 0.006, dark, 0, -0.07, 0.284, head);             // philtrum
-    var ears = [], eyes = [], stripeParts = [];
-    for (var s = -1; s <= 1; s += 2) {
-      var arc = new T.Mesh(new T.TorusGeometry(0.03, 0.0045, 4, 12, Math.PI), dark);                  // "w" mouth line
-      arc.position.set(s * 0.03, -0.085, 0.272); arc.rotation.z = Math.PI; arc.rotation.y = s * -0.35; head.add(arc);
-      sphH(0.115, M.body, s * 0.205, -0.075, 0.035, head, 0.8, 0.72, 0.95);                           // cheek fur
-      var eye = grp(s * 0.115, 0.05, 0.2, head); eyes.push(eye);
-      sph(0.074, dark, 0, 0, -0.006, eye, 1.04, 1.24, 0.5);                                           // eyeliner
-      sph(0.068, M.eye, 0, 0, 0, eye, 1, 1.15, 0.6);                                                  // eyeball
-      var disc = new T.Mesh(new T.CircleGeometry(0.066, 28), M.eyeDisc); disc.position.set(0, 0, 0.044); disc.scale.set(1, 1.15, 1); eye.add(disc);
-      sph(0.017, white, -s * 0.014, 0.036, 0.058, eye);                                               // glint
-      sph(0.008, white, s * 0.02, -0.02, 0.056, eye);                                                 // small glint
-      var earG = grp(s * 0.165, 0.2, -0.01, head); earG.rotation.z = -s * 0.3; ears.push(earG);
-      var ear = new T.Mesh(new T.ConeGeometry(0.108, 0.27, 6), M.body); ear.position.y = 0.08; ear.rotation.y = Math.PI / 6; ear.scale.z = 0.62; earG.add(ear);
-      var inner = new T.Mesh(new T.ConeGeometry(0.062, 0.18, 6), pink); inner.position.set(0, 0.055, 0.04); inner.rotation.y = Math.PI / 6; inner.scale.z = 0.45; earG.add(inner);
-      for (var tf = 0; tf < 3; tf++) { var tuft = new T.Mesh(new T.ConeGeometry(0.01, 0.075, 4), M.light); tuft.position.set((tf - 1) * 0.026, 0.02 + (tf === 1 ? 0.012 : 0), 0.066); earG.add(tuft); }
-      for (var w = 0; w < 3; w++) {                                                                   // long whiskers, swept back a little
-        var wh = box(0.42, 0.006, 0.006, 0xffffff, s * 0.27, -0.07 + w * 0.026, 0.245, head);
-        wh.rotation.z = s * (0.2 - w * 0.2); wh.rotation.y = -s * 0.28;
-      }
-      for (var br = 0; br < 2; br++) { var brow = box(0.12, 0.006, 0.006, 0xffffff, s * 0.12, 0.13 + br * 0.012, 0.22, head); brow.rotation.z = s * (0.35 + br * 0.15); brow.rotation.y = -s * 0.35; }
-      stripeParts.push(sph(0.012, M.stripe, s * 0.045, 0.2, 0.19, head, 0.6, 3.4, 0.5));               // tabby forehead "M"
-      stripeParts[stripeParts.length - 1].rotation.z = s * -0.3;
-      var cs1 = sph(0.012, M.stripe, s * 0.215, -0.03, 0.12, head, 3.6, 0.55, 0.5); cs1.rotation.y = s * 0.7; stripeParts.push(cs1);
-      var cs2 = sph(0.012, M.stripe, s * 0.215, -0.065, 0.12, head, 3.2, 0.55, 0.5); cs2.rotation.y = s * 0.7; stripeParts.push(cs2);
-      bodyParts.push(sphH(0.075, M.body, s * 0.2, -0.38, 0.1, g, 0.9, 1.5, 0.9));
-    }
-    stripeParts.push(sph(0.012, M.stripe, 0, 0.21, 0.2, head, 0.6, 3.4, 0.5));
-    var mouth = sph(0.06, lam(0x6a1c2c), 0, -0.135, 0.25, head, 1, 0.12, 0.45);
-    sph(0.035, pink, 0, -0.04, 0.02, mouth, 1, 2, 1);                 // tongue
-    var patch1 = sphH(0.13, M.patch, -0.15, 0.12, 0.08, head, 1, 1, 0.8);
-    var patch2 = sphH(0.17, M.patch2, 0.15, -0.02, -0.12, g, 1, 1.1, 0.8);
-    patch1.visible = patch2.visible = false;
-    var tail = grp(0.05, -0.18, -0.22, g);
-    var tp = tail, segs = [0.07, 0.062, 0.055];
-    for (var i = 0; i < 3; i++) {
-      var sg = grp(0, i ? 0.17 : 0, 0, tp);
-      sphH(segs[i], i === 2 ? M.light : M.body, 0, 0.08, 0, sg, 1, 1.9, 1);
-      sg.rotation.z = i ? 0.35 : 0.2; tp = sg;
-    }
-    // ninja headband (Ninja Black Cat) and extra fluff (White Persian); shown per skin in applySkin
-    M.band = new T.MeshStandardMaterial({ color: 0xd62839, roughness: 0.6 });
-    var ninjaParts = [], fluffParts = [];
-    var band = new T.Mesh(new T.TorusGeometry(0.245, 0.03, 8, 28), M.band); band.rotation.x = Math.PI / 2; band.scale.set(1.14, 0.98, 1); band.position.set(0, 0.095, 0.015); head.add(band); ninjaParts.push(band);
-    var plate = new T.Mesh(new T.BoxGeometry(0.13, 0.075, 0.025), new T.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.7, roughness: 0.3 })); plate.position.set(0, 0.1, 0.285); head.add(plate); ninjaParts.push(plate);
-    for (var nt = -1; nt <= 1; nt += 2) { var tailB = new T.Mesh(new T.BoxGeometry(0.05, 0.2, 0.012), M.band); tailB.position.set(nt * 0.045, 0.02, -0.29); tailB.rotation.z = nt * 0.35; tailB.rotation.x = 0.35; head.add(tailB); ninjaParts.push(tailB); }
-    fluffParts.push(sphH(0.2, M.light, 0, -0.14, 0.12, head, 1.45, 0.62, 0.85));
-    for (var fs = -1; fs <= 1; fs += 2) { fluffParts.push(sphH(0.1, M.light, fs * 0.26, -0.1, 0.05, head, 0.9, 1.1, 0.9)); fluffParts.push(sphH(0.075, M.light, fs * 0.17, 0.2, 0.0, head, 0.9, 1.2, 0.9)); }
-    fluffParts.push(sphH(0.13, M.light, 0, -0.15, 0.02, g, 1.1, 1, 0.9), sphH(0.085, M.light, 0, 0.18, -0.2, tail, 1.3, 2.2, 1.3));
-    var aura = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide }));
-    aura.position.set(0, 0.02, 0); head.add(aura); ninjaParts.push(aura);
-    var happy = [], blush = [], blushM = new T.MeshBasicMaterial({ color: 0xff5f8d, transparent: true, opacity: 0.0, depthWrite: false });
-    for (var hs = -1; hs <= 1; hs += 2) {                                                              // love: closed, curved "^ ^" eyes and rosy cheeks (hidden until the cat feels the love)
-      var hp = new T.Mesh(new T.TorusGeometry(0.05, 0.0095, 5, 16, Math.PI), dark); hp.position.set(hs * 0.115, 0.03, 0.262); hp.visible = false; head.add(hp); happy.push(hp);
-      var bl = new T.Mesh(sphG(0.05, 10, 8), blushM); bl.scale.set(1.5, 0.75, 0.3); bl.position.set(hs * 0.175, -0.04, 0.232); bl.visible = false; head.add(bl); blush.push(bl);
-    }
-    var collarParts = [], gold = new T.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.25, emissive: 0x3a2600 });
-    var collar = new T.Mesh(new T.TorusGeometry(0.19, 0.028, 8, 28), gold); collar.rotation.x = Math.PI / 2 - 0.25; collar.position.set(0, -0.2, 0.03); head.add(collar); collarParts.push(collar);
-    var tagM = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), gold); tagM.position.set(0, -0.27, 0.2); head.add(tagM); collarParts.push(tagM);
-    ninjaParts.forEach(function (p) { p.visible = false; }); fluffParts.forEach(function (p) { p.visible = false; }); collarParts.forEach(function (p) { p.visible = false; });
-    g.userData = { happy: happy, blush: blush, blushM: blushM, M: M, head: head, tail: tail, patches: [patch1, patch2], ears: ears, eyes: eyes, mouth: mouth, stripeParts: stripeParts, ninja: ninjaParts, fluff: fluffParts, collar: collarParts, bodyParts: bodyParts.concat([patch2, tail]) };
-    return g;
-  }
+  /* ---------- the cats (beasts.js): one sculpted cat, painted in the colours of each skin ---------- */
+  function smallParts(root) { skinBake(root); }
+  function createCat() { return Beasts.cat(smallParts); }
   Ent.createCat = createCat;
-  Ent.applySkin = function (catGroup, skin) {
-    var M = catGroup.userData.M;
-    unbakeTree(catGroup.userData.baked); catGroup.userData.baked = null;
-    M.body.color.setHex(skin.body); M.light.color.setHex(skin.light); M.eye.color.setHex(skin.eye); M.eyeDisc.color.setHex(skin.eye);
-    var tabby = skin.stripes !== false; M.body.map = M.body.bumpMap = furTex(tabby);
-    M.stripe.color.setHex(skin.body).multiplyScalar(0.45);
-    (catGroup.userData.stripeParts || []).forEach(function (p) { p.visible = tabby; });
-    (catGroup.userData.ninja || []).forEach(function (p) { p.visible = !!skin.ninja; });
-    (catGroup.userData.fluff || []).forEach(function (p) { p.visible = !!skin.fluffy; });
-    (catGroup.userData.collar || []).forEach(function (p) { p.visible = !!skin.collar; });
-    M.body.emissive.setHex(skin.glow || 0x000000);
-    if (skin.patch) { M.patch.color.setHex(skin.patch); M.patch2.color.setHex(skin.patch2); }
-    catGroup.userData.patches.forEach(function (p) { p.visible = !!skin.patch; });
-    if (catGroup.userData.inCarrier) catGroup.userData.bodyParts.forEach(function (p) { p.visible = false; });
-    if (skin.fluffy && catGroup.userData.fluff) { var fl = catGroup.userData.fluff; fl[fl.length - 2].visible = !catGroup.userData.inCarrier; }
-    var dyn = catDynamic(catGroup.userData); catGroup.userData.baked = bakeTree(catGroup, null, function (m) { return dyn.has(m); });
-  };
+  Ent.applySkin = function (catGroup, skin) { catGroup.userData.paint(skin); };
 
   /* ---------- runner (faces -z; pet carrier on his back, cat peeking out towards the camera) ---------- */
   var T_CARRIER;
@@ -425,23 +276,17 @@
     chain('cape', 'cape', torso, -0.34, 0.86, 0.1, -0.32, 5, 0.17, 0.17, capeM, 0.12); chain('cape', 'cape', torso, 0.34, 0.86, 0.1, 0.32, 5, 0.17, 0.17, capeM, 0.12);
     A('cape', box(0.72, 0.05, 0.08, capeM, 0, 0.88, 0.08, torso));
 
-    // pet carrier
-    var carrier = grp(0, 0.42, 0.27, torso);
-    var cBody = lam(0xffb020), cTrim = lam(0xd98400);
-    box(0.52, 0.5, 0.3, cBody, 0, 0, 0, carrier);
-    box(0.56, 0.07, 0.34, cTrim, 0, 0.255, 0, carrier);                                   // rim
-    box(0.56, 0.06, 0.34, cTrim, 0, -0.25, 0, carrier);
-    box(0.4, 0.34, 0.02, new T.MeshLambertMaterial({ map: T_CARRIER }), 0, -0.02, 0.16, carrier);
+    // the cloth bag with the cat in it (beasts.js)
+    var carrier = grp(0, 0.42, 0.27, torso), bag = Beasts.bag(), strapM = std(0x2b2b33, { roughness: 0.9 }); carrier.add(bag.root);
     for (var s1 = -1; s1 <= 1; s1 += 2) {
-      box(0.075, 0.05, 0.5, 0x2b2b33, s1 * 0.17, 0.82, 0.03, torso);                      // straps over the shoulders
-      box(0.075, 0.5, 0.04, 0x2b2b33, s1 * 0.17, 0.55, -0.22, torso);
+      box(0.075, 0.05, 0.5, strapM, s1 * 0.17, 0.82, 0.03, torso);                        // straps over the shoulders
+      box(0.075, 0.5, 0.04, strapM, s1 * 0.17, 0.55, -0.22, torso);
     }
-    mergeByMaterial(carrier);
-    var cat = createCat(); cat.position.set(0, 0.1, 0.0); cat.scale.setScalar(0.86); carrier.add(cat);
-    cat.userData.inCarrier = true;
+    var cat = createCat(); cat.position.set(0, 0.088, 0.035); cat.scale.setScalar(0.86); carrier.add(cat);
+    cat.userData.inCarrier = true; cat.userData.bust(true);
     Ent.applySkin(cat, skin || Ent.SKINS[0]);
     var rimPaws = [];
-    for (var s2 = -1; s2 <= 1; s2 += 2) rimPaws.push(sph(0.07, cat.userData.M.body, s2 * 0.13, 0.29, 0.13, carrier, 1, 0.75, 1.3));
+    for (var s2 = -1; s2 <= 1; s2 += 2) { var rp = Beasts.rimPaw(cat.userData.pawM); rp.position.set(s2 * 0.125, 0.318, 0.182); carrier.add(rp); rimPaws.push(rp); }
 
     var hips = [], knees = [], feet = [], shoulders = [], elbows = [];
     var wheelM = new T.MeshBasicMaterial({ color: 0x7dffb0 });
@@ -505,7 +350,7 @@
     return {
       root: root, rig: rig, torso: torso, head: head, hips: hips, knees: knees, feet: feet, shoulders: shoulders, elbows: elbows,
       legs: hips, arms: shoulders, cat: cat, mats: { top: hood, topDk: hoodDk, sleeve: sleeve, fore: fore, pants: jeans, shin: shin, skin: skinC, hair: hair, sole: sole, mouth: mouthM, cape: capeM, scarf: scarfM, tip: tipM },
-      acc: acc, chains: chains, hat: hat, gAura: gAura, gRing: gRing, neonM: neonM, def: null, carrier: carrier, rimPaws: rimPaws, catBaseY: 0.1, shoeMat: shoe,
+      acc: acc, chains: chains, hat: hat, gAura: gAura, gRing: gRing, neonM: neonM, def: null, carrier: carrier, rimPaws: rimPaws, bag: bag, strapM: strapM, catBaseY: 0.088, catBaseZ: 0.035, shoeMat: shoe,
       shield: shield, ring: ring, aura: aura, groundGlow: groundGlow, blob: blob,
       react: { jump: 0, meow: 0, hurt: 0, cheer: 0, glance: 0, glanceDir: 1, love: 0, pet: 0, loveT: 0, petT: 0 }, stepped: false, _step: 0
     };
@@ -633,13 +478,9 @@
   }
   function unbakeRunner(r) { unbakeTree(r.baked); r.baked = null; }
   function bakeRunner(r) { r.shoeMat.userData.live = true; r.baked = skinBake(r.rig, function (g) { return g === r.carrier; }); }
-  function catDynamic(u) {                 // cat parts the game shows / hides / reshapes during play: never merged
-    var set = new Set([].concat(u.happy || [], u.blush || [], u.bodyParts || [], u.patches || [], u.mouth ? [u.mouth] : []));
-    if (u.fluff && u.fluff.length > 1) set.add(u.fluff[u.fluff.length - 2]);
-    return set;
-  }
   Ent.applyRunner = function (r, d) {
     unbakeRunner(r); if (window.DashHero) DashHero.off(r);
+    r.bag.set(d.id); r.strapM.color.setHex(r.bag.trim).multiplyScalar(0.8);
     var m = r.mats; r.def = d;
     m.top.color.setHex(d.top); m.topDk.color.setHex(d.topDk); m.sleeve.color.setHex(d.sleeve); m.fore.color.setHex(d.fore != null ? d.fore : d.sleeve);
     m.pants.color.setHex(d.pants); m.shin.color.setHex(d.shin != null ? d.shin : d.pants);
@@ -817,22 +658,20 @@
     for (var e = 0; e < 2; e++) {
       var sd = e ? 1 : -1;
       u.ears[e].rotation.x = -jmp * 0.95 - hurt * 0.7 + mw * 0.15 - ch * 0.35;
-      u.ears[e].rotation.z = -sd * (0.3 + jmp * 0.5 + hurt * 0.4) + Math.sin(t * 9 + e) * 0.04;
-      var es = 1 + jmp * 0.35 + mw * 0.15 + gl * 0.2;
-      u.eyes[e].scale.set(es, es * (1 - hurt * 0.8), es);
-      r.rimPaws[e].position.y = 0.29 + jmp * (0.2 + e * 0.04) + mw * 0.08 + ch * (0.3 + Math.sin(t * 13 + e * 2.4) * 0.07);   // cheering: both paws shoot up and wave
-      r.rimPaws[e].position.z = 0.13 + jmp * 0.06 + ch * 0.03;
+      u.ears[e].rotation.z = -sd * (jmp * 0.5 + hurt * 0.4) + Math.sin(t * 9 + e) * 0.04;
+      r.rimPaws[e].position.y = 0.318 + jmp * (0.2 + e * 0.04) + mw * 0.08 + ch * (0.3 + Math.sin(t * 13 + e * 2.4) * 0.07);   // cheering: both paws shoot up and wave
+      r.rimPaws[e].position.z = 0.182 + jmp * 0.06 + ch * 0.03;
       r.rimPaws[e].rotation.z = sd * ch * 0.5;
     }
     u.mouth.visible = mw > 0.04;
-    u.mouth.scale.set(1, 0.12 + mw * 0.9, 0.45);
+    u.mouth.scale.set(0.8, 0.12 + mw * 0.75, 0.5);
     u.tail.rotation.z = Math.sin(t * (7 + ch * 8)) * (0.35 + ch * 0.2); u.tail.rotation.x = Math.sin(t * 5) * 0.15;
 
     /* love: she nuzzles the hero's head & shoulder, eyes closed happy "^ ^", rosy cheeks, licks a cheek; a tap on her makes her lean into the finger and wag */
     var lv = R.love || 0, pk = R.pet || 0, lw = Math.max(lv, pk), on = lw > 0.3;
-    for (var h = 0; h < 2; h++) {
-      u.happy[h].visible = on; u.eyes[h].visible = !on; u.blush[h].visible = lw > 0.12;
-    }
+    u.blush[0].visible = u.blush[1].visible = lw > 0.12;
+    u.shut = (u.shut || 0) + ((on ? 1 : 0) - (u.shut || 0)) * 0.25;                              // loved: the eyes close softly; startled: wide open; and she blinks
+    u.look((1.06 + jmp * 0.18 + gl * 0.1) * (1 - hurt * 0.75) * (1 - u.shut) * u.blink(t));
     u.blushM.opacity = Math.min(0.62, lw * 0.75);
     var rub = Math.sin(t * 8.5), swp = Math.sin(t * 0.85);
     if (lw > 0.001) {
@@ -840,108 +679,34 @@
       u.head.rotation.z += lv * (-swp * 0.34 + rub * 0.12);
       u.head.rotation.x = u.head.rotation.x * (1 - lv * 0.7) - lv * 0.14 + pk * 0.12;            // chin a little up to rub his cheek / forward into a petting hand
       var lick = Math.pow(Math.max(0, Math.sin(t * 4.6)), 4) * lv;
-      if (lick > 0.05) { u.mouth.visible = true; u.mouth.scale.set(1, 0.14 + lick * 0.55, 0.45); }
+      if (lick > 0.05) { u.mouth.visible = true; u.mouth.scale.set(0.8, 0.14 + lick * 0.45, 0.5); }
       u.tail.rotation.z = Math.sin(t * (9 + pk * 10)) * (0.35 + lw * 0.3); u.tail.rotation.x += lw * 0.25;
       for (var q = 0; q < 2; q++) { r.rimPaws[q].position.y += lw * 0.05 + Math.max(0, Math.sin(t * 6 + q * 1.7)) * lv * 0.05; }
     }
     if (u.inCarrier) { c.rotation.x = -lv * 0.1 + pk * 0.08; c.rotation.z = -swp * lv * 0.12 + rub * lv * 0.035; }
     if (u.inCarrier) c.position.y += lw * (0.03 + Math.abs(rub) * 0.012) + pk * 0.05;
-    u.head.position.z = 0.04 + pk * 0.07; u.head.position.y = 0.42 - pk * 0.03;
+    u.head.position.z = u.hz + pk * 0.05; u.head.position.y = u.hy - pk * 0.02;
   };
 
   /* ---------- dogs (face -z, chase from behind) ---------- */
-  var DOG_COLORS = [[0x9a6430, 0x5b3a1a, 0xe9cfa6], [0x767b85, 0x3e4148, 0xd7dbe2], [0x2d2a2a, 0xb98a4a, 0xc9a26a]];
-  Ent.createDog = function (variant, actor) {
-    var col = DOG_COLORS[variant % DOG_COLORS.length], body = std(col[0], { roughness: 0.55 }), dark = std(col[1], { roughness: 0.6 }), belly = std(col[2], { roughness: 0.7 });
-    var g = new T.Group(), torso = grp(0, 0.82, 0, g);
-    var trunk = cap(0.29, 0.62, body, 0, 0, 0.02, torso); trunk.rotation.x = Math.PI / 2;
-    sph(0.31, body, 0, 0.04, -0.4, torso, 1, 1.02, 0.95);                              // chest
-    sph(0.24, belly, 0, -0.1, -0.5, torso, 0.9, 0.8, 0.7);                              // light chest
-    sph(0.27, dark, 0, 0.17, 0.12, torso, 1, 0.45, 1.6);                               // saddle
-    for (var mu = -1; mu <= 1; mu += 2) {                                               // muscular shoulders and haunches
-      sph(0.17, body, mu * 0.19, -0.02, -0.4, torso, 0.7, 1.1, 1.1);
-      sph(0.2, body, mu * 0.18, -0.02, 0.38, torso, 0.7, 1.15, 1.2);
-    }
-    var collar = new T.Mesh(new T.TorusGeometry(0.2, 0.045, 6, 16), lam(0xd62839)); collar.position.set(0, 0.17, -0.62); collar.rotation.x = 0.5; torso.add(collar);
-    sph(0.05, new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x553300 }), 0, 0.0, -0.74, torso);
-    var spikeMat = lam(0xc9ced6);
-    for (var sp = 0; sp < 8; sp++) {                                                    // spiked collar
-      var a = sp / 8 * Math.PI * 2, spike = new T.Mesh(new T.ConeGeometry(0.03, 0.1, 4), spikeMat);
-      spike.position.set(Math.cos(a) * 0.23, 0.17 + Math.sin(a) * 0.19 * 0.88, -0.62 - Math.sin(a) * 0.1); spike.rotation.z = a - Math.PI / 2; torso.add(spike);
-    }
-    for (var rg = 0; rg < 6; rg++) {                                                    // bristling back ridge
-      var rs = new T.Mesh(new T.ConeGeometry(0.06, 0.2 - rg * 0.012, 4), dark); rs.position.set(0, 0.3, -0.45 + rg * 0.2); rs.rotation.x = -0.25; torso.add(rs);
-    }
-    mergeByMaterial(torso);
-    // head
-    var head = grp(0, 0.36, -0.8, torso); head.scale.setScalar(1.22);
-    sph(0.26, body, 0, 0, 0, head, 1, 0.95, 1.05);
-    box(0.27, 0.15, 0.3, dark, 0, -0.06, -0.3, head);                                   // upper snout
-    sph(0.065, 0x111111, 0, 0.03, -0.45, head, 1.2, 0.9, 1);                           // nose
-    box(0.24, 0.12, 0.26, 0x5a1420, 0, -0.16, -0.28, head);                            // inside of the mouth
-    var fangMat = lam(0xffffff);
-    for (var tt = -1; tt <= 1; tt += 2) {
-      var fang = new T.Mesh(new T.ConeGeometry(0.036, 0.13, 4), fangMat); fang.position.set(tt * 0.1, -0.2, -0.4); fang.rotation.x = Math.PI; head.add(fang);
-      var fang2 = new T.Mesh(new T.ConeGeometry(0.022, 0.08, 4), fangMat); fang2.position.set(tt * 0.04, -0.19, -0.42); fang2.rotation.x = Math.PI; head.add(fang2);
-      var fang3 = new T.Mesh(new T.ConeGeometry(0.02, 0.07, 4), fangMat); fang3.position.set(tt * 0.15, -0.18, -0.34); fang3.rotation.x = Math.PI; head.add(fang3);
-    }
-    var jaw = grp(0, -0.13, -0.15, head);
-    box(0.23, 0.07, 0.3, dark, 0, -0.04, -0.15, jaw);
-    box(0.14, 0.03, 0.22, 0xff7a96, 0, 0.0, -0.13, jaw);                               // tongue
-    for (var lf = -1; lf <= 1; lf += 2) { var lfang = new T.Mesh(new T.ConeGeometry(0.028, 0.1, 4), fangMat); lfang.position.set(lf * 0.085, 0.05, -0.27); jaw.add(lfang); }
-    var redEye = new T.MeshBasicMaterial({ color: 0xff2418 }), browMat = lam(0x1a1010), lids = [], brows = [];
-    for (var s = -1; s <= 1; s += 2) {
-      sph(0.062, redEye, s * 0.12, 0.07, -0.21, head);                                 // glowing red eyes
-      sph(0.026, 0x110000, s * 0.12, 0.07, -0.265, head, 0.7, 1.4, 0.6);               // slit pupils
-      var bg = actor ? grp(s * 0.115, 0.15, -0.22, head) : null, brow = bg ? box(0.17, 0.045, 0.1, browMat, 0, 0, 0, bg) : box(0.17, 0.045, 0.1, browMat, s * 0.115, 0.15, -0.22, head); if (bg) { bg.rotation.z = s * 0.5; brows.push(bg); } else brow.rotation.z = s * 0.5;   // angry slanted brows
-      if (actor) { var ld = grp(s * 0.12, 0.07, -0.21, head); sph(0.08, body, 0, 0, 0, ld); var ls = new T.Mesh(new T.TorusGeometry(0.05, 0.011, 5, 12, Math.PI), browMat); ls.rotation.z = Math.PI; ls.position.set(0, 0.012, -0.073); ld.add(ls); lids.push(ld); }   // eyelids: only the two dogs who act in the opening scene close their eyes
-    }
-    for (var wr = -1; wr <= 1; wr += 2) {                                               // wrinkled snarling nose
-      box(0.05, 0.02, 0.14, dark, wr * 0.06, 0.04, -0.36, head).rotation.z = wr * 0.3;
-    }
-    var ears = [];
-    for (var s3 = -1; s3 <= 1; s3 += 2) {
-      var ear = grp(s3 * 0.2, 0.16, 0.02, head); ear.rotation.z = s3 * 0.45; ears.push(ear);
-      box(0.08, 0.3, 0.18, dark, 0, -0.13, 0, ear);
-    }
-    // tail (chain of 3 segments)
-    var tail = grp(0, 0.16, 0.6, torso); tail.rotation.x = -0.8;
-    var tp = tail, tsegs = [];
-    for (var ti = 0; ti < 3; ti++) { var sg = grp(0, 0, ti ? 0.17 : 0, tp); cap(0.055 - ti * 0.01, 0.1, ti === 2 ? belly : body, 0, 0, 0.08, sg).rotation.x = Math.PI / 2; tsegs.push(sg); tp = sg; }
-    // legs: upper + lower with a knee joint
-    var legs = [], lowers = [];
-    [[-0.19, -0.42], [0.19, -0.42], [-0.19, 0.42], [0.19, 0.42]].forEach(function (p, i) {
-      var l = grp(p[0], -0.1, p[1], torso); legs.push(l);
-      cap(0.095, 0.2, body, 0, -0.17, 0, l);
-      var lo = grp(0, -0.36, 0, l); lowers.push(lo);
-      cap(0.072, 0.2, dark, 0, -0.15, 0, lo);
-      sph(0.085, dark, 0, -0.3, -0.03, lo, 1, 0.6, 1.35);
-    });
-    mergeByMaterial(head); mergeByMaterial(jaw); lowers.forEach(function (lo) { mergeByMaterial(lo); });   // fewer draw calls: same look, joints untouched
-    skinBake(g);                                                                        // the whole dog: one skinned mesh per material, joints still animate
-    g.scale.setScalar(1.12);
-    return { root: g, lunge: 0, torso: torso, legs: legs, lowers: lowers, tail: tail, tsegs: tsegs, head: head, jaw: jaw, ears: ears, bark: 0, barkT: 0, side: variant % 2 ? -1 : 1, lids: lids, brows: brows };
-  };
+  Ent.createDog = function (variant) { return Beasts.dog(variant, smallParts); };           // sculpted in beasts.js
   /* the opening scene: w 0 = asleep on his belly, 1 = up on his feet and snarling; eye: how open his eyes are (dog 0 opens one first); ear: a listening ear; run: into the gallop */
   Ent.sleepDog = function (d, t, k, w, eye, ear, run, bark) {
     var L = d.legs, Lo = d.lowers, i, br = Math.sin(t * 2.1), z = 1 - w, m = function (a, b) { return a + (b - a) * w; };
     if (run > 0) { d.bark = bark; d.lunge = 0; d.bite = 0; Ent.animDog(d, t, k); }
     else {
       var sn = Math.sin(t * 9 + k) * 0.5 + 0.5;
-      d.torso.position.y = m(0.36 + br * 0.012, 0.8); d.torso.rotation.x = m(0, 0.05) + Math.sin(w * Math.PI) * 0.28;             // front end first, then the back
+      d.torso.position.y = m(0.31 + br * 0.012, 0.8); d.torso.rotation.x = m(0, 0.05) + Math.sin(w * Math.PI) * 0.28;             // front end first, then the back
       d.torso.scale.set(1 + br * 0.018 * z, 1 + br * 0.03 * z, 1);
-      for (i = 0; i < 2; i++) { L[i].rotation.x = m(1.35, 0.08); Lo[i].rotation.x = m(0.12, -0.05); L[i + 2].rotation.x = m(1.2, -0.1); Lo[i + 2].rotation.x = m(-2.35, 0.1); }
-      d.head.position.set(0, m(-0.02 + br * 0.008, 0.3), m(-0.86, -0.86)); d.head.rotation.set(m(0.02, 0.12), bark * d.side * 0.25 * w, m((k ? -1 : 1) * 0.16, 0));
-      d.jaw.rotation.x = -(-0.05 + w * (0.2 + sn * 0.12) + bark * 0.55 * sn);
+      for (i = 0; i < 2; i++) { L[i].rotation.x = m(1.42, 0.08); Lo[i].rotation.x = m(0.12, -0.05); L[i + 2].rotation.x = m(1.3, -0.1); Lo[i + 2].rotation.x = m(-2.35, 0.1); d.paws[i].rotation.x = m(-1.25, 0); d.paws[i + 2].rotation.x = 0; }
+      d.head.position.set(0, m(br * 0.008, 0.3), m(-0.8, -0.86)); d.head.rotation.set(m(0, 0.12), bark * d.side * 0.25 * w, m((k ? -1 : 1) * 0.10, 0));
+      d.jaw.rotation.x = -(w * (0.2 + sn * 0.12) + bark * 0.55 * sn); d.jowl.position.y = -0.11 + bark * sn * 0.02;
       for (i = 0; i < 3; i++) d.tsegs[i].rotation.y = m(0.5 * (k ? -1 : 1), Math.sin(t * 5 - i) * 0.12);
-      d.tail.rotation.x = m(-0.1, -0.9);
-      d.ears[0].rotation.set(-0.35 * w, 0, -0.2 - 0.25 * w); d.ears[1].rotation.set(-0.35 * w, 0, 0.2 + 0.25 * w);
-      if (ear > 0) d.ears[1].rotation.z = 0.2 + (2.1 + Math.sin(t * 26) * 0.12 * (1 - w)) * ear * (1 - w) + 0.25 * w;               // the ear pops up at the noise
+      d.tail.rotation.x = m(0.45, 0.15);
+      d.ears[0].rotation.set(-0.25 * w, 0, -m(0.12, d.ez + 0.1)); d.ears[1].rotation.set(-0.25 * w, 0, m(0.12, d.ez + 0.1));
+      if (ear > 0) d.ears[1].rotation.z += (2.1 + Math.sin(t * 26) * 0.12) * ear * z;                                                // the ear pops up at the noise
     }
-    for (i = 0; i < 2; i++) {
-      var o = k ? eye : i ? eye : Math.max(0, Math.min(1, w * 3)); o = Math.max(o, run); d.lids[i].scale.set(1, Math.max(0.02, 1 - o), Math.max(0.02, 1 - o * 0.6)); d.lids[i].position.y = 0.07 + 0.075 * o;
-      d.brows[i].rotation.z = (i ? 1 : -1) * (0.5 * Math.max(o, 0) - 0.12 * (1 - o)); d.brows[i].position.y = 0.15 + 0.03 * (1 - o);
-    }
+    for (i = 0; i < 2; i++) { var o = Math.max(k ? eye : i ? eye : Math.max(0, Math.min(1, w * 3)), run), a = Math.max(w, run); d.face(o * (0.85 - 0.02 * a), -0.12 + o * (k ? 0.35 : 0.56), i); }
   };
   Ent.animDog = function (d, t, k) {
     var ph = t * (d.bite ? 8 : 14) + k * 1.7, s = Math.sin(ph), c = Math.cos(ph), L = d.legs, Lo = d.lowers, b = d.bark;
@@ -952,7 +717,9 @@
     Lo[2].rotation.x = Math.max(0, c) * 1.0; Lo[3].rotation.x = Math.max(0, Math.cos(ph + 0.5)) * 1.0;
     d.torso.position.y = 0.82 + Math.abs(c) * 0.14; d.torso.rotation.x = s * 0.09;
     for (var i = 0; i < d.tsegs.length; i++) d.tsegs[i].rotation.y = Math.sin(t * 18 - i * 0.7) * 0.45;
-    d.ears[0].rotation.z = -0.45 + Math.sin(ph + 1) * 0.3 * (1 - b) - b * 0.3; d.ears[1].rotation.z = 0.45 - Math.sin(ph + 1.3) * 0.3 * (1 - b) + b * 0.3;
+    var er = d.runEar, ea = er * 0.7;
+    d.ears[0].rotation.z = -er + Math.sin(ph + 1) * ea * (1 - b) - b * ea; d.ears[1].rotation.z = er - Math.sin(ph + 1.3) * ea * (1 - b) + b * ea; d.tail.rotation.x = 0.4;
+    d.jowl.position.y = -0.11 + Math.sin(ph * 2 + 0.6) * 0.012 + b * Math.sin(t * 30) * 0.01; for (i = 0; i < 4; i++) d.paws[i].rotation.x = Math.max(0, i < 2 ? -c : c) * -0.7;   // lips and paws follow the gallop
     d.ears[0].rotation.x = d.ears[1].rotation.x = Math.sin(ph) * 0.25 - b * 0.4;
     // bark: head turns to the side so the open mouth reads from the chase camera
     var lg = d.lunge || 0;
@@ -986,17 +753,9 @@
     g.userData.tail = tail; return g;
   };
   Ent.createStoryCat = function (skin) {
-    var c = Ent.createCat(); Ent.applySkin(c, skin);
-    var u = c.userData, legs = [];
-    [[-0.1, 0.15], [0.1, 0.15], [-0.13, -0.14], [0.13, -0.14]].forEach(function (p) {
-      var l = grp(p[0], -0.16, p[1], c);
-      sph(0.062, u.M.body, 0, -0.08, 0, l, 1, 1.9, 1); sph(0.058, u.M.light, 0, -0.2, 0.03, l, 1, 0.65, 1.3); legs.push(l);
-    });
-    u.legs = legs; u.root = c;
-    var fish = Ent.createFish(0.78, 0xe08a2e); fish.position.set(0, -0.12, 0.3); fish.rotation.y = Math.PI / 2; fish.visible = false; u.head.add(fish); u.fish = fish;
-    var sh = softShadow(0.34); sh.position.y = -0.37; c.add(sh);
-    unbakeTree(u.baked); var dyn = catDynamic(u); u.baked = bakeTree(c, null, function (m) { return dyn.has(m); });   // re-merge now that the legs are on
-    return c;
+    var c = createCat(), u = c.userData; Ent.applySkin(c, skin);
+    var fish = Ent.createFish(0.62, 0xe08a2e); fish.position.set(0, 0.03, 0.3); fish.rotation.y = Math.PI / 2; fish.visible = false; u.head.add(fish); u.fish = fish;
+    var sh = softShadow(0.34); sh.position.y = -0.37; c.add(sh); return c;
   };
 
   /* ---------- obstacles ---------- */

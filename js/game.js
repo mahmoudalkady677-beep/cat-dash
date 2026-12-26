@@ -565,10 +565,9 @@
   function setCatHeld(held) {
     var c = runner.cat, u = c.userData;
     u.inCarrier = !held;
-    u.bodyParts.forEach(function (b) { b.visible = held; });
-    u.patches[1].visible = held && !!skinById(save.skin).patch;
+    u.bust(!held);
     runner.rimPaws.forEach(function (rp) { rp.visible = !held; });
-    if (!held) { c.position.set(0, runner.catBaseY, 0); c.rotation.set(0, 0, 0); }
+    if (!held) { c.position.set(0, runner.catBaseY, runner.catBaseZ); c.rotation.set(0, 0, 0); }
   }
   /* ---------- village stages: every 800 m the street turns into the next place (looping after the 5th). The scenery switches ~130 m early,
      so the new houses / fields are already in view when the banner drops. ---------- */
@@ -631,7 +630,7 @@
      A: the problem, over his shoulder - B: he takes her - C: the way back - D: the can - E: the eye - F: "sorry!" - G: off they go ---------- */
   var SH = { A: 0, B: 1.5, C: 3.1, D: 4.2, E: 4.75, F: 5.6, G: 7.2, END: 7.75 }, STRIDE = 0.52;
   var SC = { t: 0, built: false, root: null, cat: null, sd: [], done: {}, yaw: 0, z: 0, full: true, seen: false, zz: [], can: null };
-  var S_CAT = new T.Vector3(0, 0, 4.25), S_CAN = new T.Vector3(0.17, 0.115, 0.95), CARR = new T.Vector3();
+  var S_CAT = new T.Vector3(0.12, 0, 6.1), S_CAN = new T.Vector3(0.17, 0.115, 0.95), CARR = new T.Vector3();
   function zTex(txt, col) {
     var cv = document.createElement('canvas'); cv.width = cv.height = 128; var g = cv.getContext('2d'); g.font = '900 104px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(16,40,90,.85)'; g.strokeText(txt, 64, 68); g.fillStyle = col; g.fillText(txt, 64, 68);
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
@@ -651,7 +650,7 @@
     if (SC.built) return; SC.built = true;
     SC.root = new T.Group(); SC.root.visible = false; scene.add(SC.root);
     SC.cat = Ent.createStoryCat(skinById(save.skin)); SC.cat.rotation.order = 'YXZ'; SC.cat.scale.setScalar(1.1); SC.root.add(SC.cat);
-    SC.sd = [Ent.createDog(0, true), Ent.createDog(1, true)];
+    SC.sd = [Ent.createDog(0), Ent.createDog(1)];
     SC.sd.forEach(function (d) { var sh = Ent.softShadow(0.75); sh.scale.set(1, 1.5, 1); d.root.add(sh); SC.root.add(d.root); });
     SC.can = buildCan(); SC.root.add(SC.can);
     var zt = zTex('z', '#dff1ff'); for (var i = 0; i < 6; i++) { var s = new T.Sprite(new T.SpriteMaterial({ map: zt, transparent: true, depthWrite: false })); s.visible = false; SC.root.add(s); SC.zz.push(s); }
@@ -692,7 +691,7 @@
   /* where he is on the road and how far he has crept (his feet follow the distance, so they never slide) */
   function heroZ(t) {
     if (t < SH.B) return -0.7 + 2.5 * (t / SH.B);
-    if (t < SH.C) return 1.8 + 1.62 * Math.min(1, (t - SH.B) / 0.62);
+    if (t < SH.C) return 3.65 + 1.62 * Math.min(1, (t - SH.B) / 0.62);
     if (t < SH.D) return 3.0 - 1.72 * ((t - SH.C) / (SH.D - SH.C));
     if (t < SH.G) return 1.28 - 0.26 * seg(t, SH.D, SH.D + 0.16);
     return 1.02 * (1 - smooth01((t - SH.G) / (SH.END - SH.G)));
@@ -714,7 +713,7 @@
     var hold = got > 0.3 ? 1 : 0, scare = t > SH.D + 0.12 ? 1 : 0;
     u.head.rotation.set(got <= 0 ? 0.12 : 0, got <= 0 ? Math.sin(t * 2.6) * 0.75 : scare ? 0 : Math.sin(t * 2.2) * 0.3, happy ? 0.2 : 0);           // watching one dog, then the other
     for (i = 0; i < 2; i++) u.ears[i].rotation.z = (i ? 1 : -1) * (got <= 0 || scare ? -0.8 : 0);
-    u.eyes.forEach(function (e) { if (e.userData.sy == null) e.userData.sy = e.scale.y; e.scale.y = e.userData.sy * (happy ? 0.8 : 1); });
+    u.blush[0].visible = u.blush[1].visible = !!happy; u.blushM.opacity = 0.5; u.look((happy ? 1 - 0.9 * seg(t, SH.B + 1.0, SH.B + 1.16) : scare ? 1.2 : 1.06) * u.blink(t));
     var lg = hold * 0.5; u.legs[0].rotation.x = u.legs[1].rotation.x = -lg; u.legs[2].rotation.x = u.legs[3].rotation.x = lg; u.tail.rotation.z = Math.sin(t * (scare ? 14 : 3.5)) * (scare ? 0.2 : 0.35);
     // sounds and lines, each on its own beat
     var stepN = Math.floor(SC.z / STRIDE); if (stepN !== SC.stepN && t < SH.D && !(t > SH.B + 0.66 && t < SH.C)) Sfx.tip(); SC.stepN = stepN;
@@ -777,7 +776,7 @@
   /* the camera of each shot: from, to (one slow push), what it looks at, and the lens. Portrait is the main one; a wide screen stands a little closer */
   var SHOTS = [
     { a: 'A', b: 'B', p: [1.6, 2.45, -5.0], q: [1.25, 2.1, -4.0], l: [-0.1, 0.75, 2.4], m: [-0.1, 0.7, 2.8], f: 52 },
-    { a: 'B', b: 'C', p: [0.85, 1.2, 7.7], q: [0.6, 1.3, 7.0], l: [0, 0.95, 3.4], m: [0.05, 1.12, 3.4], f: 46 },
+    { a: 'B', b: 'C', p: [1.75, 1.45, 9.7], q: [1.35, 1.4, 8.95], l: [0.05, 0.9, 5.2], m: [0.1, 1.08, 5.25], f: 46 },
     { a: 'C', b: 'D', p: [-0.75, 1.2, -3.3], q: [-0.55, 1.2, -3.0], l: [0, 1.0, 2.2], m: [0, 0.98, 1.5], f: 50 },
     { a: 'D', b: 'E', p: [1.15, 0.5, -1.15], q: [1.1, 0.48, -1.05], l: [0.14, 0.36, 0.98], m: [0.14, 0.36, 0.98], f: 44 },
     { a: 'E', b: 'F', p: [-0.5, 1.0, -0.6], q: [-0.58, 0.92, -0.2], l: [-0.87, 0.46, 2.1], m: [-0.87, 0.46, 2.1], f: 42 },
@@ -813,7 +812,7 @@
     if (t >= INTRO_T) beginPlaying(false);
   }
   /* pose overrides for the intro (arms cradling + petting the cat, toss over the shoulder) */
-  var HOLD_POS = new T.Vector3(0, -0.24, -0.6), BACK_POS = new T.Vector3(0, 0.1, 0);
+  var HOLD_POS = new T.Vector3(0, -0.24, -0.6), BACK_POS = new T.Vector3(0, 0.088, 0.035);
   /* hero dances (u = seconds into the dance, w = blend weight so it eases in and out of the stand pose).
      Returns an extra Y spin for the whole body. */
   function sm01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -903,7 +902,7 @@
       if (u.inCarrier) setCatHeld(true);
       c.position.lerpVectors(HOLD_POS, BACK_POS, toss); c.position.y += Math.sin(toss * Math.PI) * 1.2;
       c.rotation.set(-Math.sin(toss * Math.PI) * 0.6, Math.PI * (1 - toss), 0);
-      if (it < 0.88) { u.eyes.forEach(function (e) { e.scale.y *= 0.35; }); u.head.rotation.z = Math.sin(t * 4.5) * 0.12; }   // content squint while petted
+      if (it < 0.88) { u.look(0.3); u.head.rotation.z = Math.sin(t * 4.5) * 0.12; }   // content squint while petted
     } else if (!u.inCarrier) setCatHeld(false);
     if (it < 1.4) {
       var pet = it < 0.88 ? Math.sin(t * 9) : 0, lift = toss > 0 && toss < 1 ? Math.sin(toss * Math.PI) : 0;
@@ -974,12 +973,11 @@
     if (!on || !c) return;
     c.visible = true; runner.cat.visible = false; runner.rimPaws.forEach(function (p) { p.visible = false; });
     if (G.danceT <= 0 && G.waveT <= 0 && (HOME.waveIn -= dt) <= 0) { HOME.waveIn = 5.5 + Math.random() * 3; G.waveT = 1.8; }
-    var u = c.userData, R = runner.react, joy = (t % 7.5) < 6.7 || R.petT > 0, pet = R.petT > 0 ? 1 : 0, m = R.meow || 0;
+    var u = c.userData, R = runner.react, joy = (t % 9) > 7.2 || R.petT > 0, pet = R.petT > 0 ? 1 : 0, m = R.meow || 0;
     u.head.rotation.z = Math.sin(t * (pet ? 9 : 1.7)) * (0.09 + pet * 0.05); u.head.rotation.x = -0.08 - m * 0.2; u.head.rotation.y = -0.12 + Math.sin(t * 0.9) * 0.16;
     if (u.tail) u.tail.rotation.z = Math.sin(t * 2.6) * 0.35;
     c.scale.y = 1 + Math.sin(t * 2.2) * 0.012;
-    for (var h = 0; h < u.happy.length; h++) { u.happy[h].visible = joy; u.eyes[h].visible = !joy; u.blush[h].visible = joy; }
-    if (u.blushM) u.blushM.opacity = 0.6;
+    u.shut = (u.shut || 0) + ((joy ? 1 : 0) - (u.shut || 0)) * Math.min(1, dt * 12); u.look(1.06 * (1 - u.shut) * u.blink(t)); u.blush[0].visible = u.blush[1].visible = true; u.blushM.opacity = 0.18 + 0.4 * u.shut; u.mouth.visible = m > 0.04; u.mouth.scale.set(0.8, 0.12 + m * 0.75, 0.5);
   }
   /* the hero is never a mannequin on the start screen: a hand on the hip and a light bounce, then two happy jumps with an arm in the air */
   function homePose(k, free, t) {
@@ -1024,7 +1022,7 @@
   }
   function spawnHearts(n, big) {
     if (G.shop) return;                                                    // no floating hearts over the shop title
-    var head = loveCat().userData.head; head.getWorldPosition(HEARTS.v);
+    var head = loveCat().userData.head; head.getWorldPosition(HEARTS.v); HEARTS.v.y += 0.12;
     for (var i = 0; i < n; i++) {
       var h = null;
       for (var k = 0; k < HEARTS.pool.length; k++) if (!HEARTS.pool[k].userData.alive) { h = HEARTS.pool[k]; break; }
@@ -1057,7 +1055,7 @@
   function meowOk(gap) { if (G.t - (G.lastAnyMeow == null ? -99 : G.lastAnyMeow) < gap) return false; G.lastAnyMeow = G.t; return true; }
   function catHit(px, py) {                  // is the finger on (or near) the cat? projected head position + a generous radius
     var rect = renderer.domElement.getBoundingClientRect(), v = HEARTS.v2;
-    loveCat().userData.head.getWorldPosition(v);
+    loveCat().userData.head.getWorldPosition(v); v.y += 0.12;
     if (HOME.on) v.y -= 0.3;                                                // on the stage the whole cat counts, not only her head
     var dist = Math.max(0.5, v.distanceTo(camera.position)); v.project(camera);
     var sx = rect.left + (v.x * 0.5 + 0.5) * rect.width, sy = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
@@ -1151,7 +1149,7 @@
     c.position.set(SAFE.to.x, SAFE.to.y + Math.abs(Math.sin(r * 17)) * 0.16, SAFE.to.z - SAFE.run);
     c.rotation.set(0, from + (Math.PI - from) * turn, 0);
     var ph = Math.sin(r * 17) * 0.95; u.legs[0].rotation.x = ph; u.legs[1].rotation.x = ph * 0.7; u.legs[2].rotation.x = -ph; u.legs[3].rotation.x = -ph * 0.7;
-    u.tail.rotation.z = Math.sin(t * 9) * 0.3; u.head.rotation.x = 0.05;
+    u.tail.rotation.z = Math.sin(t * 9) * 0.3; u.head.rotation.x = 0.05; u.look(1.15);
     c.visible = c.position.z > -80;
   }
   function updateCaught(dt) {
@@ -2746,7 +2744,7 @@
 
   function updateVisuals(dt) {
     var mode = 'run', playing = G.state === 'playing' || G.state === 'paused' || G.state === 'ad';
-    if (G.state === 'intro') mode = IN.t < 1.4 ? 'stand' : 'run';
+    if (G.state === 'intro') mode = IN.t < 1.4 && !IN.rescue ? 'stand' : 'run';               // out of the opening scene he is already running: no pause in between
     else if (G.state === 'story') mode = SC.t < SH.G + 0.1 ? 'stand' : 'run';
     else if (G.state === 'dying' || G.state === 'over') mode = 'dead';
     else if (G.state === 'menu') mode = 'stand';
@@ -2863,7 +2861,7 @@
       var bTarget = (d.barkT > 0 || G.state === 'dying' || G.state === 'over') ? 1 : 0;
       d.bark += (bTarget - d.bark) * Math.min(1, dt * (bTarget ? 22 : 8));
       d.lunge = lungeK * (i ? 0.7 : 1);
-      Ent.animDog(d, (G.state === 'intro' && IN.t < 1.4) ? t * 0.3 : t, i);   // slow sneaking gait in the intro
+      Ent.animDog(d, (G.state === 'intro' && IN.t < 1.4 && !IN.rescue) ? t * 0.3 : t, i);   // slow sneaking gait in the intro
     });
     if (G.state === 'playing' && closeNow) {
       G.barkT -= dt;

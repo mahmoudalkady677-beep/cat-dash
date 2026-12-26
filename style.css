@@ -560,8 +560,8 @@ html[data-lang=en] .lg-ar,#splash.en .lg-ar{display:none}
 @keyframes wv14{0%,87.49%{opacity:0}87.50%,93.79%{opacity:1}93.80%,100%{opacity:0}}
 @keyframes wv15{0%,93.74%{opacity:0}93.75%,100%{opacity:1}}
 /* the dogs run on the asphalt, one step behind the hero */
-.s-dog{--dh:calc(var(--hh)*.4);height:var(--dh);width:calc(var(--dh)*0.733);margin-left:calc(var(--dh)*-.366);bottom:calc(var(--foot) + var(--hh)*.045);overflow:hidden}
-.s-dog.d0,.s-dsh.d0{left:calc(50% - var(--hh)*.34)}.s-dog.d1,.s-dsh.d1{left:calc(50% + var(--hh)*.34)}
+.s-dog{--dh:calc(var(--hh)*.4);height:var(--dh);--dw:.811;width:calc(var(--dh)*var(--dw));margin-left:calc(var(--dh)*var(--dw)*-.5);bottom:calc(var(--foot) + var(--hh)*.045);overflow:hidden}
+.s-dog.d1{--dw:.659}.s-dog.d0,.s-dsh.d0{left:calc(50% - var(--hh)*.34)}.s-dog.d1,.s-dsh.d1{left:calc(50% + var(--hh)*.34)}
 .s-dsh,.s-sh{border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),rgba(0,0,0,0) 70%)}
 .s-dsh{width:calc(var(--hh)*.32);height:calc(var(--hh)*.07);margin-left:calc(var(--hh)*-.16);bottom:calc(var(--foot) + var(--hh)*.03)}
 .s-sh{left:50%;bottom:calc(var(--foot) - var(--hh)*.03);width:calc(var(--hh)*.62);height:calc(var(--hh)*.1);margin-left:calc(var(--hh)*-.31)}
