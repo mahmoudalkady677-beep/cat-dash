@@ -1,0 +1,10 @@
+.git
+.wrangler
+node_modules
+tools
+store
+vercel.json
+.vercelignore
+.assetsignore
+wrangler.jsonc
+README.md

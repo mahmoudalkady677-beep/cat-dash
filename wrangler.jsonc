@@ -1,0 +1,8 @@
+// The game on Cloudflare: plain files only, no server code (requests for them are free and unlimited).
+{
+  "name": "meowrun",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "workers_dev": true,
+  "routes": [{ "pattern": "meowrun.alkadygames.com", "custom_domain": true }]
+}
