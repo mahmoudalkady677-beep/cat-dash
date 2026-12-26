@@ -795,3 +795,9 @@ html[dir=rtl] #app :is(#screen-settings,#screen-name) .panel{direction:rtl}
 #app #setVib[hidden]{display:none}
 
 #runBack small{text-align:center;overflow-wrap:anywhere}#runBack small+small{direction:ltr;font-size:11px;opacity:.75}
+/* small tidy-ups: mission cards apart and right-aligned in Arabic, the board's Back button always in view, the shop tip leaves after a moment */
+#missionList,#pauseMissions{display:flex;flex-direction:column;gap:8px}
+html[dir=rtl] #app .mrow .mtxt{text-align:right}html[dir=rtl] #app .mrow small{text-align:right!important;direction:ltr}
+@media (orientation:portrait){.board-panel .b-scroll{flex:0 1 auto;min-height:88px}}
+.tap-hint{animation:tipOut .6s ease 4.5s forwards}@keyframes tipOut{to{opacity:0;visibility:hidden}}
+@media (orientation:landscape) and (max-height:520px){#missionList,#pauseMissions{gap:3px}}

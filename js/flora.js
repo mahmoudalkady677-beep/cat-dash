@@ -193,6 +193,10 @@
     for (var i = 0; i < n; i++) { var u = Math.random(), v = Math.pow(Math.random(), 0.7), w = 0.4 + 1.5 * v * (0.7 + 0.3 * Math.sin(v * 9)), z = (u - 0.5) * 2 * w + Math.sin(v * 4) * 0.35, bl = Math.random() < 0.35 + 0.45 * v, out = 0.1 + 0.42 * (1 - Math.abs(u - 0.5) * 2) * (0.4 + 0.6 * v); card(b, out, 0.4 + v * (H - 0.4), z, new T.Vector3(1, rnd(-0.2, 0.7), rnd(-0.7, 0.7)), rnd(0.6, 0.95), bl ? 1 : 0, bl ? C(pick(cols), 1.55 * rnd(0.85, 1.1)) : mixed(sh, hi, v, rnd(0.85, 1.1)), new T.Vector3(1, 0.7, (u - 0.5) * 1.2).normalize(), 0.35); }
     limb(b, 0.08, 0, 0.1, 0.1, H * 0.6, -0.05, 0.07, 0.04, 0x6e5a44, 5); return b.geo();
   };
+  F.lawn = function (W, L) {                                                // short uneven blades for a planted island
+    var b = new B(), i, c0 = C(0x3f7a2c, 1.35), c1 = C(0x9fd05a, 1.6); for (i = 0; i < 70; i++) tuft(b, rnd(-W / 2, W / 2), 0, rnd(-L / 2, L / 2), rnd(0.3, 0.5), rnd(0.1, 0.22), 3, c0, c1, 0.4);
+    return b.geo();
+  };
   F.verge = function (kind, SEG) {                                         // one road segment of grass / wheat / maize along the edge of a field (x grows away from the road)
     var b = new B(), i, r;
     if (kind === 'grass' || kind === 'dry') { var c0 = kind === 'dry' ? C(0x8a7440, 1.3) : C(0x3a702a, 1.35), c1 = kind === 'dry' ? C(0xd6bd74, 1.5) : C(0x9cc856, 1.6); for (i = 0; i < (kind === 'dry' ? 18 : 60); i++) tuft(b, Math.pow(Math.random(), 1.6) * 5, 0, rnd(-SEG / 2, SEG / 2), rnd(0.5, 0.95), rnd(0.28, 0.62), 4, c0, mixed(c0, c1, rnd(0.6, 1)), 0.45); }

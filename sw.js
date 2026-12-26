@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v236';
+var VERSION = 'catdash-v237';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/heroes.js', 'js/hero-kid.js', 'js/hero-aria.js', 'js/hero-leo.js', 'js/hero-maya.js', 'js/hero-nova.js', 'js/hero-dash.js', 'js/beasts.js', 'js/figures.js', 'js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js', 'js/street.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
