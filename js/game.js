@@ -50,7 +50,9 @@
     };
     T.Scene.prototype.updateMatrixWorld = function (force) { drawing = true; try { base.call(this, force); } finally { drawing = false; } };
   })();
-  var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+  var renderer;
+  try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); }
+  catch (e) { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false }); }      // a phone that is short of room can refuse the first request and accept a lighter one
   var HORIZON = 0xf6dcb8;                       // fog colour == sky colour at the horizon
   renderer.setClearColor(HORIZON);
   var scene = new T.Scene();
@@ -3216,4 +3218,5 @@
     power: function (k, lane, z) { return newPickup(k, lx(lane), 1.1, z); },
     wedding: function (side, z) { return spawnWedding(side, z); }, BKR: BKR, putRoad: putRoad, ROADS: ROADS, moto: moto, WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
   };
+  window.__gameUp = true;                       // the whole game has started (splash.js watches for this)
 })();
