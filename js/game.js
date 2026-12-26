@@ -161,12 +161,12 @@
   var WX = { cd: 110, heavy: true, on: false, left: 0, k: 0, nextBolt: 6, flashT: -1, flash: 0, thunderT: -1, bolt: null, rainSnd: 0 };
   var RAIN_N = 420, rainPos = new Float32Array(RAIN_N * 6), rainLoc = [], rainGeo = new T.BufferGeometry();
   for (var ri = 0; ri < RAIN_N; ri++) rainLoc.push({ x: (Math.random() - 0.5) * 22, y: Math.random() * 13, z: 4 - Math.random() * 46, v: 22 + Math.random() * 9 });
-  rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
+  rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3).setUsage(T.DynamicDrawUsage));      // moves in every picture: its copy must stay (see Ent.freeCopies)
   var rain = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0, depthWrite: false }));
   rain.frustumCulled = false; rain.visible = false; scene.add(rain);
   var SPL_N = 36, SPL_SEG = 10, splPos = new Float32Array(SPL_N * SPL_SEG * 6), splCol = new Float32Array(SPL_N * SPL_SEG * 6), spl = [], splGeo = new T.BufferGeometry();
   for (var si = 0; si < SPL_N; si++) spl.push({ x: 0, z: 0, a: 1 });                 // a = age in seconds (>= 0.45 means free)
-  splGeo.setAttribute('position', new T.BufferAttribute(splPos, 3)); splGeo.setAttribute('color', new T.BufferAttribute(splCol, 3));
+  splGeo.setAttribute('position', new T.BufferAttribute(splPos, 3).setUsage(T.DynamicDrawUsage)); splGeo.setAttribute('color', new T.BufferAttribute(splCol, 3).setUsage(T.DynamicDrawUsage));
   var splash = new T.LineSegments(splGeo, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
   splash.frustumCulled = false; splash.visible = false; scene.add(splash);
   /* the rainbow after the rain: one soft arch at the end of the street, there for a quarter of a minute */
@@ -994,6 +994,7 @@
     runner.root.position.y += 0.3 * up; runner.torso.rotation.z += 0.08 * up; runner.head.rotation.z += 0.1 * up;
   }
   function drawFrame() {
+    for (var ti = 0; ti < obstacles.length; ti++) { var tr = obstacles[ti]; if (isTrain(tr)) tr.mesh.visible = tr.mesh.position.z - tr.hit.halfD < camera.position.z - 1.7; }      // the tail of a train slides past right under the lens: gone before the lens could look inside it for one picture
     if (G.state === 'menu' && HOME.warm > 0) { HOME.warm--; tinyDraw(); }
     renderer.render(scene, camera);
   }
@@ -3121,7 +3122,9 @@
       if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 9000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; setTimeout(function () { HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); }      // a few finished frames first, then the loading scene may leave
     }
     sky.material.uniforms.time.value += dt;
-    drawFrame();
+    try { drawFrame(); GUARD.bad = 0; } catch (e) {                          // a picture that cannot be drawn: if that goes on, load again at the same place instead of standing still
+      GUARD.bad = (GUARD.bad || 0) + 1; if (GUARD.bad < 3) guardNote('DRAW ' + (e && e.message)); if (GUARD.bad > 40 && !G.manual) guardReload();
+    }
   }
 
   /* send a freshly built model's vertex buffers to the GPU now (one 1x1-pixel draw while the menu idles) instead of on the frame it first
@@ -3178,7 +3181,7 @@
     G: G, P: P, SC: SC, runner: runner, save: save, act: act, step: step, startRun: startRun, goMenu: goMenu,
     obstacles: function () { return obstacles; }, pickups: function () { return pickups; },
     spawnEvent: function () { G.nextEvent = 0; return spawnEvent(SPAWN_Z); }, keepDistance: keepDistance, laneClear: laneClear,
-    stepN: function (n, dt) { for (var i = 0; i < n; i++) step(dt || 1 / 60); renderer.render(scene, camera); },
+    stepN: function (n, dt) { for (var i = 0; i < n; i++) step(dt || 1 / 60); drawFrame(); },
     render: function () { renderer.render(scene, camera); },
     spawn: function (type, lane, z) { return addObs(type, lane, z); }, drive: function (type, lane, z, v) { return drive(type, lane, z, v); }, buffalo: function (l, z) { return buffalo(l, z); }, stageTick: stageTick, patterns: PATTERNS, feature: function (z) { return feature(z); }, FEAT: FEAT, gh: gh,
     coin: function (lane, y, z) { return newPickup('coin', lx(lane), y, z); },

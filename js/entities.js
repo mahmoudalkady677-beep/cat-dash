@@ -2380,7 +2380,7 @@
   Ent.createParticles = function (scene, N, opts) {
     opts = opts || {};
     var pos = new Float32Array(N * 3), col = new Float32Array(N * 4), geo = new T.BufferGeometry(), grav = opts.grav == null ? 9 : opts.grav;
-    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 4));
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage)); geo.setAttribute('color', new T.BufferAttribute(col, 4).setUsage(T.DynamicDrawUsage));
     var spr = canvasTex(64, 64, function (g) {
       var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
       if (opts.normal) { gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
@@ -2425,7 +2425,7 @@
   /* ---------- speed lines ---------- */
   Ent.createSpeedLines = function (scene, N) {
     var pos = new Float32Array(N * 6), geo = new T.BufferGeometry(), ln = [];
-    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage));
     var m = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
     var obj = new T.LineSegments(geo, m); obj.frustumCulled = false; scene.add(obj);
     function reset(i, far) {
@@ -5140,10 +5140,12 @@
      (about 200 MB, enough for an iPhone to throw the page out and reload it). The copies are let go here, in small groups.
      Kept: anything redrawn later (painted words, overhead signs), re-coloured later (keepCopy) or small. */
   var spare = [];
-  T.BufferAttribute.prototype.onUploadCallback = function () { if (this.count >= 600 && this.usage === T.StaticDrawUsage && !this.isInstancedBufferAttribute && !this.keepCopy) spare.push(this); };
+  T.BufferAttribute.prototype.onUploadCallback = function () { if (this.count >= 600 && this.usage === T.StaticDrawUsage && !this.isInstancedBufferAttribute && !this.keepCopy && !this.version) spare.push(this); };
   Ent.freed = false;
+  /* A model whose copy has been let go can no longer be changed: asking for it used to make every later picture fail (the rain did exactly that, and the screen stood still). Such a request is now simply passed over. */
+  Object.defineProperty(T.BufferAttribute.prototype, 'needsUpdate', { configurable: true, set: function (v) { if (v !== true) return; if (this.letGo) { Ent.lateAsk = (Ent.lateAsk || 0) + 1; return; } this.version++; } });
   Ent.freeCopies = function (done, send) {
-    for (var n = 0; spare.length && n < 60; n++) { var a = spare.pop(); if (a.array.length && !a.keepCopy) { a.array = new a.array.constructor(0); Ent.freed = true; } }
+    for (var n = 0; spare.length && n < 60; n++) { var a = spare.pop(); if (a.array.length && !a.keepCopy) { a.array = new a.array.constructor(0); a.letGo = true; Ent.freed = true; } }
     var all = Ent.allTex, i = 0; n = 0;
     for (; i < all.length && n < 20; i++) { var t = all[i], im = t.image; if (!im || !im.getContext || !im.width || t.freed || !done.has(t)) continue; if (t.userData.redraw || (!arReady && arTexList.some(function (q) { return q.t === t; }))) continue; if (all.some(function (q) { return q !== t && q.image === im && !done.has(q); })) continue;      // the same drawing is still waiting to be sent for another surface
       send(t); t.freed = true; im.width = im.height = 0; Ent.freed = true; n++; }
