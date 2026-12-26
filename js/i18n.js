@@ -59,6 +59,7 @@
     [/^Reach (\d+)% · (\d+) start charges?$/, function (m) { return 'يوصل ' + m[1] + '% · ' + m[2] + ' شحنة بداية'; }],
     [/^([\d.]+)s duration$/, function (m) { return 'المدة ' + m[1] + ' ث'; }],
     [/^(\d+)s$/, function (m) { return m[1] + ' ث'; }],
+    [/^★ (.+?)( {2}· {2}المستوى \d+\/5)$/, function (m) { return '★ ' + tr(m[1]) + m[2]; }],
     [/^★ (.+)$/, function (m) { return '★ ' + tr(m[1]); }],
     [/^→ (.+)$/, function (m) { return '← ' + tr(m[1]); }],
     [/^← (.+)$/, function (m) { return '← ' + tr(m[1]); }]

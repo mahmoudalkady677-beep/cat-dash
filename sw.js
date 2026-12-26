@@ -1,9 +1,9 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v227';
+var VERSION = 'catdash-v228';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
-  'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/dash.js', 'js/beasts.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
+  'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/heroes.js', 'js/hero-kid.js', 'js/hero-aria.js', 'js/hero-leo.js', 'js/hero-maya.js', 'js/hero-nova.js', 'js/hero-dash.js', 'js/beasts.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
   'sfx/sounds.mp3.0', 'sfx/sounds.mp3.1', 'sfx/sounds.mp3.2', 'sfx/sounds.mp3.3', 'sfx/moves.mp3',
   // every cat recording and hero voice line, so a run sounds the same with no internet
   'sfx/cat-bella.mp3', 'sfx/cat-kuro.mp3', 'sfx/cat-milo.mp3', 'sfx/cat-shadow.mp3',

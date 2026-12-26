@@ -2996,7 +2996,7 @@
           if (!G.prebuilt && performance.now() - HOME.t0 < 9000) return;
         } else if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && (G.pbT = (G.pbT || 0) + raw) > 0.12) { G.pbT = 0; G.pbSkip = true; prebuildStep(); }
       }
-      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 9000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; }      // a few finished frames first, then the loading scene may leave
+      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 9000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; setTimeout(function () { HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); }      // a few finished frames first, then the loading scene may leave
     }
     sky.material.uniforms.time.value += dt;
     drawFrame();

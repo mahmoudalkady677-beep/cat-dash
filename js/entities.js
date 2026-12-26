@@ -479,7 +479,12 @@
   function unbakeRunner(r) { unbakeTree(r.baked); r.baked = null; }
   function bakeRunner(r) { r.shoeMat.userData.live = true; r.baked = skinBake(r.rig, function (g) { return g === r.carrier; }); }
   Ent.applyRunner = function (r, d) {
-    unbakeRunner(r); if (window.DashHero) DashHero.off(r);
+    r.want = d;
+    if (!HeroBody.has(d.id) && !HeroBody.lost(d.id)) {                 // his figure is still on its way: whoever is dressed now stays until it is here, then they swap in one go
+      HeroBody.load(d.id, function () { if (r.want === d) Ent.applyRunner(r, d); });
+      if (r.def) return;
+    }
+    unbakeRunner(r); HeroBody.off(r);
     r.bag.set(d.id); r.strapM.color.setHex(r.bag.trim).multiplyScalar(0.8);
     var m = r.mats; r.def = d;
     m.top.color.setHex(d.top); m.topDk.color.setHex(d.topDk); m.sleeve.color.setHex(d.sleeve); m.fore.color.setHex(d.fore != null ? d.fore : d.sleeve);
@@ -492,7 +497,8 @@
     var g = d.gear || [];
     for (var k in r.acc) { var on = g.indexOf(k) >= 0; r.acc[k].forEach(function (p) { p.visible = on; }); }
     if (r.hat) { r.hat.position.set(0, 0.17, 0); r.hat.rotation.set(-0.06, 0, 0); }
-    if (d.id === 'kid' && window.DashHero) DashHero.on(r); else bakeRunner(r);
+    if (HeroBody.has(d.id)) HeroBody.on(r, d.id);
+    else bakeRunner(r);                                                 // no figure to be had (line dropped): the plain one
   };
 
   /* cloth (scarf tails, headband tails, capes) streams out behind while running and sways when standing; Atlas's aura pulses */
