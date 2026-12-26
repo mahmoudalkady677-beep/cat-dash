@@ -1795,7 +1795,7 @@
     return bufGeo(P, N, null, C, I);
   }
   function visitor(kind, o) {
-    var FK = Ent.folkKit(), w = FK.look(kind), M = {}, fem = kind === 'woman' || kind === 'hijab', P = new T.Group(); w.cap = 0; w.hair = 0; w.band = 0; w.fit = o.fit || 0; w.bag = o.bag || 0; w.face = o.face || 0; w.bare = !!((o.hat || o.turban || o.shem || o.taq) && !(o.hat && fem));
+    var FK = Ent.folkKit(), w = FK.look(kind), M = {}, fem = kind === 'woman' || kind === 'hijab', P = new T.Group(); w.cap = 0; w.hair = 0; w.band = 0; w.fit = o.fit || 0; w.plain = !!LOWP; w.bag = o.bag || 0; w.face = o.face || 0; w.bare = !!((o.hat || o.turban || o.shem || o.taq) && !(o.hat && fem));
     ['skin', 'shirt', 'pants', 'hair', 'acc', 'shoe'].forEach(function (q) { M[q] = new T.MeshLambertMaterial(); }); FK.paintFolk(M, kind, w); for (var c in o.c) M[c].color.setHex(o.c[c]);
     var b = grp(0, 0, 0, P), J = { body: b, hips: [], knees: [], sh: [], el: [], head: grp(0, 1.6, 0, b) }; J.head.scale.setScalar(1.08);
     [-1, 1].forEach(function (q, i) {
