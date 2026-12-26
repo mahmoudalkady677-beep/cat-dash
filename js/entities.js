@@ -959,6 +959,14 @@
     box(1.46, 0.1, 0.34, DK, 0, 1.03, 0.78, g); box(1.4, 0.44, 0.2, 0x3a332c, 0, 1.12, -0.95, g); [-0.4, 0.4].forEach(function (x) { box(0.46, 0.52, 0.12, 0x3a332c, x, 1.1, -0.2, g); box(0.24, 0.13, 0.1, 0x3a332c, x, 1.43, -0.22, g); });       // dashboard, seats
   }
   /* the cab of a van / ambulance: short sloping nose, big slanted windscreen */
+  function truckCab(g, rm, rg) {                                         // the lorry's cab, shared by the goods lorry and the one that carries boats
+      prof([[1.74, 0.62], [3.32, 0.62], [3.38, 0.8], [3.36, 1.3], [3.26, 1.64], [1.74, 1.64]], 2.0, 0.07, rm, g);     // cab
+      prof([[1.84, 1.62], [3.2, 1.62], [2.98, 2.56], [1.84, 2.56]], 1.78, 0, rg, g);
+      prof([[1.72, 2.54], [3.14, 2.54], [2.96, 2.72], [1.72, 2.74]], 1.94, 0.05, rm, g);
+      [-0.9, 0.9].forEach(function (x) { bar(x, 3.23, 1.6, 3.0, 2.58, 0.1, rm, g); bar(x, 1.84, 1.6, 1.84, 2.58, 0.14, rm, g); box(0.1, 0.4, 0.16, 0x23262d, x * 1.2, 2.05, 3.2, g); headL(x * 0.78, 0.98, 3.37, 0.42, 0.24, g); });
+      box(1.0, 0.36, 0.05, 0x23262d, 0, 1.1, 3.37, g); for (var gb = 0; gb < 3; gb++) box(0.98, 0.03, 0.06, 0xc9ced6, 0, 1.0 + gb * 0.1, 3.38, g);
+      box(1.7, 0.1, 0.4, 0x23262d, 0, 1.66, 2.95, g); shine(-0.36, 2.09, 3.13, 0.22, 0.8, -0.23, g); shine(-0.05, 2.09, 3.13, 0.08, 0.8, -0.23, g);
+  }
   function vanCab(g, paint) {
     var gl = glassMat(), DK = 0x23262d, P = Math.PI;
     prof([[0.4, 0.5], [1.22, 0.5], [1.7, 0.46, 0.5, P, 0, true], [2.3, 0.5], [2.38, 0.66], [2.36, 1.0], [2.12, 1.3], [0.4, 1.34]], 1.94, 0.07, paint, g);
@@ -1099,6 +1107,45 @@
     for (var f = 0; f < 2; f++) { cyl(0.52, 0.52, 0.03, 0x2a2a2e, 0, 3.4, zc - 0.7 - f * 1.3, g, 18); cyl(0.3, 0.3, 0.04, 0x6d747e, 0, 3.4, zc - 0.7 - f * 1.3, g, 14); }
     box(1.9, 0.42, 1.5, 0x2c3037, 0, 0.45, zc, g); trainWheels(g, zc + 1.8, 2, 0.42); trainWheels(g, zc - 1.8, 2, 0.42);
   }
+  /* a smooth body from rings along a path in the x-y plane: st = [x, y, half height, half width] */
+  function loft(st, seg, c, p) {
+    var P = [], I = [], n = st.length, i, j;
+    for (i = 0; i < n; i++) {
+      var a = st[Math.max(0, i - 1)], b = st[Math.min(n - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.sqrt(tx * tx + ty * ty) || 1, q = st[i];
+      for (j = 0; j < seg; j++) { var u = j / seg * Math.PI * 2, cu = Math.cos(u) * q[2]; P.push(q[0] - ty / l * cu, q[1] + tx / l * cu, Math.sin(u) * q[3]); }
+    }
+    for (i = 0; i < n - 1; i++) for (j = 0; j < seg; j++) { var k = i * seg + j, m = i * seg + (j + 1) % seg; I.push(k, m, k + seg, m, m + seg, k + seg); }
+    [0, n - 1].forEach(function (r) { var o = P.length / 3; P.push(st[r][0], st[r][1], 0); for (j = 0; j < seg; j++) { var k = r * seg + j, m = r * seg + (j + 1) % seg; if (r) I.push(k, m, o); else I.push(m, k, o); } });
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals();
+    var me = new T.Mesh(g, mat(c)); p.add(me); return me;
+  }
+  /* an Alexandrian fishing boat (felucca hull): painted strakes outside, bare planks inside. bow towards +z, keel amidships at y = 0 */
+  function buildBoat(C, name, p) {
+    var L = 5.5, N = 16, bm = 1.02, i;
+    function beam(u) { return u < 0.55 ? bm * (0.72 + 0.28 * Math.sin(u / 0.55 * Math.PI / 2)) : bm * Math.pow(Math.max(0, 1 - Math.pow((u - 0.55) / 0.45, 2.3)), 0.8); }
+    function top(u) { return 0.86 + 0.1 * Math.pow(1 - u, 2) + 0.62 * Math.pow(u, 3.2); }
+    function keel(u) { return 0.05 * Math.pow(1 - u, 2) + 0.52 * Math.pow(Math.max(0, (u - 0.7) / 0.3), 2.2); }
+    function pt(u, v, k) { var h = top(u), q = keel(u), w = Math.pow(1 - v, 0.42) * beam(u) * k; return [w, q + (h - q) * (1 - v), (u - 0.5) * L + (1 - v) * 0.34 * Math.pow(u, 6)]; }
+    function strip(v0, v1, k, c, inn) {
+      [-1, 1].forEach(function (s) {
+        var P = [], I = [], M = 4, r, o; for (r = 0; r <= N; r++) for (o = 0; o <= M; o++) { var q = pt(r / N, v0 + (v1 - v0) * o / M, k); P.push(q[0] * s, q[1] + (inn ? 0.03 : 0), q[2]); }
+        for (r = 0; r < N; r++) for (o = 0; o < M; o++) { var a = r * (M + 1) + o, b = a + 1, d = a + M + 1, e = d + 1; if ((s > 0) !== !!inn) I.push(a, d, b, b, d, e); else I.push(a, b, d, b, e, d); }
+        var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); p.add(new T.Mesh(g, mat(c)));
+      });
+    }
+    strip(0, 0.13, 1.02, C[0]); strip(0.13, 0.2, 1.03, C[1]); strip(0.2, 0.62, 1.0, C[2]); strip(0.62, 0.7, 1.01, C[1]); strip(0.7, 1, 1.0, C[3]); strip(0, 1, 0.93, 0xb98a54, true);
+    for (i = 0; i < N; i++) [-1, 1].forEach(function (s) {                                       // gunwale, following the sheer
+      var a = pt(i / N, 0, 0.985), b = pt((i + 1) / N, 0, 0.985); if (a[0] < 0.02) return; var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz), m = box(0.11, 0.07, l + 0.03, C[1], s * (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.02, (a[2] + b[2]) / 2, p);
+      m.rotation.order = 'YXZ'; m.rotation.y = s * Math.atan2(dx, dz); m.rotation.x = -Math.asin(dy / l); });
+    var ty = top(0), kb = beam(0); prof([[-0.05, 0.1], [0.05, 0.1], [0.05, ty], [-0.05, ty]], kb * 1.7, 0.02, C[0], p).position.z = -L / 2;     // transom
+    [[0.2, 0.66], [0.45, 0.72], [0.68, 0.72]].forEach(function (q) { box(beam(q[0]) * 1.82, 0.05, 0.26, 0xd2a266, 0, q[1], (q[0] - 0.5) * L, p); });            // thwarts
+    box(0.1, 0.42, 0.12, C[1], 0, top(1) + 0.08, L / 2 + 0.3, p);                               // stem post
+    [-1, 1].forEach(function (s) {                                                              // the painted eye that watches the sea, and the boat's name
+      var q = pt(0.86, 0.36, 1.02), e = grp(s * q[0], q[1], q[2], p); e.rotation.y = s * 0.98; sph(0.13, 0xffffff, 0, 0, 0, e, 1.35, 0.8, 0.3); sph(0.065, 0x1c4f9a, 0.01, 0, 0.03, e, 1, 1, 0.4); sph(0.03, 0x101216, 0.01, 0, 0.05, e, 1, 1, 0.4); box(0.32, 0.035, 0.03, 0x101216, 0, 0.13, 0.01, e);
+      var n = pt(0.5, 0.36, 1.0), nm = new T.Mesh(new T.PlaneGeometry(1.5, 0.28), new T.MeshLambertMaterial({ map: textTex(256, 48, '#' + ('00000' + C[2].toString(16)).slice(-6), '#1c3f7a', name, 38) })); nm.position.set(s * (n[0] + 0.05), n[1], n[2]); nm.rotation.y = s * Math.PI / 2; nm.rotation.order = 'YXZ'; nm.rotation.x = 0.16; p.add(nm);
+    });
+    return { top: top, L: L };
+  }
   function buildObstacle(type, vi, di) {
     var g = new T.Group(), hit, rig = null;
     if (type === 'crate') {
@@ -1222,16 +1269,65 @@
       for (var tr = 0; tr < 7; tr++) [1.07, -1.07].forEach(function (x) { box(0.05, 2.1, 0.1, rm, x, 2.18, -3.5 + tr * 0.83, g); });     // ribs
       [1.075, -1.075].forEach(function (x) { for (var d = 0; d < 6; d++) { var dm = box(0.03, 0.36, 0.36, [0xd62839, 0xf2c14e, 0x2e7d4f][d % 3], x, 2.18, -3.08 + d * 0.83, g); dm.rotation.x = Math.PI / 4; } });   // painted diamonds, as on Egyptian lorries
       box(1.96, 1.9, 0.04, 0xcfc4a6, 0, 2.2, -3.7, g); box(0.04, 1.9, 0.05, 0x5a5448, 0, 2.2, -3.72, g);
-      prof([[1.74, 0.62], [3.32, 0.62], [3.38, 0.8], [3.36, 1.3], [3.26, 1.64], [1.74, 1.64]], 2.0, 0.07, rm, g);     // cab
-      prof([[1.84, 1.62], [3.2, 1.62], [2.98, 2.56], [1.84, 2.56]], 1.78, 0, rg, g);
-      prof([[1.72, 2.54], [3.14, 2.54], [2.96, 2.72], [1.72, 2.74]], 1.94, 0.05, rm, g);
-      [-0.9, 0.9].forEach(function (x) { bar(x, 3.23, 1.6, 3.0, 2.58, 0.1, rm, g); bar(x, 1.84, 1.6, 1.84, 2.58, 0.14, rm, g); box(0.1, 0.4, 0.16, 0x23262d, x * 1.2, 2.05, 3.2, g); headL(x * 0.78, 0.98, 3.37, 0.42, 0.24, g); });
-      box(1.0, 0.36, 0.05, 0x23262d, 0, 1.1, 3.37, g); for (var gb = 0; gb < 3; gb++) box(0.98, 0.03, 0.06, 0xc9ced6, 0, 1.0 + gb * 0.1, 3.38, g);
-      box(1.7, 0.1, 0.4, 0x23262d, 0, 1.66, 2.95, g); shine(-0.36, 2.09, 3.13, 0.22, 0.8, -0.23, g); shine(-0.05, 2.09, 3.13, 0.08, 0.8, -0.23, g);
+      truckCab(g, rm, rg);
       box(1.7, 0.3, 7.0, 0x1b1e24, 0, 0.78, -0.2, g);
       prof([[3.26, 0.44], [3.48, 0.44], [3.48, 0.66], [3.26, 0.66]], 2.06, 0.03, 0xdfe3e8, g); plate(0.55, 3.49, g); var lsg = new T.MeshLambertMaterial({ map: textTex(256, 48, '#7a1e2b', '#ffe9a8', 'ما شاء الله', 38) }); box(1.5, 0.28, 0.05, lsg, 0, 2.86, 2.9, g);
       hit = { halfW: 1.1, halfD: 3.5, y0: 0, y1: 3.4, color: rc, tall: true };
       rig = { sx: 0.5, sy: 1.25, sz: 2.35, sc: 0.8, lights: [-0.65, 0.65], ly: 0.98, bl: -0.43, lamp: 0.86, ax: [{ z: -1.6, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 0.3, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 2.2, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }] };
+    } else if (type === 'boatcar') {                                     // Alexandria: a lorry taking a fishing boat home, the boat on wooden blocks with its bow over the cab, a fisherman sitting in it
+      var bc = [[0x1d6fb8, 0xf2c230, 0xf7f3e8, 0xb8352e], [0xc8392f, 0xf6efe0, 0x35a7c4, 0x1f4f7a], [0x1f8a5b, 0xf6efe0, 0xf4c640, 0xb8352e]][vi % 3], bk = lam([0x2f6d8c, 0xb04a3a, 0x3d6b4a][vi % 3]);
+      var lcb = grp(0, 0.05, 0, g); lcb.scale.y = 0.86; truckCab(lcb, bk, glassMat());                                       // a lower cab, so that the boat shows above it
+      box(2.14, 0.14, 5.3, 0x9a6a3a, 0, 1.02, -1.04, g); [-1.06, 1.06].forEach(function (x) { box(0.05, 0.34, 5.3, bk, x, 1.2, -1.04, g); for (var d = 0; d < 6; d++) { var dm2 = box(0.03, 0.2, 0.2, [0xd62839, 0xf2c14e, 0x2e7d4f][d % 3], x * 1.03, 1.2, -3.2 + d * 0.86, g); dm2.rotation.x = Math.PI / 4; } });   // flat bed with low painted sides
+      box(1.7, 0.3, 7.0, 0x1b1e24, 0, 0.78, -0.2, g);
+      [-2.7, -1.2, 0.3].forEach(function (z, n) { box(1.9, 0.42, 0.2, 0x7a5230, 0, 1.3, z, g); [-0.68, 0.68].forEach(function (x) { var w = box(0.16, 0.5, 0.2, 0x7a5230, x, 1.68 + n * 0.12, z, g); w.rotation.z = x > 0 ? -0.6 : 0.6; }); });   // blocks and wedges under the keel
+      var bt = grp(0, 1.72, -0.8, g); bt.rotation.x = -0.1; bt.scale.set(1.12, 1.1, 1); var bi = buildBoat(bc, ['بنت البحر', 'نسمة البحر', 'عروس البحر'][vi % 3], bt);
+      [-2.3, 0.75].forEach(function (z) { [-1, 1].forEach(function (q) { limbM(0.022, 0xf0e2c0, q * 1.07, 1.3, z, q * 1.12, 2.78 + z * 0.1, z - 0.05, g); }); limbM(0.022, 0xf0e2c0, -1.12, 2.78 + z * 0.1, z - 0.05, 1.12, 2.78 + z * 0.1, z - 0.05, g); });   // ropes over the boat
+      [[-0.3, -1.95, 0.34], [0.28, -1.75, 0.3], [0, -2.15, 0.3]].forEach(function (q, n) { sph(q[2], [0x2f8f86, 0x3aa396, 0x2a7f78][n], q[0], 0.62, q[1], bt, 1.25, 0.75, 1); });                          // a heap of green nets
+      [[-0.55, -2.2, 0xff7a1f], [0.52, -2.3, 0xff7a1f], [0.45, -1.3, 0xffffff], [-0.5, -1.35, 0xff7a1f], [-0.38, 1.35, 0xff7a1f], [0.3, 1.55, 0xffffff]].forEach(function (q) { sph(0.17, q[2], q[0], 0.95, q[1], bt); });   // floats
+      [-1, 1].forEach(function (q) { var oar = cyl(0.03, 0.03, 3.0, 0xd9b070, q * 0.62, 0.98, 0.1, bt, 6); oar.rotation.x = Math.PI / 2; box(0.16, 0.03, 0.6, 0xf4f1e8, q * 0.62, 0.98, 1.75, bt); });
+      var fm2 = visitor('man', { ride: 1, fit: 0, arm: [[-0.5, -0.35, -0.5], [0, 2.55, 0, 0.3]], hat: 0xf3e2b4, band: 0x1d6fb8, face: 1, c: { shirt: [0xf2f2ee, 0xffd23f, 0x3fa7d6][vi % 3], pants: 0x2f4a6a, skin: 0xb98050, hair: 0x1b1310 } });
+      var fmm = new T.Mesh(fm2, new T.MeshLambertMaterial({ vertexColors: true })); fmm.position.set(0, 0.05, 0.02);
+      [lcb, bt].forEach(function (q) { bake(q); mergeVC(q); }); bt.add(fmm);                              // (he carries his own colours, so he joins after the merge)
+      plate(0.55, 3.49, g); box(1.96, 0.3, 0.05, bk, 0, 1.2, -3.7, g);
+      hit = { halfW: 1.1, halfD: 3.5, y0: 0, y1: 3.2, color: bc[0], tall: true };
+      rig = { sx: 0.5, sy: 1.08, sz: 2.35, sc: 0.74, lights: [-0.65, 0.65], ly: 0.89, bl: -0.38, lamp: 0.86, ax: [{ z: -1.6, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 0.3, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }, { z: 2.2, r: 0.5, xs: [-1.05, 1.05], w: 0.34 }] };
+    } else if (type === 'horse') {                                       // the Pyramids: an Arabian horse in festive tack with its rider. Faces +z (built along x, then turned)
+      var hc = [[0xece6da, 0xcfc6b6, 0xd8d0c2], [0x7d4726, 0x1c1512, 0x5a3018], [0xb5682f, 0xe2b877, 0x8e4d20]][vi % 3], hr = grp(0, 0, 0, g); hr.rotation.y = -Math.PI / 2; var hb = grp(0, 0, 0, hr); hb.name = 'mbody';
+      loft([[-0.98, 1.3, 0.1, 0.08], [-0.92, 1.29, 0.24, 0.19], [-0.72, 1.3, 0.33, 0.29], [-0.45, 1.3, 0.33, 0.3], [-0.1, 1.25, 0.32, 0.29], [0.25, 1.24, 0.34, 0.28], [0.52, 1.28, 0.36, 0.25], [0.72, 1.32, 0.27, 0.19], [0.82, 1.34, 0.12, 0.1]], 14, hc[0], hb);
+      var tl = [[-0.95, 1.5, 0.05, 0.05], [-1.12, 1.52, 0.07, 0.06], [-1.25, 1.32, 0.09, 0.08], [-1.28, 1.0, 0.1, 0.08], [-1.24, 0.72, 0.05, 0.05]]; loft(tl, 8, hc[1], hb);
+      var scl = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.62, 16, 1, true, -0.5, Math.PI + 1.0), lam([0xb8262e, 0x1f6f8a, 0xb8262e][vi % 3])); scl.rotation.z = Math.PI / 2; scl.position.set(-0.08, 1.28, 0); hb.add(scl);          // saddle cloth
+      [-0.4, 0.24].forEach(function (x) { var e = new T.Mesh(new T.CylinderGeometry(0.366, 0.366, 0.06, 16, 1, true, -0.5, Math.PI + 1.0), lam(0xf2c14e)); e.rotation.z = Math.PI / 2; e.position.set(x, 1.28, 0); hb.add(e); });
+      for (var ht = 0; ht < 5; ht++) [-1, 1].forEach(function (q) { cyl(0.02, 0.035, 0.12, [0xf2c14e, 0x2fae62, 0xffffff, 0x2f7fd0, 0xf08a2a][ht], -0.34 + ht * 0.13, 1.02, q * 0.33, hb, 6); });   // tassels
+      box(0.42, 0.1, 0.3, 0x5a3018, -0.08, 1.64, 0, hb); [-0.27, 0.12].forEach(function (x) { sph(0.09, 0x5a3018, x, 1.7, 0, hb, 0.6, 1, 1.5); });                                        // saddle
+      for (var bs = 0; bs < 7; bs++) { var ba = -1.2 + bs * 0.4; sph(0.035, [0xf2c14e, 0xd62839][bs % 2], 0.7 - Math.abs(ba) * 0.05, 1.2 - Math.cos(ba) * 0.12, Math.sin(ba) * 0.25, hb); }                               // breast collar
+      mergeVC(mergeByMaterial(hb));
+      var hn = grp(0.62, 1.42, 0, hb); hn.name = 'mneck'; hn.scale.setScalar(1.12);
+      loft([[-0.12, -0.12, 0.27, 0.17], [0.06, 0.08, 0.24, 0.14], [0.2, 0.3, 0.19, 0.11], [0.3, 0.5, 0.15, 0.095], [0.35, 0.64, 0.1, 0.08]], 12, hc[0], hn);
+      loft([[0.22, 0.72, 0.09, 0.075], [0.32, 0.7, 0.135, 0.1], [0.44, 0.6, 0.12, 0.095], [0.58, 0.46, 0.085, 0.07], [0.7, 0.34, 0.075, 0.065], [0.76, 0.28, 0.045, 0.045]], 12, hc[0], hn);
+      sph(0.06, hc[2], 0.73, 0.3, 0, hn, 1, 1, 1.05);
+      loft([[0.3, 0.84, 0.05, 0.03], [0.16, 0.76, 0.09, 0.04], [0.04, 0.54, 0.11, 0.045], [-0.08, 0.32, 0.11, 0.045], [-0.24, 0.16, 0.06, 0.03]], 8, hc[1], hn);                              // mane
+      sph(0.06, hc[1], 0.4, 0.76, 0, hn, 1.3, 0.6, 0.7);
+      [-1, 1].forEach(function (q) { var er = new T.Mesh(new T.ConeGeometry(0.04, 0.16, 7), lam(hc[0])); er.position.set(0.27, 0.86, q * 0.065); er.rotation.x = q * 0.2; hn.add(er); sph(0.026, 0x120d0a, 0.42, 0.65, q * 0.088, hn); sph(0.014, 0x2a1a12, 0.74, 0.31, q * 0.045, hn);
+        limbM(0.014, 0xb8262e, 0.36, 0.78, q * 0.09, 0.62, 0.36, q * 0.075, hn); limbM(0.014, 0xb8262e, 0.62, 0.38, q * 0.078, -0.45, 0.42, q * 0.1, hn); sph(0.035, 0xf2c14e, 0.36, 0.76, q * 0.1, hn); });      // bridle and reins
+      box(0.03, 0.03, 0.17, 0xb8262e, 0.42, 0.76, 0, hn); box(0.03, 0.03, 0.16, 0xb8262e, 0.62, 0.52, 0, hn); [0, 1, 2].forEach(function (q) { sph(0.032, [0xf2c14e, 0x2f7fd0, 0xf2c14e][q], 0.45, 0.76, -0.05 + q * 0.05, hn); });
+      mergeVC(mergeByMaterial(hn));
+      for (var hl = 0; hl < 4; hl++) {
+        var hf = hl < 2, hg = grp(hf ? 0.5 : -0.68, 1.12, hl % 2 ? 0.15 : -0.15, hb); hg.name = 'mleg' + hl;
+        loft([[0, 0.16, hf ? 0.14 : 0.2, 0.11], [0, -0.1, hf ? 0.12 : 0.15, 0.1], [hf ? 0 : -0.05, -0.38, 0.072, 0.066]], 9, hc[0], hg);
+        var hk = grp(hf ? 0 : -0.05, -0.4, 0, hg); hk.name = 'mknee' + hl;
+        loft([[0, 0.06, 0.076, 0.07], [0, -0.04, 0.066, 0.06], [hf ? 0 : 0.02, -0.34, 0.049, 0.046], [0.02, -0.48, 0.062, 0.058], [0.05, -0.6, 0.052, 0.052]], 8, vi % 3 === 1 ? hc[1] : hc[2], hk); cyl(0.068, 0.088, 0.12, 0x2a211b, 0.06, -0.66, 0, hk, 9);
+        mergeVC(mergeByMaterial(hk)); mergeVC(mergeByMaterial(hg));
+      }
+      var hv2 = visitor(vi % 3 === 2 ? 'man' : 'galabiya', vi % 3 === 2 ? { ride: 1, fit: 0, arm: [[-0.75, 0.12, -0.75], [-0.75, -0.12, -0.75]], hat: 0xe9d3a0, shades: 1, c: { shirt: 0x2fb39a, pants: 0xcdb98c, skin: 0xf0c4a0 } } : { ride: 1, arm: [[-0.75, 0.12, -0.75], [-0.75, -0.12, -0.75]], face: 1, turban: 1, c: { shirt: vi % 3 ? 0xf3eee0 : 0x5d8fc4 } });
+      var hvm = new T.Mesh(hv2, new T.MeshLambertMaterial({ vertexColors: true })); hvm.name = 'mrider'; hvm.rotation.y = Math.PI / 2; hvm.position.set(-0.08, 0.9, 0); hb.add(hvm);
+      hit = { halfW: 0.6, halfD: 1.35, y0: 0, y1: 2.3, color: hc[0], tall: true };
+    } else if (type === 'camelw') {                                      // the Pyramids: the same dromedary, off the rope and walking, with somebody on its back. Faces +z
+      var cs0 = buildObstacle('camel').mesh, cw2 = grp(0, 0, 0, g), cbd = null, cnk = null; cw2.rotation.y = -Math.PI / 2; cs0.traverse(function (q) { if (q.name === 'cam') cbd = q; if (q.name === 'neck') cnk = q; });
+      cbd.name = 'mbody'; cw2.add(cbd); cbd.position.set(0, 0, 0); var ln2 = 0; cbd.children.forEach(function (q) { if (!q.isMesh) { q.rotation.z = 0; q.name = 'mleg' + ln2++; } });
+      cnk.name = 'mneck'; cbd.add(cnk); cnk.position.set(0.78, 1.62, 0); cnk.rotation.z = 0.1;
+      var cv2 = visitor(['man', 'galabiya', 'woman'][vi % 3], [{ ride: 1, fit: 0, arm: [[-0.75, 0.12, -0.75], [-0.75, -0.12, -0.75]], hat: 0xe9d3a0, shades: 1, neckCam: 1, c: { shirt: 0xff8a5c, pants: 0xcdb98c, skin: 0xf0c4a0 } }, { ride: 1, arm: [[-0.75, 0.12, -0.75], [-0.75, -0.12, -0.75]], face: 1, turban: 1, c: { shirt: 0x8fb4d8 } }, { ride: 1, fit: 1, arm: [[-0.75, 0.12, -0.75], [0, 2.5, 0, 0.35]], hat: 0xf6ead0, band: 0xb03a8a, c: { shirt: 0xe84f8a, pants: 0x4a6a94, skin: 0xd99e74, hair: 0x3a2012 } }][vi % 3]);
+      var cvm = new T.Mesh(cv2, new T.MeshLambertMaterial({ vertexColors: true })); cvm.name = 'mrider'; cvm.rotation.y = Math.PI / 2; cvm.position.set(-0.02, 1.45, 0); cbd.add(cvm);
+      hit = { halfW: 0.7, halfD: 1.5, y0: 0, y1: 2.6, color: 0xc89a5c, tall: true };
     } else if (type === 'pedestrian') {
       var pc = [0xc9302c, 0x2f6fd0, 0x58b368, 0xf2c94c, 0xeeeeee][vi % 5], sk = [0xd9a066, 0xb98050, 0x8d5a34][vi % 3];
       var phair = lam([0x1b1310, 0x2a1a12, 0x3a2a1c][vi % 3]);
@@ -1715,12 +1811,15 @@
     return R;
   };
   Ent.createObstacle = function (type) {
-    var vi = type === 'taxi' ? pick([0, 0, 0, 1, 2, 3, 4, 5]) : type === 'van' ? (Math.random() * (VAN_COLORS.length + 2)) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck' || type === 'moto') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : type === 'wagon' ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 3) | 0 : 0, k = type + vi;
+    var vi = type === 'taxi' ? pick([0, 0, 0, 1, 2, 3, 4, 5]) : type === 'van' ? (Math.random() * (VAN_COLORS.length + 2)) | 0 : (type === 'laundry' || type === 'tuktuk' || type === 'truck' || type === 'moto') ? (Math.random() * 3) | 0 : type === 'pedestrian' ? (Math.random() * 15) | 0 : type === 'sheep' ? (Math.random() * 3) | 0 : type === 'tractor' ? (Math.random() * 2) | 0 : (type === 'wagon' || type === 'boatcar' || type === 'horse' || type === 'camelw') ? (Math.random() * 3) | 0 : type === 'train' ? (Math.random() * 3) | 0 : 0, k = type + vi;
     var p = protoCache[k] || (protoCache[k] = buildObstacle(type, vi));
     var m = p.mesh.clone(), o = { mesh: m, hit: p.hit, type: type, micro: type === 'van' && vi >= VAN_COLORS.length }; if (type === 'moto') m.scale.setScalar(MOTO_K);
     if (type === 'sheep' || type === 'camel') {                     // handles to the joints that animate (Ent.updateHerd)
       o.ap = {}; ['head', 'leg0', 'leg1', 'leg2', 'leg3', 'neck', 'chead', 'jaw', 'bed', 'bod', 'arms'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.ap[n] = c; });
       o.ph = Math.random() * 6;
+    }
+    if (type === 'horse' || type === 'camelw') {
+      o.mp = {}; ['mbody', 'mneck', 'mrider', 'mleg0', 'mleg1', 'mleg2', 'mleg3', 'mknee0', 'mknee1', 'mknee2', 'mknee3', 'jaw'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.mp[n] = c; }); o.ph = Math.random() * 6; o.hit = Object.assign({}, p.hit);      // (its own box: it is turned when the animal crosses)
     }
     if (type === 'karo' || type === 'buffalo') {                     // handles for Ent.updateRural (kept apart from o.ap, which Ent.updateHerd animates)
       o.rp = {}; ['kw0', 'kw1', 'don', 'dhead', 'dl0', 'dl1', 'dl2', 'dl3', 'head', 'leg0', 'leg1', 'leg2', 'leg3', 'egret'].forEach(function (n) { var c = m.getObjectByName(n); if (c) o.rp[n] = c; });
@@ -1963,6 +2062,7 @@
       ['tuktuk', 'truck'].forEach(function (t) { for (var i = 0; i < 3; i++) prebuildJobs.push(['ob', t, i]); });
       for (var i = 0; i < 15; i++) prebuildJobs.push(['ob', 'pedestrian', i]);
       for (var hv = 0; hv < 3; hv++) prebuildJobs.push(['ob', 'sheep', hv]);
+      for (var pm = 0; pm < 3; pm++) prebuildJobs.push(['ob', 'boatcar', pm], ['ob', 'horse', pm], ['ob', 'camelw', pm]);
       prebuildJobs.push(['ob', 'camel', 0], ['xg', 1], ['xg', -1], ['ob', 'moto', 0], ['ob', 'moto', 1], ['ob', 'moto', 2], ['ob', 'island', 0]);
       ['zebra0', 'zebra1', 'zebra2', 'gantry', 'slow', 'word', 'arrows'].forEach(function (k) { prebuildJobs.push(['rd', k]); }); prebuildJobs.push(['bk']);
       ['magnet', 'shield', 'sneakers', 'double'].forEach(function (k) { prebuildJobs.push(['pw', k]); });
@@ -2030,10 +2130,24 @@
     else { A[0].rotation.set(0, 0, 1.4 + Math.sin(t * 4) * 0.6); A[1].rotation.set(0, 0, -1.4 - Math.sin(t * 4 + 1) * 0.6); }
   };
   /* sheep trot, the camel chews and shakes its head "no", the Bedouin heaves on the rope */
+  /* the horse trots (diagonal pairs, folding its knees), the camel paces (both legs of one side together), their riders sway with them */
+  function mountAnim(o, ph) {
+    var m = o.mp, i, v = Math.max(Math.abs(o.vz || 0), Math.abs(o.vx || 0)), go = v > 0.2 ? 1 : 0;
+    if (o.type === 'horse') {
+      var w = ph * (5 + v * 1.1);
+      for (i = 0; i < 4; i++) { var a = w + (i === 0 || i === 3 ? 0 : Math.PI), l = m['mleg' + i], k = m['mknee' + i]; l.rotation.z = Math.sin(a) * 0.5 * go; k.rotation.z = -Math.max(0, Math.cos(a)) * (i < 2 ? 1.0 : 0.75) * go; }
+      m.mbody.position.y = Math.abs(Math.sin(w)) * 0.06 * go; m.mbody.rotation.z = Math.sin(w * 2) * 0.012 * go; m.mneck.rotation.z = Math.sin(w * 2 + 0.6) * 0.05 * go + (go ? 0 : Math.sin(ph * 0.8) * 0.08); m.mrider.position.y = 0.9 + Math.abs(Math.cos(w)) * 0.05 * go;
+    } else {
+      var c = ph * 3.6;
+      for (i = 0; i < 4; i++) m['mleg' + i].rotation.z = Math.sin(c + (i % 2 ? Math.PI : 0) + (i < 2 ? 0 : 0.45)) * 0.34 * go;
+      m.mbody.position.y = Math.abs(Math.sin(c)) * 0.05 * go; m.mbody.rotation.x = Math.sin(c) * 0.025 * go; m.mneck.rotation.z = 0.1 + Math.sin(c * 2 + 0.6) * 0.06; if (m.jaw) m.jaw.rotation.y = Math.sin(ph * 6) * 0.2;
+    }
+  }
   /* rural obstacles: the donkey trots and the cart wheels turn with its speed; the buffalo chews, flicks its head, and its egret pecks */
   Ent.updateRural = function (t, dt, obstacles) {
     for (var i = 0; i < obstacles.length; i++) {
       var o = obstacles[i], r = o.rp; if (o.wp && !o.dead) { var wz = o.mesh.position.z; if (wz > -75 && wz < 10) Ent.wedAnim(o.wp, t, 1); }
+      if (o.mp && !o.dead) { var mz = o.mesh.position.z; if (mz > -130 && mz < 10) mountAnim(o, t + o.ph); }
       if (!r || o.dead) continue; var z = o.mesh.position.z; if (z < -75 || z > 10) continue;
       var ph = t + o.ph;
       if (o.type === 'karo') {

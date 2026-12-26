@@ -1260,7 +1260,7 @@
   var MIN_GAP_Z = 2.0, MIN_GAP_MOVING = 1.2;
   function sameLane(a, b) {                                            // (the delivery bike rides on the line between two lanes, lane = ±0.5: only something wide enough to reach that line is in its way)
     if (a.type === 'crossing' || b.type === 'crossing') return false;       // only dressing: the trains roll over it
-    if (a.hit.wide || b.hit.wide || a.lane === b.lane) return true;
+    if (a.hit.wide || b.hit.wide || a.cross || b.cross || a.lane === b.lane) return true;       // (an animal on its way across uses every lane)
     return (a.type === 'moto' || b.type === 'moto') && Math.abs(a.lane - b.lane) < 0.9 && a.hit.halfW + b.hit.halfW > 1.12;
   }
   /* would the mover m (further back, at zm) run into the obstacle s (nearer the runner, at zs) in the same lane before - or just after - s reaches the runner?
@@ -1348,7 +1348,7 @@
   }
   function exhaust(dt) {                                                             // little cartoon puffs from moving tuk-tuks and trucks
     for (var i = 0; i < obstacles.length; i++) {
-      var o = obstacles[i]; if (o.dead || !(o.vz > 0.5) || (o.type !== 'tuktuk' && o.type !== 'truck' && o.type !== 'tractor')) continue;
+      var o = obstacles[i]; if (o.dead || !(o.vz > 0.5) || (o.type !== 'tuktuk' && o.type !== 'truck' && o.type !== 'tractor' && o.type !== 'boatcar')) continue;
       var z = o.mesh.position.z; if (z < -62 || z > 6) continue;
       o.exT = (o.exT == null ? Math.random() * 0.2 : o.exT) - dt; if (o.exT > 0) continue;
       o.exT = 0.13 + Math.random() * 0.08;
@@ -1482,6 +1482,15 @@
     coinArc(lanes[0], z + 3.5, 6, 1.3);
     return 6;
   }
+  /* the Pyramids: horses and camels with their riders, along the road or straight across it. A crossing one reaches its lane just as the runner does; the lanes behind it are open again by then */
+  function mountCross(type, s, lane, z) {
+    if (world.railIn(z - 4, z + 4)) return { skipped: true };
+    var o = Ent.createObstacle(type), v = type === 'horse' ? 1.7 : 1.15, vx = -s * v, h = o.hit, d = h.halfD; h.halfD = h.halfW; h.halfW = d - 0.1; o.cross = true; o.lane = lane;
+    if (!laneClear(o, z)) { o.skipped = true; return o; }
+    o.vx = vx; o.x = lx(lane) - s * 0.35 - vx * (-z / Math.max(16, G.speed)); o.mesh.position.set(o.x, 0, z); o.mesh.rotation.y = vx > 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(o.mesh); obstacles.push(o); return o;
+  }
+  function mountWalk(type, lane, z) { return drive(type, lane, z, type === 'horse' ? 3.4 + Math.random() : 1.3); }
+  function aMount() { return Math.random() < 0.5 ? 'horse' : 'camelw'; }
   /* harder economy: coin rows get shorter the further you run (60% of the old length, then down to about 40%) */
   function thin(n) { return Math.max(3, Math.round(n * Math.max(0.4, 0.6 - G.dist / 15000))); }
   function coinLine(lane, z, n, y, kind) { n = thin(n); for (var i = 0; i < n; i++) newPickup(kind || 'coin', lx(lane), y == null ? 0.85 : y, z - i * 2); return n * 2; }
@@ -1597,6 +1606,14 @@
     // ---- village stages: each brings its own obstacle (st = stage index; full weight on its stage, a little afterwards) ----
     { w: 6, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); coinLine(l[1], z, 8); return 4; } },
     { w: 4, st: 1, min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 1.5); addLow(l[1], z - 2); coinArc(l[1], z + 2, 5, 1.2); return 4; } },
+    // ---- the Pyramids: horses and camels, along the road and across it ----
+    { w: 22, only: [6], min: 0, f: function (z) { var l = shuffled(); mountWalk(aMount(), l[0], z); if (G.dist > 1000 && Math.random() < 0.5) addLow(l[1], z - 2); coinLine(l[2], z, 7); return 4; } },
+    { w: 22, only: [6], min: 0, f: function (z) { var s = Math.random() < 0.5 ? -1 : 1, l = Math.random() < 0.5 ? 0 : -s; mountCross(aMount(), s, l, z); coinLine(s, z + 1, 7); return 3; } },
+    { w: 15, only: [6], min: 1000, f: function (z) { var s = Math.random() < 0.5 ? -1 : 1; mountCross('camelw', s, -s, z); mountCross(aMount(), s, 0, z - 6.5); coinLine(s, z, 7); return 7; } },
+    { w: 12, only: [6], min: 1000, f: function (z) { var l = shuffled(); mountWalk('horse', l[0], z); mountWalk('camelw', l[1], z - 3); coinLine(l[2], z, 7); return 6; } },
+    // ---- Alexandria: lorries carrying fishing boats ----
+    { w: 28, only: [10, 13], min: 0, f: function (z) { var l = shuffled(); drive('boatcar', l[0], z, 5 + Math.random() * 3); if (G.dist > 1000 && Math.random() < 0.45) addLow(l[1], z - 1); coinLine(l[2], z, 8); return 7; } },
+    { w: 14, only: [10, 13], min: 1000, f: function (z) { var l = shuffled(); drive('boatcar', l[0], z, 6 + Math.random() * 2); drive(trafficType(), l[1], z - 3, 6 + Math.random() * 2); coinLine(l[2], z, 8); return 8; } },
     { w: 6, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
     { w: 4, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
     { w: 6, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 3); coinLine(l[1], z, 8); return 4; } },
@@ -1710,6 +1727,12 @@
     if (ws === 9) return left > 50 && !world.roadIn(SPAWN_Z - 28, SPAWN_Z + 3) ? 1 : -1;
     return world.railIn(SPAWN_Z - 31, SPAWN_Z + 6) || (ws === 8 && left < 70) ? -1 : 0;
   }
+  /* a row that came out empty (only coins, or its obstacles found no room) gets one thing to dodge, in a lane without coins: never a long bare street */
+  function filler(z, p0) {
+    var used = {}, i; for (i = p0; i < pickups.length; i++) used[Math.round(pickups[i].x / LANE)] = 1;
+    var l = shuffled().filter(function (q) { return !used[q]; }); if (!l.length) return;
+    if (G.stage === 6 && world.stage() === 6) mountWalk(aMount(), l[0], z); else if (Math.random() < 0.55) drive(trafficType(), l[0], z, 5 + Math.random() * 3); else addObs(Math.random() < 0.6 ? 'barrier' : 'pothole', l[0], z);
+  }
   function spawnPattern() {
     var zone = railZone();
     var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (p.st === 9 || zone > 0) return p.st === 9 && zone > 0 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
@@ -1720,6 +1743,7 @@
     var o0 = obstacles.length, p0 = pickups.length;
     if (zone < 0) coinLine(LANES[(Math.random() * 3) | 0], SPAWN_Z, 7);
     else if (!(G.dist >= G.nextEvent && !zone && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
+    if (!zone && G.dist > 300 && obstacles.length === o0 && G.featEnd == null) filler(SPAWN_Z, p0);
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
     var rail = false;
@@ -1751,7 +1775,8 @@
     if (gotGold) G.goldAt = G.dist;
     for (i = p0; i < pickups.length; i++) if (!pickups[i].vz) pkEnd = Math.min(pkEnd, pickups[i].z);
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var react = Math.max(0.66, 0.8 - G.dist / 4500) + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
+    var hard = Math.max(0, Math.min(1, (G.dist - 1000) / 3000));                                       // the first kilometre stays as it was; after it the rows come a little closer together, step by step until 4 km
+    var react = Math.max(0.66, 0.8 - G.dist / 4500) - 0.13 * hard + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
     G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
   }
 
@@ -1762,7 +1787,7 @@
     if (n === 0 && P.lane !== 0 && islandAt(Math.max(4, G.speed * 0.22))) { if (G.t - (G.islT || -9) > 0.25) { G.islT = G.t; Sfx.tone(190, 0.09, { type: 'triangle', vol: 0.16, to: 150 }); } return; }   // the kerb of the island: stay on your side
     if (n !== P.lane) { P.lx0 = P.x; P.lt = 0; P.lane = n; Sfx.whoosh(); tutAction('lr'); }
   }
-  var VEH = { van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1, tractor: 1 };
+  var VEH = { boatcar: 1, van: 1, taxi: 1, tuktuk: 1, truck: 1, cart: 1, tractor: 1 };
   var LANE_T = 0.16;
   // a train / locomotive roof is solid ground: you can land on it and run along it. With the Super Sneakers every car, van and truck is too
   function roofed(o) { return isTrain(o) ? 1 : P.snk && LETHAL[o.type] ? 2 : 0; }
@@ -2523,8 +2548,8 @@
     setTimeout(function () { if (G.state === 'playing') Sfx.playVoice('stumble_' + id + '_ar', rate); }, t * 1000 + 60);
     Voice.duck(t + 1.4);
   }
-  var RURAL_NEW = { karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], wagon: ['عربية قطر! نط فوقها 🚂', 'TRAIN WAGON! JUMP! 🚂'], ramp: ['اطلع السلم واجري فوق القطر! 🚆', 'RUN UP THE RAMP, ONTO THE TRAIN! 🚆'], crossing: ['مزلقان! 🚧', 'LEVEL CROSSING! 🚧'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
-  var LETHAL = { ambu: 1, cop: 1, van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1 };
+  var RURAL_NEW = { boatcar: ['مركب رايحة البحر! ⛵', 'BOAT ON THE ROAD! ⛵'], camelw: ['جمال وخيول الهرم! 🐪', 'CAMELS AND HORSES! 🐪'], karo: ['عربية كارو جاية! 🫏', 'DONKEY CART AHEAD! 🫏'], buffalo: ['جاموسة واقفة في الطريق! 🐃', 'BUFFALO IN THE ROAD! 🐃'], tractor: ['جرار جاي عليك! 🚜', 'TRACTOR COMING! 🚜'], hay: ['بالات قش! نط فوقها 🌾', 'HAY BALES! JUMP! 🌾'], balls: ['عربية كور! نط فوقها ⚽', 'BALL CART! JUMP! ⚽'], wagon: ['عربية قطر! نط فوقها 🚂', 'TRAIN WAGON! JUMP! 🚂'], ramp: ['اطلع السلم واجري فوق القطر! 🚆', 'RUN UP THE RAMP, ONTO THE TRAIN! 🚆'], crossing: ['مزلقان! 🚧', 'LEVEL CROSSING! 🚧'], bags: ['عربية شنط سايبة! نط ✈️', 'LUGGAGE TROLLEY! JUMP! ✈️'] };
+  var LETHAL = { ambu: 1, cop: 1, van: 1, cart: 1, tuktuk: 1, taxi: 1, truck: 1, accident: 1, ambulance: 1, fire: 1, karo: 1, tractor: 1, boatcar: 1 };
   /* a train never vanishes. Head-on it ends the run like a car does; a shield or the scooter takes the blow and throws him up onto its roof.
      Running into its side only knocks him back into the lane he came from. */
   function coupled(o) {                                                     // another car hangs right in front of this one: he stepped into the gap from the side, that is no head-on crash
@@ -2682,7 +2707,7 @@
         if (o.dead || o.honked || !VEH[o.type] || !(o.vz > 0.5)) continue;
         var hz = o.mesh.position.z; if (hz < -15 || hz > -2 || Math.abs(o.x - P.x) > 3.4) continue;
         o.honked = true; o.flashT = 0.15;                                                  // high-beam flash (150 ms) on every close pass; the beep follows most of the time
-        if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type); break; }
+        if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type === 'boatcar' ? 'truck' : o.type); break; }
       }
     }
     obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > (ob.hit.isl ? 18 + ob.hit.halfD : Math.max(18, camera.position.z + 1.5 + ob.hit.halfD))) { scene.remove(ob.mesh); return false; } return true; });
@@ -3154,7 +3179,7 @@
       if (!WX.bolt) makeBolt(); buildStory();
       var hid = [];
       var tmp = [];
-      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'ramp', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
+      ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'ramp', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island', 'boatcar', 'horse', 'camelw'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
         try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
       });
       ['hover', 'magnet', 'sneakers', 'double', 'shield', 'tuna'].forEach(function (k, i) { try { var g = k === 'tuna' ? Ent.createTuna() : Ent.createPower(k).root; g.position.set(0, 1, -20 - i * 3); scene.add(g); tmp.push(g); } catch (e) {} });      // gifts too: the first scooter (140 m into every run) used to stop the picture for a moment
