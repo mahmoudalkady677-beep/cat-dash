@@ -1102,12 +1102,14 @@
     updateHearts(dt);
   }
   function goMenu() {
+    if (GUARD) runForget(); if ($('runBack')) $('runBack').classList.add('hidden');
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; menuMusic(); G.speed = 0; HOME.warm = 3; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
     if (world.stage() !== 0) world.setStage(0, true); if ($('stageBan')) $('stageBan').classList.remove('show');
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
+    runForget();
     Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop();
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
@@ -1216,10 +1218,10 @@
     if (EVQ.over++ % 3 === 0) setTimeout(function again(n) { if (G.state !== 'over') return; if (Sfx.talking() && !(n > 8)) setTimeout(again, 250, (n || 0) + 1); else evSpeak('again'); }, 700);     // one loss in three, so it never becomes a refrain
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); }
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); if (!GUARD.lost && !GUARD.going) runForget(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
-    G.cdT = 3.0; G.cdShown = 0; showScreen(null); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
+    G.cdT = 3.0; G.cdShown = 0; showScreen(null); if ($('runBack')) $('runBack').classList.add('hidden'); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
   }
   function updateCountdown() {
     var n = Math.ceil(G.cdT); if (n === G.cdShown) return; G.cdShown = n;
@@ -1232,7 +1234,7 @@
   }
   function autoPause() {                                                 // tab hidden / app switched / phone call: freeze the game and silence everything
     if (G.state === 'paused' && G.cdT > 0) { G.cdT = 0; $('countdown').classList.add('hidden'); showScreen('pause'); }
-    else pause();
+    else { var st = G.state === 'playing' && performance.now() - GUARD.last > 2500; if (st) { GUARD.raf = GUARD.raf || 1; GUARD.lost = GUARD.lost || false; } pause(); if (st) runNote('stuck'); }
     Music.stop(); Sfx.suspendHard(); persist();
   }
 
@@ -3026,13 +3028,57 @@
           if (!G.linesUp) { G.linesUp = true; var lv = [lines.obj, rain, splash], lw = lv.map(function (o) { return o.visible; }); lv.forEach(function (o) { o.visible = true; }); try { tinyDraw(); } finally { lv.forEach(function (o, i) { o.visible = lw[i]; }); } }      // speed streaks and rain are line drawings: draw them once now, not first in the middle of a run
           var sent = 0, all = Ent.allTex;
           for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
-          G.texI = ti; if (ti >= all.length) G.prebuilt = true;
+          G.texI = ti; if (ti >= all.length) { var lt = Ent.lateModels.shift(); if (lt) preUpload(lt); else G.prebuilt = true; }          // last: the stadium's stands and fans (25 MB), which used to be sent while he was running past them
         }
   }
-  canvas.addEventListener('webglcontextrestored', function () { if (Ent.freed) location.reload(); });      // the phone took the graphics chip away and gave it back: load everything again
+  /* ---------- the run is never lost ----------
+     A phone can take the graphics chip away from a page in the middle of a run (or stop drawing it): the picture then stands still. Once a second the run leaves a note of where it is;
+     when the picture stopped by itself the page is loaded again and the run opens, paused, at the same place. Nothing is sent anywhere: the note stays on the phone. */
+  var RUNKEY = 'catdash.run', GUARD = { n: 0, last: performance.now(), err: '', lost: false, stuck: false, longest: 0, at: 0, d: -1, dT: 0 };
+  try { GUARD.saved = JSON.parse(localStorage.getItem(RUNKEY)); } catch (e) {}
+  function guardNote(m) { GUARD.n++; if (GUARD.err.length < 260) GUARD.err += (GUARD.err ? ' | ' : '') + String(m).slice(0, 200); }
+  function runNote(st) {
+    if (G.trial || TUT.on || G.dist < 60) return;
+    try { localStorage.setItem(RUNKEY, JSON.stringify({ t: Date.now(), st: st, d: Math.round(G.dist), s: Math.floor(G.score), c: G.runCoins, b: G.bankedCoins, j: G.runJumps, l: G.letterGot, h: HV.charges, m: G.meow, sp: G.speed, rv: G.revived, ck: G.clockT, k: G.slowAt, hit: G.hits, stu: G.stumbles, r: curRunner(), n: (GUARD.back || 0),
+      why: [GUARD.lost ? 'GPU' : '', GUARD.raf ? 'RAF' + GUARD.raf : '', GUARD.still ? 'STILL' : '', 'e' + GUARD.n, 'ms' + Math.round((G.ft || 0) * 1000), 'max' + Math.round(GUARD.longest), 'px' + (G.pr || 0).toFixed(1), Sfx.ctx ? Sfx.ctx.state : 'noaudio', GUARD.err].join(' ') })); } catch (e) {}
+  }
+  function runForget() { try { localStorage.removeItem(RUNKEY); } catch (e) {} }
+  function guardReload() {
+    if (GUARD.going || document.hidden) return; GUARD.going = true;
+    if (G.state === 'playing' || G.state === 'paused') runNote('stuck');
+    if ((GUARD.back || 0) < 3) location.reload();                                  // never round in circles
+  }
+  canvas.addEventListener('webglcontextlost', function () {
+    GUARD.lost = true; if (G.state === 'playing') { runNote('stuck'); pause(); }
+    setTimeout(function () { if (GUARD.lost) guardReload(); }, 1500);
+  });
+  setInterval(function () {
+    if (document.hidden || G.manual) { GUARD.last = performance.now(); return; }
+    var idle = performance.now() - GUARD.last;
+    if (GUARD.lost) { guardReload(); return; }
+    if (idle > 3000) { GUARD.raf = (GUARD.raf || 0) + 1; cancelAnimationFrame(GUARD.id); GUARD.id = requestAnimationFrame(frame); if (GUARD.raf > 3) guardReload(); }       // the phone stopped asking for pictures: ask again
+    if (G.state !== 'playing') { GUARD.d = -1; return; }
+    if (G.dist === GUARD.d && !TUT.on) { if (++GUARD.dT > 4) { GUARD.still = true; guardReload(); } } else { GUARD.dT = 0; GUARD.raf = idle > 3000 ? GUARD.raf : 0; }
+    GUARD.d = G.dist; runNote('playing');
+  }, 1000);
+  function runBack() {                                                            // after such a reload: the same run, paused, one tap to go on
+    var r = GUARD.saved; GUARD.saved = null;
+    runForget(); if (!r || typeof r !== 'object' || !(r.d > 0) || G.state !== 'menu' || !save.ageDone || !save.nick) return;
+    if (r.st === 'paused' || !(Date.now() - r.t < 600000) || r.r !== curRunner()) return;
+    callsReset(); evReset(); winPreload(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx'); resetRun(); beginPlaying(true);
+    G.dist = r.d; G.score = +r.s || 0; G.runCoins = Math.max(0, r.c | 0); G.bankedCoins = Math.min(G.runCoins, Math.max(0, r.b | 0)); G.runJumps = r.j | 0; G.meow = r.m == null ? G.meow : r.m; HV.charges = r.h | 0; G.revived = !!r.rv; G.clockT = +r.ck || 0; G.slowAt = r.k || 0; G.hits = r.hit | 0; G.stumbles = r.stu | 0; G.speed = Math.max(14, Math.min(24, +r.sp || 14));
+    if (Array.isArray(r.l) && r.l.length === 4) { G.letterGot = r.l.map(Boolean); refreshLetters(); }
+    ['nextPower', 'nextEvent', 'nextCrate', 'nextWed', 'nextBaker', 'nextRoad', 'nextMoto', 'nextIsl', 'nextFeat', 'nextLetter'].forEach(function (k) { G[k] = r.d + (G[k] || 100); });
+    G.scSpawn = {}; world.setStage(Math.floor((G.dist + 130) / STAGE_LEN) % Ent.STAGE_NAMES.length, true); GUARD.back = (r.n | 0) + 1; P.invuln = 3;
+    $('hud').classList.remove('hidden'); pause();
+    var bx = $('runBack'); if (bx) { bx.querySelector('b').textContent = L('رجّعناك لمكانك! كمّل من هنا', 'You are back where you were!'); bx.lastElementChild.textContent = /^cat-dash-beta\./.test(location.hostname) ? '' : 'm' + r.d + ' ' + r.st + ' ' + String(r.why || '').slice(0, 420); bx.classList.remove('hidden'); }
+  }
+  (function wait() { if (document.getElementById('splash') || !G.prebuilt && performance.now() < 30000) setTimeout(wait, 400); else runBack(); })();
+  canvas.addEventListener('webglcontextrestored', function () { GUARD.lost = false; if (Ent.freed) { GUARD.lost = true; guardReload(); } });      // the phone took the graphics chip away and gave it back: load everything again
   window.__gameBusy = true;
   function frame(now) {
-    requestAnimationFrame(frame);
+    GUARD.id = requestAnimationFrame(frame);
+    var pn = performance.now(); if (G.state === 'playing') GUARD.longest = Math.max(GUARD.longest, pn - GUARD.last); GUARD.last = pn;
     var raw = (now - last) / 1000; last = now;
     /* phones report the time of a picture a little early or late (Safari only in whole milliseconds): even that out, so the street glides instead of trembling. Really missed pictures are not touched. */
     var dt = Math.min(0.05, raw), sm = G.sm || (G.sm = { a: raw, debt: 0, off: 0 });
@@ -3064,7 +3110,7 @@
           if (++Q.slow >= 2 && Q.wait <= 0) { Q.trial = 1; Q.ms = qms; Q.from = at; setPr(lv[at + 1]); }                                                       // two slow readings in a row, not one hiccup
         } else { Q.slow = 0; if (at > 0 && Q.up <= 0 && !(Q.no && G.state === 'playing')) { Q.trial = 2; Q.ms = qms; Q.from = at; setPr(lv[at - 1]); } }
       }
-      step(dt);
+      try { step(dt); } catch (e) { guardNote((e && (e.message + ' @' + String(e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:\/\/[^\/]+\//g, ''))) || e); }      // one bad moment must not stop the whole game
       if (!G.prebuilt) {
         if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
           var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
@@ -3124,7 +3170,7 @@
   Voice.init();
   applySound();
   Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadMoves('sfx/moves.mp3'); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx'); Sfx.loadScene('sfx');
-  requestAnimationFrame(frame);
+  GUARD.id = requestAnimationFrame(frame);
 
   /* test hook, only on the developer's own computer: on the live site nobody can reach the coins, the save or the game state through it */
   if (location.hostname === 'localhost') window.__cd = {

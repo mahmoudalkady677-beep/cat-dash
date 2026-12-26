@@ -793,3 +793,5 @@ html[dir=rtl] .set-go{transform:rotate(-135deg)}
 #screen-name .panel{max-width:400px}}
 html[dir=rtl] #app :is(#screen-settings,#screen-name) .panel{direction:rtl}
 #app #setVib[hidden]{display:none}
+
+#runBack small{text-align:center;overflow-wrap:anywhere}#runBack small+small{direction:ltr;font-size:11px;opacity:.75}

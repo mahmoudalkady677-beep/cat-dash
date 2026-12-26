@@ -3387,6 +3387,7 @@
     var stackProto = makeStack();
     var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) }, GAS_P = { '-1': buildGas(-1), '1': buildGas(1) };
     LOWP = 2; var STAD_P = { '-1': { ahly: buildStadium(-1, 'ahly'), zamalek: buildStadium(-1, 'zamalek') }, '1': { ahly: buildStadium(1, 'ahly'), zamalek: buildStadium(1, 'zamalek') } }; LOWP = false;
+    Ent.lateModels = []; ['-1', '1'].forEach(function (q) { ['ahly', 'zamalek'].forEach(function (c) { Object.keys(STAD_P[q][c]).forEach(function (k) { var o = STAD_P[q][c][k]; if (o && o.isObject3D && !o.parent) Ent.lateModels.push(o); }); }); });
     var PLAT_P = { '-1': buildPlatform(-1), '1': buildPlatform(1) };
     var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
     var AIR = { plane: makePlane(false), tower: makeTower(), term: { '-1': makeTerminal(-1), '1': makeTerminal(1) }, last: { '-1': '', '1': '' },
