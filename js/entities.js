@@ -5129,7 +5129,8 @@
   Ent.freeCopies = function (done, send) {
     for (var n = 0; spare.length && n < 60; n++) { var a = spare.pop(); if (a.array.length && !a.keepCopy) { a.array = new a.array.constructor(0); Ent.freed = true; } }
     var all = Ent.allTex, i = 0; n = 0;
-    for (; i < all.length && n < 20; i++) { var t = all[i], im = t.image; if (!im || !im.getContext || !im.width || t.freed || !done.has(t)) continue; if (t.userData.redraw || (!arReady && arTexList.some(function (q) { return q.t === t; }))) continue; send(t); t.freed = true; im.width = im.height = 0; Ent.freed = true; n++; }
+    for (; i < all.length && n < 20; i++) { var t = all[i], im = t.image; if (!im || !im.getContext || !im.width || t.freed || !done.has(t)) continue; if (t.userData.redraw || (!arReady && arTexList.some(function (q) { return q.t === t; }))) continue; if (all.some(function (q) { return q !== t && q.image === im && !done.has(q); })) continue;      // the same drawing is still waiting to be sent for another surface
+      send(t); t.freed = true; im.width = im.height = 0; Ent.freed = true; n++; }
     return spare.length > 0 || n > 0;
   };
   Ent.init = function () { initTextures(); initPickups(); };

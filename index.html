@@ -28,12 +28,13 @@
 <body>
 <div id="splash" dir="rtl">
   <div class="s-bg"></div>
+  <div class="s-cn c1"></div><div class="s-cn c2"></div><div class="s-cn c3"></div><div class="s-cn c4"></div>
   <div class="s-dsh d0"></div><div class="s-dsh d1"></div>
   <div class="s-dog d0"><i></i></div><div class="s-dog d1"><i></i></div>
   <div class="s-sh"></div>
   <div class="s-hero" id="spHero"><i></i></div>
   <div class="s-logo"><img src="img/logo.webp" width="956" height="230" alt="MEOW RUN"><img class="lg-ar" src="img/logo-ar.webp" width="660" height="240" alt="مياو رن"></div>
-  <div class="s-load"><div class="s-txt"><span id="spTxt">جاري التحميل</span><span id="spPct" dir="ltr"><i></i></span></div><div class="s-bar"><u><i></i></u><b><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.5" ry="4.6"/><ellipse cx="4.7" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="19.3" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="9" cy="6" rx="2.2" ry="3"/><ellipse cx="15" cy="6" rx="2.2" ry="3"/></svg></b></div></div>
+  <div class="s-load"><div class="s-txt"><span id="spTxt">جاري التحميل</span><span id="spPct" dir="ltr"><i></i></span></div><div class="s-bar"><u><i></i></u><b><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.5" ry="4.6"/><ellipse cx="4.7" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="19.3" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="9" cy="6" rx="2.2" ry="3"/><ellipse cx="15" cy="6" rx="2.2" ry="3"/></svg></b></div><p id="spTip">القطة جاهزة… والشارع مستنيك!</p></div>
 </div>
 <div id="app">
   <canvas id="view"></canvas>
@@ -229,13 +230,13 @@
     <div class="ag-bg"></div>
     <div class="ag-in">
       <div class="ag-logo"><img src="img/logo.webp" width="956" height="230" alt="MEOW RUN"><img class="lg-ar" src="img/logo-ar.webp" width="660" height="240" alt="مياو رن"></div>
-      <div class="ag-hero"><i></i></div>
       <div class="ag-card">
+        <div class="ag-seat"></div><div class="ag-hero"></div><div class="ag-cat"></div>
         <h3 id="ageTitle"></h3>
         <label id="nameLbl" for="nameIn"></label>
         <input id="nameIn" class="ag-name" type="text" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
         <label id="ageLbl"></label>
-        <div class="ag-step" dir="ltr"><button id="ageMinus" type="button" aria-label="-1">&minus;</button><b id="ageVal" aria-live="polite">18</b><button id="agePlus" type="button" aria-label="+1">+</button></div>
+        <div class="ag-step" dir="ltr"><button id="ageMinus" type="button" aria-label="-1">&minus;</button><s id="agePrev" aria-hidden="true">17</s><b id="ageVal" aria-live="polite">18</b><s id="ageNext" aria-hidden="true">19</s><button id="agePlus" type="button" aria-label="+1">+</button></div>
         <input id="ageRange" type="hidden" value="18">
         <p id="ageErr" class="age-err" aria-live="polite"></p>
         <button id="ageOk" class="ag-go"></button>

@@ -1,6 +1,6 @@
 /* Cat Dash service worker: makes the game installable and playable offline.
    Bump VERSION on every release so players get the new files. */
-var VERSION = 'catdash-v229';
+var VERSION = 'catdash-v230';
 var CORE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/i18n.js', 'js/audio.js', 'js/splash.js', 'js/flora.js', 'js/heroes.js', 'js/hero-kid.js', 'js/hero-aria.js', 'js/hero-leo.js', 'js/hero-maya.js', 'js/hero-nova.js', 'js/hero-dash.js', 'js/beasts.js', 'js/entities.js', 'js/game.js', 'js/boot.js', 'lib/three.min.js',
@@ -54,7 +54,7 @@ var CORE = [
   'sfx/voice-stumble_aria_ar.mp3', 'sfx/voice-stumble_dash_ar.mp3', 'sfx/voice-stumble_kid_ar.mp3',
   'sfx/voice-stumble_leo_ar.mp3', 'sfx/voice-stumble_maya_ar.mp3', 'sfx/voice-stumble_nova_ar.mp3',
   'sfx/chant-ahly.mp3', 'sfx/chant-zamalek.mp3',
-  'img/street.webp', 'img/street-blur.webp', 'img/logo.webp', 'img/logo-ar.webp', 'img/dog-0.webp', 'img/dog-1.webp', 'img/wave-kid.webp',
+  'img/street.webp', 'img/street-blur.webp', 'img/logo.webp', 'img/logo-ar.webp', 'img/dog-0.webp', 'img/dog-1.webp', 'img/sit-kid.webp', 'img/sit-cat.webp',
   'img/alb-0.webp', 'img/alb-1.webp', 'img/alb-2.webp', 'img/alb-3.webp', 'img/alb-4.webp', 'img/alb-5.webp', 'img/alb-6.webp', 'img/alb-7.webp', 'img/alb-8.webp', 'img/alb-9.webp', 'img/alb-10.webp', 'img/alb-11.webp', 'img/alb-12.webp', 'img/alb-13.webp', 'img/alb-14.webp',
   'img/face-kid.webp', 'img/win-kid.webp', 'img/face-aria.webp', 'img/win-aria.webp', 'img/face-leo.webp', 'img/win-leo.webp', 'img/face-maya.webp', 'img/win-maya.webp', 'img/face-nova.webp', 'img/win-nova.webp', 'img/face-dash.webp', 'img/win-dash.webp', 'img/face-tabby.webp', 'img/win-tabby.webp', 'img/face-smoky.webp', 'img/win-smoky.webp', 'img/face-midnight.webp', 'img/win-midnight.webp', 'img/face-ginger.webp', 'img/win-ginger.webp', 'img/face-snowy.webp', 'img/win-snowy.webp', 'img/face-ninja.webp', 'img/win-ninja.webp',
   'img/run-kid.webp', 'img/run-aria.webp', 'img/run-leo.webp', 'img/run-maya.webp', 'img/run-nova.webp', 'img/run-dash.webp',

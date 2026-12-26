@@ -2277,13 +2277,25 @@
     $('nameLbl').textContent = L('اسمك إيه؟', "What's your name?"); $('ageLbl').textContent = L('عندك كام سنة؟', 'How old are you?');
     $('nameIn').placeholder = L('اكتب اسمك هنا', 'Type your name'); $('nameIn').value = save.nick || '';
     setAge(save.age > 0 ? save.age : 18); ov('screen-age', true);
-    if (window.__flip) waveHero(function (im) { window.__flip(document.querySelector('.ag-hero'), im, 4, 4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 0.5333, ['var(--ah)*343/600', 'var(--ah)'], 0, true); im.onload = null; im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; });
+    fitAge(); if (window.__flip) sitScene();
   }
-  function waveHero(f) {
-    var im = window.__wave; window.__wave = null; if (!im) { im = new Image(); im.src = 'img/wave-kid.webp'; }
-    function go() { if (ageGateOpen()) f(im); } if (im.complete && im.naturalWidth) go(); else im.onload = go;
+  function sitScene() {                                              // the hero waving from the edge of the card, the cat beside him tilting its head and blinking
+    var W = window.__sit, seq = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]; window.__sit = null;
+    [['sit-kid', '.ag-hero', 0.62], ['sit-cat', '.ag-cat', 1.5]].forEach(function (q, k) {
+      var im = W && W[k]; if (!im) { im = new Image(); im.src = 'img/' + q[0] + '.webp'; }
+      function go() { im.onload = null; if (ageGateOpen()) window.__flip(document.querySelector(q[1]), im, 8, 2, seq, q[2], null, 0, true); im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }
+      if (im.complete && im.naturalWidth) go(); else im.onload = go;
+    });
   }
-  function setAge(n) { n = Math.max(1, Math.min(99, n)); $('ageRange').value = n; $('ageVal').textContent = n; }
+  function fitAge() {                                                // his height: what is left between the logo and the card (his seat is 70% down the picture)
+    if (!ageGateOpen() || $('screen-age').classList.contains('typing')) return; var c = document.querySelector('.ag-card'), l = document.querySelector('.ag-logo'); c.style.setProperty('--pad', '0px');
+    var gap = c.offsetTop - (l.offsetHeight ? l.offsetTop + l.offsetHeight : 18) + 10, room = 76, h = gap / 0.7;                 // room: from the edge of the card down to the name box, his shoes must not cover it
+    if (h * 0.3 > room) { h = Math.min(340, gap + room); c.style.setProperty('--pad', Math.max(0, h * 0.3 - room) + 'px'); }
+    if (document.documentElement.lang === 'en') h = Math.min(h, 240);
+    c.style.setProperty('--ah', Math.max(0, h) + 'px'); c.classList.toggle('nofit', h < 120);
+  }
+  window.addEventListener('resize', fitAge);
+  function setAge(n) { n = Math.max(1, Math.min(99, n)); $('ageRange').value = n; $('ageVal').textContent = n; $('agePrev').textContent = n > 1 ? n - 1 : ''; $('ageNext').textContent = n < 99 ? n + 1 : ''; }
   [['ageMinus', -1], ['agePlus', 1]].forEach(function (p) {          // tap = one year, press and hold = keeps counting, faster and faster
     var el = $(p[0]), tm = 0, n = 0;
     function tick() { setAge(+$('ageRange').value + p[1]); n++; tm = setTimeout(tick, n < 2 ? 380 : n < 8 ? 130 : 55); }
@@ -2295,12 +2307,12 @@
   var typT = 0;                                                      // while the keyboard is up the card moves to the top so it never covers the name
   $('nameIn').addEventListener('focus', function () { clearTimeout(typT); $('screen-age').classList.add('typing'); $('ageErr').textContent = ''; });
   $('nameIn').addEventListener('input', function () { $('ageErr').textContent = ''; });
-  $('nameIn').addEventListener('blur', function () { typT = setTimeout(function () { $('screen-age').classList.remove('typing'); window.scrollTo(0, 0); }, 260); });
+  $('nameIn').addEventListener('blur', function () { typT = setTimeout(function () { $('screen-age').classList.remove('typing'); window.scrollTo(0, 0); fitAge(); }, 260); });
   $('nameIn').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') $('nameIn').blur(); });
   btn('ageOk', function () {
     var n = +$('ageRange').value, nm = $('nameIn').value.replace(/[<>&"]/g, '').trim().slice(0, 30), el = $('nameIn');
     if (!nm) { Sfx.deny(); el.focus(); $('ageErr').textContent = L('اكتب اسمك الأول', 'Please type your name first'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'pulse .4s 2'; return; }
-    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); if (window.__unflip) window.__unflip(document.querySelector('.ag-hero')); else document.querySelector('.ag-hero').innerHTML = ''; HOME.waveIn = 0.2;
+    $('ageErr').textContent = ''; save.age = n; save.ageDone = true; save.nick = nm; persist(); el.blur(); Sfx.power(); ov('screen-age', false); ['.ag-hero', '.ag-cat'].forEach(function (q) { var e = document.querySelector(q); if (window.__unflip) window.__unflip(e); else e.innerHTML = ''; }); HOME.waveIn = 0.2;
   });
 
   /* ---------- v2 gameplay: hover-scooter (double tap), M-E-O-W letters, first-run tutorial ---------- */
@@ -2699,7 +2711,7 @@
     if (G.shop && G.shopK < 0.02 && shopTab === 'cats') G.shopK = 1;                       // the cats tab looks from the other side: cut instead of flying through the hero
     var hf = HOME.frame || homeMeasure() || { x: 0, y: 1.6, d: 11, cy: 0 };
     menuPos.set(hf.x + Math.sin(G.t * 0.5) * 0.1, hf.y + 0.35, hf.d); menuLook.set(hf.x, hf.y, 0);       // home stage: the hero between the logo and the buttons, with a very slow sway
-    stageBack.material.uniforms.asp.value = aspect; stageBack.material.uniforms.py.value = aspect > 1 && window.innerHeight <= 520 ? 0.66 : 0.4;
+    stageBack.material.uniforms.asp.value = aspect; stageBack.material.uniforms.py.value = aspect > 1 && window.innerHeight <= 520 ? 0.56 : 0.4;
     G.shopK += ((G.shop && G.state === 'menu' ? 1 : 0) - G.shopK) * Math.min(1, dt * 4);
     if (G.shopK > 0.001) {                     // showcase framing: runner on the pedestal in the upper part of the screen (left part in landscape)
       var sk3 = G.shopK * G.shopK * (3 - 2 * G.shopK);
@@ -2946,6 +2958,7 @@
   }
   var last = performance.now();
   function prebuildStep() {                                          // build the next street event / vehicle variant and send it to the GPU
+        Ent.freeCopies(upDone, function (t) { renderer.initTexture(t); });      // let go of copies while the rest is still being built: the loading minute is when an iPhone runs short
         var pm = null; if (G.wedBuilt) try { pm = Ent.prebuildNext(); if (pm) { renderer.compile(pm, camera, scene); upTex(pm); preUpload(pm); } } catch (e) { pm = null; }
         if (!pm && !G.wedBuilt) { var ws2 = wedPool['1'].length ? '-1' : '1', wr = Ent.createWedding(+ws2); wedPool[ws2].push(wr); if (ws2 === '-1') G.wedBuilt = true; try { renderer.compile(wr, camera, scene); upTex(wr); preUpload(wr); } catch (e) {} }          // the two weddings (the heaviest) are built first, so the first one never hitches a run
         else if (!pm) {                                                                // then send the remaining textures (wall colours, vehicle decals...) to the GPU, a few per tick

@@ -7,9 +7,9 @@
   var sv = {}; try { sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null') || {}; } catch (e) {}
   var EN = sv.lang === 'en', MUTED = !!sv.muted, FXOFF = MUTED || !!sv.fxOff, $ = function (id) { return document.getElementById(id); };
   try { Sfx.setMuted(FXOFF); Sfx.setLevels(typeof sv.volF === 'number' ? sv.volF : 70, typeof sv.volM === 'number' ? sv.volM : 70); Music.setMuted(MUTED || sv.music === false); } catch (e) {}
-  var FW = { kid: 235, aria: 252, leo: 266, maya: 248, nova: 275, dash: 271 };          // width of one frame (every frame is 540 high, 8 x 4 frames in a sheet)
+  var FW = { kid: 319, aria: 327, leo: 329, maya: 335, nova: 346, dash: 339 };          // width of one frame (every frame is 590 high, 8 x 3 frames in a sheet)
   var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms the scene stays on screen, counted from the moment everything in it is visible
-  if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; }
+  if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; $('spTip').textContent = 'The cat is ready… let’s run!'; }
   var he = $('spHero'); he.style.setProperty('--fw', FW[HID]);
   /* builds a flipbook out of a loaded picture sheet. seq = order of the frames; every frame gets the same animation, each one starting a slot later.
      Each frame is a small canvas at the picture's own size: layers painted at screen size took 4-5 times the memory and iPhones reloaded the page. */
@@ -27,7 +27,7 @@
   function drop(im) { im.onload = im.onerror = null; im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }      // the unpacked picture sheet is not needed once its frames are cut
   function upTo(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
   function build(p, im) {
-    if (p === 'run-' + HID) window.__flip(he, im, 8, 4, upTo(32), 0.5333);
+    if (p === 'run-' + HID) window.__flip(he, im, 8, 3, upTo(24), 0.5333);
     else if (p.slice(0, 4) === 'dog-') window.__flip(sp.querySelector('.s-dog.d' + p.slice(4)), im, 6, 4, upTo(24), 0.4, null, +p.slice(4) * 0.17);
   }
   var strip = '', n; for (n = 0; n <= 24; n++) strip += n * 4 + '%<br>'; $('spPct').firstChild.innerHTML = strip;   // the number is a moving strip, so it can never disagree with the bar
@@ -38,16 +38,17 @@
   var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0;
   function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
   function show() {
-    if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) { window.__wave = new Image(); window.__wave.fetchPriority = 'low'; window.__wave.src = 'img/wave-kid.webp'; } t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
+    if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) window.__sit = ['sit-kid', 'sit-cat'].map(function (n) { var w = new Image(); w.fetchPriority = 'low'; w.src = 'img/' + n + '.webp'; return w; }); t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
     setTimeout(function () {
       CODE.forEach(function (u) { var e = document.createElement('script'); e.src = u; e.async = false; document.body.appendChild(e); });
     }, 350);
   }
-  var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length;
+  var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length, line = Promise.resolve();
   pics.forEach(function (p) {
     var im = new Image(), done = false; if (p === 'street') window.__street = im;   // the home screen uses the same street
     function ok() { if (done) return; done = true; if (sp.parentNode) build(p, im); if (/^(run|dog)-/.test(p)) drop(im); if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
-    im.onerror = ok; im.onload = function () { if (++got === pics.length) fetchCode(); if (im.decode) im.decode().then(ok, ok); else ok(); }; im.src = 'img/' + p + '.webp';
+    im.onerror = ok; im.onload = function () { if (++got === pics.length) fetchCode(); line = line.then(function () { return im.decode ? im.decode().then(ok, ok) : ok(); }); };   // one picture unpacked at a time: the iPhone never holds all the big sheets at once
+    im.src = 'img/' + p + '.webp';
   });
   setTimeout(show, 6000);                       // very slow network: go on anyway
   function cue(n) {
