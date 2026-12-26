@@ -88,14 +88,24 @@
     m.compose(a.clone().add(e).multiplyScalar(0.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), e.clone().sub(a).normalize()), new T.Vector3(1, 1, 1));
     b.solid(g, m, function (v) { return C(col, 0.95 + 0.25 * Math.min(1, v.y / 2)); }, 0);
   }
+  /* a grown limb: one smooth skin round a curved path, with ridges of bark running up it. pts = [[x, y, z]...], rs = radii */
+  function bough(b, pts, rs, col, seg, ridge) {
+    var c = new T.CatmullRomCurve3(pts.map(function (p) { return new T.Vector3(p[0], p[1], p[2]); })), n = Math.max(2, (pts.length - 1) * 2), ring = [], i, j, U = new T.Vector3(0.31, 0.07, 0.95).normalize();
+    for (i = 0; i <= n; i++) {
+      var t = i / n, o = c.getPoint(t), d = c.getTangent(t), s = new T.Vector3().crossVectors(U, d).normalize(), w = new T.Vector3().crossVectors(d, s), f = t * (rs.length - 1), k = Math.min(rs.length - 2, f | 0), r = rs[k] + (rs[k + 1] - rs[k]) * (f - k), row = [];
+      for (j = 0; j <= seg; j++) { var a = j / seg * Math.PI * 2, g = Math.sin(a * 3 + 1 + t * 1.7) * 0.6 + Math.sin(a * 5 - t * 2.3) * 0.4, q = r * (1 + ridge * g), nx = s.x * Math.cos(a) + w.x * Math.sin(a), ny = s.y * Math.cos(a) + w.y * Math.sin(a), nz = s.z * Math.cos(a) + w.z * Math.sin(a), m = Math.cos(a * 3 + 1 + t * 1.7) * ridge * 1.4; row.push(b.v(o.x + nx * q, o.y + ny * q, o.z + nz * q, nx + (s.x * Math.sin(a) - w.x * Math.cos(a)) * m, ny, nz + (s.z * Math.sin(a) - w.z * Math.cos(a)) * m, C(col, (0.98 + 0.25 * Math.min(1, o.y / 2)) * (1 + g * 0.2)), 3, 0.05 + 0.9 * j / seg, 0.05 + 0.9 * t, 0)); }
+      ring.push(row);
+    }
+    for (i = 0; i < n; i++) for (j = 0; j < seg; j++) b.quad(ring[i][j], ring[i][j + 1], ring[i + 1][j + 1], ring[i + 1][j]);
+  }
   /* crown = lumps [radius, x, y, z, flatness]; cols = [shade, body, sunlit]; bloom = [cell-1 colours], fruit = colour */
   function makeTree(o) {
     var b = new B(), sh = C(o.cols[0], 1.35), mid = C(o.cols[1], 1.65), hi = C(o.cols[2], 1.75), lo = 1e9, top = -1e9;
     o.crown.forEach(function (q) { lo = Math.min(lo, q[2] - q[0] * q[4]); top = Math.max(top, q[2] + q[0] * q[4]); });
     var th = o.th, r = o.r || 0.17;
-    limb(b, 0, 0, 0, 0.05, th * 0.5, 0.03, r * 1.35, r, o.bark, 8); limb(b, 0.05, th * 0.5, 0.03, 0, th, 0, r, r * 0.8, o.bark, 8);
-    for (var q = 0; q < 5; q++) limb(b, 0, 0, 0, Math.cos(q * 1.257) * r * 2.3, -0.02, Math.sin(q * 1.257) * r * 2.3, r * 0.5, 0.02, o.bark, 5);   // root flare
-    o.crown.forEach(function (q, i) { if (i) limb(b, 0, th * 0.9, 0, q[1] * 0.8, q[2] - q[0] * q[4] * 0.4, q[3] * 0.8, r * 0.55, r * 0.2, o.bark, 5); else limb(b, 0, th, 0, q[1], q[2], q[3], r * 0.8, r * 0.3, o.bark, 5); });
+    bough(b, [[0, -0.04, 0], [0.02, th * 0.12, 0.01], [0.07, th * 0.5, 0.04], [0, th * 1.02, 0]], [r * 1.75, r * 1.18, r * 0.98, r * 0.86], o.bark, 10, 0.13);
+    for (var q = 0; q < 5; q++) { var ra = q * 1.257 + 0.3, rc = Math.cos(ra), rs = Math.sin(ra); bough(b, [[rc * r * 0.6, th * 0.13, rs * r * 0.6], [rc * r * 1.5, 0.05, rs * r * 1.5], [rc * r * 2.7, -0.05, rs * r * 2.7]], [r * 0.4, r * 0.36, 0.02], o.bark, 5, 0.05); }   // roots gripping the ground
+    o.crown.forEach(function (q, i) { if (i) bough(b, [[0, th * 0.86, 0], [q[1] * 0.22, th * 0.86 + (q[2] - th * 0.86) * 0.42, q[3] * 0.22], [q[1] * 0.8, q[2] - q[0] * q[4] * 0.35, q[3] * 0.8]], [r * 0.66, r * 0.42, r * 0.2], o.bark, 6, 0.08); else bough(b, [[0, th, 0], [q[1] * 0.4 + 0.03, (th + q[2]) / 2, q[3] * 0.4], [q[1], q[2], q[3]]], [r * 0.84, r * 0.55, r * 0.3], o.bark, 6, 0.08); });
     var cy = (lo + top) / 2;
     o.crown.forEach(function (q) {
       var R = q[0], f = q[4];
@@ -132,7 +142,13 @@
   function makePalm(H) {
     var b = new B(), lx = rnd(-0.5, 0.5), n = 9, i, j;
     function cx(t) { return lx * t * t; }
-    for (i = 0; i < n; i++) { var t0 = i / n, t1 = (i + 1) / n; limb(b, cx(t0), H * t0, 0, cx(t1), H * t1 + 0.05, 0, 0.27 - 0.09 * t0, 0.21 - 0.05 * t1, i % 2 ? 0x9a7c56 : 0x7f633f, 8); }
+    n = Math.round(H * 3.2);                                                    // the trunk: rings of cut leaf stumps, each flaring out over the one below and turned half a step
+    for (i = 0; i < n; i++) {
+      var t0 = i / n, t1 = (i + 1) / n, S = 8, R0 = 0.225 - 0.07 * t0 + 0.09 * Math.pow(1 - t0, 9), lo = [], hi = [], tt = [], dk = C(0x6f5433, 0.95), lt = C(i % 2 ? 0x9a7c56 : 0x8b6d48, 1.12);
+      for (j = 0; j <= S; j++) { var a0 = (j + (i % 2) * 0.5) / S * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), up = j % 2 ? 0.055 : -0.02, u3 = 0.05 + 0.9 * j / S;
+        lo.push(b.v(cx(t0) + c0 * R0, H * t0 - 0.03, s0 * R0, c0, -0.1, s0, dk, 3, u3, 0.1, 0)); hi.push(b.v(cx(t1) + c0 * R0 * 1.22, H * t1 + up, s0 * R0 * 1.22, c0, 0.25, s0, lt, 3, u3, 0.6, 0)); tt.push(b.v(cx(t1) + c0 * R0 * 0.93, H * t1 + 0.01, s0 * R0 * 0.93, c0 * 0.3, 0.95, s0 * 0.3, dk, 3, u3, 0.9, 0)); }
+      for (j = 0; j < S; j++) { b.quad(lo[j], hi[j], hi[j + 1], lo[j + 1]); b.quad(hi[j], tt[j], tt[j + 1], hi[j + 1]); }
+    }
     b.solid(new T.IcosahedronGeometry(0.34, 1), new T.Matrix4().makeTranslation(lx, H, 0), function () { return C(0x6f5a34, 1.1); }, 0.2);
     var FN = 22;
     for (i = 0; i < FN; i++) {
@@ -209,10 +225,8 @@
 
   /* ---------- the air: a flock of white birds wheeling over the street, petals and leaves drifting past ---------- */
   F.air = function (scene) {
-    var NB = 9, NP = 34, bg = new T.BufferGeometry();
-    bg.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.5, 0.09, 0, 0.1, -0.09, 0, 0.1, 0, 0, 0.45, 0.07, 0, -0.18, 0.62, 0, 0.02, 0.07, 0, 0.16, 1.15, 0, 0.26, -0.07, 0, -0.18, -0.62, 0, 0.02, -0.07, 0, 0.16, -1.15, 0, 0.26], 3));
-    bg.setIndex([0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7, 8, 9, 10, 9, 11, 10]);
-    var bm = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, fog: false }); bm.onBeforeCompile = function (s) { s.uniforms.uT = F.time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float fl = sin(uT * 9.0 + float(gl_InstanceID) * 1.7) * (0.55 + 0.45 * sin(uT * 0.7 + float(gl_InstanceID))); transformed.y += abs(position.x) * abs(position.x) * 0.55 * fl;'); };
+    var NB = 9, NP = 34, bg = window.Figures.geo('gull', 0);                       // sculpted white birds with grey backs and dark wing tips; the wings bend from the shoulder
+    var bm = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x23282e, side: T.DoubleSide, fog: false }); bm.onBeforeCompile = function (s) { s.uniforms.uT = F.time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float id = float(gl_InstanceID), fl = (0.15 + sin(uT * 8.0 + id * 1.7)) * smoothstep(-0.5, 0.4, sin(uT * 0.6 + id * 0.35)), ax = abs(position.x), a1 = fl * 0.55 + 0.12, a2 = fl * 0.75 - 0.18, in1 = min(ax, 0.42), out1 = max(0.0, ax - 0.42); transformed.x = sign(position.x) * (in1 * cos(a1) + out1 * cos(a2)); transformed.y += in1 * sin(a1) + out1 * sin(a2);'); };
     var birds = new T.InstancedMesh(bg, bm, NB); birds.frustumCulled = false; scene.add(birds);
     var pg = (function () { var v = [0, 0, -0.055, 0.026, 0.008, -0.022, 0.03, 0.012, 0.012, 0.012, 0.006, 0.042, -0.012, 0.006, 0.042, -0.03, 0.012, 0.012, -0.026, 0.008, -0.022], n = [], g = new T.BufferGeometry(); for (var i = 0; i < 7; i++) n.push(0, 1, 0); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex([0, 6, 1, 6, 5, 1, 1, 5, 2, 5, 4, 2, 2, 4, 3]); return g; })(),   // a curved petal, not a paper square
       pm = new T.MeshLambertMaterial({ side: T.DoubleSide }), pet = new T.InstancedMesh(pg, pm, NP); pet.frustumCulled = false; scene.add(pet);

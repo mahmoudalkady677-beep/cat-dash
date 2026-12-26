@@ -35,7 +35,7 @@
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
-  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0;
+  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js', 'js/street.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0;
   function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
   function show() {
     if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) window.__sit = ['sit-kid', 'sit-cat'].map(function (n) { var w = new Image(); w.fetchPriority = 'low'; w.src = 'img/' + n + '.webp'; return w; }); t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
