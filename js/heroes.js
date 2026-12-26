@@ -68,15 +68,52 @@
   function zAt(X,Y){var a=Math.max(0,Math.min(51.99,(X+.13)/.005)),b=Math.max(0,Math.min(33.99,(Y+.25)/.005)),i=a|0,k=b|0,u=a-i,v=b-k,z=function(p,q){return d.mz[p*35+q]};return(z(i,k)*(1-u)+z(i+1,k)*u)*(1-v)+(z(i,k+1)*(1-u)+z(i+1,k+1)*u)*v}
   function patch(fT,fB,w,col,off,ro){var P=[],I=[],N=20,M=5;for(var a=0;a<=N;a++)for(var b=0;b<=M;b++){var X=-w+2*w*a/N,Y=fT(X/w)+(fB(X/w)-fT(X/w))*b/M;P.push(X,Y,zAt(X,Y)-off)}
     for(a=0;a<N;a++)for(b=0;b<M;b++){var k=a*(M+1)+b;I.push(k,k+1,k+M+1,k+1,k+M+2,k+M+1)}var g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
-    stick('flat',flatM,g,ID,col)}
+    stick(id==='dash'?'mouth':'flat',flatM,g,ID,col)}
   var MW=.086,top=function(u){return -.128+.026*u*u},bot=function(u){return top(u)-.052*Math.pow(Math.max(0,1-u*u),.75)};
   patch(top,bot,MW,0x7d1f22,.003);patch(function(u){return top(u)-.001},function(u){return top(u)-.0185*Math.pow(1-u*u,.5)},MW*.86,0xfff6ee,.0055,.25);
   patch(function(u){return bot(u*.55)+.02*(1-u*u)},function(u){return bot(u*.55)+.002},MW*.5,0xff8784,.005);
   function lip(f,rad,col,w){var L=[];for(var i=0;i<=22;i++){var u=-1+i/11,X=u*w,Y=f(u);L.push(new T.Vector3(X,Y,zAt(X,Y)-.0035))}var g=new T.TubeGeometry(new T.CatmullRomCurve3(L),22,rad,5),p=g.attributes.position,C=new T.Vector3();for(i=0;i<=22;i++){var cv=new T.CatmullRomCurve3(L).getPointAt(i/22),k=.35+.65*Math.sin(Math.PI*i/22);for(var j=0;j<=5;j++){var o=i*6+j;C.fromBufferAttribute(p,o).sub(cv).multiplyScalar(k).add(cv);p.setXYZ(o,C.x,C.y,C.z)}}g.computeVertexNormals();stick('face',faceM,g,ID,col)}
   lip(function(u){return top(u)+.001},F.girl?.0062:.0030,F.lip,MW*1.04);if(F.girl)lip(function(u){return bot(u)-.003},.0072,F.lip,MW*.93);
-  Object.keys(bag).forEach(function(k){var b=bag[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));if(k==='eye')g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));else g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));g.setIndex(b.i);own(r.head,new T.Mesh(g,b.m))});
+  Object.keys(bag).forEach(function(k){var b=bag[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));if(k==='eye')g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));else g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));g.setIndex(b.i);var me=new T.Mesh(g,b.m);own(r.head,me);if(k==='mouth')live(r,me,own,faceM,flatM,F,-.128,zAt(0,-.128));});
   cloth(r,id,own);if(id==='nova')visor(r,own);
   return mine;
+  }
+  /* a living face: he blinks, and his lips follow the loudness of his own voice clip while he talks */
+  function loud() {                                                     // 0..1 right now, or -1 when he is silent
+    var S = window.Sfx, c = S && S.ctx, src = S && S._vSrc;
+    if (c && src && src.buffer && c.currentTime < S._vEnd) {
+      var b = src.buffer, rate = src.playbackRate.value || 1, at = ((c.currentTime - (S._vEnd - b.duration / rate)) * rate * b.sampleRate) | 0;
+      var a = b.getChannelData(0), sum = 0, n = 0; for (var i = Math.max(0, at - 700); i < Math.min(a.length, at + 700); i += 7) { sum += a[i] * a[i]; n++; }
+      return n ? Math.min(1, Math.sqrt(sum / n) * 6) : 0;
+    }
+    if (window.speechSynthesis && speechSynthesis.speaking) return .5 + .5 * Math.sin(performance.now() / 55);
+    return -1;
+  }
+  function live(r, mouth, own, faceM, flatM, F, my, mz) {
+    var T = THREE, g = mouth.geometry; g.translate(0, -my, -mz); mouth.position.set(0, my, mz);   // opens downwards from the top lip
+    var lids = [];
+    for (var s = -1; s <= 1; s += 2) {
+      var box = new T.Group(); box.position.set(s * .116, .036, -.236); box.rotation.set(0, -s * .34, s * .06);
+      var sg = new T.SphereGeometry(1, 20, 16); sg.translate(0, -1, 0);
+      var col = new Float32Array(sg.attributes.position.count * 3), c = new T.Color(F.skin); for (var i = 0; i < col.length; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; }
+      sg.setAttribute('color', new T.BufferAttribute(col, 3));
+      var lid = new T.Mesh(sg, faceM); lid.position.y = .099; box.add(lid);
+      var L = []; for (i = 0; i <= 12; i++) { var u = -1 + i / 6; L.push(new T.Vector3(u * .074, -.018 - .022 * (1 - u * u), -.040 * Math.sqrt(Math.max(.12, 1 - u * u * .9)) - .006)); }
+      var lg = new T.TubeGeometry(new T.CatmullRomCurve3(L), 16, .0062, 5), lc = new Float32Array(lg.attributes.position.count * 3); c.setHex(F.lash);
+      for (i = 0; i < lc.length; i += 3) { lc[i] = c.r; lc[i + 1] = c.g; lc[i + 2] = c.b; }
+      lg.setAttribute('color', new T.BufferAttribute(lc, 3));
+      var line = new T.Mesh(lg, flatM); box.add(line); lid.userData.body = line.userData.body = true; own(r.head, box); lids.push({ box: box, lid: lid, line: line });
+      box.visible = false;
+    }
+    var open = 1, next = 1.5, last = 0;
+    mouth.onBeforeRender = function () {
+      var t = performance.now() / 1000; if (t - last < .012) return; var dt = Math.min(.1, t - last); last = t;
+      var v = loud(), want = v < 0 ? 1 : .2 + v * 1.35; open += (want - open) * Math.min(1, dt * 28);
+      mouth.scale.set(v < 0 ? 1 : 1.06 - .16 * Math.max(0, open - .6), open, 1); mouth.updateMatrixWorld();
+      if (t > next + .2) next = t + 2 + Math.random() * 2.5;
+      var k = t < next ? 0 : Math.max(0, 1 - Math.abs(t - next - .09) / .09); k = Math.min(1, k * 1.5);
+      lids.forEach(function (e) { e.box.visible = k > .05; e.lid.scale.set(.085, .099 * k, .045); e.line.visible = k > .8; e.box.updateMatrixWorld(true); });
+    };
   }
   /* scarf tails, headband tails and capes: smooth strips bent by the game's own hinges (Ent.animGear) */
   function cloth(r, id, own) {
