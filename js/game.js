@@ -552,8 +552,9 @@
   function barW(el, key, f) { setStyle(el.querySelector('i'), key, 'width', (Math.round(Math.max(0, Math.min(1, f)) * 200) / 2) + '%'); }
 
   /* ---------- run lifecycle ---------- */
+  function dropObs(o) { scene.remove(o.mesh); if (o.mrig) o.mesh.traverse(function (m) { if (m.isSkinnedMesh) m.skeleton.dispose(); }); }      // (a horse or a camel has joints of its own: they are let go with it)
   function clearEntities() { clearWeds(); clearRoads(); bakerOff();
-    obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles.length = 0;
+    obstacles.forEach(dropObs); obstacles.length = 0;
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear(); spray.clear();
     xings.forEach(function (x) { scene.remove(x.mesh); }); xings.length = 0;
@@ -1591,7 +1592,8 @@
   }
 
   var PATTERNS = [
-    { w: function () { return G.dist >= G.nextWed ? 70 : 0; }, min: 450, f: function (z) {
+    { w: function () { var at = G.dist % (STAGE_LEN * Ent.STAGE_NAMES.length); return G.dist >= G.nextWed && !(at > 2950 && at < 3950) ? 70 : 0; }, min: 450,      // (not beside the stadium: two big crowds in one picture were the heaviest moment of the whole trip, so the wedding waits a little)
+       f: function (z) {
       var side = Math.random() < 0.5 ? -1 : 1; if (world.stationNear(side, z, 8)) side = -side; var l = shuffled().filter(function (x) { return x !== side; }); addObs('zaffa', side, z); spawnWedding(side, z); coinLine(l[0], z + 2, 8); coinArc(l[1], z - 2, 6, 1.2);
       G.nextWed = G.dist + 2000 + Math.random() * 700; return 7; } },
     // ---- a bridge to climb or a tunnel to dive into, every 650-1000 m ----
@@ -2710,7 +2712,7 @@
         if (Math.random() < 0.75) { G.lastHorn = G.t; Sfx.horn(o.type === 'boatcar' ? 'truck' : o.type); break; }
       }
     }
-    obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > (ob.hit.isl ? 18 + ob.hit.halfD : Math.max(18, camera.position.z + 1.5 + ob.hit.halfD))) { scene.remove(ob.mesh); return false; } return true; });
+    obstacles = obstacles.filter(function (ob) { if (ob.dead || ob.mesh.position.z > (ob.hit.isl ? 18 + ob.hit.halfD : Math.max(18, camera.position.z + 1.5 + ob.hit.halfD))) { dropObs(ob); return false; } return true; });
 
     twinkle(dt);
     // pickups
@@ -3163,6 +3165,7 @@
   }
   /* compile every shader up front (hidden storm, scooter, night and effect materials too), so nothing stalls the first time it shows up mid-run */
   var upDone = new Set();
+  Ent.sendTex = function (t) { if (upDone.has(t)) return; upDone.add(t); try { renderer.initTexture(t); } catch (e) {} };      // a picture made ahead of its place goes to the graphics chip in its own quiet frame
   function upTex(root) {
     root.traverse(function (o) {
       if (!o.material) return;

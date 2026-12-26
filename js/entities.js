@@ -45,10 +45,10 @@
   /* merge direct child meshes that share a material into one mesh (fewer draw calls) */
   var _nm = new T.Matrix3();
   function putGeo(g, M, P, N, o) {                                   // writes a model's points and normals, moved by M, straight into the big arrays
-    var pa = g.attributes.position, p = pa.array, q = g.attributes.normal.array, e = M.elements, m = _nm.getNormalMatrix(M).elements, c = pa.count * 3, i, x, y, z, a, b, d, l;
-    for (i = 0; i < c; i += 3, o += 3) {
+    var pa = g.attributes.position, p = pa.array, q = g.attributes.normal.array, e = M.elements, m = _nm.getNormalMatrix(M).elements, c = pa.count * 3, i, x, y, z, a, b, d, l, w = g.attributes.normal.itemSize, r = 0;
+    for (i = 0; i < c; i += 3, o += 3, r += w) {
       x = p[i]; y = p[i + 1]; z = p[i + 2]; P[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
-      x = q[i]; y = q[i + 1]; z = q[i + 2]; a = m[0] * x + m[3] * y + m[6] * z; b = m[1] * x + m[4] * y + m[7] * z; d = m[2] * x + m[5] * y + m[8] * z; l = Math.sqrt(a * a + b * b + d * d) || 1; N[o] = a / l; N[o + 1] = b / l; N[o + 2] = d / l;
+      x = q[r]; y = q[r + 1]; z = q[r + 2]; a = m[0] * x + m[3] * y + m[6] * z; b = m[1] * x + m[4] * y + m[7] * z; d = m[2] * x + m[5] * y + m[8] * z; l = Math.sqrt(a * a + b * b + d * d) || 1; N[o] = a / l; N[o + 1] = b / l; N[o + 2] = d / l;
     }
   }
   function bufGeo(P, N, U, C, I) {
@@ -2414,14 +2414,23 @@
     });
     _concrete.wrapS = _concrete.wrapT = T.RepeatWrapping; return _concrete;
   }
+  var structSigns = {}, structPool = { bridge: [], tunnel: [] };
   function structSign(txt, bg) {
+    if (structSigns[txt]) return structSigns[txt];
     var t = arTex(512, 128, function (g, w, h) {
       g.fillStyle = bg; rr(g, 0, 0, w, h, 14); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 6; rr(g, 10, 10, w - 20, h - 20, 9); g.stroke();
       g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, txt, w - 60, 66, '900'); g.fillText(txt, w / 2, h / 2 + 4);
     });
-    return new T.MeshBasicMaterial({ map: t });
+    return (structSigns[txt] = new T.MeshBasicMaterial({ map: t }));
   }
+  /* A bridge or a tunnel is built once and used again with another name on its sign: a new one each time used to stay on the graphics chip for good, so a long evening of play slowly filled it up. */
   Ent.createStructure = function (kind, name) {
+    var L = structPool[kind], r = null, o = {}; for (var i = 0; i < L.length && !r; i++) if (!L[i].mesh.parent) r = L[i];
+    if (!r) { r = buildStructure(kind, name); L.push(r); }
+    r.sign.material = structSign(name || (kind === 'bridge' ? 'كوبري القرية' : 'نفق القرية'), kind === 'bridge' ? '#1f6b3a' : '#1d4f8f');
+    for (var k in r) o[k] = r[k]; return o;
+  };
+  function buildStructure(kind, name) {
     var g = new T.Group(), W2 = ROAD_W / 2, cm = new T.MeshLambertMaterial({ map: concreteTex(), side: T.DoubleSide });
     var st = kind === 'bridge' ? { L: 84, R: 26, H: 4.6 } : { L: 104, R: 30, H: -7 };
     var hf = function (s) { return Ent.profile(s, st.L, st.R, st.H); };
@@ -2451,9 +2460,9 @@
       var tm2 = tm.clone(); tm2.scale.x = -1; g.add(tm2);
       var ps = new T.Mesh(new T.PlaneGeometry(4.2, 0.8), structSign(name || 'نفق القرية', '#1d4f8f')); ps.position.set(0, -0.15, -c0 + 0.47); g.add(ps);
     }
-    mergeByMaterial(g);
-    return { mesh: g, L: st.L, R: st.R, H: st.H, kind: kind, c0: kind === 'tunnel' ? st.R + 3 : -1, c1: kind === 'tunnel' ? st.L - st.R - 3 : -1 };
-  };
+    var sgm = structSign(name || (kind === 'bridge' ? 'كوبري القرية' : 'نفق القرية')); mergeByMaterial(g);
+    return { mesh: g, sign: g.children.filter(function (c) { return c.material === sgm; })[0], L: st.L, R: st.R, H: st.H, kind: kind, c0: kind === 'tunnel' ? st.R + 3 : -1, c1: kind === 'tunnel' ? st.L - st.R - 3 : -1 };
+  }
   /* ---------- airport (طريق المطار): plane, control tower, terminal, runway and perimeter fence ---------- */
   function makePlane(gear) {                                   // nose towards +z; ~20 m long before scaling
     var g = new T.Group(), W = lam(0xf4f6f8), TL = lam(0x138a7a), DK = lam(0x1d2733), GR = lam(0x9aa3ae);
@@ -2860,7 +2869,7 @@
     var road = new T.Mesh(new T.PlaneGeometry(ROAD_W, roadLen, 1, roadLen), new T.MeshStandardMaterial({ map: roadTex, roughness: 0.95, metalness: 0 }));   // 1 m rows: the road can rise onto a bridge or dip into a tunnel
     road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -roadLen / 2 + 30); road.frustumCulled = false; scene.add(road);
     var roadBent = false;
-    function setRoadStyle(i) { var t = roadTexFor(Math.min(i, ROAD_STYLES.length - 1)); if (t !== roadTex) { roadTex = t; road.material.map = t; road.material.needsUpdate = true; } }
+    function setRoadStyle(i) { var t = roadTexFor(Math.min(i, ROAD_STYLES.length - 1)); if (t !== roadTex) { t.offset.y = roadTex.offset.y; roadTex = t; road.material.map = t; road.material.needsUpdate = true; } }
 
     /* sidewalk surfaces (u = 0 is the kerb side): small pavers with a yellow tactile strip, big flagstones, or a packed-earth footpath */
     function makePadTex(kind) {
@@ -2897,7 +2906,7 @@
     }
     var PAD_KINDS = ['pave', 'pave', 'dirt', 'dirt', 'pave', 'pave', 'pave', 'flag', 'pave', 'pave', 'flag', 'flag', 'pave', 'pave', 'pave'], padTexes = {}, padTex = null;
     function padTexFor(k) { if (!padTexes[k]) { var t = makePadTex(k); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, 220 / 3); padTexes[k] = t; } return padTexes[k]; }
-    padTex = padTexFor('pave');
+    padTex = padTexFor('pave'); padTexFor('dirt'); padTexFor('flag');      // all three while loading: none is drawn for the first time in the middle of a run
     var padMat = new T.MeshLambertMaterial({ map: padTex });
     function setPadKind(i) { var t = padTexFor(PAD_KINDS[Math.min(i, PAD_KINDS.length - 1)]); if (t !== padTex) { t.offset.y = padTex.offset.y; padTex = t; padMat.map = t; padMat.needsUpdate = true; } }
     // kerb stones: one metre each, with joints and a rounded, worn edge
@@ -3201,6 +3210,29 @@ var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Street.sho
     function stagePlaque(st, k) {
       var key = st + ':' + k; if (plaqueMats[key]) return plaqueMats[key];
       var t = plaqueTex(STAGES[st].streets[k]); return (plaqueMats[key] = new T.MeshLambertMaterial({ map: t }));
+    }
+    /* The painted things that belong to one place only (its road surface, shop signs, street names). The next place's are made one at a time while he is still running through this one,
+       so entering it never hitches; the ones of places left behind are let go, so the graphics chip never fills up however long he plays. */
+    var ART = { q: [], t: 0, free: false };
+    function dropTex(t) { t.dispose(); var i = Ent.allTex.indexOf(t); if (i >= 0) Ent.allTex.splice(i, 1); for (i = arTexList.length - 1; i >= 0; i--) if (arTexList[i].t === t) arTexList.splice(i, 1); }
+    function artPlan(cur) {
+      var nx = (cur + 1) % STAGES.length, q = ART.q = []; ART.t = 3; ART.free = true;
+      [cur, nx].forEach(function (st) {
+        STAGES[st].signs.forEach(function (_, k) { if (!signMats[st + ':' + k]) q.push(function () { return stageSign(st, k).map; }); });
+        STAGES[st].streets.forEach(function (_, k) { if (!plaqueMats[st + ':' + k]) q.push(function () { return stagePlaque(st, k).map; }); });
+      });
+      if (nx < ROAD_STYLES.length && !roadTexes[nx]) q.push(function () { return roadTexFor(nx); });
+    }
+    function artFree() {
+      var n = STAGES.length, keep = [curStage, (curStage + 1) % n, (curStage + n - 1) % n, 0], used = [];
+      segs.forEach(function (sd) { if (sd.sign) used.push(sd.sign.material); if (sd.plaque) used.push(sd.plaque.material); });
+      [signMats, plaqueMats].forEach(function (M) { for (var k in M) if (keep.indexOf(parseInt(k, 10)) < 0 && used.indexOf(M[k]) < 0) { var m = M[k], g = shopGlow.indexOf(m); if (g >= 0) shopGlow.splice(g, 1); dropTex(m.map); m.dispose(); delete M[k]; } });
+      roadTexes.forEach(function (t, i) { if (t && t !== roadTex && i && i !== keep[0] && i !== keep[1]) { dropTex(t); roadTexes[i] = null; } });
+    }
+    function artTick(dt) {
+      if ((ART.t -= dt) > 0) return; ART.t = 0.35;
+      if (ART.q.length) { var t = ART.q.shift()(); if (Ent.sendTex) ART.sent = t; }
+      else if (ART.free) { ART.free = false; artFree(); }
     }
     var doveMat = lam(0xc8a57a), doveHole = lam(0x3a2a1e), strawMat = new T.MeshLambertMaterial({ map: hayTex() }), rebarMat = lam(0x5a4a40);
     function makeBalconies(s, h, parent) {
@@ -4646,7 +4678,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
       /* village stage 0..4: segments recycled from now on are dressed for it; ground and sidewalk tints drift over a few seconds (instant = true snaps them) */
       setStage: function (i, instant) {
-        curStage = Math.max(0, Math.min(STAGES.length - 1, i | 0)); setRoadStyle(curStage); setPadKind(curStage); groundTgt.setHex(STAGES[curStage].ground); if (groundTgt.b < groundTgt.r * 1.1) groundTgt.lerp(DUST, 0.38); padTgt.setHex(STAGES[curStage].pad);
+        curStage = Math.max(0, Math.min(STAGES.length - 1, i | 0)); setRoadStyle(curStage); setPadKind(curStage); groundTgt.setHex(STAGES[curStage].ground); if (groundTgt.b < groundTgt.r * 1.1) groundTgt.lerp(DUST, 0.38); padTgt.setHex(STAGES[curStage].pad); artPlan(curStage);
         if (instant) { setRoadStyle(curStage); groundMat.color.copy(groundTgt); padMat.color.copy(padTgt); for (var k = 0; k < segs.length; k++) randomize(segs[k]); }
       },
       stage: function () { return curStage; },
@@ -4669,6 +4701,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
         if (Ent.beamMat) Ent.beamMat.opacity = Math.min(1, n * 1.6) * 0.55;
       },
       update: function (dt, speed) {
+        if (ART.sent) { Ent.sendTex(ART.sent); ART.sent = null; } else if (speed > 0) artTick(dt);
         roadTex.offset.y = (roadTex.offset.y + speed * dt / tile) % 1;
         padTex.offset.y = (padTex.offset.y + speed * dt / 3) % 1; curbTex.offset.y = padTex.offset.y;
         var ck = Math.min(1, dt * 0.6); groundMat.color.lerp(groundTgt, ck); padMat.color.lerp(padTgt, ck);
@@ -4817,6 +4850,15 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
   var spare = [];
   T.BufferAttribute.prototype.onUploadCallback = function () { if (this.count >= 600 && this.usage === T.StaticDrawUsage && !this.isInstancedBufferAttribute && !this.keepCopy && !this.version) spare.push(this); };
   Ent.freed = false;
+  /* The direction of every point of a big fixed model is packed into a third of the room just before it goes to the graphics chip (which looks the same); the page's own copy is not needed after that. */
+  T.BufferGeometry.prototype.addEventListener = function (type, fn) {
+    var n = type === 'dispose' && this.attributes && this.attributes.normal;
+    if (n && n.isBufferAttribute && !n.isInstancedBufferAttribute && n.itemSize === 3 && n.array instanceof Float32Array && n.count >= 600 && n.usage === T.StaticDrawUsage && !n.keepCopy && !n.version && !this.morphAttributes.normal) {
+      var a = n.array, o = new Int8Array(n.count * 4); for (var i = 0, j = 0; j < o.length; i += 3, j += 4) { o[j] = Math.round(a[i] * 127); o[j + 1] = Math.round(a[i + 1] * 127); o[j + 2] = Math.round(a[i + 2] * 127); }
+      this.attributes.normal = new T.BufferAttribute(o, 4, true);
+    }
+    return T.EventDispatcher.prototype.addEventListener.call(this, type, fn);
+  };
   /* A model whose copy has been let go can no longer be changed: asking for it used to make every later picture fail (the rain did exactly that, and the screen stood still). Such a request is now simply passed over. */
   Object.defineProperty(T.BufferAttribute.prototype, 'needsUpdate', { configurable: true, set: function (v) { if (v !== true) return; if (this.letGo) { Ent.lateAsk = (Ent.lateAsk || 0) + 1; return; } this.version++; } });
   Ent.freeCopies = function (done, send) {
