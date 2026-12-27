@@ -1557,13 +1557,14 @@
     var r = wedPool[side].pop(); if (!r) { r = Ent.createWedding(side); } r.position.set(0, 0, z); r.visible = true; scene.add(r); world.clearSide(side, z, 6);
     WEDS.push({ root: r, z: z, side: side, wl: r.userData.wl, warned: false });
   }
-  function clearWeds() { while (WEDS.length) { var w = WEDS.pop(); scene.remove(w.root); wedPool[w.side].push(w.root); } }
-  var wedWarnT = 0;
+  function clearWeds() { wedSeen = 0; while (WEDS.length) { var w = WEDS.pop(); scene.remove(w.root); wedPool[w.side].push(w.root); } }
+  var wedWarnT = 0, wedSeen = 0;
   function wedWarn(side) {
     var el = $('wedWarn'); if (!el) return;
     el.className = ''; void el.offsetWidth; el.classList.add('show', side > 0 ? 'r' : 'l');
     el.querySelector('.ww-ar').textContent = side > 0 ? '→' : '←';
     el.querySelector('.ww-tx').textContent = side > 0 ? L('🎉 فرح\nعلى يمينك!', '🎉 Wedding\non the right!') : L('🎉 فرح\nعلى شمالك!', '🎉 Wedding\non the left!');
+    el.querySelector('.ww-name').textContent = wedSeen++ ? '' : L('فرح نوسة وحمود الليلة', "Nousa & Hamoud's wedding tonight");      // the first wedding of a run says whose it is
     clearTimeout(wedWarnT); wedWarnT = setTimeout(function () { el.className = ''; }, 4200);
     Sfx.tone(988, 0.16, { type: 'triangle', vol: 0.25 }); Sfx.tone(1319, 0.16, { type: 'triangle', vol: 0.25, delay: 0.16 }); Sfx.tone(1568, 0.3, { type: 'triangle', vol: 0.25, delay: 0.32 });
   }

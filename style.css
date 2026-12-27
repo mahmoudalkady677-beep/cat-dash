@@ -801,3 +801,5 @@ html[dir=rtl] #app .mrow .mtxt{text-align:right}html[dir=rtl] #app .mrow small{t
 @media (orientation:portrait){.board-panel .b-scroll{flex:0 1 auto;min-height:88px}}
 .tap-hint{animation:tipOut .6s ease 4.5s forwards}@keyframes tipOut{to{opacity:0;visibility:hidden}}
 @media (orientation:landscape) and (max-height:520px){#missionList,#pauseMissions{gap:3px}}
+#wedWarn .ww-name{font-size:.82em;line-height:1.35;color:#ffe9a8;border-top:2px dashed #ffd86b;padding-top:3px;margin-top:2px;text-align:center;unicode-bidi:plaintext}
+#wedWarn .ww-name:empty{display:none}
