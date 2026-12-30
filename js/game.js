@@ -1143,30 +1143,36 @@
   function holdBoard(hm) {
     if (!BOARD) {
       var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 620; var tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
-      var W = 1.03, H = 0.622, thumbM = new T.MeshStandardMaterial({ roughness: 0.7 }), g = new T.Group();
+      var W = 1.03, H = 0.622, thumbM = new T.MeshStandardMaterial({ roughness: 0.7 }), nailM = new T.MeshStandardMaterial({ color: 0xffd9cf, roughness: 0.45, emissive: 0x3a2a26 }), g = new T.Group();
       var slab = function (w, h, r, d, mat, z) { var x = w / 2, y = h / 2, p = new T.Shape(); p.moveTo(-x + r, -y); p.lineTo(x - r, -y); p.quadraticCurveTo(x, -y, x, -y + r); p.lineTo(x, y - r); p.quadraticCurveTo(x, y, x - r, y); p.lineTo(-x + r, y); p.quadraticCurveTo(-x, y, -x, y - r); p.lineTo(-x, -y + r); p.quadraticCurveTo(-x, -y, -x + r, -y);
         var geo = d ? new T.ExtrudeGeometry(p, { depth: d, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 6 }) : new T.ShapeGeometry(p, 6);
         if (!d) { var P0 = geo.attributes.position, U = geo.attributes.uv; for (var i = 0; i < P0.count; i++) U.setXY(i, P0.getX(i) / w + 0.5, P0.getY(i) / h + 0.5); }
         var m = new T.Mesh(geo, mat); m.position.z = z; g.add(m); };
       slab(W, H, 0.07, 0.03, new T.MeshStandardMaterial({ color: 0xf0a51e, roughness: 0.38, metalness: 0.35 }), -0.015);        // gold frame
       slab(W - 0.07, H - 0.07, 0.045, 0, new T.MeshBasicMaterial({ map: tex, toneMapped: false }), 0.03);
-      [-1, 1].forEach(function (s) {                                                    // thumbs over the front edge
-        var th = new T.Mesh(new T.CapsuleGeometry(0.026, 0.07, 4, 10), thumbM); th.position.set(s * (W / 2 - 0.035), -0.035, 0.052); th.rotation.z = s * 1.05; th.rotation.y = s * 0.2; g.add(th);
-        var bs = new T.Mesh(new T.SphereGeometry(0.036, 12, 10), thumbM); bs.position.set(s * (W / 2 + 0.012), -0.062, 0.03); g.add(bs); });
+      [-1, 1].forEach(function (s) {                                                    // the palm sits behind the edge and four fingers curl over it to the front
+        var w2 = W / 2 + 0.012, palm = new T.Mesh(new T.SphereGeometry(1, 18, 14), thumbM); palm.scale.set(0.062, 0.102, 0.056); palm.position.set(s * (w2 - 0.012), -0.08, -0.04); g.add(palm);
+        [[0.044, -0.014, 0.0285, -0.004], [0.054, -0.06, 0.03, -0.003], [0.048, -0.106, 0.0285, 0], [0.034, -0.148, 0.0245, 0.005]].forEach(function (q) {
+          var len = q[0], y = q[1], r = q[2], cu = new T.CatmullRomCurve3([[w2 - 0.004, y, -0.05], [w2 + 0.02, y, -0.008], [w2 + 0.014, y, 0.038], [w2 - 0.012, y + q[3] * 0.4, 0.06], [w2 - len, y + q[3], 0.047]].map(function (p) { return new T.Vector3(s * p[0], p[1], p[2]); }));
+          var N = 18, R = 12, geo = new T.TubeGeometry(cu, N, r, R, false), P = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
+          for (var i = 0; i <= N; i++) { cu.getPointAt(i / N, c); for (var j = 0; j <= R; j++) { var k = i * (R + 1) + j; v.fromBufferAttribute(P, k).sub(c).multiplyScalar(1 - 0.12 * i / N).add(c); P.setXYZ(k, v.x, v.y, v.z); } }
+          g.add(new T.Mesh(geo, thumbM)); var e = cu.getPointAt(1), tip = new T.Mesh(new T.SphereGeometry(r * 0.88, 14, 10), thumbM); tip.position.copy(e); g.add(tip);
+          var nail = new T.Mesh(new T.SphereGeometry(1, 12, 8), nailM); nail.scale.set(r * 0.56, r * 0.46, r * 0.2); nail.position.set(e.x - s * r * 0.12, e.y, e.z + r * 0.76); g.add(nail);
+        }); });
       g.position.set(0, 0.3, -0.39); g.rotation.y = Math.PI; stageLayers(g); runner.torso.add(g); BOARD = { cv: cv, tex: tex, mesh: g, thumb: thumbM, key: null };
       if (document.fonts) document.fonts.load('900 60px Cairo', 'كل سنة').then(function () { BOARD.key = null; boardPaint(); });
     }
     var on = hm > 0.9 && G.danceT <= 0; if (!on) { boardOff(); return; } BOARD.mesh.visible = true;
-    G.waveT = 0; boardPaint(); if (BOARD.who !== runner.def) { BOARD.who = runner.def; BOARD.thumb.color.copy(runner.mats.skin.color).lerp(new T.Color(0xffffff), 0.2); BOARD.thumb.emissive.copy(BOARD.thumb.color).multiplyScalar(0.22); }
+    G.waveT = 0; boardPaint(); if (BOARD.who !== runner.def) { BOARD.who = runner.def; BOARD.thumb.color.copy(runner.mats.skin.color).lerp(new T.Color(0xffffff), 0.06); BOARD.thumb.emissive.copy(BOARD.thumb.color).multiplyScalar(0.14); }
     for (var i = 0; i < 2; i++) reach(i, i ? 1 : -1);
   }
-  /* both hands take hold of the board's sides: elbows out and bent, palms behind the edge, only the thumbs in front */
+  /* both hands take hold of the board's sides: elbows out and bent, palms behind the edge, fingers over the front (see holdBoard) */
   var _dn = new T.Vector3(0, -1, 0), _d = new T.Vector3(), _e = new T.Vector3(), _p = new T.Vector3(), _q = new T.Quaternion();
   function reach(i, s) {
     var S = runner.shoulders[i], E = runner.elbows[i], L1 = 0.34, L2 = 0.3;
-    _d.set(s * 0.52, 0.225, -0.335).sub(S.position); var d = Math.min(_d.length(), L1 + L2 - 0.004); _d.normalize();
+    _d.set(s * 0.43, 0.24, -0.285).sub(S.position); var d = Math.min(_d.length(), L1 + L2 - 0.004); _d.normalize();
     var a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-    _p.set(s, -0.55, 0.1); _p.addScaledVector(_d, -_p.dot(_d)).normalize();
+    _p.set(s, -0.3, 0.1); _p.addScaledVector(_d, -_p.dot(_d)).normalize();
     _e.copy(_d).multiplyScalar(a).addScaledVector(_p, h); _p.copy(_d).multiplyScalar(d).sub(_e).normalize();
     S.quaternion.setFromUnitVectors(_dn, _e.normalize()); _q.copy(S.quaternion).invert(); _p.applyQuaternion(_q); E.quaternion.setFromUnitVectors(_dn, _p);
   }
