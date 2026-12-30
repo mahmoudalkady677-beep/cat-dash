@@ -8,7 +8,8 @@
   var EN = window.__lang === 'en', MUTED = !!sv.muted, FXOFF = MUTED || !!sv.fxOff, $ = function (id) { return document.getElementById(id); };
   try { Sfx.setMuted(FXOFF); Sfx.setLevels(typeof sv.volF === 'number' ? sv.volF : 70, typeof sv.volM === 'number' ? sv.volM : 70); Music.setMuted(MUTED || sv.music === false); } catch (e) {}
   var FW = { kid: 319, aria: 322, leo: 329, maya: 326, nova: 343, dash: 339 };          // width of one frame (every frame is 590 high, 8 x 3 frames in a sheet)
-  var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 1800;                              // ms the scene stays on screen, counted from the moment everything in it is visible
+  window.__spQuick = !!sv.nick;
+  var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = sv.nick ? 700 : 1800;                              // ms the scene stays on screen, counted from the moment everything in it is visible
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; $('spTip').textContent = 'The cat is ready… let’s run!'; }
   var he = $('spHero'); he.style.setProperty('--fw', FW[HID]);
   /* builds a flipbook out of a loaded picture sheet. seq = order of the frames; every frame gets the same animation, each one starting a slot later.
@@ -44,7 +45,8 @@
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
   var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/street.js', 'js/places.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], down = 0, LATER = window.__later = ['js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js'], ALL = CODE.reduce(function (t, u) { return t + (SIZE[u] || 280); }, 0);
-  function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; l.onload = function () { down += SIZE[u] || 280; window.__sp(12 + 58 * down / ALL); }; document.head.appendChild(l); }); }   // the game itself is downloaded first of all
+  var got = 0;
+  function fetchCode() { setTimeout(function () { waits = 1; freeDogs(); }, 9000); CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; l.onload = function () { down += SIZE[u] || 280; window.__sp(12 + 58 * down / ALL); if (++got === CODE.length) freeDogs(); }; document.head.appendChild(l); }); }   // the game itself is downloaded first of all
   /* The game's own files have all been tried: is it running? If a file was lost on the way, or the phone refused the graphics, the menu used to appear dead, with no scene and no hero.
      Now the page is loaded again by itself (twice at most), and after that it says so and offers a button. */
   var why = '';
@@ -68,20 +70,21 @@
     setTimeout(wait, 250);
   }
   function show() {
-    if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) window.__sit = ['sit-kid', 'sit-cat'].map(function (n) { var w = new Image(); w.fetchPriority = 'low'; w.src = 'img/' + n + '.webp'; return w; }); t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
+    if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) window.__sit = [new Image(), new Image()]; t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
     setTimeout(function () {
       window.addEventListener('error', function (ev) { if (ev.message && !why) why = String(ev.message).slice(0, 90) + ' ' + String(ev.filename || '').split('/').pop() + ':' + (ev.lineno || 0); });
       CODE.forEach(function (u, i) {
         var e = document.createElement('script'), last = i === CODE.length - 1; e.src = u; e.async = false;
-        e.onerror = function () { why = 'file ' + u; if (last) wait(); }; e.onload = function () { if (i < CODE.length - 2) window.__sp(70 + 8 * (i + 1) / (CODE.length - 2)); if (last) wait(); }; document.body.appendChild(e);
+        e.onerror = function () { why = 'file ' + u; if (last) wait(); }; e.onload = function () { if (last && window.__sit) window.__sit.forEach(function (w, j) { w.fetchPriority = 'low'; w.src = 'img/' + ['sit-kid', 'sit-cat'][j] + '.webp'; }); if (i < CODE.length - 2) window.__sp(70 + 8 * (i + 1) / (CODE.length - 2)); if (last) wait(); }; document.body.appendChild(e);
       });
     }, 350);
   }
   var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), first = pics.filter(function (p) { return !/^(run|dog)-/.test(p); }), left = first.length, line = Promise.resolve();      // the street and the name are enough to start; the runner and the dogs join as they arrive, and never hold the game back on a weak connection
-  fetchCode(); var chase = [];                                          // he comes first, and the dogs after him
+  fetchCode(); var chase = [], waits = 2;                               // he comes first, then the game's code, and the dogs after both
+  function freeDogs() { if (--waits > 0 || !chase) return; var c = chase; chase = null; c.forEach(function (f) { f(); }); }
   pics.forEach(function (p) {
     var im = new Image(), done = false, own = first.indexOf(p) < 0; im.fetchPriority = own ? 'low' : 'high'; if (p === 'street') window.__street = im;   // the home screen uses the same street
-    function ok() { if (done) return; done = true; if (!own) window.__sp(12 * (first.length - left + 1) / first.length); if (sp.parentNode) { build(p, im); if (own) sp.classList.add(p.slice(0, 4) === 'dog-' ? 'on-d' + p.slice(4) : 'on-h'); } if (own) drop(im); if (p.slice(0, 4) === 'run-') { var c = chase; chase = null; c.forEach(function (f) { f(); }); } if (!own && !--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
+    function ok() { if (done) return; done = true; if (!own) window.__sp(12 * (first.length - left + 1) / first.length); if (sp.parentNode) { build(p, im); if (own) sp.classList.add(p.slice(0, 4) === 'dog-' ? 'on-d' + p.slice(4) : 'on-h'); } if (own) drop(im); if (p.slice(0, 4) === 'run-') freeDogs(); if (!own && !--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
     im.onerror = ok; im.onload = function () { line = line.then(function () { return im.decode ? im.decode().then(ok, ok) : ok(); }); };   // one picture unpacked at a time: the iPhone never holds all the big sheets at once
     function get() { im.src = 'img/' + p + '.webp'; } if (p.slice(0, 4) === 'dog-' && chase) chase.push(get); else get();
   });

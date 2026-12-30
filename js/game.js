@@ -636,8 +636,8 @@
      so the new houses / fields are already in view when the banner drops. ---------- */
   var ORD = Ent.STAGE_ORDER, ROUND = ORD.length;
   function idAt(si) { return ORD[((si % ROUND) + ROUND) % ROUND]; }                        // which place is the si-th stretch of 800 m
-  var STAGE_LEN = 800, AR_DIG = '٠١٢٣٤٥٦٧٨٩';
-  function arNum(n) { return save.lang === 'en' ? String(n) : String(n).replace(/[0-9]/g, function (d) { return AR_DIG[+d]; }); }
+  var STAGE_LEN = 800;
+  function arNum(n) { return String(n); }
   function stageTick() {
     var ws = idAt(Math.floor((G.dist + 130) / STAGE_LEN));
     if (ws !== world.stage()) world.setStage(ws);
@@ -1770,7 +1770,7 @@
   }
   function drive(type, lane, z, v) { return launch(addObs(type, lane, z), v); }
   function clampLane(l) { return Math.max(-1, Math.min(1, l)); }
-  var BRIDGE_NAMES = ['كوبري القرية', 'كوبري المحطة', 'كوبري السلام', 'كوبري السكة الحديد'], TUNNEL_NAMES = ['نفق القرية', 'نفق المحطة', 'نفق الجامع', 'نفق السوق'];
+  var AREA_NAMES = ['البلد', 'السوق', 'القناة', 'الغيطان', 'الاستاد', 'المطار', 'الأهرامات', 'الحسين', 'النيل', 'المحطة', 'القلعة', 'أم كلثوم', 'الأقصر', 'الإسكندرية', 'أسوان', 'وسط البلد', 'المعز', 'سيوة', 'النوبة', 'الغردقة', 'سانت كاترين', 'بورسعيد', 'الفوانيس'];
   /* weddings (فرح): a tent, the couple and a crowd beside the road, with a dancing crowd filling one lane; two or more thousand metres apart */
   var WEDS = [], wedPool = { '-1': [], '1': [] };
   function spawnWedding(side, z) {
@@ -1801,7 +1801,7 @@
     Sfx.wedLoop(G.state === 'playing' ? near : 0);
   }
   function feature(z) {                                              // a bridge or a tunnel; the obstacles and coins on it sit on its slopes and deck
-    var kind = (G.featN++ % 2) ? 'tunnel' : 'bridge', sea = Ent.byWater(stageAt(G.dist - z + 42)), nm = (kind === 'bridge' ? BRIDGE_NAMES : TUNNEL_NAMES)[(Math.random() * (kind === 'bridge' && sea ? 3 : 4)) | 0];
+    var kind = (G.featN++ % 2) ? 'tunnel' : 'bridge', sea = Ent.byWater(stageAt(G.dist - z + 42)), nm = (kind === 'bridge' ? 'كوبري ' : 'نفق ') + AREA_NAMES[stageAt(G.dist - z + 42)];
     var f = Ent.createStructure(kind, nm); if (f.track) f.track.visible = !sea; f.z = z; f.mesh.position.z = z; scene.add(f.mesh); FEAT.push(f);
     var l = shuffled(), mid = f.L / 2;
     coinLine(l[0], z - 4, 8); coinArc(l[1], z - mid + 6, 6, 1.3);
@@ -2354,7 +2354,7 @@
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function bSub(e) { var sn = Ent.STAGE_NAMES[Math.min(e.st | 0, Ent.STAGE_NAMES.length - 1)]; return L(sn[0], sn[1]) + ' · ' + (e.d | 0) + L(' م', ' m'); }
-  function ord(n) { var m = n % 100, r = n % 10; return n + (m >= 11 && m <= 13 ? 'th' : r === 1 ? 'st' : r === 2 ? 'nd' : r === 3 ? 'rd' : 'th'); }
+  function ord(n) { if (save.lang !== 'en') return String(n); var m = n % 100, r = n % 10; return n + (m >= 11 && m <= 13 ? 'th' : r === 1 ? 'st' : r === 2 ? 'nd' : r === 3 ? 'rd' : 'th'); }
   var boardMore = false;
   function isMe(e) { return boardTab === 'mine' ? e === G.lastBoard : !!e.me; }
   var CI = '<i class="coin-ic mini"></i>';
@@ -3398,11 +3398,11 @@
       if (!G.prebuilt && (STREET.ready || HOME.splash)) {
         if (!world) { } else if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
           var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
-          if (!G.prebuilt && performance.now() - HOME.t0 < 1600) return;
+          if (!G.prebuilt && performance.now() - HOME.t0 < (window.__spQuick ? 250 : 1600)) return;
         } else if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && (G.pbT = (G.pbT || 0) + raw) > 0.12) { G.pbT = 0; G.pbSkip = true; prebuildStep(); }
       }
       if (G.prebuilt && (G.fcT = (G.fcT || 0) - raw) < 0) G.fcT = Ent.freeCopies(upDone, function (t) { renderer.initTexture(t); }) ? 0.05 : 3;      // let go of copies the graphics chip already has
-      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 1600) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; (function rest() { if (!STREET.ready && performance.now() - HOME.t0 < 90000) { setTimeout(rest, 1000); return; } setTimeout(function () { Sfx.loadVoices('sfx', 2); HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); })(); }      // a few finished frames first, then the loading scene may leave
+      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > (window.__spQuick ? 250 : 1600)) && ++HOME.drawn > (window.__spQuick ? 2 : 6)) { HOME.splash = false; window.__gameBusy = false; (function rest() { if (!STREET.ready && performance.now() - HOME.t0 < 90000) { setTimeout(rest, 1000); return; } setTimeout(function () { Sfx.loadVoices('sfx', 2); HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); })(); }      // a few finished frames first, then the loading scene may leave
     }
     sky.material.uniforms.time.value += dt;
     try { drawFrame(); GUARD.bad = 0; } catch (e) {                          // a picture that cannot be drawn: if that goes on, load again at the same place instead of standing still

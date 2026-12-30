@@ -847,3 +847,6 @@ html[dir=rtl] #app .mrow .mtxt{text-align:right}html[dir=rtl] #app .mrow small{t
 /* v259: in landscape the gold shop title sat on a gold sky: a dark edge keeps it readable */
 @media (orientation:landscape) and (max-height:600px){#screen-shop .shop-title{text-shadow:0 2px 0 #4a2a00,0 0 4px rgba(10,18,34,.95),0 0 12px rgba(10,18,34,.9),0 0 22px rgba(10,18,34,.8)}}
 @media (orientation:landscape) and (max-height:520px){body.ny .home-ar.l{margin-left:-16px}body.ny .home-ar.r{margin-right:-16px}}
+/* shop cards: the perk line is never cut in half */
+@media (orientation:portrait) and (min-height:621px){#screen-shop .scard:not(.up) small{flex:none;white-space:normal;line-height:1.3;min-height:0;overflow:visible}}
+@media (orientation:portrait) and (min-height:621px) and (max-height:900px){#screen-shop .scard:not(.up){padding:11px 6px 7px;gap:1px}#screen-shop .scard:not(.up) .role{display:none}#screen-shop .scard:not(.up) .art{width:52px;height:52px}#screen-shop .scard:not(.up) small{font-size:9.5px}}

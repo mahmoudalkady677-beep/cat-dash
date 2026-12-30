@@ -1516,9 +1516,9 @@
     R.children.forEach(function (c) { c.position.y += 0.28; });                 // everything so far stands on the pavement, not in it
     // string lights and little flags across the road
     [-5.5, 5.5].forEach(function (zz) {
-      for (i = 0; i <= 12; i++) { var u = i / 12, xx3 = (u - 0.5) * 12.2, yy = 5.0 - Math.sin(u * Math.PI) * 0.55; sph(0.075, glow(pick([0xfff0b0, 0xffd23f, 0xff8fb0, 0x9be8ff])), xx3, yy, zz, R);
+      for (i = 0; i <= 12; i++) { var u = i / 12, xx3 = (u - 0.5) * 12.2, yy = 9.4 - Math.sin(u * Math.PI) * 0.55; sph(0.075, glow(pick([0xfff0b0, 0xffd23f, 0xff8fb0, 0x9be8ff])), xx3, yy, zz, R);
         if (i % 2 === 1) { var fl = new T.Mesh(new T.PlaneGeometry(0.32, 0.4), glowD(pick([0xe63946, 0x2f9d4a, 0xffc83d, 0x2a86d6]))); fl.position.set(xx3, yy - 0.28, zz); R.add(fl); } }
-      box(12.2, 0.03, 0.03, 0x2b2b2b, 0, 5.0, zz, R); cyl(0.05, 0.05, 5.0, 0x555555, S * 6.1, 2.5, zz, R, 6); cyl(0.05, 0.05, 5.0, 0x555555, -S * 6.1, 2.5, zz, R, 6);
+      box(12.2, 0.03, 0.03, 0x2b2b2b, 0, 9.4, zz, R); cyl(0.05, 0.05, 9.4, 0x555555, S * 6.1, 4.7, zz, R, 6); cyl(0.05, 0.05, 9.4, 0x555555, -S * 6.1, 4.7, zz, R, 6);
     });
     mergeByMaterial(R); mergeVC(R, true); Flora.bakeCrowd(R);
     R.userData.wl = [];
@@ -2391,7 +2391,7 @@
             if (Math.random() < 0.18) { feats[feats.length - 1].ac = 1; g.fillStyle = '#d7dbe0'; g.fillRect(x + 8, y + 46, 24, 12); g.fillStyle = '#9aa0a8'; for (var gv = 0; gv < 4; gv++) g.fillRect(x + 10, y + 49 + gv * 2.5, 20, 1); }
           }
         }
-        if (Math.random() < 0.16) {                                              // a washing line across the facade
+        if (r < 3 && Math.random() < 0.16) {                                     // a washing line, never on the ground floor across the facade
           feats.push({ k: 'wash', x: 0, y: fy + 48, r: r, q: [0, 1, 2, 3, 4, 5].map(function () { return Math.random() * 8; }) });
         }
       }
@@ -2850,7 +2850,7 @@
     box(2.9, 0.12, SEG - 0.5, 0x2a7a5a, s * PX, 3.62, 0, g); box(2.9, 0.06, SEG - 0.5, 0xf4f4f4, s * PX, 3.54, 0, g);
     box(0.5, 0.1, 1.8, 0x7a5a3a, s * (PX - 0.55), 0.95, -3.4, g); box(0.5, 0.1, 1.8, 0x7a5a3a, s * (PX - 0.55), 0.95, 3.2, g);
     box(0.08, 0.5, 1.8, 0x7a5a3a, s * (PX - 0.8), 1.2, -3.4, g); box(0.08, 0.5, 1.8, 0x7a5a3a, s * (PX - 0.8), 1.2, 3.2, g);
-    var kinds = [['stand', 0x3a7bd5], ['phone', 0xd62839], ['stand', 0xf4a261], ['fold', 0x2a9d8f], ['stand', 0x6d597a]];
+    var kinds = [['stand', 0x3a7bd5], ['phone', 0xd62839], ['stand', 0x3f8f4e], ['fold', 0x2a9d8f], ['stand', 0x6d597a]];
     kinds.forEach(function (k, i) { figure(g, s * (PX + 0.3 + (i % 2) * 0.35), -6 + i * 2.7, TRK + (Math.random() - 0.5) * 0.7, { top: k[1], legs: 0x2f3e66, pose: k[0], y: 0.6, hair: i % 2 ? 0x2a1a12 : 0x5a3a1c }); });
     bake(g); mergeVC(g);
     var nm = new T.Mesh(new T.PlaneGeometry(4.2, 0.85), new T.MeshLambertMaterial({ map: arTex(420, 85, function (c, w, h) {
@@ -3296,6 +3296,22 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     }
     yield; var reedG = (function () { var parts = []; [FACE + 1.6, FACE + 6.8].forEach(function (bx) { for (var i = 0; i < 26; i++) { var h = rnd(0.8, 1.6); parts.push([cylG(0.02, 0.03, h, 4), i % 3 ? 0x6f9a3a : 0x8aa84a, TRS(bx + rnd(-0.4, 0.4), h / 2, -SEG / 2 + 0.3 + i * (SEG - 0.6) / 25, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2))]); } }); return vcMerge(parts); })();   // both canal banks in one mesh
     yield; var billMats = [0, 1, 2, 3, 4].map(function (k) { return new T.MeshLambertMaterial({ map: billTex(k) }); }), billG = new T.PlaneGeometry(7.6, 3.44);
+    yield; var dtMat = null, DT_X = 0.14, dtBoards = (function () {                 // the five painted boards of one Downtown front, on one picture and one mesh
+      var parts = [], i; for (i = 0; i < 5; i++) { var p = new T.PlaneGeometry(2.42, 0.46), uv = p.attributes.uv, j; for (j = 0; j < uv.count; j++) uv.setY(j, (4 - i + uv.getY(j)) / 5); parts.push(p); }
+      var g = new T.BufferGeometry(), pos = [], nor = [], uvs = [], idx = [];
+      parts.forEach(function (p, k) { var P = p.attributes.position, n = pos.length / 3, j; for (j = 0; j < P.count; j++) { pos.push(P.getX(j) + (k - 2) * 3, P.getY(j), 0); nor.push(0, 0, 1); uvs.push(p.attributes.uv.getX(j), p.attributes.uv.getY(j)); } for (j = 0; j < p.index.count; j++) idx.push(p.index.getX(j) + n); });
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); return g;
+    })();
+    function downtownMat() {
+      if (dtMat) return dtMat;
+      var t = arTex(512, 500, function (g, w) {
+        ['مكتبة وسط البلد', 'قهوة الميدان', 'بدل وقمصان', 'ساعات ونظارات', 'أحذية الأناقة'].forEach(function (n, i) {
+          g.fillStyle = ['#1f3f5a', '#7a2430', '#2a4a3a', '#5a3a22', '#1f3f5a'][i]; g.fillRect(0, i * 100, w, 100); g.strokeStyle = '#f0cf7a'; g.lineWidth = 5; g.strokeRect(6, i * 100 + 6, w - 12, 88);
+          g.fillStyle = '#ffe9ad'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; fitText(g, n, w - 50, 62, '800'); g.fillText(n, w / 2, i * 100 + 53);
+        });
+      });
+      dtMat = new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x000000 }); dtMat.emissive.setRGB(nightNow * 0.75, nightNow * 0.7, nightNow * 0.6); shopGlow.push(dtMat); return dtMat;
+    }
     yield; var signMats = {}, plaqueMats = {}, nightNow = 0, signG = new T.PlaneGeometry(4.6, 0.7), plaqueG = new T.PlaneGeometry(1.5, 0.62);
     function stageSign(st, k) {
       var key = st + ':' + k; if (signMats[key]) return signMats[key];
@@ -3338,6 +3354,7 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     function npDress(sd) {                                                    // returns false when an ordinary building stands here
       var P = LAY[curStage], W = sd.s === 1 && P.r || P, k, n = 0; do { k = pick(W.v); } while (k === NPL[sd.s] && ++n < 9); NPL[sd.s] = k;
       var p = propOf(k); sd.np.geometry = p.main; sd.np.visible = true; if (p.glow) { sd.npG.geometry = p.glow; sd.npG.visible = true; } if (p.green) { sd.npP.geometry = p.green; sd.npP.visible = true; }
+      if (/^ad[abc]$/.test(k)) { sd.dt.material = downtownMat(); sd.dt.position.x = sd.s * (FACE + DT_X); sd.dt.visible = true; }
       var wet = W.sea && !Places.DRY[k]; sd.fPlane.material = wet ? (curStage === 19 ? fieldMats.red : curStage === 18 ? fieldMats.nile : fieldMats.port) : fieldMats[P.ground];
       sd.fPlane.position.y = wet ? -0.2 : 0; if (wet) sd.fPlane.position.x = sd.s * (FACE + W.sea + 12.4);
       sd.tree.visible = sd.tree2.visible = sd.flw.visible = sd.vine.visible = false;
@@ -4040,7 +4057,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       // open countryside instead of a building: field / canal / wheat, palms, a boat or straw stacks
       var field = new T.Group(); field.visible = false; field.position.y = 0.26; grp.add(field);   // level with the sidewalk, so no kerb face is needed
       var fPlane = new T.Mesh(fieldG, fieldMats.crop); fPlane.rotation.x = -Math.PI / 2; fPlane.position.set(s * (ROAD_W / 2 + 2.4 + 13), 0.0, 0); field.add(fPlane);
-      vcMat = vcMat || new T.MeshLambertMaterial({ vertexColors: true }); var np = new T.Mesh(boxG(0.01, 0.01, 0.01), vcMat), npG = new T.Mesh(np.geometry, npGlow), npP = Flora.mesh(np.geometry); [np, npG, npP].forEach(function (m) { m.position.x = s * FACE; m.scale.x = s; m.visible = false; field.add(m); });
+      vcMat = vcMat || new T.MeshLambertMaterial({ vertexColors: true }); var np = new T.Mesh(boxG(0.01, 0.01, 0.01), vcMat), npG = new T.Mesh(np.geometry, npGlow), npP = Flora.mesh(np.geometry), dt = new T.Mesh(dtBoards, shopMats[0]); dt.position.y = 3.62; dt.rotation.y = -s * Math.PI / 2; dt.visible = false; grp.add(dt); [np, npG, npP].forEach(function (m) { m.position.x = s * FACE; m.scale.x = s; m.visible = false; field.add(m); });
       var water = new T.Mesh(waterG, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(s * (FACE + 4.2), 0.02, 0); field.add(water);
       var reedA = new T.Mesh(reedG, ballMat); reedA.scale.x = s; field.add(reedA);   // mirrored for the left side
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
@@ -4146,7 +4163,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
-      return { tarpC: tarps, tarpS: tarpS, wet: null, crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, ny: ny, nyl: nyl, nyb: nyb, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, verge: verge, vine: vine, tree2: tree2, tree2Kinds: tree2Kinds, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, gas: gas, s: s,
+      return { dt: dt, tarpC: tarps, tarpS: tarpS, wet: null, crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, ny: ny, nyl: nyl, nyb: nyb, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, verge: verge, vine: vine, tree2: tree2, tree2Kinds: tree2Kinds, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, gas: gas, s: s,
         np: np, npG: npG, npP: npP, dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, light: suezLight, stack: suezStack, buoys: suezBuoys, sflag: suezFlag, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     yield; var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, GAS = { cool: 22, side: 1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
@@ -4165,7 +4182,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       var pals = st.pals;
       do { pi = pals[(Math.random() * pals.length) | 0]; } while (pi === L.p && pals.length > 1);
       L.t = isField ? 'field' : type; L.p = pi;
-      sd.np.visible = sd.npG.visible = sd.npP.visible = false; sd.gz = null; sd.field.visible = isField; sd.railRoad.visible = st.crop === 'rail';            // the tracks run on past the houses too
+      sd.np.visible = sd.npG.visible = sd.npP.visible = sd.dt.visible = false; sd.gz = null; sd.field.visible = isField; sd.railRoad.visible = st.crop === 'rail';            // the tracks run on past the houses too
       var bld = !isField;
       sd.b.visible = sd.roof.visible = bld;
       sd.sign.visible = sd.plaque.visible = sd.bill.visible = false;

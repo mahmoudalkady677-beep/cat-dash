@@ -5,10 +5,10 @@
    
     if (force !== 1 && window.__gameBusy && Date.now() - t0 < 12000) { setTimeout(hide, 60); return; } if (window.__spHoldUntil && Date.now() < window.__spHoldUntil && Date.now() - t0 < 22000) { setTimeout(hide, Math.min(250, window.__spHoldUntil - Date.now() + 20)); return; } done = true;
     if (window.__sp) window.__sp(100);
-    var w = 380;                                                         // the bar, its paw and the number run to the end together, then the scene fades
-    setTimeout(function () { sp.className += ' gone'; setTimeout(function () { if (window.__unflip) sp.querySelectorAll('.flip').forEach(window.__unflip); if (sp.parentNode) sp.parentNode.removeChild(sp); sp = null; }, 750); }, w); }
+    var w = window.__spQuick ? 160 : 380;                                                        // the bar, its paw and the number run to the end together, then the scene fades
+    setTimeout(function () { sp.className += ' gone'; setTimeout(function () { if (!sp) return; if (window.__unflip) sp.querySelectorAll('.flip').forEach(window.__unflip); if (sp.parentNode) sp.parentNode.removeChild(sp); sp = null; }, window.__spQuick ? 600 : 750); }, w); }
   function ready() { setTimeout(hide, Math.max(0, (window.__spHoldUntil ? 0 : 1600) - (Date.now() - t0))); }
-  if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
+  if (window.__spHoldUntil || document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   setTimeout(function () { hide(1); }, 24000);
 })();
 // offline + "Add to Home Screen" support, saved once the street has arrived so it never slows the first opening (skipped inside portal iframes / file://)
