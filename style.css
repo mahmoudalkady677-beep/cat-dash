@@ -597,6 +597,9 @@ html[data-lang=en] .lg-ar,#splash.en .lg-ar{display:none}
 #screen-age{padding:0;background:#3f8fd6}
 html[data-lang=ar] .ag-card{direction:rtl}html[data-lang=en] .ag-card{direction:ltr}
 @media (max-width:374px){.home-top{padding:0 8px;gap:4px}.home .chip{height:34px;padding:0 9px;font-size:14px}.home .ui-btn.round{width:36px;height:36px}.home .chips,.home .rbs{gap:5px}}
+@media (max-width:429px){.home .chips.long .chip{font-size:12.5px;padding:0 7px;gap:4px}}
+@media (max-width:374px){.home .chips.long{gap:3px}.home .chips.long .chip{font-size:11px;padding:0 5px;gap:3px}}
+@media (max-width:339px){.home .chips.long .chip{font-size:10px;padding:0 4px;gap:2px}.home .chips.long .chip :is(svg,.coin-ic){width:13px;height:13px}}
 .ag-bg{position:absolute;inset:0;background:url(img/street.webp) 50% 40%/cover}
 .ag-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:calc(62px + 1.2svh + var(--sat)) 18px calc(16px + var(--sab))}
 .ag-logo{position:relative;flex:none;margin-bottom:auto}

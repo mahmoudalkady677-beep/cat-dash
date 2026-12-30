@@ -347,10 +347,12 @@
   var dogs = [0, 1].map(function (i) { var d = Ent.createDog(i); scene.add(d.root); d.root.visible = false; return d; });
   function makeBubble(word, color) {
     var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; var g = cv.getContext('2d');
+    function paint(word, en) { g.clearRect(0, 0, 128, 64);
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(10, 8); g.lineTo(118, 8); g.lineTo(118, 44); g.lineTo(70, 44); g.lineTo(60, 60); g.lineTo(54, 44); g.lineTo(10, 44); g.fill();
-    g.fillStyle = color || '#d62839'; g.font = '900 28px Cairo, Tahoma, Arial'; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText(word, 64, 36);
+    g.fillStyle = color || '#d62839'; g.font = '900 28px Cairo, Tahoma, Arial'; g.textAlign = 'center'; g.direction = en ? 'ltr' : 'rtl'; g.fillText(word, 64, 36); }
+    paint(word);
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
-    var s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(2.2, 1.1, 1); s.visible = false; s.renderOrder = 10; scene.add(s); return s;
+    var s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(2.2, 1.1, 1); s.visible = false; s.renderOrder = 10; scene.add(s); s.say = function (w, en) { paint(w, en); t.needsUpdate = true; }; return s;
   }
   var bubble = makeBubble('هَوْ هَوْ!'), growlBubble = makeBubble('جررر!', '#7a1010');
 
@@ -459,7 +461,7 @@
   function skinById(id) { for (var i = 0; i < Ent.SKINS.length; i++) if (Ent.SKINS[i].id === id) return Ent.SKINS[i]; return Ent.SKINS[0]; }
     function refreshSkinUI() {                 // menu: show the selected cat in the carrier and the coin/best numbers
     Ent.applySkin(runner.cat, skinById(save.skin)); Ent.applyRunner(runner, runnerById(save.runner));
-    $('totalCoins').textContent = fmt(save.coins); $('bestScore').textContent = fmt(save.high); sideDots(); $('mScoreMult').textContent = 'x' + save.pm;
+    $('totalCoins').textContent = fmt(save.coins); $('bestScore').textContent = fmt(save.high); $('bestScore').parentElement.parentElement.classList.toggle('long', (fmt(save.coins) + fmt(save.high)).length > 14); sideDots(); $('mScoreMult').textContent = 'x' + save.pm;
     homeCat(); homeShow(save.runner); HOME.frame = null;
   }
 
@@ -1249,7 +1251,7 @@
   }
   function showOver() {
     G.state = 'over'; $('skipHint').classList.add('hidden');
-    save.coins += G.runCoins - G.bankedCoins; G.bankedCoins = G.runCoins;
+    bankRun();
     countHeroRun();
     var sc = Math.floor(G.score), cn = Math.floor(G.runCoins || 0), isBest = cn > save.highCoins && cn > 0; if (cn > save.highCoins) save.highCoins = cn; if (sc > save.high) save.high = sc; if ($('resBest')) $('resBest').textContent = save.high;
     boardAdd(cn);
@@ -1284,7 +1286,8 @@
     if (EVQ.over++ % 3 === 0) setTimeout(function again(n) { if (G.state !== 'over') return; if (Sfx.talking() && !(n > 8)) setTimeout(again, 250, (n || 0) + 1); else evSpeak('again'); }, 700);     // one loss in three, so it never becomes a refrain
   }
 
-  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); persist(); if (!GUARD.lost && !GUARD.going) runForget(); }
+  function bankRun() { var d = G.runCoins - G.bankedCoins; if (d > 0) { save.coins += d; G.bankedCoins = G.runCoins; } }      // the coins of this run are his from the moment he pauses, leaves or closes the game
+  function pause() { if (G.state !== 'playing') return; G.state = 'paused'; Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop(); refreshMissionUI(); showScreen('pause'); var sbn = $('stageBan'); if (sbn) sbn.classList.remove('show'); Music.stop(); bankRun(); persist(); if (!GUARD.lost && !GUARD.going) runForget(); }
   function resume() {                                                    // 3 .. 2 .. 1 before the world moves again
     if (G.state !== 'paused' || G.cdT > 0) return;
     G.cdT = 3.0; G.cdShown = 0; showScreen(null); if ($('runBack')) $('runBack').classList.add('hidden'); $('hud').classList.remove('hidden'); Sfx.click(); $('countdown').classList.remove('hidden'); updateCountdown();
@@ -1983,7 +1986,9 @@
   refreshMissionUI();
   function refreshMusicBtn() { var on = !save.muted && !!save.music; $('btnMusic').textContent = on ? 'MUSIC: ON' : 'MUSIC: OFF'; $('btnMusic').classList.toggle('off', !on); }
   btn('btnMusic', function () { setMusicOn(!musicOn()); Sfx.click(); });
-  btn('btnQuit', function () { Sfx.click(); goMenu(); });
+  btn('btnQuit', function () {                                              // leaving a run keeps what he earned in it, the same as when the dogs catch him
+    Sfx.click(); bankRun(); save.high = Math.max(save.high, Math.floor(G.score) || 0); save.highCoins = Math.max(save.highCoins, G.runCoins); boardAdd(G.runCoins); persist(); goMenu();
+  });
   btn('btnAgain', function () { Sfx.click(); stopContinueCountdown(); endTrial(); startRun(); });
   btn('btnHome', function () { Sfx.click(); stopContinueCountdown(); endTrial(); goMenu(); });
   btn('btnShopOver', function () { Sfx.click(); stopContinueCountdown(); endTrial(); goMenu(); openShop(); });
@@ -2294,6 +2299,7 @@
   function applyLang() {
     if (window.I18N) I18N.set(save.lang);
     $('tagline').textContent = L('أنقذ قطتك واهرب بأقصى سرعة!', 'Rescue your cat and dash at top speed!');
+    var en = save.lang === 'en'; bubble.say(L('هَوْ هَوْ!', 'WOOF!'), en); growlBubble.say(L('جررر!', 'GRRR!'), en);
     refreshMusicBtn(); refreshMissionUI(); if (typeof refreshSettings === 'function') refreshSettings();
   }
   btn('btnLang', function () { save.lang = save.lang === 'ar' ? 'en' : 'ar'; persist(); applyLang(); Sfx.click(); });
