@@ -90,7 +90,49 @@
     CALLS.at[k] = r ? 'r' + world.rain.n : t; CALLS.next = t + len + (r ? 2.5 : 14); CALLS.n++; Voice.duck(len + 0.2, 0.35); return true;
   };
   scene.add(Ent.coinInstanced()); scene.updateMatrixWorld = function (f) { if (world) hideBehind(); T.Scene.prototype.updateMatrixWorld.call(this, f); };      // before the positions are worked out: a pavement coming back into view must never be drawn with old ones
-  scene.onBeforeRender = function () { Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
+  var NEWYEAR = (function () {                                          // 31 December to 2 January (see entities.js)
+    var d = new Date(), m = d.getMonth(), k = d.getDate(), y = d.getFullYear();
+    if (location.hostname === 'localhost' && localStorage.getItem('newyear')) return 2027;
+    return m === 11 && k === 31 ? y + 1 : m === 0 && k <= 2 ? y : 0;
+  })(), NYGIFT = 2027;
+  if (NEWYEAR) document.body.classList.add('ny');
+  var fireworks = NEWYEAR ? (function () {                              // three quiet shells: a streak climbs, opens into sparks with tails, and they fall and fade; always far behind the street
+    var N = 36, TAIL = 5, UP = 0.9, LIFE = 2.3, SETS = [[0xff2f62, 0xffb21a], [0x2f6bff, 0xffffff], [0xffa000, 0xff4d3d], [0xa03dff, 0xff7ac0], [0x12a35a, 0xffd84a]];
+    var cv = document.createElement('canvas'); cv.width = cv.height = 32; var c2 = cv.getContext('2d'), gr = c2.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c2.fillStyle = gr; c2.fillRect(0, 0, 32, 32);
+    var dot = new T.CanvasTexture(cv), A = new T.Color(), B = new T.Color();
+    var list = [0, 1, 2].map(function (i) {
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(N * TAIL * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(N * TAIL * 4), 4));
+      var p = new T.Points(g, new T.PointsMaterial({ map: dot, size: 5 * Math.min(2, window.devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+      p.frustumCulled = false; p.layers.enable(1); p.visible = false; scene.add(p); return { p: p, t: -0.4 - i * 1.3, dir: new Float32Array(N * 3), n: i, x: 0, y: 0, r: 6 };
+    });
+    function aim(f) {
+      f.n++; var S = SETS[(Math.random() * SETS.length) | 0]; f.a = S[0]; f.b = S[1]; f.x = (f.n % 2 ? 1 : -1) * (5 + Math.random() * 10); f.y = (G.state === 'menu' ? 27 : 19) + Math.random() * 8; f.r = 5.5 + Math.random() * 3;
+      for (var k = 0; k < N; k++) { var u = 1 - 2 * (k + 0.5) / N, q = Math.sqrt(1 - u * u), h = k * 2.39996 + f.n, v = 0.82 + Math.random() * 0.3; f.dir[k * 3] = Math.cos(h) * q * v; f.dir[k * 3 + 1] = u * v; f.dir[k * 3 + 2] = Math.sin(h) * q * v; }
+    }
+    var last = 0;
+    return function () {
+      var now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now; if (G.state === 'paused') return;
+      for (var i = 0; i < list.length; i++) {
+        var f = list[i], was = f.t; f.t += dt; if (f.t < 0) continue; if (was < 0) aim(f);
+        if (f.t > UP + LIFE) { f.t = -0.5 - Math.random() * 1.2; f.p.visible = false; continue; }
+        var P0 = f.p.geometry.attributes.position, C0 = f.p.geometry.attributes.color, cx = camera.position.x + f.x, cz = camera.position.z - 95, n = 0, k, j;
+        f.p.visible = true; A.set(f.a); B.set(f.b);
+        for (k = 0; k < N; k++) for (j = 0; j < TAIL; j++, n++) {
+          if (f.t < UP) {                                                // the climb: only the first few points, one short gold streak
+            var on = k < 3, u0 = f.t / UP - (k * TAIL + j) * 0.012, e0 = 1 - (1 - u0) * (1 - u0);
+            P0.setXYZ(n, cx, f.y - 24 * (1 - e0), cz); C0.setXYZW(n, 1, 0.62, 0.12, on && u0 > 0 ? (1 - (k * TAIL + j) / 15) * Math.min(1, (1 - f.t / UP) * 4) * 0.8 : 0);
+          } else {
+            var tt = Math.max(0, f.t - UP - j * 0.055), w = tt / LIFE, e = f.r * (1 - Math.exp(-3.4 * tt)), m = Math.min(1, w * 1.6);
+            P0.setXYZ(n, cx + f.dir[k * 3] * e, f.y + f.dir[k * 3 + 1] * e - 0.7 * tt * tt, cz + f.dir[k * 3 + 2] * e);
+            C0.setXYZW(n, A.r + (B.r - A.r) * m, A.g + (B.g - A.g) * m, A.b + (B.b - A.b) * m, Math.min(1, (f.t - UP) * 7) * Math.pow(1 - w, 1.3) * (1 - j / TAIL) * 0.95);
+          }
+        }
+        P0.needsUpdate = C0.needsUpdate = true;
+      }
+    };
+  })() : null;
+  scene.onBeforeRender = function () { Ent.syncCoins(scene); if (world) world.syncSmall(); if (fireworks) fireworks(); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   await nap(80);
   var world = null;                               // the street is built after the start screen is up (see buildStreet)
@@ -1077,7 +1119,63 @@
     to(H[L], 'x', 1.25, up); to(K[L], 'x', -1.5, up); to(H[1 - L], 'x', -0.45, up); to(K[1 - L], 'x', -0.75, up);
     runner.root.position.y += 0.3 * up; runner.torso.rotation.z += 0.08 * up; runner.head.rotation.z += 0.1 * up;
   }
+  /* New Year: on the home screen the hero holds up a board that greets the player by name */
+  var BOARD = null;
+  function star5(c, x, y, r, rot) { c.beginPath(); for (var i = 0; i < 10; i++) { var a = rot + i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); }
+  function boardPaint() {
+    var nick = String(save.nick || '').trim(); if (nick.length > 14) nick = nick.split(/\s+/).slice(0, 2).join(' '); var key = save.lang + '|' + nick, W = 1024, H = 620, c = BOARD.cv.getContext('2d'), en = save.lang === 'en', i;
+    if (BOARD.key === key) return; BOARD.key = key;
+    var g = c.createRadialGradient(W / 2, H * 0.42, 40, W / 2, H / 2, W * 0.62); g.addColorStop(0, '#2c46b8'); g.addColorStop(0.55, '#1b2a80'); g.addColorStop(1, '#0e1650'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    [[170, H - 112, 74, '#ffb21a'], [W - 170, H - 112, 74, '#ff5d8f']].forEach(function (b) {   // painted fireworks in the corners
+      c.strokeStyle = b[3]; c.lineCap = 'round'; for (var k = 0; k < 14; k++) { var a = k / 14 * Math.PI * 2, r0 = b[2] * 0.36, r1 = b[2] * (k % 2 ? 0.72 : 1); c.globalAlpha = 0.85; c.lineWidth = 5; c.beginPath(); c.moveTo(b[0] + Math.cos(a) * r0, b[1] + Math.sin(a) * r0); c.lineTo(b[0] + Math.cos(a) * r1, b[1] + Math.sin(a) * r1); c.stroke(); } c.globalAlpha = 1; });
+    c.fillStyle = '#ffd766'; [[90, 62, 15], [W - 90, 62, 15], [300, 50, 10], [W - 300, 50, 10], [300, H - 60, 13], [W - 300, H - 60, 13]].forEach(function (q, k) { star5(c, q[0], q[1], q[2], k * 0.4); });
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    function line(txt, y, size, max, fill, edge, dir) {
+      function F() { return '900 ' + size + 'px Cairo, Tahoma, Arial'; } c.font = F(); c.direction = dir; while (size > 40 && c.measureText(txt).width > max) { size -= 4; c.font = F(); }
+      c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10; c.shadowOffsetY = 6; c.strokeStyle = edge; c.lineWidth = 14; c.strokeText(txt, W / 2, y, max); c.shadowColor = 'transparent';
+      if (Array.isArray(fill)) { var q = c.createLinearGradient(0, y - size * 0.5, 0, y + size * 0.5); q.addColorStop(0, fill[0]); q.addColorStop(1, fill[1]); fill = q; } c.fillStyle = fill; c.fillText(txt, W / 2, y, max);
+    }
+    line(en ? 'Happy New Year' : 'كل سنة وانت طيب', nick ? 158 : 235, 148, 745, '#ffffff', '#0b1140', en ? 'ltr' : 'rtl');
+    if (nick) line(nick, 336, 172, 900, ['#fff3b0', '#ffb21a'], '#5a2a00', /[\u0600-\u06ff]/.test(nick) ? 'rtl' : 'ltr');
+    line(String(NEWYEAR), nick ? 505 : 430, nick ? 112 : 180, 600, ['#d9f4ff', '#5cc4ff'], '#0b1140', 'ltr');
+    BOARD.tex.needsUpdate = true;
+  }
+  function holdBoard(hm) {
+    if (!BOARD) {
+      var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 620; var tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+      var W = 1.03, H = 0.622, thumbM = new T.MeshStandardMaterial({ roughness: 0.7 }), g = new T.Group();
+      var slab = function (w, h, r, d, mat, z) { var x = w / 2, y = h / 2, p = new T.Shape(); p.moveTo(-x + r, -y); p.lineTo(x - r, -y); p.quadraticCurveTo(x, -y, x, -y + r); p.lineTo(x, y - r); p.quadraticCurveTo(x, y, x - r, y); p.lineTo(-x + r, y); p.quadraticCurveTo(-x, y, -x, y - r); p.lineTo(-x, -y + r); p.quadraticCurveTo(-x, -y, -x + r, -y);
+        var geo = d ? new T.ExtrudeGeometry(p, { depth: d, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 6 }) : new T.ShapeGeometry(p, 6);
+        if (!d) { var P0 = geo.attributes.position, U = geo.attributes.uv; for (var i = 0; i < P0.count; i++) U.setXY(i, P0.getX(i) / w + 0.5, P0.getY(i) / h + 0.5); }
+        var m = new T.Mesh(geo, mat); m.position.z = z; g.add(m); };
+      slab(W, H, 0.07, 0.03, new T.MeshStandardMaterial({ color: 0xf0a51e, roughness: 0.38, metalness: 0.35 }), -0.015);        // gold frame
+      slab(W - 0.07, H - 0.07, 0.045, 0, new T.MeshBasicMaterial({ map: tex, toneMapped: false }), 0.03);
+      [-1, 1].forEach(function (s) {                                                    // thumbs over the front edge
+        var th = new T.Mesh(new T.CapsuleGeometry(0.026, 0.07, 4, 10), thumbM); th.position.set(s * (W / 2 - 0.035), -0.035, 0.052); th.rotation.z = s * 1.05; th.rotation.y = s * 0.2; g.add(th);
+        var bs = new T.Mesh(new T.SphereGeometry(0.036, 12, 10), thumbM); bs.position.set(s * (W / 2 + 0.012), -0.062, 0.03); g.add(bs); });
+      g.position.set(0, 0.3, -0.39); g.rotation.y = Math.PI; stageLayers(g); runner.torso.add(g); BOARD = { cv: cv, tex: tex, mesh: g, thumb: thumbM, key: null };
+      if (document.fonts) document.fonts.load('900 60px Cairo', 'كل سنة').then(function () { BOARD.key = null; boardPaint(); });
+    }
+    var on = hm > 0.9 && G.danceT <= 0; if (!on) { boardOff(); return; } BOARD.mesh.visible = true;
+    G.waveT = 0; boardPaint(); if (BOARD.who !== runner.def) { BOARD.who = runner.def; BOARD.thumb.color.copy(runner.mats.skin.color).lerp(new T.Color(0xffffff), 0.2); BOARD.thumb.emissive.copy(BOARD.thumb.color).multiplyScalar(0.22); }
+    for (var i = 0; i < 2; i++) reach(i, i ? 1 : -1);
+  }
+  /* both hands take hold of the board's sides: elbows out and bent, palms behind the edge, only the thumbs in front */
+  var _dn = new T.Vector3(0, -1, 0), _d = new T.Vector3(), _e = new T.Vector3(), _p = new T.Vector3(), _q = new T.Quaternion();
+  function reach(i, s) {
+    var S = runner.shoulders[i], E = runner.elbows[i], L1 = 0.34, L2 = 0.3;
+    _d.set(s * 0.52, 0.225, -0.335).sub(S.position); var d = Math.min(_d.length(), L1 + L2 - 0.004); _d.normalize();
+    var a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    _p.set(s, -0.55, 0.1); _p.addScaledVector(_d, -_p.dot(_d)).normalize();
+    _e.copy(_d).multiplyScalar(a).addScaledVector(_p, h); _p.copy(_d).multiplyScalar(d).sub(_e).normalize();
+    S.quaternion.setFromUnitVectors(_dn, _e.normalize()); _q.copy(S.quaternion).invert(); _p.applyQuaternion(_q); E.quaternion.setFromUnitVectors(_dn, _p);
+  }
+  function boardOff() {
+    if (!BOARD || !BOARD.mesh.visible) return; BOARD.mesh.visible = false;
+    runner.shoulders.concat(runner.elbows).forEach(function (o) { o.rotation.set(0, 0, 0); });          // the next pose starts from straight arms
+  }
   function drawFrame() {
+    if (G.state !== 'menu') boardOff();
     for (var ti = 0; ti < obstacles.length; ti++) { var tr = obstacles[ti]; if (isTrain(tr)) tr.mesh.visible = tr.mesh.position.z - tr.hit.halfD < camera.position.z - 1.7; }      // the tail of a train slides past right under the lens: gone before the lens could look inside it for one picture
     if (G.state === 'menu' && HOME.warm > 0) { HOME.warm--; tinyDraw(); }
     renderer.render(scene, camera);
@@ -1267,10 +1365,11 @@
   });
   function adsReady() { return !!ADS.port && navigator.onLine !== false; }
   function adCoinsLeft() { var d = dayKey(new Date()); if (!save.adCoins || save.adCoins.day !== d) save.adCoins = { day: d, n: 0 }; return ADS.PER_DAY - save.adCoins.n; }
-  function adAsk(kind) { if (!ADS.port) return; ADS.pending = kind; ADS.port.postMessage('ad:show'); }
+  function adAsk(kind) { if (!ADS.port || (ADS.pending && Date.now() - ADS.at < 3000)) return; ADS.pending = kind; ADS.at = Date.now(); ADS.port.postMessage('ad:show'); }
   function adReply(data) {
     if (!ADS.pending || (data !== 'ad:earned' && data !== 'ad:closed')) return;
     var kind = ADS.pending, won = data === 'ad:earned'; ADS.pending = null;
+    if (!won) toast(L('مفيش مكافأة دلوقتي، جرّب كمان شوية', 'No reward this time, try again later'), true);
     if (kind === 'continue' && G.state === 'ad') { if (won) revive(); else endOffer(); }
     else if (kind === 'coins' && won && adCoinsLeft() > 0) { save.adCoins.n++; save.coins += ADS.COINS; persist(); Sfx.gift(); $('totalCoins').textContent = fmt(save.coins); toast('+' + ADS.COINS + L(' كوين', ' coins'), true); sideDots(); }
   }
@@ -2295,8 +2394,9 @@
     if (save.gift.last > dayKey(tm)) { save.gift.last = today; persist(); }   // the clock had been set ahead: carry on from tomorrow instead of locking the gift
     return today > save.gift.last;
   }
+  function nyReady() { return !!NEWYEAR && save.nyGift !== NEWYEAR; }     // once for each player
   function sideDots() {
-    $('btnGift').classList.toggle('on', giftReady());
+    $('btnGift').classList.toggle('on', giftReady() || nyReady());
     $('btnAdCoins').classList.toggle('hidden', !(adsReady() && adCoinsLeft() > 0));
     $('btnAlbum').classList.toggle('on', (save.album.length >= Ent.STAGE_NAMES.length || !!save.albumOwed) && !save.albumPaid);
   }
@@ -2307,6 +2407,7 @@
     }).join('');
     $('giftMsg').textContent = ready ? L('هدية النهارده مستنياك!', 'Today’s gift is waiting!') : L('خدت هدية النهارده. تعالى بكرة تاخد اللي بعدها!', 'You have today’s gift. Come back tomorrow for the next one!');
     $('btnGiftTake').textContent = ready ? L('خد الهدية', 'Take it') : L('رجوع', 'Back');
+    if (nyReady()) { $('giftMsg').textContent = L('كل سنة وانت طيب! هدية راس السنة ' + NYGIFT + ' كوين', 'Happy New Year! ' + NYGIFT + ' coins for you'); $('btnGiftTake').textContent = L('خد هدية راس السنة', 'Take the New Year gift'); }
   }
   btn('btnGift', function () { Sfx.click(); paintGift(); showScreen('gift'); });
   btn('btnAdCoins', function () { Sfx.click(); if (adsReady() && adCoinsLeft() > 0) adAsk('coins'); });
@@ -2314,6 +2415,7 @@
   btn('btnAdNo', function () { Sfx.click(); endOffer(); });
   btn('btnGiftBack', function () { Sfx.click(); sideDots(); showScreen('start'); });
   btn('btnGiftTake', function () {
+    if (nyReady()) { save.nyGift = NEWYEAR; save.coins += NYGIFT; persist(); Sfx.gift(); buzz([30, 30, 60]); $('totalCoins').textContent = fmt(save.coins); toast('+' + fmt(NYGIFT) + L(' كوين', ' coins'), true); paintGift(); sideDots(); return; }
     if (!giftReady()) { $('btnGiftBack').click(); return; }
     if (save.gift.n >= 7) save.gift.n = 0;
     save.coins += GIFTS[save.gift.n]; save.gift.n++; save.gift.last = dayKey(new Date()); persist();
@@ -2805,6 +2907,10 @@
       G.hadFeat = FEAT.length > 0;
       for (i = 0; i < world.segs.length; i++) { var hs = world.segs[i], hz = hs.grp.position.z, up = Math.max(gh(hz), gh(hz - 5), gh(hz + 5)) > 0.9; if (up !== !!hs.high) { hs.high = up; hs.bunt.scale.setScalar(up ? 0.0001 : 1); hs.lant.scale.setScalar(up ? 0.0001 : 1); } }
     }
+    if (NEWYEAR) for (i = 0; i < world.segs.length; i++) {                   // the greeting and lights stay off bridges and never cover the green road sign
+      var ns = world.segs[i]; if (!ns.nyl) continue; var nz = ns.grp.position.z, off = !!ns.high; for (var rj = 0; rj < ROADS.length && !off; rj++) off = ROADS[rj].k === "gantry" && nz > ROADS[rj].z - 6 && nz < ROADS[rj].z + 26;
+      ns.ny.scale.setScalar(off ? 0.0001 : 1);
+    }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && o.type === 'camelw' && G.stage > 14) rn = ['جمال على الطريق! 🐪', 'CAMELS ON THE ROAD! 🐪']; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
@@ -3054,7 +3160,8 @@
         E1.rotation.x = E1.rotation.x * (1 - wv) + (0.5 + Math.sin(t * 13 + 1) * 0.35) * wv;
         runner.head.rotation.z = Math.sin(t * 6) * 0.08 * wv;
       } else if (G.danceT <= 0) runner.head.rotation.z = 0;
-      homePose(G.danceT > 0 ? 0 : hm, G.waveT > 0 ? 1 - wv : 1, t);
+      homePose(G.danceT > 0 ? 0 : hm, NEWYEAR ? 0 : G.waveT > 0 ? 1 - wv : 1, t);
+      if (NEWYEAR) holdBoard(hm);
       var stv = G.stretchT > 0 ? Math.sin((1.4 - G.stretchT) / 1.4 * Math.PI) : 0;   // the cat stretches up out of the carrier
       runner.cat.scale.set(0.86 * (1 - stv * 0.06), 0.86 * (1 + stv * 0.22), 0.86);
     } else { if (runner.cat.scale.y !== 0.86) runner.cat.scale.setScalar(0.86); G.danceT = 0; runner.torso.rotation.z = 0; runner.rig.position.x = 0; runner.rig.rotation.z = 0; runner.elbows[0].rotation.z = runner.hips[0].rotation.z = runner.hips[1].rotation.z = 0; }

@@ -152,6 +152,38 @@
     var g = new T.BoxGeometry(1, 1, 1, 4, 2, 4), p = g.attributes.position; for (var i = 0; i < p.count; i++) { var u = p.getX(i) + 0.5, v = p.getZ(i), c = c0 + (c1 - c0) * u, t = (t0 + (t1 - t0) * u) * Math.sqrt(Math.max(0.02, 1 - Math.pow(Math.abs(v * 2 - 0.25) / 1.26, 2))); p.setXYZ(i, u * span, p.getY(i) * t + (rise || 0) * u, v * c - sweep * u); } g.computeVertexNormals(); return g;
   }
   var LAN = null;
+  // New Year: the street dresses itself from 31 December to 2 January and undresses by itself (the same test is in game.js for the gift and fireworks)
+  var NEWYEAR = (function () {
+    var d = new Date(), m = d.getMonth(), k = d.getDate(), y = d.getFullYear();
+    if (location.hostname === 'localhost' && localStorage.getItem('newyear')) return 2027;
+    return m === 11 && k === 31 ? y + 1 : m === 0 && k <= 2 ? y : 0;
+  })();
+  var NYB = null, NYL = null, NYN = 0;
+  function newYearBanner() {                                                  // night-blue cloth with gold lettering and confetti
+    if (NYB) return NYB;
+    var cv = document.createElement('canvas'); cv.width = 640; cv.height = 112; var c = cv.getContext('2d');
+    function draw() {
+      c.fillStyle = '#1b2a6b'; c.fillRect(0, 0, 640, 112); c.strokeStyle = '#ffcf4a'; c.lineWidth = 6; c.strokeRect(5, 5, 630, 102);
+      var C = ['#ff5d8f', '#ffc83d', '#4aa8ff', '#7be0a0', '#ffffff'];
+      for (var i = 0; i < 46; i++) { c.fillStyle = C[i % 5]; var x = 14 + (i * 137) % 612, y = i % 2 ? 14 + (i * 7) % 14 : 86 + (i * 5) % 14; c.fillRect(x, y, 7, 7); }
+      c.fillStyle = '#ffe9a8'; c.font = '900 46px Cairo, Tahoma, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText('كل سنة وانت طيب ' + NEWYEAR, 320, 58);
+    }
+    draw(); var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    if (document.fonts) document.fonts.load('900 46px Cairo', 'كل سنة').then(function () { draw(); t.needsUpdate = true; });
+    return (NYB = new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }));
+  }
+  function partyLights() {                                                    // two sagging strings of coloured bulbs across the road, all one shape
+    if (NYL) return NYL;
+    var pos = [], col = [], idx = [], C = [0xff3d6e, 0xffb300, 0x2f8cff, 0x23c46a, 0xb04dff], one = new T.SphereGeometry(0.13, 6, 4), op = one.attributes.position, c = new T.Color();
+    function put(x, y, z, hex, sx, sy) { var n = pos.length / 3, i; c.set(hex); for (i = 0; i < op.count; i++) { pos.push(x + op.getX(i) * sx, y + op.getY(i) * sy, z + op.getZ(i) * sx); col.push(c.r, c.g, c.b); } for (i = 0; i < one.index.count; i++) idx.push(n + one.index.getX(i)); }
+    for (var row = 0; row < 2; row++) {
+      var hang = row ? 3 : 2, z = row ? 3.6 : -3.6, wire = function (u) { var q = Math.sin(u * Math.PI * hang); return new T.Vector3((u - 0.5) * (ROAD_W + 5), -row * 0.35 - q * q * 0.6, z); }, line = [];
+      for (var i = 0; i <= 36; i++) { var w = wire(i / 36); line.push(w); if (i % 2) { put(w.x, w.y - 0.08, z, 0x2c3140, 0.42, 0.5); put(w.x, w.y - 0.24, z, C[(i >> 1) % 5], 1, 1.3); } }
+      for (i = 0; i < 36; i++) { var a = line[i], b = line[i + 1], n = pos.length / 3; c.set(0x2c3140); [[a, 0.018], [a, -0.018], [b, 0.018], [b, -0.018]].forEach(function (q) { pos.push(q[0].x, q[0].y + q[1], z); col.push(c.r, c.g, c.b); }); idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+    }
+    var G2 = new T.BufferGeometry(); G2.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G2.setAttribute('color', new T.Float32BufferAttribute(col, 3)); G2.setIndex(idx); one.dispose();
+    return (NYL = new T.Mesh(G2, new T.MeshBasicMaterial({ vertexColors: true })));
+  }
   function lanternGeo() {                                                    // a hammered brass lantern: domed cap with a ring, cut-glass belly held by eight ribs, a pointed drop underneath
     var g = new T.Group(), i, a, B = lam(0xffffff);
     g.add(new T.Mesh(lathe([[0.03, 0.27], [0.035, 0.2], [0.07, 0.17], [0.12, 0.1], [0.17, 0.05], [0.185, 0.02], [0.15, 0.01]], 8), B)); g.add(new T.Mesh(lathe([[0.17, -0.27], [0.185, -0.29], [0.13, -0.34], [0.07, -0.41], [0.03, -0.45], [0.035, -0.48], [0, -0.53]].reverse(), 8), B));
@@ -4080,6 +4112,12 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
             [[LAN[0], LB], [LAN[1], glow(LC[(li + lr) % 5])]].forEach(function (q) { var lm = new T.Mesh(q[0], q[1]); lm.position.set(lx0, ly, lr * 5 - 2.5); lm.rotation.y = li; lant.add(lm); }); } }
         mergeByMaterial(lant);
       }
+      var ny = new T.Group(); ny.position.y = 10; grp.add(ny);                   // New Year: coloured lights, or the greeting, across the road
+      var nyl = null, nyb = null;
+      if (NEWYEAR && s === -1) {
+        nyl = partyLights().clone(); nyl.visible = false; ny.add(nyl);
+        nyb = new T.Group(); nyb.visible = false; ny.add(nyb); box(ROAD_W + 5, 0.03, 0.03, 0x444444, 0, 0, -1, nyb); var bn = new T.Mesh(new T.PlaneGeometry(6.8, 1.2), newYearBanner()); bn.position.set(0, -0.62, -1); nyb.add(bn);
+      }
       LOWP = 2; var stalls = new T.Group(); stalls.visible = false; grp.add(stalls);                          // Thursday market: two striped-canopy produce stalls on the sidewalk
       var SX = s * (ROAD_W / 2 + 1.85), STRIPE = [0xd62839, 0xffffff, 0x2a9d8f, 0xf2b632, 0x3a7bd5, 0xff7b29], WOOD = lam(0x8a6038), CRATE = lam(0xb98a52);
       var PROD = [[0xd8321f, 0.11], [0xf28a1a, 0.12], [0x4aa03a, 0.1], [0xe8c43a, 0.1], [0x6e2a6a, 0.11], [0xc0392b, 0.12]];
@@ -4107,7 +4145,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       for (var pi = 0; pi < KINDS.length; pi++) { var pp = createPerson(KINDS[pi]); pp.s = s; pp.lookYaw = 0; grp.add(pp.root); people.push(pp); }
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
-      return { tarpC: tarps, tarpS: tarpS, wet: null, crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, verge: verge, vine: vine, tree2: tree2, tree2Kinds: tree2Kinds, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, gas: gas, s: s,
+      return { tarpC: tarps, tarpS: tarpS, wet: null, crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, ny: ny, nyl: nyl, nyb: nyb, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, verge: verge, vine: vine, tree2: tree2, tree2Kinds: tree2Kinds, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, gas: gas, s: s,
         np: np, npG: npG, npP: npP, dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, light: suezLight, stack: suezStack, buoys: suezBuoys, sflag: suezFlag, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     yield; var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, GAS = { cool: 22, side: 1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
@@ -4132,7 +4170,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       sd.sign.visible = sd.plaque.visible = sd.bill.visible = false;
       if (isField) {
         sd.gable.visible = sd.door.visible = sd.bal[13].visible = sd.bal[18].visible = false;
-        sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.lant.visible = sd.stalls.visible = sd.awn.visible = sd.shop.visible = false;
+        sd.mosque.visible = sd.police.visible = sd.roofTop.visible = sd.bunt.visible = sd.lant.visible = sd.ny.visible = sd.stalls.visible = sd.awn.visible = sd.shop.visible = false;
         var kind = st.crop || 'crop', canal = kind === 'canal', airport = kind === 'airport';
         var stad = kind === 'stadium', sr = Math.random();
         sd.stStand.set(stad && sr < 0.4, Ent.fanClub); sd.stPitch.set(stad && sr >= 0.4 && sr < 0.78, Ent.fanClub); sd.stFans.set(stad && sr >= 0.78, Ent.fanClub);
@@ -4203,18 +4241,24 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       sd.flw.visible = Math.random() < 0.42; if (sd.flw.visible) { var fk = (Math.random() * sd.flwKinds.length) | 0; sd.flwKinds.forEach(function (g, gi) { g.visible = gi === fk; }); sd.flw.position.z = rnd(-0.6, 0.6); }
       sd.bunt.visible = sd.s === -1 && !house && Math.random() < (st.bunt || 0.3);
       sd.lant.visible = sd.s === -1 && (curStage === 7 || curStage === 16 || curStage === 22) && Math.random() < 0.7;
+      sd.ny.visible = !!sd.nyl && curStage !== 9;                            // nothing over the railway
+      if (sd.ny.visible) {
+        var nk = NYN++ % 10;                                                 // four strings of lights, a clear stretch, the greeting, a clear stretch: it can always be read
+        sd.nyl.visible = nk < 4 && !sd.lant.visible; sd.nyb.visible = nk === 7; if (nk > 4 && nk < 8) sd.lant.visible = sd.bunt.visible = false;
+        if (sd.nyb.visible || sd.nyl.visible) sd.bunt.visible = false;
+      }
       sd.stalls.visible = !isMosque && !isPolice && ((curStage === 1 && Math.random() < 0.95) || (curStage === 7 && Math.random() < 0.3));
       sd.awn.visible = sd.shop.visible = type === 'shops' ? Math.random() < 0.95 : type === 'apt' ? Math.random() < 0.5 : false;
       if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = sd.dove.visible = sd.straw.visible = sd.rebar.visible = false; }
       sd.awn.material = awnMats[(Math.random() * awnMats.length) | 0]; sd.shop.material = shopMats[pi];
       if (sd.shop.visible && h >= 5 && Math.random() < 0.55) { sd.sign.visible = true; sd.sign.material = stageSign(curStage, (Math.random() * st.signs.length) | 0); sd.sign.position.z = rnd(-3.2, 3.2); }
-      if (isPolice) { sd.awn.visible = sd.shop.visible = sd.sign.visible = sd.bunt.visible = sd.tree.visible = sd.flw.visible = sd.bin.visible = false; placeLife(sd); clearLife(sd); return; }
+      if (isPolice) { sd.awn.visible = sd.shop.visible = sd.sign.visible = sd.bunt.visible = sd.ny.visible = sd.tree.visible = sd.flw.visible = sd.bin.visible = false; placeLife(sd); clearLife(sd); return; }
       if (!isMosque && Math.random() < 0.45) { sd.plaque.visible = true; sd.plaque.material = stagePlaque(curStage, (Math.random() * st.streets.length) | 0); sd.plaque.position.z = (Math.random() < 0.5 ? -1 : 1) * 6.5; sd.plaque.position.y = Math.min(3.95, h - 0.7); }
       if (type === 'apt' && !sd.shop.visible) { sd.door.visible = true; sd.door.position.z = rnd(-1.5, 1.5); }                 // a block of flats has a street door
       sd.mos = isMosque; placeLife(sd);
       if (!isGas && !isMosque) stageLive(sd, type, h, low);
       if (isGas) {                                                          // the station takes the whole plot: no building, no shop front, nothing left on its pavement
-        sd.gas.visible = true; [sd.b, sd.roof, sd.gable, sd.door, sd.bal[13], sd.bal[18], sd.mosque, sd.police, sd.roofTop, sd.bunt, sd.lant, sd.stalls, sd.awn, sd.shop, sd.sign, sd.plaque, sd.bill, sd.vine, sd.tree, sd.tree2, sd.flw, sd.bin, sd.lamp].forEach(function (o) { o.visible = false; }); clearLife(sd);
+        sd.gas.visible = true; [sd.b, sd.roof, sd.gable, sd.door, sd.bal[13], sd.bal[18], sd.mosque, sd.police, sd.roofTop, sd.bunt, sd.lant, sd.ny, sd.stalls, sd.awn, sd.shop, sd.sign, sd.plaque, sd.bill, sd.vine, sd.tree, sd.tree2, sd.flw, sd.bin, sd.lamp].forEach(function (o) { o.visible = false; }); clearLife(sd);
       }
     }
     function dressTree(g, kinds, st) {                                                     // desert and Upper Egypt streets are lined with palms, the rest with a mix

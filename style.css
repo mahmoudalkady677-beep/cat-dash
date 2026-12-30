@@ -844,3 +844,6 @@ html[dir=rtl] #app .mrow .mtxt{text-align:right}html[dir=rtl] #app .mrow small{t
 #streetWait{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,8,0,.55)}#streetWait b{background:#fffaf0;color:#5a2a0c;border-radius:18px;padding:16px 22px;font-size:19px;box-shadow:0 5px 0 #e0a83e;max-width:84vw;text-align:center}
 .home-side.ad{left:8px;top:calc(47% - 70px);background:linear-gradient(#3ec96a,#1f9a46);box-shadow:0 4px 0 #11652c;font-size:15px}.home-side.ad b{display:block;font-size:20px;line-height:1.5}#screen-ad .ui-btn{width:100%;margin-top:10px}
 @media (orientation:landscape) and (max-height:520px){.home-side.ad{top:auto;bottom:calc(84px + var(--sab));left:calc(3vw + var(--sal))}}
+/* v259: in landscape the gold shop title sat on a gold sky: a dark edge keeps it readable */
+@media (orientation:landscape) and (max-height:600px){#screen-shop .shop-title{text-shadow:0 2px 0 #4a2a00,0 0 4px rgba(10,18,34,.95),0 0 12px rgba(10,18,34,.9),0 0 22px rgba(10,18,34,.8)}}
+@media (orientation:landscape) and (max-height:520px){body.ny .home-ar.l{margin-left:-16px}body.ny .home-ar.r{margin-right:-16px}}
