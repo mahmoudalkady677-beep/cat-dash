@@ -55,6 +55,19 @@
   var renderer;
   try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); }
   catch (e) { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false }); }      // a phone that is short of room can refuse the first request and accept a lighter one
+  // Very old phones only have the first WebGL. three.js reads the joints of a body with a WebGL2-only call there, so
+  // the hero, the dogs and the cats were not drawn at all. On those phones every body keeps its joints in one 32x32 picture read the old way.
+  if (!renderer.capabilities.isWebGL2) {
+    T.Material.prototype.extensions = { derivatives: true };      // (the brick joints and the fine stripes need it asked for by name there)
+    T.ShaderChunk.skinning_pars_vertex = T.ShaderChunk.skinning_pars_vertex.replace(/mat4 getBoneMatrix\([\s\S]*?return mat4\( v1, v2, v3, v4 \);\s*}/,
+      'vec4 boneRow( const in float j ) { return texture2D( boneTexture, ( vec2( mod( j, 32.0 ), floor( j / 32.0 ) ) + 0.5 ) / 32.0 ); }\n' +
+      'mat4 getBoneMatrix( const in float i ) { float j = i * 4.0; return mat4( boneRow( j ), boneRow( j + 1.0 ), boneRow( j + 2.0 ), boneRow( j + 3.0 ) ); }');
+    T.Skeleton.prototype.computeBoneTexture = function () {
+      var a = new Float32Array(32 * 32 * 4); a.set(this.boneMatrices);
+      var t = new T.DataTexture(a, 32, 32, T.RGBAFormat, T.FloatType); t.needsUpdate = true;
+      this.boneMatrices = a; this.boneTexture = t; return this;
+    };
+  }
   var HORIZON = 0xf6dcb8;                       // fog colour == sky colour at the horizon
   renderer.setClearColor(HORIZON);
   var scene = new T.Scene();
