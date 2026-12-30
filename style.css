@@ -531,6 +531,8 @@ html[data-lang=en] .lg-ar,#splash.en .lg-ar{display:none}
 #splash>div{position:absolute;pointer-events:none;opacity:0;transition:opacity .3s ease}
 #splash.go>div{opacity:1}
 /* leaving: first only the runners and the bar fade (street and logo stay put, they are the same on the next screen), then the scene opens: no double pictures */
+#splash>:is(.s-hero,.s-dog,.s-sh,.s-dsh){transition:opacity .3s}
+#splash:not(.on-h)>:is(.s-hero,.s-sh),#splash:not(.on-d0)>.d0,#splash:not(.on-d1)>.d1{opacity:0}      /* whoever has not arrived yet leaves no shadow behind */
 #splash.gone>:is(.s-hero,.s-cn,.s-dog,.s-sh,.s-dsh,.s-load){opacity:0;transition-duration:.2s}
 /* every loop below is a plain transform between keyframe pairs (no steps()): Safari then runs it outside the page's main thread, so it keeps moving while the game loads */
 .s-bg{inset:0;background:url(img/street.webp) 50% 40%/cover;transform-origin:50% 44%}

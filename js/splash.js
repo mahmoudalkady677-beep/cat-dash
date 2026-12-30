@@ -43,8 +43,8 @@
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
-  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/street.js', 'js/places.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0, down = 0, LATER = window.__later = ['js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js'], ALL = CODE.reduce(function (t, u) { return t + (SIZE[u] || 280); }, 0);
-  function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; l.onload = function () { down += SIZE[u] || 280; window.__sp(12 + 58 * down / ALL); }; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
+  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/street.js', 'js/places.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], down = 0, LATER = window.__later = ['js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js'], ALL = CODE.reduce(function (t, u) { return t + (SIZE[u] || 280); }, 0);
+  function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; l.onload = function () { down += SIZE[u] || 280; window.__sp(12 + 58 * down / ALL); }; document.head.appendChild(l); }); }   // the game itself is downloaded first of all
   /* The game's own files have all been tried: is it running? If a file was lost on the way, or the phone refused the graphics, the menu used to appear dead, with no scene and no hero.
      Now the page is loaded again by itself (twice at most), and after that it says so and offers a button. */
   var why = '';
@@ -77,12 +77,13 @@
       });
     }, 350);
   }
-  var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length, line = Promise.resolve();
+  var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), first = pics.filter(function (p) { return !/^(run|dog)-/.test(p); }), left = first.length, line = Promise.resolve();      // the street and the name are enough to start; the runner and the dogs join as they arrive, and never hold the game back on a weak connection
+  fetchCode(); var chase = [];                                          // he comes first, and the dogs after him
   pics.forEach(function (p) {
-    var im = new Image(), done = false; if (p === 'street') window.__street = im;   // the home screen uses the same street
-    function ok() { if (done) return; done = true; window.__sp(12 * (pics.length - left + 1) / pics.length); if (sp.parentNode) build(p, im); if (/^(run|dog)-/.test(p)) drop(im); if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
-    im.onerror = ok; im.onload = function () { if (++got === pics.length) fetchCode(); line = line.then(function () { return im.decode ? im.decode().then(ok, ok) : ok(); }); };   // one picture unpacked at a time: the iPhone never holds all the big sheets at once
-    im.src = 'img/' + p + '.webp';
+    var im = new Image(), done = false, own = first.indexOf(p) < 0; im.fetchPriority = own ? 'low' : 'high'; if (p === 'street') window.__street = im;   // the home screen uses the same street
+    function ok() { if (done) return; done = true; if (!own) window.__sp(12 * (first.length - left + 1) / first.length); if (sp.parentNode) { build(p, im); if (own) sp.classList.add(p.slice(0, 4) === 'dog-' ? 'on-d' + p.slice(4) : 'on-h'); } if (own) drop(im); if (p.slice(0, 4) === 'run-') { var c = chase; chase = null; c.forEach(function (f) { f(); }); } if (!own && !--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
+    im.onerror = ok; im.onload = function () { line = line.then(function () { return im.decode ? im.decode().then(ok, ok) : ok(); }); };   // one picture unpacked at a time: the iPhone never holds all the big sheets at once
+    function get() { im.src = 'img/' + p + '.webp'; } if (p.slice(0, 4) === 'dog-' && chase) chase.push(get); else get();
   });
   setTimeout(show, 6000);                       // very slow network: go on anyway
   function cue(n) {

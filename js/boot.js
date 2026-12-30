@@ -11,7 +11,20 @@
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   setTimeout(function () { hide(1); }, 24000);
 })();
-// offline + "Add to Home Screen" support, saved only after the game has opened so it never slows the first opening (skipped inside portal iframes / file://)
+// offline + "Add to Home Screen" support, saved once the street has arrived so it never slows the first opening (skipped inside portal iframes / file://)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {
-  (function (reg) { if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg); })(function () { (function go() { if (document.getElementById('splash')) { setTimeout(go, 500); return; } setTimeout(function () { navigator.serviceWorker.register('sw.js').then(function (r) { return r.update(); }).catch(function () {}); }, 1500); })(); });
+  /* Saved in two parts: first what the game needs to open and to be played, then the rest (the other heroes, their voices, the album), a little at a time.
+     Whatever was cut off goes on from where it stopped: after a while, when the internet is back, and on coming back to the game. */
+  var n = 0, at = 0, all = false, begun = false, asked = false, kept = false, sw = navigator.serviceWorker;
+  function save() {
+    if (all || Date.now() - at < 4000) return; at = Date.now();
+    sw.register('sw.js').then(function (r) { if (r.active) { r.active.postMessage('fill'); if (!asked) { asked = true; return r.update(); } } }).catch(function () {});
+    try { if (!kept && navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) { kept = true; navigator.storage.persist().catch(function () {}); } } catch (e) {}      // ask the phone not to throw the saved game away when it runs short of space
+  }
+  sw.addEventListener('message', function (e) { if (e.data === 'full') all = true; });
+  sw.addEventListener('controllerchange', function () { all = false; at = 0; save(); });
+  setInterval(function () { if (begun) save(); }, 20000);
+  window.addEventListener('online', function () { if (begun) save(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && begun) save(); });
+  (function (reg) { if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg); })(function () { (function go() { if (document.getElementById('splash')) { setTimeout(go, 500); return; } if (!window.__streetGot && ++n < 50) { setTimeout(go, 500); return; } begun = true; save(); })(); });
 }

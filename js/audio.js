@@ -453,17 +453,27 @@
     /* the people of the street: heard only beside their owner, softer than the hero and never over him */
     STREET_CLIPS: ['mother', 'boy_yes', 'boy_play', 'man_rain', 'man_dogs', 'ramses', 'lady_rain'],
     vclips: {}, _vRaw: {}, _vBusy: {},
-    loadVoices: function (dir) {
-      var self = this;
+    /* step 0: the few lines he may say on the first screens; 1: everything he and the street can say in a run; 2: the other heroes. A weak connection used to spend its first minute on voices nobody was about to hear */
+    _vAsk: {}, _vStep: -1, _vQ: [], _vN: 0,
+    loadVoices: function (dir, step) {
+      var self = this, h = this._vHero; this._vDir = dir; this._vStep = Math.max(this._vStep, step);
       this.VOICE_CLIPS.concat(this.STREET_CLIPS.map(function (k) { return 'st_' + k; })).forEach(function (k) {
-        try { fetch(dir + '/voice-' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._vRaw[k] = b; if (self._vWant(k)) self.voiceBuf(k); }).catch(function () {}); } catch (e) {}
+        if (self._vAsk[k]) return; var st = k.indexOf('st_') === 0, own = k.indexOf(h + '_') === 0 || k.indexOf('_' + h + '_') > 0;
+        if (self._vStep < 2 && !(own && (self._vStep > 0 || k.indexOf('ev') !== 0)) && !(st && self._vStep > 0)) return;
+        self._vAsk[k] = 1; self._vQ[own ? 'unshift' : 'push'](k);
       });
+      while (this._vN < 6 && this._vQ.length) this._vNext();
+    },
+    _vNext: function () {
+      var self = this, k = this._vQ.shift(); if (!k) return; this._vN++;
+      function end() { self._vN--; self._vNext(); }
+      try { fetch(this._vDir + '/voice-' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._vRaw[k] = b; if (self._vWant(k)) self.voiceBuf(k); }).catch(function () { self._vAsk[k] = 0; }).then(end); } catch (e) { this._vN--; }
     },
     /* only the lines of the hero who is running (and, once a run starts, the street) are kept unpacked in memory; another hero's are unpacked when he is tried on */
     _vHero: 'kid', _vStreet: false,
     _vWant: function (k) { return k.indexOf('st_') === 0 ? this._vStreet : k.indexOf(this._vHero + '_') === 0 || k.indexOf('_' + this._vHero + '_') > 0; },
     voicesFor: function (hero, street) {
-      if (hero) this._vHero = hero; if (street) this._vStreet = true;
+      if (hero && hero !== this._vHero) { this._vHero = hero; if (this._vDir) this.loadVoices(this._vDir, 0); } if (street) this._vStreet = true;
       for (var o in this.vclips) if (!this._vWant(o)) delete this.vclips[o];
       for (var k in this._vRaw) if (this._vWant(k)) this.voiceBuf(k);
     },

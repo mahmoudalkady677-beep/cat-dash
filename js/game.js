@@ -647,7 +647,8 @@
           });
         })();
       }).catch(function (e) { got -= mine; throw e; });
-    })).then(function () {                                             // run them in the listed order, a breath between each so the screen stays alive
+    })).then(function () { window.__streetGot = true; Sfx.loadVoices('sfx', 1);      // boot.js saves the game on the phone from here
+                                                                       // run them in the listed order, a breath between each so the screen stays alive
       return files.reduce(function (p, u, i) {
         return p.then(function () {
           return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = u; s.onload = function () { streetSay(76 + i * 2); ok(); }; s.onerror = function () { s.remove(); no(new Error(u)); }; document.body.appendChild(s); }).then(breathe);
@@ -3230,11 +3231,11 @@
       if (!G.prebuilt && (STREET.ready || HOME.splash)) {
         if (!world) { } else if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
           var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
-          if (!G.prebuilt && performance.now() - HOME.t0 < 3000) return;
+          if (!G.prebuilt && performance.now() - HOME.t0 < 1600) return;
         } else if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && (G.pbT = (G.pbT || 0) + raw) > 0.12) { G.pbT = 0; G.pbSkip = true; prebuildStep(); }
       }
       if (G.prebuilt && (G.fcT = (G.fcT || 0) - raw) < 0) G.fcT = Ent.freeCopies(upDone, function (t) { renderer.initTexture(t); }) ? 0.05 : 3;      // let go of copies the graphics chip already has
-      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 3000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; setTimeout(function () { HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); }      // a few finished frames first, then the loading scene may leave
+      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 1600) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; (function rest() { if (!STREET.ready && performance.now() - HOME.t0 < 90000) { setTimeout(rest, 1000); return; } setTimeout(function () { Sfx.loadVoices('sfx', 2); HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); })(); }      // a few finished frames first, then the loading scene may leave
     }
     sky.material.uniforms.time.value += dt;
     try { drawFrame(); GUARD.bad = 0; } catch (e) {                          // a picture that cannot be drawn: if that goes on, load again at the same place instead of standing still
@@ -3291,7 +3292,7 @@
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
   applySound();
-  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadMoves('sfx/moves.mp3'); Sfx.loadCats('sfx'); Sfx.loadVoices('sfx'); Sfx.loadScene('sfx');
+  Sfx.preload('sfx/sounds.mp3', 4); Sfx.loadMoves('sfx/moves.mp3'); Sfx.loadCats('sfx'); Sfx._vHero = curRunner(); Sfx.loadVoices('sfx', 0); Sfx.loadScene('sfx');
   GUARD.id = requestAnimationFrame(frame);
 
   /* test hook, only on the developer's own computer: on the live site nobody can reach the coins, the save or the game state through it */
