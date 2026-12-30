@@ -539,7 +539,7 @@
 
   /* ---------- UI plumbing ---------- */
   var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), board: $('screen-board'), gift: $('screen-gift'), album: $('screen-album'), record: $('screen-record') };
-  function showScreen(name) { for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); if (name !== null && name !== 'pause') { $('letters').classList.add('hidden'); $('scooterBar').classList.add('hidden'); } }
+  function showScreen(name) { if (name !== null) wedWarnOff(); for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); if (name !== null && name !== 'pause') { $('letters').classList.add('hidden'); $('scooterBar').classList.add('hidden'); } }
   var toastEl = $('toast');
   function buzz(ms) { try { if (save.vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function shareScore() {                   // "Challenge a Friend": best score + game link (share sheet, or copy to clipboard)
@@ -1181,7 +1181,7 @@
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
-    runForget();
+    runForget(); wedWarnOff();
     Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop();
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
     G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
@@ -1628,6 +1628,7 @@
   }
   function clearWeds() { wedSeen = 0; while (WEDS.length) { var w = WEDS.pop(); scene.remove(w.root); wedPool[w.side].push(w.root); } }
   var wedWarnT = 0, wedSeen = 0;
+  function wedWarnOff() { var el = $('wedWarn'); if (el) el.className = ''; }
   function wedWarn(side) {
     var el = $('wedWarn'); if (!el) return;
     el.className = ''; void el.offsetWidth; el.classList.add('show', side > 0 ? 'r' : 'l');
@@ -1815,7 +1816,7 @@
     var l = shuffled().filter(function (q) { return !used[q]; }); if (!l.length) return;
     if (G.stage === 6 && world.stage() === 6) mountWalk(aMount(), l[0], z); else if (Math.random() < 0.55) drive(trafficType(), l[0], z, 5 + Math.random() * 3); else addObs(Math.random() < 0.6 ? 'barrier' : 'pothole', l[0], z);
   }
-  function ownOf(k) { var W = Places.WAY[stageAt(G.dist - SPAWN_Z)], a = W && W[k].filter(function (t) { return Places.OB[t]; }); return a && a.length ? a[(Math.random() * a.length) | 0] : k ? 'barrier' : 'cart'; }
+  function ownOf(k) { var d = G.dist - SPAWN_Z, id = stageAt(d), W = stageAt(d - 8) === id && stageAt(d + 30) === id && Places.WAY[id], a = W && W[k].filter(function (t) { return Places.OB[t]; }); return a && a.length ? a[(Math.random() * a.length) | 0] : k ? 'barrier' : 'cart'; }
   function ownBig() { return ownOf(0); }
   function ownLow() { return ownOf(1); }
   function spawnPattern() {
@@ -2184,13 +2185,14 @@
      Your best run on this device takes its place among them, so you climb as you beat their numbers. */
   var boardTab = 'world';
   var RIVAL_NAMES = ['كريم', 'منة', 'يوسف', 'ليلى', 'عمر', 'نور', 'حسن', 'سلمى', 'مصطفى', 'هنا', 'أحمد', 'مريم', 'محمود', 'جنى', 'خالد', 'فرح', 'إسلام', 'ملك', 'عبدالله', 'رودينا', 'طارق', 'ياسمين', 'زياد', 'دنيا', 'مازن', 'آية', 'سيف', 'روان', 'بلال', 'هبة', 'ياسر', 'شهد', 'أدهم', 'رنا', 'علي', 'جودي', 'هاني', 'سارة', 'تامر', 'لجين', 'ماجد', 'أسماء', 'رامي', 'نادين', 'وليد', 'إيمان', 'فادي', 'بسمة', 'شريف', 'ميار'];
+  var RIVAL_EN = ['Karim', 'Menna', 'Youssef', 'Laila', 'Omar', 'Nour', 'Hassan', 'Salma', 'Mostafa', 'Hana', 'Ahmed', 'Mariam', 'Mahmoud', 'Gana', 'Khaled', 'Farah', 'Islam', 'Malak', 'Abdallah', 'Rodina', 'Tarek', 'Yasmine', 'Ziad', 'Donia', 'Mazen', 'Aya', 'Seif', 'Rawan', 'Belal', 'Heba', 'Yasser', 'Shahd', 'Adham', 'Rana', 'Ali', 'Joudy', 'Hany', 'Sara', 'Tamer', 'Logine', 'Maged', 'Asmaa', 'Ramy', 'Nadine', 'Walid', 'Iman', 'Fady', 'Basma', 'Sherif', 'Mayar'];      // the same players, written for the English screens
   function rivalRows() {
     /* the rivals look alive: their numbers drift a little every day (same for everyone, no server) and slowly climb over the months, so the order keeps shuffling */
     var day = Math.floor(Date.now() / 864e5), grow = 1 + Math.min(Math.max(day - 20806, 0), 120) * 0.001;
     function h(i, d) { var x = Math.sin(i * 127.1 + d * 311.7) * 43758.5453; return x - Math.floor(x); }
     var rows = RIVAL_NAMES.map(function (n, i) {
       var base = 2500 * Math.pow(0.915, i) + 30, s = Math.round(base * grow * (0.93 + h(i, day) * 0.14));
-      return { n: n, s: s, d: 900 + Math.round(s * 7.5), st: ORD[Math.min(ROUND - 1, Math.floor((900 + s * 7.5) / STAGE_LEN))], r: 1 };
+      return { n: L(n, RIVAL_EN[i]), s: s, d: 900 + Math.round(s * 7.5), st: ORD[Math.min(ROUND - 1, Math.floor((900 + s * 7.5) / STAGE_LEN))], r: 1 };
     }).sort(function (a, b) { return b.s - a.s; });
     var best = save.boardC[0], mine = best ? { n: save.nick || L('أنت', 'You'), s: best.s, d: best.d, st: best.st, me: 1 } : null;
     if (mine) { rows.push(mine); rows.sort(function (a, b) { return b.s - a.s || (a.me ? -1 : 1); }); }
