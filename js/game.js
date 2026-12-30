@@ -619,18 +619,22 @@
       var mine = 0;
       return fetch(u).then(function (r) {
         if (!r.ok) throw new Error(u + ' ' + r.status);
-        if (!r.body || !window.TextDecoder) return r.text();
-        var rd = r.body.getReader(), dec = new TextDecoder(), out = '';
+        if (!r.body) return r.arrayBuffer();
+        var rd = r.body.getReader();
         return (function more() {
           return rd.read().then(function (x) {
-            if (x.done) return out + dec.decode();
-            mine += x.value.length; got += x.value.length; out += dec.decode(x.value, { stream: true }); streetSay(Math.min(75, Math.round(75 * got / ALL)));
+            if (x.done) return;
+            mine += x.value.length; got += x.value.length; streetSay(Math.min(75, Math.round(75 * got / ALL)));
             return more();
           });
         })();
       }).catch(function (e) { got -= mine; throw e; });
-    })).then(function (texts) {                                        // run them in the listed order, a breath between each so the screen stays alive
-      return texts.reduce(function (p, t, i) { return p.then(function () { var s = document.createElement('script'); s.textContent = t + '\n//# sourceURL=' + files[i]; document.body.appendChild(s); streetSay(76 + i * 2); return breathe(); }); }, Promise.resolve());
+    })).then(function () {                                             // run them in the listed order, a breath between each so the screen stays alive
+      return files.reduce(function (p, u, i) {
+        return p.then(function () {
+          return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = u; s.onload = function () { streetSay(76 + i * 2); ok(); }; s.onerror = function () { s.remove(); no(new Error(u)); }; document.body.appendChild(s); }).then(breathe);
+        });
+      }, Promise.resolve());
     }).then(function () {
       world = Ent.createWorld(scene, renderer); airLife = Flora.air(scene); if (window.__cd) window.__cd.world = world; streetSay(80); return breathe();
     }).then(function () {
