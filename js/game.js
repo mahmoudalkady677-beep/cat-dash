@@ -1256,20 +1256,24 @@
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
   }
   function stopContinueCountdown() {}
-  /* ---------- reward ads: only inside an Android app that says it can show them (it opens the game with ?ads=1) ----------
-     The game asks by opening meowrun-ad://rewarded ; the app answers with a message: 'ad:earned' or 'ad:closed'. */
-  var ADS = { on: false, pending: null, COINS: 100, PER_DAY: 5 };
-  try { if (/[?&]ads=1(&|$)/.test(location.search)) sessionStorage.setItem('catdash.ads', '1'); ADS.on = sessionStorage.getItem('catdash.ads') === '1'; } catch (e) {}
-  function adsReady() { return ADS.on && navigator.onLine !== false; }
-  function adCoinsLeft() { var d = dayKey(new Date()); if (!save.adCoins || save.adCoins.day !== d) save.adCoins = { day: d, n: 0 }; return ADS.PER_DAY - save.adCoins.n; }
-  function adAsk(kind) { ADS.pending = kind; location.href = 'meowrun-ad://rewarded?kind=' + kind; }
+  /* ---------- reward ads: only inside the Android app that can show them ----------
+     That app opens a message channel to the game. The game sends 'ad:show'; the app answers 'ad:earned' or 'ad:closed'.
+     No channel (browser, older app, iPhone) means no ad buttons. */
+  var ADS = { port: null, pending: null, COINS: 100, PER_DAY: 5 };
   window.addEventListener('message', function (e) {
-    if (!ADS.pending || e.source === window || (e.origin && e.origin.indexOf('android-app://com.alkady.meowrun') !== 0)) return;
-    if (e.data !== 'ad:earned' && e.data !== 'ad:closed') return;
-    var kind = ADS.pending, won = e.data === 'ad:earned'; ADS.pending = null;
+    var p = e.ports && e.ports[0];
+    if (!p || e.source || !(e.origin === location.origin || !e.origin || e.origin.indexOf('android-app://com.alkady.meowrun') === 0)) return;
+    ADS.port = p; p.onmessage = function (m) { adReply(m.data); }; sideDots();
+  });
+  function adsReady() { return !!ADS.port && navigator.onLine !== false; }
+  function adCoinsLeft() { var d = dayKey(new Date()); if (!save.adCoins || save.adCoins.day !== d) save.adCoins = { day: d, n: 0 }; return ADS.PER_DAY - save.adCoins.n; }
+  function adAsk(kind) { if (!ADS.port) return; ADS.pending = kind; ADS.port.postMessage('ad:show'); }
+  function adReply(data) {
+    if (!ADS.pending || (data !== 'ad:earned' && data !== 'ad:closed')) return;
+    var kind = ADS.pending, won = data === 'ad:earned'; ADS.pending = null;
     if (kind === 'continue' && G.state === 'ad') { if (won) revive(); else endOffer(); }
     else if (kind === 'coins' && won && adCoinsLeft() > 0) { save.adCoins.n++; save.coins += ADS.COINS; persist(); Sfx.gift(); $('totalCoins').textContent = fmt(save.coins); toast('+' + ADS.COINS + L(' كوين', ' coins'), true); sideDots(); }
-  });
+  }
   function afterCaught() {
     if (!adsReady() || G.adUsed || G.trial) { showOver(); return; }
     G.state = 'ad'; G.adUsed = true; bankRun(); persist();
