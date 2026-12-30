@@ -14,7 +14,7 @@
   var rawSave = null;
   try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { rawSave = JSON.parse(raw); if (rawSave && typeof rawSave === 'object' && !Array.isArray(rawSave)) save = Object.assign(save, rawSave); else rawSave = null; } } catch (e) { rawSave = null; }
   // migrate older saves: new default cat, upgrade levels, permanent score multiplier
-  if (save.lang !== 'en' && save.lang !== 'ar') save.lang = 'ar';                                   // Arabic first, English on the toggle
+  if (save.lang !== 'en' && save.lang !== 'ar') save.lang = rawSave ? 'ar' : window.__lang || 'ar';      // first visit: the phone's language (i18n.js); English and Arabic on the toggle
   if (!Array.isArray(save.owned)) save.owned = ['tabby'];
   if (save.owned.indexOf('tabby') < 0) save.owned.push('tabby');
   if (!Array.isArray(save.ownedRunners)) save.ownedRunners = ['kid'];

@@ -65,7 +65,15 @@
     [/^← (.+)$/, function (m) { return '← ' + tr(m[1]); }]
   ];
   var lang = 'ar', NUM = /^[\d\s.,x×%+\-\/:]*$/;
-  try { var sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null'); if (sv && sv.lang === 'en') lang = 'en'; } catch (e) {}
+  /* A new player gets Arabic if the phone lists Arabic or is in Egypt, English otherwise. A player who has played before keeps what he had. */
+  var sv = null; try { sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null'); } catch (e) {}
+  if (sv) { if (sv.lang === 'en') lang = 'en'; }
+  else try {
+    var list = [].concat(navigator.languages && navigator.languages.length ? navigator.languages : navigator.language || []);
+    var egypt = false; try { egypt = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Africa/Cairo'; } catch (e) {}
+    if (list.length && !egypt && !list.some(function (l) { return /^ar\b/i.test(l); })) lang = 'en';
+  } catch (e) {}
+  window.__lang = lang;
 
   function tr(core) {
     if (AR.hasOwnProperty(core)) return AR[core];

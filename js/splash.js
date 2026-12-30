@@ -5,7 +5,7 @@
   'use strict';
   var sp = document.getElementById('splash'); if (!sp) return;
   var sv = {}; try { sv = JSON.parse(localStorage.getItem('catdash.v1') || 'null') || {}; } catch (e) {}
-  var EN = sv.lang === 'en', MUTED = !!sv.muted, FXOFF = MUTED || !!sv.fxOff, $ = function (id) { return document.getElementById(id); };
+  var EN = window.__lang === 'en', MUTED = !!sv.muted, FXOFF = MUTED || !!sv.fxOff, $ = function (id) { return document.getElementById(id); };
   try { Sfx.setMuted(FXOFF); Sfx.setLevels(typeof sv.volF === 'number' ? sv.volF : 70, typeof sv.volM === 'number' ? sv.volM : 70); Music.setMuted(MUTED || sv.music === false); } catch (e) {}
   var FW = { kid: 319, aria: 322, leo: 329, maya: 326, nova: 343, dash: 339 };          // width of one frame (every frame is 590 high, 8 x 3 frames in a sheet)
   var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 1800;                              // ms the scene stays on screen, counted from the moment everything in it is visible
