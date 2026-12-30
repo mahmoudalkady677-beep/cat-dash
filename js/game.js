@@ -2315,6 +2315,7 @@
   /* Arabic / English: the start-screen tagline, the rescue cinematic's captions and the hero's shout */
   function applyLang() {
     if (window.I18N) I18N.set(save.lang);
+    Sfx.voiceLang(save.lang === 'en');                                             // the hero speaks the language on the screen
     $('tagline').textContent = L('أنقذ قطتك واهرب بأقصى سرعة!', 'Rescue your cat and dash at top speed!');
     var en = save.lang === 'en'; bubble.say(L('هَوْ هَوْ!', 'WOOF!'), en); growlBubble.say(L('جررر!', 'GRRR!'), en);
     refreshMusicBtn(); refreshMissionUI(); if (typeof refreshSettings === 'function') refreshSettings();

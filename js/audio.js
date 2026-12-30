@@ -455,6 +455,13 @@
     vclips: {}, _vRaw: {}, _vBusy: {},
     /* step 0: the few lines he may say on the first screens; 1: everything he and the street can say in a run; 2: the other heroes. A weak connection used to spend its first minute on voices nobody was about to hear */
     _vAsk: {}, _vStep: -1, _vQ: [], _vN: 0,
+    /* English players hear the same characters speaking English (sfx/en/, same names). The street and the cry of pain are the same for everybody */
+    _en: false, _vGen: 0,
+    voiceLang: function (en) {
+      window.__enVoices = en; if (en === this._en) return; this._en = en;
+      this._vGen++; this.voiceStop(); this.vclips = {}; this._vRaw = {}; this._vBusy = {}; this._vAsk = {}; this._vQ = [];
+      if (this._vDir) this.loadVoices(this._vDir, 0);
+    },
     loadVoices: function (dir, step) {
       var self = this, h = this._vHero; this._vDir = dir; this._vStep = Math.max(this._vStep, step);
       this.VOICE_CLIPS.concat(this.STREET_CLIPS.map(function (k) { return 'st_' + k; })).forEach(function (k) {
@@ -466,8 +473,9 @@
     },
     _vNext: function () {
       var self = this, k = this._vQ.shift(); if (!k) return; this._vN++;
+      var gen = this._vGen, sub = this._en && k.indexOf('st_') !== 0 && k.indexOf('pain_') !== 0 ? '/en' : '';
       function end() { self._vN--; self._vNext(); }
-      try { fetch(this._vDir + '/voice-' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { self._vRaw[k] = b; if (self._vWant(k)) self.voiceBuf(k); }).catch(function () { self._vAsk[k] = 0; }).then(end); } catch (e) { this._vN--; }
+      try { fetch(this._vDir + sub + '/voice-' + k + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (gen !== self._vGen) return; self._vRaw[k] = b; if (self._vWant(k)) self.voiceBuf(k); }).catch(function () { if (gen === self._vGen) self._vAsk[k] = 0; }).then(end); } catch (e) { this._vN--; }
     },
     /* only the lines of the hero who is running (and, once a run starts, the street) are kept unpacked in memory; another hero's are unpacked when he is tried on */
     _vHero: 'kid', _vStreet: false,
@@ -482,7 +490,7 @@
       if (this.vclips[k]) return this.vclips[k];
       if (c && raw && !this._vBusy[k]) {
         this._vBusy[k] = true;
-        var ok = function (buf) { self.vclips[k] = buf; self._vBusy[k] = false; }, bad = function () { self._vBusy[k] = false; };
+        var gen = this._vGen, ok = function (buf) { if (gen !== self._vGen) return; self.vclips[k] = buf; self._vBusy[k] = false; }, bad = function () { self._vBusy[k] = false; };
         try { var pr = c.decodeAudioData(raw.slice(0), ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
       }
       return null;
@@ -828,7 +836,7 @@
         var len = Sfx.playVoice(key, this.RATE[hero] || 1);
         if (len) { this.stop(); this.duck(len + 0.2); return Math.max(2, len + 0.5); }
       }
-      if (muted || !this.ok()) return dur;
+      if (muted || !this.ok() || Sfx._en) return dur;                             // the written words are Arabic: an English player hears the recording or nothing
       this.init();
       try {
         speechSynthesis.cancel();

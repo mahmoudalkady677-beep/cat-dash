@@ -15,13 +15,14 @@
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {
   /* Saved in two parts: first what the game needs to open and to be played, then the rest (the other heroes, their voices, the album), a little at a time.
      Whatever was cut off goes on from where it stopped: after a while, when the internet is back, and on coming back to the game. */
-  var n = 0, at = 0, all = false, begun = false, asked = false, kept = false, sw = navigator.serviceWorker;
+  var n = 0, at = 0, all = false, part = 'fill', begun = false, asked = false, kept = false, sw = navigator.serviceWorker;
   function save() {
+    var want = window.__enVoices ? 'fill-en' : 'fill'; if (want !== part) { part = want; all = false; at = 0; }      // switched to English: its voices are saved too
     if (all || Date.now() - at < 4000) return; at = Date.now();
-    sw.register('sw.js').then(function (r) { if (r.active) { r.active.postMessage('fill'); if (!asked) { asked = true; return r.update(); } } }).catch(function () {});
+    sw.register('sw.js').then(function (r) { if (r.active) { r.active.postMessage(part); if (!asked) { asked = true; return r.update(); } } }).catch(function () {});
     try { if (!kept && navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) { kept = true; navigator.storage.persist().catch(function () {}); } } catch (e) {}      // ask the phone not to throw the saved game away when it runs short of space
   }
-  sw.addEventListener('message', function (e) { if (e.data === 'full') all = true; });
+  sw.addEventListener('message', function (e) { if (e.data === (part === 'fill' ? 'full' : 'full-en')) all = true; });
   sw.addEventListener('controllerchange', function () { all = false; at = 0; save(); });
   setInterval(function () { if (begun) save(); }, 20000);
   window.addEventListener('online', function () { if (begun) save(); });
