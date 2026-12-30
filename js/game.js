@@ -79,10 +79,9 @@
   scene.onBeforeRender = function () { Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
   await nap(80);
-  var world = Ent.createWorld(scene, renderer);
-  await nap(89);
+  var world = null;                               // the street is built after the start screen is up (see buildStreet)
   /* ---------- soft shadows under everything that stands on the ground, plus wind, birds and petals (flora.js) ---------- */
-  var SHD = Flora.shadows(scene), airLife = Flora.air(scene);
+  var SHD = Flora.shadows(scene), airLife = null;
   function groundLife(dt, speed) {
     Flora.time.value += dt; Flora.wind.value = 1 + WX.k * 1.6; airLife(dt, speed, atmN < 0.5 && world.stage() >= 0 && !(G.tunK > 0.3));
     SHD.begin((1 - 0.45 * Math.max(0, atmN)) * (1 - 0.6 * WX.k)); var i, j, segs = world.segs, z, flat = !FEAT.length;
@@ -563,7 +562,7 @@
     pickups.forEach(function (p) { releasePickup(p); }); pickups.length = 0;
     particles.clear(); dust.clear(); spray.clear();
     xings.forEach(function (x) { scene.remove(x.mesh); }); xings.length = 0;
-    FEAT.forEach(function (f) { scene.remove(f.mesh); }); FEAT.length = 0; world.setGround(null); G.ground = 0; G.hadFeat = true;
+    FEAT.forEach(function (f) { scene.remove(f.mesh); }); FEAT.length = 0; if (world) world.setGround(null); G.ground = 0; G.hadFeat = true;
   }
   /* ---------- opening cinematic: petting the cat on a street corner, dogs sneak up and bark,
      the cat goes into the carrier and the runner sprints off while the camera swings behind him ---------- */
@@ -602,7 +601,48 @@
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
-  function startRun(forceStory) { callsReset(); evReset(); Sfx.voiceStop(); winPreload(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
+  /* ---------- the street: fetched and built once the start screen is showing. A run asked for before that waits here, with a real percentage ---------- */
+  var STREET = { ready: false, wanted: null, pct: 0 };
+  function streetSay(p) {
+    STREET.pct = p; var el = $('streetWait'); if (!el) return;
+    el.querySelector('b').textContent = (save.lang === 'en' ? 'Getting the street ready… ' : 'بنجهّز الشارع… ') + p + '%';
+  }
+  function streetAsk(forceStory) {
+    STREET.wanted = { s: forceStory };
+    if ($('streetWait')) return;
+    var d = document.createElement('div'); d.id = 'streetWait'; d.dir = save.lang === 'en' ? 'ltr' : 'rtl'; d.innerHTML = '<b></b>'; document.body.appendChild(d); streetSay(STREET.pct);
+  }
+  function buildStreet() {
+    var files = (window.__later || []).slice(), breathe = function () { return new Promise(function (r) { setTimeout(r, 60); }); };
+    var got = 0, ALL = 6334474;                                       // bytes of the three figure files: the percentage counts what really arrived
+    Promise.all(files.map(function (u) {
+      var mine = 0;
+      return fetch(u).then(function (r) {
+        if (!r.ok) throw new Error(u + ' ' + r.status);
+        if (!r.body || !window.TextDecoder) return r.text();
+        var rd = r.body.getReader(), dec = new TextDecoder(), out = '';
+        return (function more() {
+          return rd.read().then(function (x) {
+            if (x.done) return out + dec.decode();
+            mine += x.value.length; got += x.value.length; out += dec.decode(x.value, { stream: true }); streetSay(Math.min(75, Math.round(75 * got / ALL)));
+            return more();
+          });
+        })();
+      }).catch(function (e) { got -= mine; throw e; });
+    })).then(function (texts) {                                        // run them in the listed order, a breath between each so the screen stays alive
+      return texts.reduce(function (p, t, i) { return p.then(function () { var s = document.createElement('script'); s.textContent = t + '\n//# sourceURL=' + files[i]; document.body.appendChild(s); streetSay(76 + i * 2); return breathe(); }); }, Promise.resolve());
+    }).then(function () {
+      world = Ent.createWorld(scene, renderer); airLife = Flora.air(scene); if (window.__cd) window.__cd.world = world; streetSay(80); return breathe();
+    }).then(function () {
+      warmShaders(); STREET.ready = true; streetSay(100);
+      var w = STREET.wanted, el = $('streetWait'); STREET.wanted = null; if (el) el.remove();
+      if (w && (G.state === 'menu' || G.state === 'over')) startRun(w.s);
+    }).catch(function (e) {                                                        // a file was lost on the way: try again in a moment
+      console.error(e); if (!world) setTimeout(buildStreet, 3000);
+    });
+  }
+  (function soon() { if (document.getElementById('splash') || !window.__gameUp) setTimeout(soon, 200); else setTimeout(buildStreet, 400); })();
+  function startRun(forceStory) { if (!STREET.ready) { streetAsk(forceStory); return; } callsReset(); evReset(); Sfx.voiceStop(); winPreload(); Sfx.voicesFor(curRunner(), true); Sfx.loadChants('sfx');                             // the stadium crowds (the two biggest sounds) are fetched while he runs: the stadium is minutes away
    
     if (forceStory !== false) { startStory(); return; }
     Sfx.init(); Sfx.resume();
@@ -1112,7 +1152,7 @@
     if (GUARD) runForget(); if ($('runBack')) $('runBack').classList.add('hidden');
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; Music.stop(); hideStory(); runner.cat.visible = true; setCatHeld(false); $('skipHint').classList.add('hidden'); G.state = 'menu'; menuMusic(); G.speed = 0; HOME.warm = 3; P.x = 0; P.lane = 0; P.y = 0; P.magnet = P.sneakers = P.dbl = 0; P.shield = false; P.invuln = 0;
     runner.root.visible = true; runner.root.rotation.set(0, 0, 0); dogs.forEach(function (d) { d.root.visible = false; });
-    if (world.stage() !== 0) world.setStage(0, true); if ($('stageBan')) $('stageBan').classList.remove('show');
+    if (world && world.stage() !== 0) world.setStage(0, true); if ($('stageBan')) $('stageBan').classList.remove('show');
     refreshSkinUI(); showScreen('start');
   }
   function gameOver() {
@@ -3039,6 +3079,7 @@
     else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { if (G.state === 'paused' && G.cdT > 0) tickCountdown(dt); G.speed = 0; if (G.state === 'over') updateSafeCat(dt, CLK); }
     if (G.state === 'menu') { G.t += dt; }
     var ws = (G.state === 'playing' || G.state === 'intro' || G.state === 'menu' || G.state === 'dying') ? G.speed : 0;
+    if (!world) { particles.update(dt, 0); updateVisuals(dt); updateHeroSay(dt); layoutCamera(dt); return; }      // only the start screen exists yet
     updateWeather(dt); updateAtmosphere(dt);
     world.update(dt, ws); groundLife(dt, ws);
     world.updateLife(dt, CLK, G.state === 'playing' && G.speed > 10, G.dogTimer > 0);
@@ -3107,7 +3148,7 @@
     $('hud').classList.remove('hidden'); pause();
     var bx = $('runBack'); if (bx) { bx.querySelector('b').textContent = L('رجّعناك لمكانك! كمّل من هنا', 'You are back where you were!'); bx.lastElementChild.textContent = /^cat-dash-beta\./.test(location.hostname) ? '' : 'm' + r.d + ' ' + r.st + ' ' + String(r.why || '').slice(0, 420); bx.classList.remove('hidden'); }
   }
-  (function wait() { if (document.getElementById('splash') || !G.prebuilt && performance.now() < 30000) setTimeout(wait, 400); else runBack(); })();
+  (function wait() { if (document.getElementById('splash') || !STREET.ready || !G.prebuilt && performance.now() < 30000) setTimeout(wait, 400); else runBack(); })();
   canvas.addEventListener('webglcontextrestored', function () { GUARD.lost = false; if (Ent.freed) { GUARD.lost = true; guardReload(); } });      // the phone took the graphics chip away and gave it back: load everything again
   window.__gameBusy = true;
   function frame(now) {
@@ -3145,8 +3186,8 @@
         } else { Q.slow = 0; if (at > 0 && Q.up <= 0 && !(Q.no && G.state === 'playing')) { Q.trial = 2; Q.ms = qms; Q.from = at; setPr(lv[at - 1]); } }
       }
       try { step(dt); } catch (e) { guardNote((e && (e.message + ' @' + String(e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:\/\/[^\/]+\//g, ''))) || e); }      // one bad moment must not stop the whole game
-      if (!G.prebuilt) {
-        if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
+      if (!G.prebuilt && (world || HOME.splash)) {
+        if (!world) { } else if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
           var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
           if (!G.prebuilt && performance.now() - HOME.t0 < 3000) return;
         } else if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && (G.pbT = (G.pbT || 0) + raw) > 0.12) { G.pbT = 0; G.pbSkip = true; prebuildStep(); }
@@ -3202,8 +3243,6 @@
     } catch (e) {}
   }
   await nap(92);
-  warmShaders();
-  await nap(97);
   goMenu(); applyLang(); if (!save.ageDone || !save.nick) showAgeGate();
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
