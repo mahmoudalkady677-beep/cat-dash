@@ -612,6 +612,19 @@
     if ($('streetWait')) return;
     var d = document.createElement('div'); d.id = 'streetWait'; d.dir = save.lang === 'en' ? 'ltr' : 'rtl'; d.innerHTML = '<b></b>'; document.body.appendChild(d); streetSay(STREET.pct);
   }
+  function steps(g, from, to) {                                      // runs a long piece of building a little at a time, so the start screen never stands still
+    return new Promise(function (ok, no) {
+      var n = 0, end = performance.now();
+      (function go() {
+        try {
+          var t = performance.now(), r, turn = STREET.wanted ? 90 : Math.max(24, Math.min(90, t - end));      // on a slow phone the building gets as much time as the drawing
+          do { r = g.next(); n++; } while (!r.done && performance.now() - t < turn);
+          if (r.done) { ok(r.value); return; }
+          streetSay(Math.round(from + (to - from) * (1 - Math.exp(-n / 60)))); end = performance.now(); setTimeout(go, 8);
+        } catch (e) { no(e); }
+      })();
+    });
+  }
   function buildStreet() {
     var files = (window.__later || []).slice(), breathe = function () { return new Promise(function (r) { setTimeout(r, 60); }); };
     var got = 0, ALL = 6334474;                                       // bytes of the three figure files: the percentage counts what really arrived
@@ -636,13 +649,15 @@
         });
       }, Promise.resolve());
     }).then(function () {
-      world = Ent.createWorld(scene, renderer); airLife = Flora.air(scene); if (window.__cd) window.__cd.world = world; streetSay(80); return breathe();
-    }).then(function () {
-      warmShaders(); STREET.ready = true; streetSay(100);
+      return steps(Ent.createWorld(scene, renderer), 80, 92);
+    }).then(function (w) {
+      world = w; airLife = Flora.air(scene); if (window.__cd) window.__cd.world = world; streetSay(92); return breathe();
+    }).then(function () { return steps(warmShaders(), 92, 99); }).then(function () {
+      STREET.ready = true; streetSay(100);
       var w = STREET.wanted, el = $('streetWait'); STREET.wanted = null; if (el) el.remove();
       if (w && (G.state === 'menu' || G.state === 'over')) startRun(w.s);
     }).catch(function (e) {                                                        // a file was lost on the way: try again in a moment
-      console.error(e); if (!world) setTimeout(buildStreet, 3000);
+      console.error(e); STREET.tries = (STREET.tries || 0) + 1; if (!world) setTimeout(buildStreet, Math.min(60000, 3000 * STREET.tries * STREET.tries));      // 3 s, 12 s, 27 s ... never a storm of downloads
     });
   }
   (function soon() { if (document.getElementById('splash') || !window.__gameUp) setTimeout(soon, 200); else setTimeout(buildStreet, 400); })();
@@ -3190,7 +3205,7 @@
         } else { Q.slow = 0; if (at > 0 && Q.up <= 0 && !(Q.no && G.state === 'playing')) { Q.trial = 2; Q.ms = qms; Q.from = at; setPr(lv[at - 1]); } }
       }
       try { step(dt); } catch (e) { guardNote((e && (e.message + ' @' + String(e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:\/\/[^\/]+\//g, ''))) || e); }      // one bad moment must not stop the whole game
-      if (!G.prebuilt && (world || HOME.splash)) {
+      if (!G.prebuilt && (STREET.ready || HOME.splash)) {
         if (!world) { } else if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
           var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
           if (!G.prebuilt && performance.now() - HOME.t0 < 3000) return;
@@ -3228,22 +3243,25 @@
       });
     });
   }
-  function warmShaders() {
+  function* warmShaders() {
     try {
       if (!WX.bolt) makeBolt(); buildStory();
       var hid = [];
-      var tmp = [];
+      var tmp = [], jobs = [];
       ['crate', 'barrier', 'sign', 'laundry', 'cart', 'van', 'taxi', 'ambu', 'cop', 'tuktuk', 'truck', 'ambulance', 'fire', 'accident', 'karo', 'buffalo', 'tractor', 'hay', 'balls', 'train', 'loco', 'ramp', 'crossing', 'bags', 'licorice', 'sugarcane', 'pothole', 'zaffa', 'moto', 'island', 'boatcar', 'horse', 'camelw'].forEach(function (k, i) {   // obstacles are built lazily: compile one of each now, not mid-run
-        try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {}
+        jobs.push(function () { try { var o = Ent.createObstacle(k); o.mesh.position.set(0, 0, -30 - i * 8); scene.add(o.mesh); tmp.push(o.mesh); } catch (e) {} });
       });
+      for (var jb = 0; jb < jobs.length; jb++) { yield; jobs[jb](); }
+      yield;
       ['hover', 'magnet', 'sneakers', 'double', 'shield', 'tuna'].forEach(function (k, i) { try { var g = k === 'tuna' ? Ent.createTuna() : Ent.createPower(k).root; g.position.set(0, 1, -20 - i * 3); scene.add(g); tmp.push(g); } catch (e) {} });      // gifts too: the first scooter (140 m into every run) used to stop the picture for a moment
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
       Object.keys(Ent.fieldMats || {}).forEach(function (k) { var q = new T.Mesh(new T.PlaneGeometry(1, 1), Ent.fieldMats[k]); scene.add(q); tmp.push(q); });      // fields, sand and both seas
       scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
       renderer.compile(scene, camera);
-      upTex(scene);                                                               // upload every texture now, so none is first sent to the GPU mid-run
       for (var i = 0; i < hid.length; i++) hid[i].visible = false;
+      var all = []; scene.traverse(function (o) { if (o.material) all.push(o); });
       for (var j = 0; j < tmp.length; j++) scene.remove(tmp[j]);
+      for (var u = 0; u < all.length; u++) { if (u % 8 === 0) yield; upTex({ traverse: function (fn) { fn(all[u]); } }); }      // upload every texture now, so none is first sent to the GPU mid-run
     } catch (e) {}
   }
   await nap(92);

@@ -13,5 +13,5 @@
 })();
 // offline + "Add to Home Screen" support, saved only after the game has opened so it never slows the first opening (skipped inside portal iframes / file://)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {
-  (function (reg) { if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg); })(function () { (function go() { if (document.getElementById('splash')) { setTimeout(go, 500); return; } setTimeout(function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }, 1500); })(); });
+  (function (reg) { if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg); })(function () { (function go() { if (document.getElementById('splash')) { setTimeout(go, 500); return; } setTimeout(function () { navigator.serviceWorker.register('sw.js').then(function (r) { return r.update(); }).catch(function () {}); }, 1500); })(); });
 }
