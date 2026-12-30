@@ -8,7 +8,7 @@
   var EN = sv.lang === 'en', MUTED = !!sv.muted, FXOFF = MUTED || !!sv.fxOff, $ = function (id) { return document.getElementById(id); };
   try { Sfx.setMuted(FXOFF); Sfx.setLevels(typeof sv.volF === 'number' ? sv.volF : 70, typeof sv.volM === 'number' ? sv.volM : 70); Music.setMuted(MUTED || sv.music === false); } catch (e) {}
   var FW = { kid: 319, aria: 322, leo: 329, maya: 326, nova: 343, dash: 339 };          // width of one frame (every frame is 590 high, 8 x 3 frames in a sheet)
-  var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 3400;                              // ms the scene stays on screen, counted from the moment everything in it is visible
+  var HID = FW[sv.runner] ? sv.runner : 'kid', MIN = 1800;                              // ms the scene stays on screen, counted from the moment everything in it is visible
   if (EN) { sp.dir = 'ltr'; sp.className = 'en'; $('spTxt').textContent = 'Loading'; $('spTip').textContent = 'The cat is ready… let’s run!'; }
   var he = $('spHero'); he.style.setProperty('--fw', FW[HID]);
   /* builds a flipbook out of a loaded picture sheet. seq = order of the frames; every frame gets the same animation, each one starting a slot later.
@@ -30,13 +30,21 @@
     if (p === 'run-' + HID) window.__flip(he, im, 8, 3, upTo(24), 0.5333);
     else if (p.slice(0, 4) === 'dog-') window.__flip(sp.querySelector('.s-dog.d' + p.slice(4)), im, 6, 4, upTo(24), 0.4, null, +p.slice(4) * 0.17);
   }
-  var strip = '', n; for (n = 0; n <= 24; n++) strip += n * 4 + '%<br>'; $('spPct').firstChild.innerHTML = strip;   // the number is a moving strip, so it can never disagree with the bar
+  /* a real progress number: it moves only when something has really arrived (pictures, then each game file by its size) or been built (game.js) */
+  var pct = 0;
+  window.__sp = function (p) {
+    p = Math.max(pct, Math.min(100, Math.round(p))); pct = p; if (!sp || !sp.parentNode) return;
+    var x = 'translateX(calc(var(--s) * ' + (100 - p) + '%))', u = sp.querySelector('.s-bar u i'), b = sp.querySelector('.s-bar b');
+    u.style.transform = b.style.transform = x; $('spPct').firstChild.textContent = p + '%';
+  };
+  window.__sp(1);
+  var SIZE = { 'lib/three.min.js': 165, 'js/flora.js': 8, 'js/heroes.js': 6, 'js/beasts.js': 550, 'js/figures.js': 4, 'js/figs-road.js': 1080, 'js/figs-life.js': 690, 'js/figs-things.js': 1180, 'js/street.js': 20, 'js/entities.js': 170, 'js/game.js': 100, 'js/boot.js': 2 };
   window.__spHoldUntil = Date.now() + 20000;
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
-  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js', 'js/street.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0;
-  function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
+  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js', 'js/street.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0, down = 0, ALL = CODE.reduce(function (t, u) { return t + (SIZE[u] || 280); }, 0);
+  function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; l.onload = function () { down += SIZE[u] || 280; window.__sp(12 + 58 * down / ALL); }; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
   /* The game's own files have all been tried: is it running? If a file was lost on the way, or the phone refused the graphics, the menu used to appear dead, with no scene and no hero.
      Now the page is loaded again by itself (twice at most), and after that it says so and offers a button. */
   var why = '';
@@ -54,20 +62,25 @@
     add('div', why || 'unknown', { fontSize: '11px', opacity: '.6', marginTop: '12px', direction: 'ltr', wordBreak: 'break-word' });
     sp.appendChild(d);
   }
+  function wait() {                             // game.js builds the street in steps, so wait until it says it is up (or that it failed)
+    if (window.__gameUp) return check();
+    if (window.__gameFail) { why = why || window.__gameFail; return check(); }
+    setTimeout(wait, 250);
+  }
   function show() {
     if (on) return; on = true; sp.classList.add('go'); if (!sv.nick) window.__sit = ['sit-kid', 'sit-cat'].map(function (n) { var w = new Image(); w.fetchPriority = 'low'; w.src = 'img/' + n + '.webp'; return w; }); t0 = performance.now(); window.__spHoldUntil = Date.now() + MIN; loop();
     setTimeout(function () {
       window.addEventListener('error', function (ev) { if (ev.message && !why) why = String(ev.message).slice(0, 90) + ' ' + String(ev.filename || '').split('/').pop() + ':' + (ev.lineno || 0); });
       CODE.forEach(function (u, i) {
         var e = document.createElement('script'), last = i === CODE.length - 1; e.src = u; e.async = false;
-        e.onerror = function () { why = 'file ' + u; if (last) check(); }; if (last) e.onload = check; document.body.appendChild(e);
+        e.onerror = function () { why = 'file ' + u; if (last) wait(); }; e.onload = function () { if (i < CODE.length - 2) window.__sp(70 + 8 * (i + 1) / (CODE.length - 2)); if (last) wait(); }; document.body.appendChild(e);
       });
     }, 350);
   }
   var pics = ['street', 'logo', 'dog-0', 'dog-1', 'run-' + HID].concat(EN ? [] : ['logo-ar']), left = pics.length, line = Promise.resolve();
   pics.forEach(function (p) {
     var im = new Image(), done = false; if (p === 'street') window.__street = im;   // the home screen uses the same street
-    function ok() { if (done) return; done = true; if (sp.parentNode) build(p, im); if (/^(run|dog)-/.test(p)) drop(im); if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
+    function ok() { if (done) return; done = true; window.__sp(12 * (pics.length - left + 1) / pics.length); if (sp.parentNode) build(p, im); if (/^(run|dog)-/.test(p)) drop(im); if (!--left) setTimeout(function () { requestAnimationFrame(show); }, 120); }
     im.onerror = ok; im.onload = function () { if (++got === pics.length) fetchCode(); line = line.then(function () { return im.decode ? im.decode().then(ok, ok) : ok(); }); };   // one picture unpacked at a time: the iPhone never holds all the big sheets at once
     im.src = 'img/' + p + '.webp';
   });

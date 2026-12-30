@@ -571,7 +571,6 @@ html[data-lang=en] .lg-ar,#splash.en .lg-ar{display:none}
 .s-sh{left:50%;bottom:calc(var(--foot) - var(--hh)*.03);width:calc(var(--hh)*.62);height:calc(var(--hh)*.1);margin-left:calc(var(--hh)*-.31)}
 .go .s-sh{animation:sSh .28s ease-in-out infinite alternate}
 @keyframes sSh{to{transform:scale(.86)}}
-@keyframes sPct{0.00%,1.91%{transform:translateY(0%)}1.92%,3.87%{transform:translateY(-4%)}3.88%,5.88%{transform:translateY(-8%)}5.89%,7.94%{transform:translateY(-12%)}7.95%,10.06%{transform:translateY(-16%)}10.07%,12.25%{transform:translateY(-20%)}12.26%,14.50%{transform:translateY(-24%)}14.51%,16.82%{transform:translateY(-28%)}16.83%,19.23%{transform:translateY(-32%)}19.24%,21.72%{transform:translateY(-36%)}21.73%,24.31%{transform:translateY(-40%)}24.32%,27.02%{transform:translateY(-44%)}27.03%,29.85%{transform:translateY(-48%)}29.86%,32.82%{transform:translateY(-52%)}32.83%,35.96%{transform:translateY(-56%)}35.97%,39.30%{transform:translateY(-60%)}39.31%,42.87%{transform:translateY(-64%)}42.88%,46.74%{transform:translateY(-68%)}46.75%,50.97%{transform:translateY(-72%)}50.98%,55.70%{transform:translateY(-76%)}55.71%,61.13%{transform:translateY(-80%)}61.14%,67.67%{transform:translateY(-84%)}67.68%,76.41%{transform:translateY(-88%)}76.42%,99.99%{transform:translateY(-92%)}100%{transform:translateY(-96%)}}
 /* one logo on all three opening screens: the Arabic name big on top, the English one under it (alone and bigger in English) */
 .s-logo,.home-logo,.ag-logo{display:flex;flex-direction:column;align-items:center}
 .s-logo img,.home-logo img,.ag-logo img{display:block;height:auto;width:min(42vw,164px,20svh);margin:-3px 0 0}
@@ -582,12 +581,12 @@ html[data-lang=en] .lg-ar,#splash.en .lg-ar{display:none}
 #spTip{margin:9px 0 0;text-align:center;color:#fff;font:400 21px/1.2 Lalezar,Lilita,Cairo,sans-serif;text-shadow:0 2px 3px rgba(0,0,0,.7)}
 .s-txt{display:flex;justify-content:space-between;font:900 17px/26px Cairo,Tahoma,Arial,sans-serif;text-shadow:0 2px 3px rgba(0,0,0,.7);margin-bottom:5px;font-variant-numeric:tabular-nums}
 #spPct{height:26px;overflow:hidden}#spPct i{display:block;font-style:normal;text-align:left}#splash.en #spPct i{text-align:right}
-.go #spPct i{animation:sPct 8s linear both}
+
 .s-bar{position:relative;height:20px;--s:1}#splash.en .s-bar{--s:-1}
 .s-bar u{position:absolute;inset:0;overflow:hidden;border-radius:12px;border:3px solid #fff;background:rgba(0,0,0,.6)}
 .s-bar u i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(#ffe06a,#ff9d1c);transform:translateX(calc(var(--s)*100%))}
-.go .s-bar u i{animation:sFill 8s linear both}
-.s-bar b{position:absolute;inset:0}.go .s-bar b{animation:sPaw 8s linear both}
+.s-bar u i{transition:transform .5s linear}
+.s-bar b{position:absolute;inset:0}.s-bar b{transform:translateX(calc(var(--s)*100%));transition:transform .5s linear}
 .s-bar b svg{position:absolute;top:-9px;right:-19px;width:38px;height:38px;padding:8px;border-radius:50%;background:#fff;fill:#e5601d;box-shadow:0 3px 6px rgba(0,0,0,.4)}
 #splash.en .s-bar b svg{right:auto;left:-19px}
 @keyframes sFill{0%{transform:translateX(calc(var(--s)*100.00%))}6.25%{transform:translateX(calc(var(--s)*87.29%))}12.5%{transform:translateX(calc(var(--s)*75.56%))}18.75%{transform:translateX(calc(var(--s)*64.80%))}25%{transform:translateX(calc(var(--s)*54.98%))}31.25%{transform:translateX(calc(var(--s)*46.10%))}37.5%{transform:translateX(calc(var(--s)*38.14%))}43.75%{transform:translateX(calc(var(--s)*31.07%))}50%{transform:translateX(calc(var(--s)*24.89%))}56.25%{transform:translateX(calc(var(--s)*19.57%))}62.5%{transform:translateX(calc(var(--s)*15.10%))}68.75%{transform:translateX(calc(var(--s)*11.43%))}75%{transform:translateX(calc(var(--s)*8.55%))}81.25%{transform:translateX(calc(var(--s)*6.41%))}87.5%{transform:translateX(calc(var(--s)*4.99%))}93.75%{transform:translateX(calc(var(--s)*4.22%))}100%{transform:translateX(calc(var(--s)*4.00%))}}

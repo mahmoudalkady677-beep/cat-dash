@@ -1,6 +1,7 @@
 /* Cat Dash: Street Escape - game.js : state machine, input, spawner, collisions, HUD. */
-(function () {
+(async function () {
   'use strict';
+  var nap = function (p) { if (window.__sp) window.__sp(p); return new Promise(function (r) { setTimeout(r, 40); }); };   // let the loading screen draw between the heavy steps
   var T = THREE, Ent = window.Ent, Sfx = window.Sfx, Music = window.Music;
   var LANE = Ent.LANE, SPAWN_Z = -95, GRAV = 31, JUMP_V = 12.6, JUMP_V_HI = 18.6;   // an easy, floating jump: 0.81 s in the air, 2.55 m high.   // Super Sneakers: a really high jump (about 5.5 m, over cars and trucks)
  
@@ -77,7 +78,9 @@
   scene.add(Ent.coinInstanced()); scene.updateMatrixWorld = function (f) { if (world) hideBehind(); T.Scene.prototype.updateMatrixWorld.call(this, f); };      // before the positions are worked out: a pavement coming back into view must never be drawn with old ones
   scene.onBeforeRender = function () { Ent.syncCoins(scene); if (world) world.syncSmall(); };   // one draw call for every coin on the road
   var sky = Ent.createSky(scene, HORIZON);
+  await nap(80);
   var world = Ent.createWorld(scene, renderer);
+  await nap(89);
   /* ---------- soft shadows under everything that stands on the ground, plus wind, birds and petals (flora.js) ---------- */
   var SHD = Flora.shadows(scene), airLife = Flora.air(scene);
   function groundLife(dt, speed) {
@@ -3145,11 +3148,11 @@
       if (!G.prebuilt) {
         if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
           var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
-          if (!G.prebuilt && performance.now() - HOME.t0 < 9000) return;
+          if (!G.prebuilt && performance.now() - HOME.t0 < 3000) return;
         } else if ((G.state === 'menu' || G.state === 'intro' || G.state === 'over') && (G.pbT = (G.pbT || 0) + raw) > 0.12) { G.pbT = 0; G.pbSkip = true; prebuildStep(); }
       }
       if (G.prebuilt && (G.fcT = (G.fcT || 0) - raw) < 0) G.fcT = Ent.freeCopies(upDone, function (t) { renderer.initTexture(t); }) ? 0.05 : 3;      // let go of copies the graphics chip already has
-      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 9000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; setTimeout(function () { HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); }      // a few finished frames first, then the loading scene may leave
+      if (HOME.splash && (G.prebuilt || performance.now() - HOME.t0 > 3000) && ++HOME.drawn > 6) { HOME.splash = false; window.__gameBusy = false; setTimeout(function () { HeroBody.loadAll(Ent.RUNNERS.map(function (r) { return r.id; })); }, 1800); }      // a few finished frames first, then the loading scene may leave
     }
     sky.material.uniforms.time.value += dt;
     try { drawFrame(); GUARD.bad = 0; } catch (e) {                          // a picture that cannot be drawn: if that goes on, load again at the same place instead of standing still
@@ -3198,7 +3201,9 @@
       for (var j = 0; j < tmp.length; j++) scene.remove(tmp[j]);
     } catch (e) {}
   }
+  await nap(92);
   warmShaders();
+  await nap(97);
   goMenu(); applyLang(); if (!save.ageDone || !save.nick) showAgeGate();
   ['touchend', 'pointerup', 'click'].forEach(function (n) { document.addEventListener(n, function () { Voice.unlock(); Sfx.init(); Sfx.resume(); if (!Music.on) menuMusic(); }, { capture: true, passive: true }); });
   Voice.init();
@@ -3220,4 +3225,4 @@
     wedding: function (side, z) { return spawnWedding(side, z); }, BKR: BKR, putRoad: putRoad, ROADS: ROADS, moto: moto, WX: WX, strike: strike, herd: function (z) { return herd(z); }, crossing: function (z) { return crossing(z); }, xings: function () { return xings; }, startStorm: startStorm, obstaclesRef: function () { return obstacles; }, catLove: catLove, petCat: petCat, catHit: catHit, HEARTS: HEARTS, skipIntro: skipIntro, IN: IN, HV: HV, TUT: TUT, summon: summonScooter, showRecord: showRecord, openLegal: openLegal, applyLang: applyLang,  SAFE: SAFE, info: renderer.info, clear: clearEntities, gameOver: gameOver, showOver: showOver
   };
   window.__gameUp = true;                       // the whole game has started (splash.js watches for this)
-})();
+})().catch(function (e) { window.__gameFail = String(e && e.message || e); console.error(e); });
