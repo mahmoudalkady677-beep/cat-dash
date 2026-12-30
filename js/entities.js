@@ -2253,13 +2253,13 @@
     { pals: [19, 20, 21, 22, 23], house: 0.75, shops: 0.25, field: 0.86, flat: 0.95, tall: false, ground: 0xd9b878, pad: 0xe9d9b0, crop: 'sand', fieldSide: 0, wet: 1,
       signs: ['بيت النوبة', 'كركديه مثلج', 'خرز ومشغولات', 'حنة نوبية', 'فلوكة الغروب', 'بهارات الجنوب'],
       streets: ['غرب سهيل', 'سكة المراكب', 'حارة النيل', 'طريق الجزيرة'] },
-    { pals: [0, 1, 2, 5, 9], house: 0.05, shops: 0.5, field: 0.86, flat: 0.3, tall: true, ground: 0x36bcc4, pad: 0xf4ead2, crop: 'desert', wet: 1,
+    { pals: [0, 1, 2, 5, 9], house: 0.05, shops: 0.5, field: 0.86, flat: 0.3, tall: true, ground: 0x2c9fc0, pad: 0xf4ead2, crop: 'desert', wet: 1,
       signs: ['رحلات بحرية', 'غطس وسنوركل', 'مايوهات وشماسي', 'أسماك البحر الأحمر', 'عصير جوافة', 'هدايا المرجان'],
       streets: ['طريق البحر', 'ممشى الغردقة', 'شارع الشيراتون', 'سكة المرسى'] },
     { pals: [13, 15, 16], house: 0.6, shops: 0.4, field: 1, flat: 0.9, tall: false, ground: 0xb98a68, pad: 0xd9c4a0, crop: 'desert',
       signs: ['شاي بدوي', 'أعشاب الجبل', 'استراحة الدير', 'جمال الوادي', 'عسل سيناء', 'خيام وتخييم'],
       streets: ['وادي الراحة', 'طريق الدير', 'سكة الجبل', 'وادي الشيخ'] },
-    { pals: [0, 1, 2, 5, 9, 11, 14], house: 0.1, shops: 0.6, field: 0.78, flat: 0.3, tall: true, ground: 0x9a958a, pad: 0xe6dcc8, crop: 'plaza', wet: 1,
+    { pals: [0, 1, 2, 5, 9, 11, 14], house: 0.1, shops: 0.6, field: 0.78, flat: 0.3, tall: true, ground: 0x2f7892, pad: 0xe6dcc8, crop: 'plaza', wet: 1,
       signs: ['سمك طازة', 'المعدية', 'ملابس المينا', 'كافيه الفنار', 'جمبري وكابوريا', 'توكيل بحري'],
       streets: ['شارع فلسطين', 'ممشى القناة', 'شارع الجمهورية', 'سكة الفنار'] },
     { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0.1, shops: 0.8, field: 0.62, flat: 0.4, tall: true, ground: 0x7f7260, pad: 0xe9e0c8, crop: 'plaza', bunt: 0.95,
@@ -2457,6 +2457,7 @@
     return (structSigns[txt] = new T.MeshBasicMaterial({ map: t }));
   }
   /* A bridge or a tunnel is built once and used again with another name on its sign: a new one each time used to stay on the graphics chip for good, so a long evening of play slowly filled it up. */
+  Ent.byWater = function (i) { var s = STAGES[i]; return !!(s && (s.wet || /^(sea|corniche|suez|canal)$/.test(s.crop))); };   // no railway runs out over the water there
   Ent.createStructure = function (kind, name) {
     var L = structPool[kind], r = null, o = {}; for (var i = 0; i < L.length && !r; i++) if (!L[i].mesh.parent) r = L[i];
     if (!r) { r = buildStructure(kind, name); L.push(r); }
@@ -2467,15 +2468,15 @@
     var g = new T.Group(), W2 = ROAD_W / 2, cm = new T.MeshLambertMaterial({ map: concreteTex(), side: T.DoubleSide });
     var st = kind === 'bridge' ? { L: 84, R: 26, H: 4.6 } : { L: 104, R: 30, H: -7 };
     var hf = function (s) { return Ent.profile(s, st.L, st.R, st.H); };
-    if (kind === 'bridge') {
+    var track = null; if (kind === 'bridge') { track = new T.Group();
       [-1, 1].forEach(function (sd) {
         g.add(new T.Mesh(ribbon(st.L, 1, function (s) { var h = hf(s); return [[sd * W2, h - 0.75], [sd * W2, h + 0.95], [sd * (W2 + 0.3), h + 0.95], [sd * (W2 + 0.3), h - 0.75]]; }), cm));   // deck edge + parapet wall
       });
       g.add(new T.Mesh(ribbon(st.L, 1, function (s) { var h = hf(s); return [[-W2, h - 0.75], [W2, h - 0.75]]; }), cm));                                         // underside of the deck
       var dirt = new T.Mesh(new T.PlaneGeometry(ROAD_W + 0.6, st.L), lam(0x7a6a52)); dirt.rotation.x = -Math.PI / 2; dirt.position.set(0, -0.1, -st.L / 2); g.add(dirt);   // ground under the bridge (kept below the asphalt: at the same height it flickered through as a yellow line where the ramp starts)
       for (var s = 12; s < st.L - 10; s += 9) { var h = hf(s); if (h < 1.6) continue; [-2.3, 2.3].forEach(function (x) { box(0.8, h - 0.75, 0.8, cm, x, (h - 0.75) / 2, -s, g); }); box(ROAD_W, 0.5, 0.9, cm, 0, h - 1.0, -s, g); }   // piers + cross beams
-      for (var r = -1; r <= 1; r += 2) box(60, 0.12, 0.12, 0x8a8a90, 0, 0.1, -st.L / 2 + r * 0.72, g);                                                 // the railway it crosses
-      for (var sl = -29; sl <= 29; sl += 1.2) box(0.25, 0.08, 2.1, 0x5a4632, sl, 0.04, -st.L / 2, g);
+      for (var r = -1; r <= 1; r += 2) box(60, 0.12, 0.12, 0x8a8a90, 0, 0.1, -st.L / 2 + r * 0.72, track);                                                 // the railway it crosses
+      for (var sl = -29; sl <= 29; sl += 1.2) box(0.25, 0.08, 2.1, 0x5a4632, sl, 0.04, -st.L / 2, track);
       for (var lp = 8; lp < st.L - 6; lp += 16) { var lh = hf(lp); [-1, 1].forEach(function (sd) { var LX = sd * (W2 + 0.15), LY = lh + 0.95, IC = 0x26302e; var po = new T.Mesh(BPOST = BPOST || lathe([[0.2, 0], [0.2, 0.12], [0.13, 0.22], [0.15, 0.34], [0.08, 0.46], [0.062, 1.5], [0.1, 1.56], [0.1, 1.64], [0.058, 1.7], [0.045, 3.4], [0.08, 3.46], [0.08, 3.54], [0.03, 3.62], [0, 3.8]], 8), lam(IC)); po.position.set(LX, LY, -lp); g.add(po); [1.6, 3.5].forEach(function (q) { cyl(0.11, 0.11, 0.06, 0xb8862e, LX, LY + q, -lp, g, 8); });
         var am = new T.Mesh(BARM = BARM || new T.TorusGeometry(0.36, 0.028, 5, 10, Math.PI), lam(IC)); am.position.set(LX - sd * 0.36, LY + 3.2, -lp); g.add(am); cyl(0.05, 0.17, 0.14, IC, LX - sd * 0.72, LY + 3.17, -lp, g, 6); cyl(0.1, 0.06, 0.05, IC, LX - sd * 0.72, LY + 2.78, -lp, g, 6); sph(0.14, BGLO = BGLO || new T.MeshBasicMaterial({ color: 0xfff1b0 }), LX - sd * 0.72, LY + 2.96, -lp, g, 1, 1.25, 1); }); }
       var sg = new T.Mesh(new T.PlaneGeometry(3.2, 0.8), structSign(name || 'كوبري القرية', '#1f6b3a')); sg.position.set(W2 + 1.4, 3.3, -1); g.add(sg);
@@ -2493,8 +2494,8 @@
       var tm2 = tm.clone(); tm2.scale.x = -1; g.add(tm2);
       var ps = new T.Mesh(new T.PlaneGeometry(4.2, 0.8), structSign(name || 'نفق القرية', '#1d4f8f')); ps.position.set(0, -0.15, -c0 + 0.47); g.add(ps);
     }
-    var sgm = structSign(name || (kind === 'bridge' ? 'كوبري القرية' : 'نفق القرية')); mergeByMaterial(g);
-    return { mesh: g, sign: g.children.filter(function (c) { return c.material === sgm; })[0], L: st.L, R: st.R, H: st.H, kind: kind, c0: kind === 'tunnel' ? st.R + 3 : -1, c1: kind === 'tunnel' ? st.L - st.R - 3 : -1 };
+    var sgm = structSign(name || (kind === 'bridge' ? 'كوبري القرية' : 'نفق القرية')); mergeByMaterial(g); if (track) { mergeByMaterial(track); g.add(track); }
+    return { mesh: g, track: track, sign: g.children.filter(function (c) { return c.material === sgm; })[0], L: st.L, R: st.R, H: st.H, kind: kind, c0: kind === 'tunnel' ? st.R + 3 : -1, c1: kind === 'tunnel' ? st.L - st.R - 3 : -1 };
   }
   /* ---------- airport (طريق المطار): plane, control tower, terminal, runway and perimeter fence ---------- */
   function makePlane(gear) {                                   // nose towards +z; ~20 m long before scaling
@@ -3080,9 +3081,9 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     yield; RR_MAT.polygonOffset = true; yield; RR_MAT.polygonOffsetFactor = -2; yield; RR_MAT.polygonOffsetUnits = -2;
     yield; var RR_GEO = {};
     yield; [-1, 1].forEach(function (sg) { var gg = new T.PlaneGeometry(ROAD_W / 2, SEG), uv = gg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setX(u, (sg > 0 ? 0.5 : 0) + uv.getX(u) * 0.5); RR_GEO[sg] = gg; });
-    yield; var fieldMats = {}; yield; ['crop', 'wheat', 'canal', 'suez', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); }); fieldMats.red = new T.MeshLambertMaterial({ map: fieldMats.sea.map, color: 0xa8fff0 });      // the Red Sea: the same water, turquoise
+    yield; var fieldMats = {}; yield; ['crop', 'wheat', 'canal', 'suez', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); }); ['red', 'nile', 'port'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldMats.sea.map }); });      // the Red Sea: the same water, turquoise
     yield; Ent.fieldMats = fieldMats;                                       // game.js prepares every one of them behind the loading scene
-    yield; ['sea', 'corniche', 'red'].forEach(function (k) {                       // living water: rollers coming in, foam on the crests and along the shore, sun glints; deeper blue further out
+    yield; ['sea', 'corniche'].forEach(function (k) {                       // living water: rollers coming in, foam on the crests and along the shore, sun glints; deeper blue further out
       var m = fieldMats[k], calm = k === 'corniche'; m.customProgramCacheKey = function () { return 'water' + k; }; m.onBeforeCompile = function (o) {
         o.uniforms.uT = Flora.time; o.uniforms.uG = { value: groundMat.color }; o.vertexShader = 'varying vec2 vS;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = vec2(abs((modelMatrix * vec4(position, 1.0)).x) - ' + (FACE + 2.2).toFixed(2) + ', position.y);');
         o.fragmentShader = 'varying vec2 vS; uniform float uT; uniform vec3 uG;\n' + o.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float K = 6.2831853 / ' + SEG.toFixed(1) + ', a = vS.y * K, x = max(vS.x, 0.0);\n' +
@@ -3091,6 +3092,26 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
           ' float br = 0.5 + 0.5 * sin(a * 3.0 + floor((p + 1.5708) / 6.2831853) * 2.4); float foam = smoothstep(0.9, 0.985, w) * smoothstep(' + (calm ? '0.72, 0.98' : '0.35, 0.8') + ', br);\n' +
           ' float ed = x - 0.45 - 0.3 * sin(a * 4.0 + uT * 1.1) - 0.25 * sin(uT * 0.9); foam = max(foam, (1.0 - smoothstep(0.0, 0.35, abs(ed))) * ' + (calm ? '0.35' : '0.85') + ');\n' +
           ' float gl = sin(x * 9.0 + sin(a * 7.0) * 2.0 + uT * 2.0) * sin(a * 23.0 + uT * 1.6); foam = max(foam, smoothstep(0.95, 1.0, gl) * (0.5 + 0.5 * sin(a * 6.0 + x * 1.3)) * 0.4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.98, 1.0), foam * 0.85); diffuseColor.rgb = mix(diffuseColor.rgb, uG, smoothstep(17.0, 25.5, x));'); };
+    });
+    /* the newer places' water: clear over the sand and deeper further out, small waves that catch the sky and the sun, light dancing on the bottom, a soft wash on the shore. One program, three tempers */
+    var wSky = { value: new T.Color(0xbfe0f0) };
+    yield; [['red', 9.1, 0x7fe6d4, 0x1cb2c6, 0x1480b0, 1], ['nile', 6.3, 0x5fa79a, 0x23758a, 0x124c70, 0.3], ['port', 4.9, 0x3f97a0, 0x1f7490, 0x16587c, 0.4]].forEach(function (q) {
+      fieldMats[q[0]].customProgramCacheKey = function () { return 'water2'; }; fieldMats[q[0]].onBeforeCompile = function (o) {
+        var U = o.uniforms; U.uT = Flora.time; U.uG = { value: groundMat.color }; U.uSk = wSky; U.uA = { value: new T.Color(q[2]) }; U.uB = { value: new T.Color(q[3]) }; U.uC = { value: new T.Color(q[4]) }; U.uE = { value: new T.Vector2(FACE + q[1], q[5]) };
+        o.vertexShader = 'varying vec3 vW; varying float vL;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = (modelMatrix * vec4(position, 1.0)).xyz; vL = position.y;');
+        o.fragmentShader = 'varying vec3 vW; varying float vL; uniform float uT; uniform vec3 uG, uSk, uA, uB, uC; uniform vec2 uE;\n' +
+          'float wh(vec2 p, float n) { p.y = mod(p.y, n); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' +
+          'float wn(vec2 p, float n) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i, n), wh(i + vec2(1.0, 0.0), n), f.x), mix(wh(i + vec2(0.0, 1.0), n), wh(i + vec2(1.0, 1.0), n), f.x), f.y); }\n' +
+          o.fragmentShader.replace('#include <map_fragment>', ' float x = abs(vW.x) - uE.x, z = vL / ' + SEG.toFixed(1) + ' + 0.5, X = mod(x + 40.0, 80.0);\n' +
+          ' float n1 = wn(vec2(X * 1.1 + uT * 0.55, z * 9.0 + uT * 0.12), 9.0), n2 = wn(vec2(X * 2.7 - uT * 0.5, z * 26.0 - uT * 0.5), 26.0), n3 = wn(vec2(X * 6.0 + uT * 0.9, z * 60.0 + uT * 0.8), 60.0);\n' +
+          ' float h = n1 * 0.5 + n2 * 0.32 + n3 * 0.18, dp = smoothstep(0.0, 5.0, x + (n1 - 0.5) * 1.2), fr = smoothstep(4.0, 13.0, x + (n1 - 0.5) * 3.0);\n' +
+          ' vec3 w = mix(mix(uA, uB, dp), uC, fr); float web = pow(1.0 - abs(n2 - n1), 9.0) * (1.0 - dp); w += web * 0.16; w *= 0.82 + 0.36 * h;\n' +
+          ' vec3 V = normalize(cameraPosition - vW); float F = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0); w = mix(w, uSk, F * smoothstep(0.42, 0.72, h) * 0.5);\n' +
+          ' float sw = 0.3 + 0.35 * sin(uT * 0.8) * uE.y, ed = x - sw - (n1 - 0.5) * 1.5, fm = (1.0 - smoothstep(0.02, 0.3 + 0.25 * n2, abs(ed))) * (0.45 + 0.55 * n3) + smoothstep(0.62, 0.8, n3) * (1.0 - smoothstep(0.0, 1.1, ed)) * 0.5;\n' +
+          ' float ro = sin(x * 1.05 + uT * 0.8 + (n1 - 0.5) * 3.2); fm += smoothstep(0.93, 1.0, ro) * smoothstep(0.5, 0.75, n2) * (1.0 - smoothstep(6.0, 14.0, x)) * 0.8 * uE.y; w = mix(w, vec3(0.95, 0.99, 1.0), clamp(fm * (0.35 + 0.65 * uE.y), 0.0, 0.92));\n' +
+          ' totalEmissiveRadiance += uSk * smoothstep(0.80, 0.93, n3 * 0.62 + n2 * 0.42) * 0.55 * smoothstep(0.6, 3.0, x) * (1.0 - smoothstep(10.0, 15.0, x));\n' +
+          ' diffuseColor.rgb = mix(w, uG * (0.93 + 0.14 * h), smoothstep(9.0, 15.0, x));');
+      };
     });
     yield; var waterTex = canvasTex(128, 128, function (g, w, h) {
       g.fillStyle = '#4a8a88'; g.fillRect(0, 0, w, h);
@@ -3278,11 +3299,13 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     /* the newer places: one model per stretch of pavement, shared by them all */
     var LAY = Places.LAY, NPK = { nb: nb, boxG: boxG, cylG: cylG, sphG: sphG, lathe: lathe, geo: Ent.vcGeo }, npNight = { value: 0 }, npGlow = new T.MeshBasicMaterial({ vertexColors: true }), NPL = { '-1': '', 1: '' };
     function propOf(k) { return Places.prop(k, NPK); }
-    npGlow.onBeforeCompile = function (sh) { sh.uniforms.uNt = npNight; sh.uniforms.uGl = { value: new T.Color(0x34506a) }; sh.fragmentShader = 'uniform float uNt; uniform vec3 uGl;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vColor.b < 0.002) diffuseColor.rgb = mix(uGl, vec3(vColor.r, vColor.g, 0.32), uNt);'); };   // windows: glass by day, lamplight by night
+    npGlow.onBeforeCompile = function (sh) { sh.uniforms.uNt = npNight; sh.uniforms.uT = Flora.time; sh.uniforms.uGl = { value: new T.Color(0x34506a) }; sh.vertexShader = 'varying vec3 vQ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vQ = position;');
+      sh.fragmentShader = 'uniform float uNt, uT; uniform vec3 uGl; varying vec3 vQ;\n float pw(vec2 p) { return sin(p.x + sin(p.y * 0.8 + uT * 0.7) * 1.3) * sin(p.y * 1.1 + sin(p.x * 0.7 - uT * 0.6) * 1.4); }\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vColor.b < 0.002) diffuseColor.rgb = mix(uGl, vec3(vColor.r, vColor.g, 0.32), uNt);\n' +
+        ' else if (vColor.r < 0.002) { float a = pw(vQ.xz * 2.6 + uT * 0.25), b = pw(vQ.zx * 3.7 - uT * 0.3), k = pow(1.0 - min(1.0, abs(a - b)), 5.0), s = smoothstep(0.93, 1.0, pw(vQ.xz * 9.0 + uT * 0.8)); diffuseColor.rgb = (vec3(0.035, vColor.g, vColor.b) * (0.86 + 0.16 * a) + vec3(0.20, 0.26, 0.25) * k + s * 0.5) * mix(1.0, 0.34, uNt); }'); };   // windows: glass by day, lamplight by night. Pools: light dancing on the bottom, glints on top
     function npDress(sd) {                                                    // returns false when an ordinary building stands here
       var P = LAY[curStage], W = sd.s === 1 && P.r || P, k, n = 0; do { k = pick(W.v); } while (k === NPL[sd.s] && ++n < 9); NPL[sd.s] = k;
       var p = propOf(k); sd.np.geometry = p.main; sd.np.visible = true; if (p.glow) { sd.npG.geometry = p.glow; sd.npG.visible = true; } if (p.green) { sd.npP.geometry = p.green; sd.npP.visible = true; }
-      var wet = W.sea && !Places.DRY[k]; sd.fPlane.material = wet ? (curStage === 19 ? fieldMats.red : fieldMats.sea) : fieldMats[P.ground];
+      var wet = W.sea && !Places.DRY[k]; sd.fPlane.material = wet ? (curStage === 19 ? fieldMats.red : curStage === 18 ? fieldMats.nile : fieldMats.port) : fieldMats[P.ground];
       sd.fPlane.position.y = wet ? -0.2 : 0; if (wet) sd.fPlane.position.x = sd.s * (FACE + W.sea + 12.4);
       sd.tree.visible = sd.tree2.visible = sd.flw.visible = sd.vine.visible = false;
     }
@@ -4791,7 +4814,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
           var fc2 = scene.fog ? scene.fog.color : null;
           for (var ai = 0; ai < arenaMats.length; ai++) { var amx = arenaMats[ai]; amx.m.opacity = arenaK; if (fc2) amx.m.color.copy(amx.base).lerp(fc2, 0.18); }
         }
-        farTick(dt);
+        farTick(dt); if (STAGES[curStage].wet && scene.fog) wSky.value.copy(scene.fog.color).lerp(groundMat.color, 0.15);
         waterTex.offset.y = (waterTex.offset.y + dt * 0.05) % 1;
         if (curStage === 10 || curStage === 13 || STAGES[curStage].wet) { fieldMats.sea.map.offset.y = (fieldMats.sea.map.offset.y + dt * 0.03) % 1; fieldMats.corniche.map.offset.y = fieldMats.sea.map.offset.y; }
         if (FLY.on) {                                          // approach: from far ahead, high, descending over the right-hand side and passing overhead

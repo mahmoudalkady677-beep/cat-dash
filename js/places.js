@@ -29,8 +29,51 @@
     n = Math.round((x1 - x0) / (s * 1.5)); for (i = 1; i <= n; i++) [z0, z1].forEach(function (q) { b(s * 0.85, s, 0.35, c, x0 + (x1 - x0) * i / n, y + s / 2, q); });
   }
   function palm(x, z, h, k) { var i = PL.length % 3; PL.push([Flora.palm(i), x, z, h / [6.4, 7.4, 5.6][i], (x * 7 + z * 13) % 6]); }      // the game's own palms and cypresses, planted where this place wants them
-  function rock(x, y, z, r, c, seed, sy) {                                     // a weathered boulder or crag: a lumpy ball with flat faces
-    var q = new T.IcosahedronGeometry(r, r > 3 ? 2 : 1), p = q.attributes.position, S = Math.sin, i; for (i = 0; i < p.count; i++) { var X = p.getX(i) / r, Y = p.getY(i) / r, Z = p.getZ(i) / r, n = 1 + 0.16 * S(X * 5 + seed) * S(Z * 6 + seed * 2) + 0.12 * S(Y * 9 + seed * 3 + X * 4); p.setXYZ(i, X * r * n, Y * r * n * (sy || 1), Z * r * n); } q.computeVertexNormals(); return add(flat(q), c, x, y, z);
+  /* ---- stone and water ---- */
+  var NT = null;                                                               // random heights, worked out once: looking them up is many times quicker than working each one out
+  function nz(x, y) {
+    if (!NT) { NT = new Float32Array(4096); var q = 7, k; for (k = 0; k < 4096; k++) { q = (q * 16807) % 2147483647; NT[k] = q / 2147483647; } }
+    var i = Math.floor(x), j = Math.floor(y), f = x - i, h = y - j, a = (j & 63) << 6, e = ((j + 1) & 63) << 6, i1 = (i + 1) & 63; i &= 63; f = f * f * (3 - 2 * f); h = h * h * (3 - 2 * h);
+    var u = NT[a + i], v = NT[e + i]; u += (NT[a + i1] - u) * f; v += (NT[e + i1] - v) * f; return u + (v - u) * h;
+  }
+  function sm(a, e, x) { x = Math.max(0, Math.min(1, (x - a) / (e - a))); return x * x * (3 - 2 * x); }
+  function ridge(x, y) { var a = 0, w = 0.55, f = 1, i, n; for (i = 0; i < 4; i++) { n = 1 - Math.abs(2 * nz(x * f + i * 17, y * f - i * 9) - 1); a += n * n * w; w *= 0.5; f *= 2.07; } return a; }      // 0..1, sharp crests and deep gullies
+  function rock(x, y, z, r, c, seed, sy) {                                     // a weathered boulder, rounded by wind and water, darker underneath and in its cracks
+    var q = new T.SphereGeometry(r, r > 1.5 ? 18 : 12, r > 1.5 ? 12 : 8), p = q.attributes.position, S = Math.sin, i, t = new Float32Array(p.count * 3), N = q.attributes.normal, by = [0, 0, 0], k;
+    for (i = 0; i < p.count; i++) { var X = p.getX(i) / r, Y = p.getY(i) / r, Z = p.getZ(i) / r, n = 1 + 0.13 * S(X * 3.1 + seed) * S(Z * 3.7 + seed * 2) + 0.09 * S(Y * 5 + seed * 3 + X * 3) - 0.07 * Math.pow(Math.abs(S(X * 2.3 + Z * 1.9 + seed)), 14), e = Y > 0.72 ? 0.96 : 1; p.setXYZ(i, X * r * n, Y * r * n * e * (sy || 1), Z * r * n); var l = 0.7 + 0.32 * sm(-0.6, 0.7, Y) + 0.16 * (nz(X * 4 + seed, Z * 4 + Y * 3) - 0.5); t[i * 3] = l; t[i * 3 + 1] = l * 0.985; t[i * 3 + 2] = l * 0.96; }
+    q.computeVertexNormals(); var W = (r > 1.5 ? 18 : 12) + 1, HH = p.count / W, A = N.array, m, o, l2, d;      // the seam and the two poles share one normal
+    for (i = 0; i < HH; i++) { m = i * W * 3; o = m + (W - 1) * 3; if (i && i < HH - 1) { for (k = 0; k < 3; k++) by[k] = A[m + k] + A[o + k]; l2 = Math.hypot(by[0], by[1], by[2]) || 1; for (k = 0; k < 3; k++) A[m + k] = A[o + k] = by[k] / l2; } else for (d = 0; d < W; d++) { A[m + d * 3] = A[m + d * 3 + 2] = 0; A[m + d * 3 + 1] = i ? -1 : 1; } }
+    q.setAttribute('tint', new T.BufferAttribute(t, 3)); return add(q, c, x, y, z);
+  }
+  /* a mountain side: heights from H(x, z), coloured by height, steepness and the cracks in the rock */
+  function massif(x0, x1, z0, z1, nx, nzz, H, far) {
+    var P = [], I = [], N = [], t = [], i, j, w = nx + 1, x, y, z; for (j = 0; j <= nzz; j++) for (i = 0; i <= nx; i++) { z = z0 + (z1 - z0) * j / nzz; x = far ? x0 + (x1 - x0) * i / nx : x0(z, i / nx); P.push(x, H(x, z), z); }
+    for (j = 0; j <= nzz; j++) for (i = 0; i <= nx; i++) {
+      var o = (j * w + i) * 3, a = i ? o - 3 : o, c = i < nx ? o + 3 : o, gx, gz = 0, ao, co; x = P[o]; y = P[o + 1]; z = P[o + 2]; gx = (P[c + 1] - P[a + 1]) / (P[c] - P[a]);
+      if (j && j < nzz) { ao = o - w * 3; co = o + w * 3; gz = (P[co + 1] - P[ao + 1] - gx * (P[co] - P[ao])) / (P[co + 2] - P[ao + 2]); }      // level at both ends, so neighbours meet without a line
+      var l = Math.hypot(gx, 1, gz); N.push(-gx / l, 1 / l, -gz / l);
+      var k = far ? 0.055 : 0.3, st = 1 / l, u = nz(x * k, z * k + y * k * 1.7), v = nz(x * k * 3.3 + 7, y * k * 2.2 + z * k), lt = (0.5 + 0.42 * u + 0.4 * (v - 0.5) + 0.26 * sm(0.3, 0.9, st)) * (0.9 + 0.16 * nz(x * k * 8, y * k * 7 + z * k * 6));
+      if (!far) { var bed = Math.sin(y * 1.9 + 3 * nz(x * 0.2, z * 0.25) + 1.5 * nz(z * 0.9, 4)), cr = Math.pow(1 - Math.abs(2 * nz(z * 0.55 + y * 0.16, x * 0.12 + y * 0.05) - 1), 7); lt *= 1 + 0.10 * bed - 0.38 * cr; }      // beds of rock and dark cracks
+      var r = 0.80 * lt, g1 = (0.43 + 0.05 * v) * lt, b1 = (0.29 + 0.06 * v) * lt, sand = sm(0.72, 0.95, st) * (1 - sm(far ? 5 : 0.8, far ? 16 : 3.4, y)); r += (0.80 - r) * sand; g1 += (0.61 - g1) * sand; b1 += (0.43 - b1) * sand;      // rose granite, sand gathered at its feet
+      if (far) { var sn = sm(47, 60, y + 9 * (u - 0.5)) * sm(0.28, 0.6, st + 0.25 * v); r += (0.96 - r) * sn; g1 += (0.96 - g1) * sn; b1 += (0.98 - b1) * sn; }                       // a little snow on the highest tops
+      t.push(r, g1, b1);
+    }
+    for (j = 0; j < nzz; j++) for (i = 0; i < nx; i++) { a = j * w + i; c = a + w; I.push(a, c, a + 1, a + 1, c, c + 1); }
+    var q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); q.setAttribute('tint', new T.Float32BufferAttribute(t, 3)); q.setIndex(I); return add(q, 0xffffff, 0, 0, 0);
+  }
+  /* the slope behind everything in Saint Catherine: every model ends in the same line at z = -8 and 8, so the mountain runs on unbroken from one stretch to the next */
+  function slope(seed, foot, top) {
+    massif(function (z, t) { var k = sm(5, 8, Math.abs(z)), q = Math.pow(t, 1.55), a = foot - 1.5; return (a + (27 - a) * q) * (1 - k) + (9.5 + 17.5 * q) * k; }, 0, -8, 8, 40, 34, function (x, z) {
+      var k = sm(5, 8, Math.abs(z)), f = foot + (11 - foot) * k, w = x + 2.6 * (nz(z * 0.42 + seed, x * 0.25) - 0.5) * (1 - k), lo = sm(f, f + 5.5, w) * 0.34 + sm(f + 3.4, f + 14, w) * 0.66;
+      function lumps(e) { return 0.5 + 0.42 * ridge(x * 0.11 + e, z * 0.14 * (1 - k) + e) + 0.3 * nz(x * 0.45 + e * 3, z * 0.4 * (1 - k)); }
+      var own = (top + 6 * (nz(z * 0.2 + seed * 3, 3) - 0.5)) * lo * lumps(seed), edge = 11.5 * lo * lumps(5), y = own * (1 - k) + edge * k, c = 1 - k;
+      y += lo * c * (1.3 * (nz(x * 0.95 + seed, z * 0.9) - 0.5) + 0.7 * (nz(x * 2.1, z * 1.9 + seed) - 0.5)); y += (0.62 * Math.sin(y * 1.55 + 5 * nz(z * 0.22, x * 0.2) * c) + 0.22 * Math.sin(y * 4.1 + 6 * nz(z * 0.4, x * 0.3) * c)) * lo;      // broken faces and ledges
+      return y - 0.12 + 0.16 * sm(f - 1, f + 1, w);
+    });
+  }
+  /* still water in a basin or a lake. A colour without any red is the sign for water: the night material (entities.js) makes it move */
+  function pool(x, z, rx, rz, y, c, box) {
+    var q, p, i, t = [], n; if (box) { q = new T.PlaneGeometry(2, 2, 8, 10).rotateX(-PI / 2); } else { q = new T.RingGeometry(0.001, 1, 40, 6).rotateX(-PI / 2); } p = q.attributes.position; for (i = 0; i < p.count; i++) { n = box ? Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))) : Math.hypot(p.getX(i), p.getZ(i)); n = sm(0.35, 1, n); t.push(1, 0.72 + 0.42 * n, 0.86 + 0.16 * n); } q.setAttribute('tint', new T.Float32BufferAttribute(t, 3)); var m = add(q, c, x, y, z, 0, 0, 0, G); m.scale.set(rx, 1, rz); return m;
   }
   function jar(x, y, z, k, c) { var m = add(JAR || (JAR = K.lathe([[0, 0], [0.16, 0.02], [0.3, 0.3], [0.31, 0.5], [0.17, 0.78], [0.13, 0.86], [0.18, 0.94], [0.12, 0.94], [0, 0.9]], 12)), c || 0xb86a3c, x, y, z); m.scale.setScalar(k || 1); return m; }
   var LIT = false, JAR = null, UMB = null, HULL = null, RIM = null, MOON = null, PL = [];
@@ -119,8 +162,8 @@
   /* ================= 17 Siwa oasis ================= */
   var MUD = 0xc9a06a, MUD2 = 0xb88c58, MUD3 = 0xd9b680;
   function spring() {
-    var i, a, r = R(4); cy(4.6, 4.8, 0.5, 0xcbb488, 7, 0.22, 0, 30); cy(4.1, 4.1, 0.52, 0x2fb3a8, 7, 0.24, 0, 30); cy(2.6, 2.6, 0.53, 0x1f8f92, 7, 0.245, 0, 26); for (i = 0; i < 22; i++) { a = i * PI / 11; b(0.8, 0.34, 1.2, i % 2 ? 0xd9c49a : 0xc2a878, 7 + Math.cos(a) * 4.5, 0.55, Math.sin(a) * 4.5, -a); }
-    for (i = 0; i < 6; i++) sp(0.18 + (i % 3) * 0.08, 0xd6f4ee, 7 + r(-1.5, 1.5), 0.5, r(-1.5, 1.5), 1, 0.25, 1); [[1.6, -6.2, 5.2], [3.1, 6.4, 6.4], [12.4, -5.4, 7.2], [12.6, 4.6, 6.8]].forEach(function (p) { palm(p[0], p[1], p[2], 1.35); }); [[2, 5.2], [2.2, -4.6], [12, 0.4]].forEach(function (p) { bush(p[0], p[1], 0.7, 0x7a9a4a); });
+    var i, a, r = R(4), h; cy(4.75, 4.95, 0.42, 0xbfa678, 7, 0.2, 0, 36); pool(7, 0, 4.3, 4.3, 0.47, 0x00c2b4); for (i = 0; i < 34; i++) { a = i * PI / 17; h = r(0.3, 0.42); b(0.62, h, 0.8, [0xd9c49a, 0xc9b184, 0xe2d0aa][i % 3], 7 + Math.cos(a) * 4.5, 0.38 + h / 2, Math.sin(a) * 4.5, -a); }
+    [[1.6, -6.2, 5.2], [3.1, 6.4, 6.4], [12.4, -5.4, 7.2], [12.6, 4.6, 6.8]].forEach(function (p) { palm(p[0], p[1], p[2], 1.35); }); [[2, 5.2], [2.2, -4.6], [12, 0.4]].forEach(function (p) { bush(p[0], p[1], 0.7, 0x7a9a4a); });
   }
   function mudHouse(v) {
     var i, z, C = v ? MUD3 : MUD; b(7, 4.4, 8.4, C, 5, 2.2, -2.8); b(5, 3.0, 5.6, MUD2, 4.6, 1.5, 4.6); b(3.6, 3.0, 4.2, v ? MUD : MUD3, 6, 5.9, -4.4); b(7.3, 0.4, 0.4, MUD3, 5, 4.55, -6.9); b(0.4, 0.4, 8.6, MUD3, 1.6, 4.55, -2.8); b(0.35, 0.35, 5.8, C, 2.2, 3.1, 4.6);
@@ -132,7 +175,8 @@
     var r = R(11), i; add(K.sphG(9, 20, 10), 0xcda56c, 12, -1.6, 0).scale.set(1.1, 0.5, 1.05); for (i = 0; i < 34; i++) { var a = r(0, PI * 2), d = r(0.5, 8), x = 11.5 + Math.cos(a) * d, z = Math.sin(a) * d * 0.92, y = Math.max(0, 3.1 - d * 0.36), h = r(1.6, 4.2) * (1.2 - d * 0.07), w = r(1.3, 2.8); if (x < 2.6) x = 2.8; var m = add(new T.CylinderGeometry(0.62, 0.78, 1, 4).rotateY(PI / 4), [MUD, MUD2, MUD3][i % 3], x, y + h / 2 - 0.2, z, 0, r(-0.4, 0.4), 0); m.scale.set(w, h, w * r(0.8, 1.3)); if (i % 2) { b(0.25, 0.55, 0.42, 0x4a3420, x - w * 0.52, y + h * 0.55, z); } } b(1.8, 6.4, 1.8, MUD3, 12, 5.6, -1); cy(0.55, 0.9, 2.2, MUD2, 12, 9.8, -1, 10); [[1.6, -6.6, 5.4], [2.4, 6.9, 6.6]].forEach(function (p) { palm(p[0], p[1], p[2], 1.3); });
   }
   function saltLake() {
-    var r = R(6), i; b(20, 0.06, 15.8, 0x6fc6c8, 14, 0.05, 0); b(1.4, 0.1, 15.9, 0xf4f0e6, 3.6, 0.06, 0); b(17, 0.07, 9, 0x4fb0b8, 15.5, 0.055, 0); for (i = 0; i < 9; i++) { var k = r(0.6, 1.5); add(K.cylG(0.06, 1, 1, 12), i % 3 ? 0xffffff : 0xeaf2f2, 5 + r(0, 11), 0.42 * k, -7 + i * 1.7, 0, 0, 0).scale.set(k, k * 0.95, k); } for (i = 0; i < 10; i++) sp(0.4, 0xffffff, 3.6 + r(-0.6, 0.6), 0.1, -7.4 + i * 1.6, r(0.7, 1.4), 0.3, r(0.8, 1.6)); palm(1.5, -5.8, 5.6, 1.25); palm(1.4, 5.2, 6.4, 1.3); bush(1.8, 0.6, 0.6, 0x8a9a4a);
+    var r = R(6), i; b(3.4, 0.08, 16.05, 0xf6f2ea, 4.2, 0.03, 0); pool(14.6, 0, 9.6, 8.02, 0.06, 0x00c8c4, true); for (i = 0; i < 15; i++) rock(5 + r(-0.7, 0.8), 0.02, -7.6 + i * 1.08, r(0.45, 0.85), i % 3 ? 0xffffff : 0xf2f6f8, i * 1.7, 0.22);
+    for (i = 0; i < 7; i++) { var k = r(0.7, 1.5); rock(8.5 + r(0, 9), 0.0, -6.6 + i * 2.2, k, 0xffffff, i * 2.9, 0.62); } palm(1.5, -5.8, 5.6, 1.25); palm(1.4, 5.2, 6.4, 1.3); bush(1.8, 0.6, 0.6, 0x8a9a4a);
   }
   /* ================= 18 Nubia ================= */
   function nubian(C, C2, T1, T2, v) {
@@ -160,15 +204,15 @@
   function hotel(v) {
     var X = 6.5, i, f, C = v ? 0xf6ead2 : 0xffffff, A = v ? 0xe08a4a : 0x2a8fd4; b(6, 0.06, 16, 0xe9cc9a, 3, 0.03, 0); b(8, 12, 14.6, C, X + 4, 6, 0); b(8.4, 0.5, 15, A, X + 4, 12.1, 0); b(8.2, 3.0, 5, C, X + 4, 13.6, v ? 4 : 0); b(8.4, 0.4, 5.3, A, X + 4, 15.2, v ? 4 : 0);
     for (f = 0; f < 4; f++) for (i = 0; i < 5; i++) { var z = -5.6 + i * 2.8, y = 1.7 + f * 2.8; win(X, y, z, 1.7, 1.7, { fr: C, gl: 0x2f86a8 }); if (f) { b(1.1, 0.14, 2.3, C, X - 0.5, y - 1.0, z); b(0.07, 0.65, 2.3, f % 2 ? 0x9fd4e8 : A, X - 1.0, y - 0.6, z); } }
-    b(3.6, 0.3, 5, A, X - 1.6, 3.2, 0); [-2, 2].forEach(function (q) { cy(0.16, 0.16, 3.1, C, X - 3.0, 1.55, q, 10); }); [[1.6, -6], [2.2, 5.4], [4.6, -4.4]].forEach(function (p, k) { palm(p[0], p[1], 5 + k * 0.7, 1.2); }); b(2.8, 0.1, 5.4, 0xffffff, 2.6, 0.07, 0); b(2.4, 0.12, 5.0, 0x3fc4d8, 2.6, 0.08, 0); umbrella(4.4, 2.2, 0, 0, true); bush(1.2, -3.6, 0.45, 0x4a8a3a, 0xf04a94); bush(1.2, 3.4, 0.45, 0x4a8a3a, 0xf04a94);
+    b(3.6, 0.3, 5, A, X - 1.6, 3.2, 0); [-2, 2].forEach(function (q) { cy(0.16, 0.16, 3.1, C, X - 3.0, 1.55, q, 10); }); [[1.6, -6], [2.2, 5.4], [4.6, -4.4]].forEach(function (p, k) { palm(p[0], p[1], 5 + k * 0.7, 1.2); }); b(3.0, 0.16, 5.6, 0xfaf6ec, 2.6, 0.08, 0); pool(2.6, 0, 1.2, 2.5, 0.175, 0x00c4dc, true); [-0.35, 0.35].forEach(function (q) { rod(1.32, 0.15, 1.7 + q, 1.32, 0.75, 1.7 + q, 0.035, 0xd8dee4); }); umbrella(4.4, 2.2, 0, 0, true); bush(1.2, -3.6, 0.45, 0x4a8a3a, 0xf04a94); bush(1.2, 3.4, 0.45, 0x4a8a3a, 0xf04a94);
   }
   function diveShop() {
     b(8, 0.06, 16, 0xe9cc9a, 4, 0.03, 0); b(5, 3.6, 7, 0x2fa8b8, 5, 1.8, -3); add(new T.CylinderGeometry(0.1, 4.6, 1.9, 4).rotateY(PI / 4), 0xc9a25a, 5, 4.5, -3).scale.set(1, 1, 1.2); b(0.2, 1.6, 3.2, 0x1f4a5a, 2.45, 1.9, -4); b(1.0, 0.12, 3.4, 0xffffff, 2.1, 1.0, -4); b(0.2, 2.4, 1.2, 0xffffff, 2.45, 1.2, -1); [0xff5a4a, 0xffc83d, 0x2a8fd4, 0xffffff, 0xff8a3d].forEach(function (c, i) { var m = sp(0.3, c, 2.2, 1.35, 1.4 + i * 0.75, 0.3, 4.2, 1); m.rotation.z = -0.16; sp(0.31, 0xffffff, 2.12, 1.35, 1.4 + i * 0.75, 0.29, 4.0, 0.15).rotation.z = -0.16; }); b(0.1, 0.1, 4, 0x8a6238, 2.3, 1.5, 2.9); for (var i = 0; i < 5; i++) { cy(0.13, 0.13, 0.75, i % 2 ? 0xffd23f : 0xd8dee4, 1.7, 0.4, -5.8 + i * 0.36, 9); sp(0.13, 0x8a929a, 1.7, 0.78, -5.8 + i * 0.36); }
     palm(1.5, 6.8, 5.6, 1.25); palm(9, 4.5, 7, 1.35); hull(8, 0, 4.6, 4.4, 0xffb52a, 0xffffff, 0.5); umbrella(4.4, 6.6, 0xe8433a, 0xffffff); bed(4.4, 5.5, 0xe8433a, 0);
   }
   /* ================= 20 Saint Catherine ================= */
-  var GR = [0xa8644a, 0xb87456, 0x98583f, 0xc48664];
-  function crag(v) { var r = R(20 + v), i; for (i = 0; i < 4; i++) rock(8 + i * 3.4 + r(-1, 1), -1.2, -6.5 + i * 4.2, 3.6 + r(0, 2.6), GR[(i + v) % 4], i * 2.3 + v, 1.5 + r(0, 0.8)); for (i = 0; i < 9; i++) rock(1.4 + r(0, 4), 0.15, -7.4 + i * 1.8, r(0.3, 0.95), GR[i % 4], i + v, 0.75); for (i = 0; i < 4; i++) bush(1.4 + r(0, 3), r(-7, 7), 0.32, 0x8f9a5a); if (v) cypress(3, 4.5, 5.2); }
+  var GR = [0xb08468, 0xbd9276, 0x9f7259, 0xc9a084];
+  function crag(v) { var r = R(20 + v), i; slope(20 + v * 13, v ? 6.4 : 5.2, v ? 15 : 18); for (i = 0; i < 6; i++) rock(2.2 + r(0, 3.4), 0.05, -7 + i * 2.7, r(0.35, 1.05), GR[i % 4], i + v * 7, 0.72); rock(5.2, 0.1, v ? -3.6 : 3.8, 1.9, GR[v], 4 + v, 0.8); for (i = 0; i < 5; i++) bush(1.4 + r(0, 3.4), r(-7, 7), r(0.26, 0.42), i % 2 ? 0x8f9a5a : 0x7c8a50); if (v) cypress(3, 4.5, 5.2); }
   function CYP() { return Flora.TREES.map(function (t) { return t.id; }).indexOf('cypress'); }
   function cypress(x, z, h) { PL.push([Flora.tree(CYP()), x, z, h / 5.6, (x * 5 + z * 3) % 6]); }
   function crescent(r, d, x, y, z, ry, tilt) {                                 // a new moon, tilted a little
@@ -179,12 +223,12 @@
     var i, W = 0xc4916a, W2 = 0xb07c58; b(1.2, 6.6, 15.6, W, 3.2, 3.3, 0); b(11, 6.6, 1.2, W, 8.6, 3.3, -7.3); b(11, 6.6, 1.2, W, 8.6, 3.3, 7.3); for (i = 0; i < 6; i++) b(1.28, 0.1, 15.7, W2, 3.2, 0.9 + i * 1.05, 0); crown(2.7, 3, 6.6, -7.5, 7.5, W, 0.65); [-7.2, 7.2].forEach(function (z) { b(2.6, 8.2, 2.4, W, 3.2, 4.1, z); crown(1.95, 4.3, 8.2, z - 1.1, z + 1.1, W, 0.55); win(1.9, 5.6, z, 0.4, 1.1, { fr: W2, gl: 0x3a2a20 }); });
     b(0.4, 2.4, 1.5, 0x5a3a22, 2.5, 1.2, 1.5); b(0.5, 0.35, 2.1, 0xe0c8a0, 2.45, 2.6, 1.5); b(0.3, 0.7, 0.18, 0xe0c8a0, 2.5, 4.0, 1.5); b(0.3, 0.18, 0.5, 0xe0c8a0, 2.5, 4.12, 1.5); [-4, -1.8, 4.4].forEach(function (z) { win(2.6, 4.7, z, 0.5, 0.9, { fr: W2, gl: 0x3a2a20, top: 1 }); });
     b(5, 7.4, 9, 0xe0c49a, 8.4, 3.7, -1); var p = add(new T.CylinderGeometry(2.0, 2.0, 9.6, 3, 1).rotateX(PI / 2).rotateZ(PI), 0x8a4a34, 8.4, 8.2, -1); p.scale.set(1.75, 0.95, 1); b(2.4, 5, 2.4, 0xf0e2c4, 7, 9.6, 4.6); [10.4].forEach(function (y) { b(2.44, 1.5, 0.9, 0x3a2a20, 7, y, 4.6); b(0.9, 1.5, 2.44, 0x3a2a20, 7, y, 4.6); }); b(2.8, 0.25, 2.8, W2, 7, 12.1, 4.6); b(1.6, 1.4, 1.6, 0xf0e2c4, 7, 12.9, 4.6); dome(0.85, 0xc9b48a, 7, 13.6, 4.6, 1); b(0.1, 0.9, 0.1, 0xd9a431, 7, 14.8, 4.6); b(0.1, 0.1, 0.55, 0xd9a431, 7, 14.95, 4.6); sp(0.34, 0xc9962e, 7, 10.3, 4.6);
-    [[0.9, -5], [1.0, -2.5], [0.9, 5]].forEach(function (q, k) { cypress(q[0], q[1], 4.6 + k * 0.6); }); rock(18, -1, -4, 6.5, GR[0], 3, 1.7); rock(19, -1, 5, 5.6, GR[1], 6, 1.6);
+    [[0.9, -5], [1.0, -2.5], [0.9, 5]].forEach(function (q, k) { cypress(q[0], q[1], 4.6 + k * 0.6); }); slope(61, 14.5, 17);
   }
   function camp() {                                                           // a Bedouin tent with rugs, cushions and tea on the fire
     var i, C = [0x2c2622, 0x7a2a24, 0xe0d2b0]; for (i = 0; i < 9; i++) { b(3.2, 0.08, 0.92, C[i % 3 === 1 ? 1 : i % 3 === 2 ? 2 : 0], 3.4, 2.62, -4.4 + i * 0.9).rotation.z = 0.2; b(3.2, 0.08, 0.92, C[i % 3 === 1 ? 1 : i % 3 === 2 ? 2 : 0], 6.4, 2.62, -4.4 + i * 0.9).rotation.z = -0.2; } b(0.1, 2.3, 8.1, 0x3a302a, 7.9, 1.15, -0.8); [-4.7, -0.8, 3.1].forEach(function (z) { cy(0.06, 0.06, 2.9, 0x8a6238, 4.9, 1.45, z, 6); cy(0.05, 0.05, 2.2, 0x8a6238, 1.95, 1.1, z, 6); rod(1.95, 2.2, z, 0.7, 0, z, 0.02, 0xd9cfb4); });
     b(4.4, 0.06, 7.4, 0x9a2a2a, 4.8, 0.04, -0.8); b(4.0, 0.07, 0.5, 0xe0b44c, 4.8, 0.045, -0.8); b(4.0, 0.07, 0.3, 0x2a4a6a, 4.8, 0.045, -2.4); b(4.0, 0.07, 0.3, 0x2a4a6a, 4.8, 0.045, 0.8); for (i = 0; i < 5; i++) b(0.45, 0.55, 1.0, [0xc0392b, 0xe0b44c, 0x2f5d7c][i % 3], 7.4, 0.35, -3.8 + i * 1.5); cy(0.6, 0.6, 0.1, 0xc9a24a, 5, 0.4, -0.8, 16); [0, 2, 4].forEach(function (q) { cy(0.05, 0.05, 0.12, 0xb4441c, 5 + Math.cos(q) * 0.3, 0.5, -0.8 + Math.sin(q) * 0.3, 7); });
-    for (i = 0; i < 8; i++) rock(2 + Math.cos(i * 0.785) * 0.6, 0.08, 5.6 + Math.sin(i * 0.785) * 0.6, 0.18, 0x6a5a50, i); for (i = 0; i < 4; i++) rod(2 + Math.cos(i * 1.57) * 0.4, 0.05, 5.6 + Math.sin(i * 1.57) * 0.4, 2, 0.35, 5.6, 0.05, 0x5a3a22); add(K.cylG(0.02, 0.26, 0.55, 7), 0xff8a2a, 2, 0.35, 5.6, 0, 0, 0, G); add(K.cylG(0.01, 0.14, 0.38, 7), 0xffe07a, 1.9, 0.34, 5.55, 0, 0, 0, G); cy(0.14, 0.19, 0.28, 0x2a2a2e, 2, 0.85, 5.6, 10); rock(13, -1, -4.5, 5, GR[2], 8, 1.6); rock(14.5, -1, 4.6, 5.6, GR[3], 5, 1.7); cypress(9.6, 6.8, 4);
+    for (i = 0; i < 8; i++) rock(2 + Math.cos(i * 0.785) * 0.6, 0.08, 5.6 + Math.sin(i * 0.785) * 0.6, 0.18, 0x6a5a50, i); for (i = 0; i < 4; i++) rod(2 + Math.cos(i * 1.57) * 0.4, 0.05, 5.6 + Math.sin(i * 1.57) * 0.4, 2, 0.35, 5.6, 0.05, 0x5a3a22); add(K.cylG(0.02, 0.26, 0.55, 7), 0xff8a2a, 2, 0.35, 5.6, 0, 0, 0, G); add(K.cylG(0.01, 0.14, 0.38, 7), 0xffe07a, 1.9, 0.34, 5.55, 0, 0, 0, G); cy(0.14, 0.19, 0.28, 0x2a2a2e, 2, 0.85, 5.6, 10); slope(83, 9.4, 15); cypress(9.6, 6.8, 4);
   }
   /* ================= 21 Port Said ================= */
   function veranda(C, C2, v) {                                                // tall wooden houses with galleries on slim posts
@@ -249,12 +293,15 @@
     16: function () { var i, z = -160; b(120, 14, 10, 0xcfae78, 0, 7, z); for (i = 0; i < 24; i++) b(3, 2, 10, 0xcfae78, -58 + i * 5, 15, z); [[-34, 1.9], [-16, 2.4], [22, 2.7], [44, 2.0]].forEach(function (q, k) { var n0 = g.children.length; minaret(0, 0, 21); g.children.slice(n0).forEach(function (m) { m.position.multiplyScalar(q[1]); m.position.x += q[0]; m.position.z += z; m.scale.multiplyScalar(q[1]); }); }); [[-26, 9], [34, 11], [4, 7]].forEach(function (q) { dome(q[1], 0xc99a5e, q[0], 14, z + 2, 1.15, 22); cy(0.2, 0.2, 5, 0xd9a431, q[0], 14 + q[1] * 1.15 + 2, z + 2, 6); }); },
     17: function () { var r = R(13), i; add(K.sphG(40, 24, 12), 0xc79c62, 34, -6, -170).scale.set(1.4, 0.55, 0.7); for (i = 0; i < 46; i++) { var u = r(-1, 1), h = r(5, 11), y = 15 * (1 - u * u); b(r(5, 9), h, 6, [MUD, MUD2, MUD3][i % 3], 34 + u * 42, y + h / 2 - 2, -150 - r(0, 12)); } cy(1.8, 3, 14, MUD3, 38, 29, -156, 10); for (i = 0; i < 4; i++) add(K.sphG(30, 18, 8), i % 2 ? 0xe0bd80 : 0xd4ac6c, -70 + i * 22, -6, -172 + i * 5).scale.set(1.5, 0.42, 0.5); },
     18: function () { var i, r = R(15), C = [0x2f9fd0, 0xf08a3c, 0xffffff, 0xec7fa5, 0xf5cf3a, 0x2fb5a0]; add(K.sphG(46, 24, 10), 0xb07c44, -36, -8, -182).scale.set(1.5, 0.8, 0.5); add(K.sphG(30, 20, 10), 0xc08c50, 44, -8, -190).scale.set(1.7, 0.7, 0.5); for (i = 0; i < 34; i++) { var u = -0.92 + i / 33 * 1.84, k = i % 3, y = 26 * Math.sqrt(1 - u * u) * [0.42, 0.62, 0.8][k]; b(5.4, 6, 5, C[(i * 5 + k) % 6], -36 + u * 60, y + 1, -152 - k * 6); if (i % 2) dome(2.4, 0xffffff, -36 + u * 60, y + 4, -152 - k * 6, 1); else b(5.8, 0.7, 5.4, 0xffffff, -36 + u * 60, y + 4.2, -152 - k * 6); b(1.2, 2, 0.4, 0x7a4a2a, -36 + u * 60, y + 1, -149.3 - k * 6); } for (i = 0; i < 3; i++) { hull(20 + i * 17, 0, -130 - i * 8, 15, 0xf6f2e6, 0x2f6fa8, 1.2); sail(20 + i * 17, 4, -130 - i * 8, 22, 0xfffaf0, 1); } },
-    19: function () { peaks([[-80, 30], [-56, 42], [-30, 26]], [0xb9826a, 0xa87058, 0xc99a7e]); },
-    20: function () { peaks([[-84, 52], [-58, 74], [-30, 50], [-8, 34], [18, 46], [44, 82], [72, 60], [92, 44]], [0xa8644a, 0xb87456, 0x98583f, 0xc48664]); },
+    19: function () { range([[-86, 34, 34], [-58, 44, 36], [-30, 28, 28]], -124, 6, 64, 3); },
+    20: function () { range([[-96, 58, 40], [-62, 80, 44], [-32, 52, 32], [-6, 30, 26], [20, 48, 30], [50, 86, 46], [84, 64, 40]], -132, 128, 120, 8); },
     21: function () { var i, r = R(23); for (i = 0; i < 9; i++) { var h = r(12, 22); b(9, h, 8, [0xe6c58a, 0x9fc4b4, 0xd98f78, 0xefe3c6][i % 4], -84 + i * 9, h / 2, -165); b(10, 1, 9, 0x8a4a34, -84 + i * 9, h, -165); } [[24, 0xd9682a], [44, 0x2a6a9a], [64, 0xd9682a]].forEach(function (q) { [-4, 4].forEach(function (e) { b(1.4, 38, 1.4, q[1], q[0] + e, 19, -160); }); b(11, 2, 2, q[1], q[0], 24, -160); b(3, 3, 44, q[1], q[0], 38, -150); rod(q[0], 52, -160, q[0], 39, -132, 0.4, q[1]); b(1.4, 14, 1.4, q[1], q[0], 45, -160); }); b(56, 7, 9, 0x243a5a, 46, 3.5, -140); for (i = 0; i < 14; i++) b(3.6, 3 + (i * 5 % 3) * 3, 7, [0xc0502e, 0x2a8fd4, 0xd9a431, 0x3a8a5a][i % 4], 22 + i * 3.8, 8.5 + (i * 5 % 3) * 1.5, -140); },
     22: function () { var i, z = -162, n0; b(96, 13, 10, 0xe6d2a8, 0, 6.5, z); for (i = 0; i < 14; i++) { b(3.4, 7, 0.6, 0x8a6a44, -45 + i * 7, 4.5, z + 5.1); } dome(17, 0x3f9a8a, 0, 15, z, 1.15, 28); cy(17.2, 17.2, 4, 0xe6d2a8, 0, 14, z, 28); [-28, 28].forEach(function (x) { dome(8, 0x3f9a8a, x, 13, z, 1.1, 20); }); [-46, 46].forEach(function (x) { n0 = g.children.length; minaret(0, 0, 21); g.children.slice(n0).forEach(function (m) { m.position.multiplyScalar(2.6); m.position.x += x; m.position.z += z; m.scale.multiplyScalar(2.6); }); }); cy(0.3, 0.3, 7, 0xffd84a, 0, 37, z, 6); add(new T.TorusGeometry(2.4, 0.5, 7, 20, PI * 1.45), 0xffd84a, 0, 43, z, 0, 0, PI * 0.78); }
   };
-  function peaks(L, C) { L.forEach(function (q, i) { var h = q[1], G2 = new T.ConeGeometry(h * 0.62, h, 9, 7), p = G2.attributes.position; for (var k = 0; k < p.count; k++) { var x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = 1 + 0.2 * Math.sin(x * 0.45 + i * 3 + y * 0.12) * Math.cos(z * 0.5 + y * 0.35 + i); p.setXYZ(k, x * n + Math.sin(y * 0.22 + i) * 1.6, y * (1 + 0.05 * Math.sin(x + i)), z * n); } G2 = G2.toNonIndexed(); G2.computeVertexNormals(); add(flat(G2), C[i % C.length], q[0], h / 2 - 2, -172 - (i % 2) * 14, 0, i, 0); }); }
+  /* a real range on the horizon: summits [x, height, width], ridges and gullies running down from them */
+  function range(L, x0, x1, nx, sd) {
+    massif(x0, x1, -212, -128, nx, 30, function (x, z) { var m = 0, i, d, w = x + 7 * (nz(x * 0.05 + sd, z * 0.06) - 0.5); for (i = 0; i < L.length; i++) { d = Math.hypot((w - L[i][0]) / L[i][2], (z + 176 + (i % 3) * 8) / 40); if (d < 1) m = Math.max(m, L[i][1] * Math.pow(1 - d, 0.85)); } return m * (0.62 + 0.62 * ridge(x * 0.036 + sd, z * 0.036 + sd)) - 2; }, true);
+  }
 
   /* ---------- in the way: `low` can be hopped over, the others must be passed. Each returns its size, and who stands with it ---------- */
   var OB = {

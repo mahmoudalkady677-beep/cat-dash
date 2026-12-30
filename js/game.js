@@ -1649,8 +1649,8 @@
     Sfx.wedLoop(G.state === 'playing' ? near : 0);
   }
   function feature(z) {                                              // a bridge or a tunnel; the obstacles and coins on it sit on its slopes and deck
-    var kind = (G.featN++ % 2) ? 'tunnel' : 'bridge', nm = (kind === 'bridge' ? BRIDGE_NAMES : TUNNEL_NAMES)[(Math.random() * 4) | 0];
-    var f = Ent.createStructure(kind, nm); f.z = z; f.mesh.position.z = z; scene.add(f.mesh); FEAT.push(f);
+    var kind = (G.featN++ % 2) ? 'tunnel' : 'bridge', sea = Ent.byWater(stageAt(G.dist - z + 42)), nm = (kind === 'bridge' ? BRIDGE_NAMES : TUNNEL_NAMES)[(Math.random() * (kind === 'bridge' && sea ? 3 : 4)) | 0];
+    var f = Ent.createStructure(kind, nm); if (f.track) f.track.visible = !sea; f.z = z; f.mesh.position.z = z; scene.add(f.mesh); FEAT.push(f);
     var l = shuffled(), mid = f.L / 2;
     coinLine(l[0], z - 4, 8); coinArc(l[1], z - mid + 6, 6, 1.3);
     if (kind === 'bridge') { addObs('barrier', l[1], z - mid); addLow(l[2], z - mid - 16); coinLine(l[0], z - mid - 10, 6); }
@@ -1814,7 +1814,7 @@
     var l = shuffled().filter(function (q) { return !used[q]; }); if (!l.length) return;
     if (G.stage === 6 && world.stage() === 6) mountWalk(aMount(), l[0], z); else if (Math.random() < 0.55) drive(trafficType(), l[0], z, 5 + Math.random() * 3); else addObs(Math.random() < 0.6 ? 'barrier' : 'pothole', l[0], z);
   }
-  function ownOf(k) { var W = Places.WAY[G.stage], a = W && W[k].filter(function (t) { return Places.OB[t]; }); return a && a.length ? a[(Math.random() * a.length) | 0] : k ? 'barrier' : 'cart'; }
+  function ownOf(k) { var W = Places.WAY[stageAt(G.dist - SPAWN_Z)], a = W && W[k].filter(function (t) { return Places.OB[t]; }); return a && a.length ? a[(Math.random() * a.length) | 0] : k ? 'barrier' : 'cart'; }
   function ownBig() { return ownOf(0); }
   function ownLow() { return ownOf(1); }
   function spawnPattern() {
