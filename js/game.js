@@ -1803,14 +1803,14 @@
   function spawnPattern() {
     var zone = railZone();
     var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (p.st === 9 || zone > 0) return p.st === 9 && zone > 0 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
-    var avail = PATTERNS.filter(function (p) { return G.dist >= p.min * 0.55 && wt(p) > 0; }), tot = 0, i;
+    var avail = PATTERNS.filter(function (p) { return G.dist >= p.min * 0.3 && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0] || PATTERNS.filter(function (p) { return p.st == null; })[0];
     for (i = 0; i < avail.length; i++) { r -= wt(avail[i]); if (r <= 0) { sel = avail[i]; break; } }
     var o0 = obstacles.length, p0 = pickups.length;
     if (zone < 0) coinLine(LANES[(Math.random() * 3) | 0], SPAWN_Z, 7);
     else if (!(G.dist >= G.nextEvent && !zone && spawnEvent(SPAWN_Z))) sel.f(SPAWN_Z);   // the railway has no road traffic: only trains, locomotives and crossings
-    if (!zone && G.dist > 300 && obstacles.length === o0 && G.featEnd == null) filler(SPAWN_Z, p0);
+    if (!zone && G.dist > 120 && obstacles.length === o0 && G.featEnd == null) filler(SPAWN_Z, p0);
     // real depth of what was just placed (vans are 5 m long, coin lines trail far behind the row)
     var obsEnd = SPAWN_Z, pkEnd = SPAWN_Z, tall = false, nObs = obstacles.length - o0;
     var rail = false;
@@ -1840,11 +1840,12 @@
       for (i = 0; i < 3 && !gotGold; i++) { var ok = true; for (var gi = 0; gi < 4; gi++) if (coinUnsafe({ x: lx(gl[i]), y: 0.85, z: gz - gi * 2 })) ok = false; if (ok) { gotGold = true; for (gi = 0; gi < 4; gi++) newPickup('coin', lx(gl[i]), 0.85, gz - gi * 2); } }
     }
     if (gotGold) G.goldAt = G.dist;
-    for (i = p0; i < pickups.length; i++) if (!pickups[i].vz) pkEnd = Math.min(pkEnd, pickups[i].z);
+    var coinEnd = SPAWN_Z; for (i = p0; i < pickups.length; i++) if (!pickups[i].vz) { if (pickups[i].kind === 'coin') coinEnd = Math.min(coinEnd, pickups[i].z); else pkEnd = Math.min(pkEnd, pickups[i].z); }
     // always leave at least ~1.1 s of reaction time after the back of a row (more after tall / multi-lane rows)
-    var hard = Math.max(0, Math.min(1, (G.dist - 1000) / 3000));                                       // the first kilometre stays as it was; after it the rows come a little closer together, step by step until 4 km
-    var react = Math.max(0.66, 0.8 - G.dist / 4500) - 0.13 * hard + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.1 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.2;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
-    G.spawnGap = Math.max(depth + G.speed * react + 2, (SPAWN_Z - pkEnd) + 3);
+    var hard = Math.max(0, Math.min(1, (G.dist - 300) / 1500));                                       // rows come close together early in the run; never much tighter than the old hardest
+    var react = Math.max(0.5, 0.58 - G.dist / 6000) - 0.03 * hard + (tall ? 0.12 : 0) + (nObs >= 2 ? 0.05 : 0) + (rail ? 0.55 : 0) + Math.random() * 0.1;   // a whole train needs room to switch lanes again afterwards   // breathing room shrinks as the run goes on
+    var room = depth + G.speed * react + 2;                  // a long trail of coins no longer pushes the next row far away: it may run on beside it (sanitizeCoins clears any coin that would be unsafe)
+    G.spawnGap = Math.max(room, (SPAWN_Z - pkEnd) + 3, Math.min(SPAWN_Z - coinEnd + 3, room + 3));
   }
 
   /* ---------- input ---------- */
@@ -2675,7 +2676,7 @@
     G.t += dt;
     G.sayT = (G.sayT || 0) + dt;
     evTick();
-    if (G.sayT >= 45 && G.t - EVQ.at >= 20) {          // every 45 s of running: the cat meows, then the hero says something different
+    if (G.sayT >= 25 && G.t - EVQ.at >= 12) {          // every 25 s of running: the cat meows, then the hero says something different
       G.sayT = 0; G.gestT = 1.6;
       G.lastAnyMeow = G.t; Sfx.catVoice(curCat()); sayCat.say(L('مياو~', 'Meow~')); runner.react.meowT = 0.5;
       var rid = curRunner(), cid = curCat();
