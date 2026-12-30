@@ -133,6 +133,7 @@
     group.add(new T.Mesh(bufGeo(P, N, null, C, I), vcMat));
     return group;
   }
+  Ent.vcGeo = function (g) { if (!g.children.length) return null; if (g.children.length < 2) g.add(new T.Mesh(boxG(0.01, 0.01, 0.01), g.children[0].material)); mergeVC(g); return g.children[0].geometry; };
   /* blocks, panels or roof tiles pressed into a plain wall by its paint: x = course height, y = block length (metres), z = depth, w = 1: only the upward faces (flat roofs) */
   var blockMats = {};
   function blockMat(h, l, k, top, col) {
@@ -1344,6 +1345,10 @@
       var cb = new T.MeshLambertMaterial({ map: canvasTex(128, 64, function (c, w, h) { c.fillStyle = '#ffce1f'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181d'; [-1, 1].forEach(function (q) { for (var i = 0; i < 2; i++) { var x = 64 + q * (12 + i * 28); c.beginPath(); c.moveTo(x, 4); c.lineTo(x + q * 13, 4); c.lineTo(x + q * 27, 32); c.lineTo(x + q * 13, 60); c.lineTo(x, 60); c.lineTo(x + q * 14, 32); c.fill(); } }); }) });
       box(1.35, 0.62, 0.06, cb, 0, 1.02, IL + 0.16, g);
       hit = { halfW: 0.95, halfD: IL + 0.75, y0: 0, y1: 9, color: 0x5d9b3c, tall: true, long: true, isl: true };
+    } else if (Places.OB[type]) {                                                    // the newer places' own things (places.js)
+      var ob = Places.obst(type, { nb: function (g, geo, c, x, y, z, rx, ry, rz) { var m = new T.Mesh(geo, mat(c)); m.position.set(x || 0, y || 0, z || 0); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m; }, boxG: boxG, cylG: cylG, sphG: sphG, lathe: lathe, geo: Ent.vcGeo }), oh = ob.r.h;
+      late = function (g) { g.add(new T.Mesh(ob.main, vcMat)); if (ob.glow) g.add(new T.Mesh(ob.glow, new T.MeshBasicMaterial({ vertexColors: true }))); if (ob.r.who && ob.r.who.length) { var w = new T.Mesh(visitor(ob.r.who[0], ob.r.who[1]), vcMat); w.position.set(ob.r.who[2], 0, ob.r.who[3]); g.add(w); } };
+      hit = { halfW: oh[0], halfD: oh[1], y0: 0, y1: oh[2], color: ob.r.c, tall: !!ob.r.tall || oh[2] > 1.5 };
     } else { // cart
       late = function (g) { fig('food', 0, 0, 0, 0, g); };
       box(1.5, 0.5, 0.04, new T.MeshLambertMaterial({ map: T_FOOD }), 0, 0.92, 1.085, g);  // sign facing the runner
@@ -2234,9 +2239,37 @@
       streets: ['كورنيش الإسكندرية', 'شارع الجيش', 'ميدان سعد زغلول', 'سكة الصيادين'] },
     { pals: [19, 20, 21, 22, 23], house: 0.6, shops: 0.35, field: 0.45, flat: 0.85, tall: false, ground: 0xd9b878, pad: 0xe9d9b0, crop: 'canal',
       signs: ['بازار أسوان', 'كركديه وسوداني', 'قهوة النوبة', 'تحف نوبية', 'فلوكة أسوان', 'بهارات وتمر'],
-      streets: ['كورنيش أسوان', 'شارع السوق', 'طريق السد العالي', 'قرية النوبة'] }
+      streets: ['كورنيش أسوان', 'شارع السوق', 'طريق السد العالي', 'قرية النوبة'] },
+    // 15-22: the newer places (their scenery and obstacles are in places.js)
+    { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0, shops: 0.6, field: 0.72, flat: 0.4, tall: true, ground: 0x8d8a82, pad: 0xe9e0c8, crop: 'plaza',
+      signs: ['مكتبة وسط البلد', 'قهوة الميدان', 'بدل وقمصان', 'حلواني الأفراح', 'ساعات ونظارات', 'أحذية الأناقة'],
+      streets: ['شارع طلعت حرب', 'شارع قصر النيل', 'ميدان مصطفى كامل', 'شارع شريف'] },
+    { pals: [13, 16, 18, 17, 14], house: 0.1, shops: 0.8, field: 0.72, flat: 0.6, tall: false, ground: 0x8a7650, pad: 0xe6d3a8, crop: 'plaza', bunt: 0.5,
+      signs: ['نحاس وصواني', 'فوانيس الجمالية', 'عطارة بين القصرين', 'سبح وفضيات', 'مشربيات وأرابيسك', 'قهوة السلسلة'],
+      streets: ['شارع المعز', 'بين القصرين', 'حارة برجوان', 'سكة باب الفتوح'] },
+    { pals: [13, 16, 18], house: 0.8, shops: 0.2, field: 0.94, flat: 0.95, tall: false, ground: 0xd9b880, pad: 0xe9d9b0, crop: 'desert',
+      signs: ['بلح سيوي', 'زيت زيتون الواحة', 'ملح سيوة', 'سفاري الرمال', 'كليم وسجاد', 'عين كليوباترا'],
+      streets: ['طريق الواحة', 'سكة شالي', 'طريق العيون', 'سكة النخيل'] },
+    { pals: [19, 20, 21, 22, 23], house: 0.75, shops: 0.25, field: 0.86, flat: 0.95, tall: false, ground: 0xd9b878, pad: 0xe9d9b0, crop: 'sand', fieldSide: 0, wet: 1,
+      signs: ['بيت النوبة', 'كركديه مثلج', 'خرز ومشغولات', 'حنة نوبية', 'فلوكة الغروب', 'بهارات الجنوب'],
+      streets: ['غرب سهيل', 'سكة المراكب', 'حارة النيل', 'طريق الجزيرة'] },
+    { pals: [0, 1, 2, 5, 9], house: 0.05, shops: 0.5, field: 0.86, flat: 0.3, tall: true, ground: 0x36bcc4, pad: 0xf4ead2, crop: 'desert', wet: 1,
+      signs: ['رحلات بحرية', 'غطس وسنوركل', 'مايوهات وشماسي', 'أسماك البحر الأحمر', 'عصير جوافة', 'هدايا المرجان'],
+      streets: ['طريق البحر', 'ممشى الغردقة', 'شارع الشيراتون', 'سكة المرسى'] },
+    { pals: [13, 15, 16], house: 0.6, shops: 0.4, field: 1, flat: 0.9, tall: false, ground: 0xb98a68, pad: 0xd9c4a0, crop: 'desert',
+      signs: ['شاي بدوي', 'أعشاب الجبل', 'استراحة الدير', 'جمال الوادي', 'عسل سيناء', 'خيام وتخييم'],
+      streets: ['وادي الراحة', 'طريق الدير', 'سكة الجبل', 'وادي الشيخ'] },
+    { pals: [0, 1, 2, 5, 9, 11, 14], house: 0.1, shops: 0.6, field: 0.78, flat: 0.3, tall: true, ground: 0x9a958a, pad: 0xe6dcc8, crop: 'plaza', wet: 1,
+      signs: ['سمك طازة', 'المعدية', 'ملابس المينا', 'كافيه الفنار', 'جمبري وكابوريا', 'توكيل بحري'],
+      streets: ['شارع فلسطين', 'ممشى القناة', 'شارع الجمهورية', 'سكة الفنار'] },
+    { pals: [0, 2, 5, 6, 9, 11, 14, 16], house: 0.1, shops: 0.8, field: 0.62, flat: 0.4, tall: true, ground: 0x7f7260, pad: 0xe9e0c8, crop: 'plaza', bunt: 0.95,
+      signs: ['كنافة وقطايف', 'فوانيس رمضان', 'ياميش ومكسرات', 'سوبيا وتمر هندي', 'مخبوزات السحور', 'خيامية الشهر'],
+      streets: ['شارع رمضان', 'حارة الفوانيس', 'سكة المسحراتي', 'ميدان الإفطار'] }
   ];
-  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق قناة السويس', 'Suez Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche'], ['أسوان', 'Aswan']];
+  /* the order they are run through (a place keeps its number for ever: the album and the board remember it). 3-4-5 and 8-9 have to follow each other: the stadium's chants, the railway's way in */
+  Ent.STAGE_ORDER = [0, 15, 1, 19, 2, 3, 4, 5, 6, 17, 7, 8, 9, 18, 10, 11, 20, 12, 16, 13, 21, 22, 14];
+  Ent.stageStep = function (id, k) { var O = Ent.STAGE_ORDER, n = O.length; return O[(O.indexOf(id) + k + n) % n]; };
+  Ent.STAGE_NAMES = [['شارع البلد', 'Village Main Street'], ['سوق الخميس', 'Thursday Market'], ['طريق قناة السويس', 'Suez Canal Road'], ['الغيطان', 'The Fields'], ['استاد القاهرة', 'Cairo Stadium'], ['طريق المطار', 'Airport Road'], ['طريق الأهرامات', 'Pyramids Road'], ['خان الخليلي', 'Khan el-Khalili'], ['كورنيش النيل', 'Nile Corniche'], ['طريق القطر', 'Railway Road'], ['شارع قلعة قايتباي', 'Qaitbay Citadel Street'], ['ميدان أم كلثوم', 'Umm Kulthum Square'], ['الأقصر', 'Luxor'], ['كورنيش الإسكندرية', 'Alexandria Corniche'], ['أسوان', 'Aswan'], ['وسط البلد', 'Downtown Cairo'], ['شارع المعز', 'Al-Muizz Street'], ['واحة سيوة', 'Siwa Oasis'], ['قرى النوبة', 'Nubian Villages'], ['الغردقة', 'Hurghada'], ['سانت كاترين', 'Saint Catherine'], ['بورسعيد', 'Port Said'], ['شارع رمضان', 'Ramadan Street']];
   /* Arabic text on canvases: drawn now with whatever font is ready, redrawn once Cairo has loaded */
   var arTexList = [], arReady = false;
   function arTex(w, h, draw) {
@@ -2814,7 +2847,15 @@
       { k: 'asph', base: '#35373e', cracks: 1, patch: 0, man: 0, edge: '#e3b23c', lane: 0.95, fresh: true, gold: true },                 // 11 umm kulthum square
       { k: 'asph', base: '#5b5143', cracks: 4, patch: 1, man: 0, edge: '#f0e2b8', lane: 0.8, dust: '#d9b87a', dustA: 0.7, drift: true },  // 12 luxor
       { k: 'asph', base: '#3a3f4a', cracks: 2, patch: 1, man: 0, edge: '#f4f4f4', lane: 1.0, salt: true },                                // 13 alexandria corniche
-      { k: 'asph', base: '#4d4640', cracks: 3, patch: 1, man: 0, edge: '#ffd24a', lane: 0.85, dust: '#d9b87a', dustA: 0.55 }               // 14 aswan: warm dusty asphalt
+      { k: 'asph', base: '#4d4640', cracks: 3, patch: 1, man: 0, edge: '#ffd24a', lane: 0.85, dust: '#d9b87a', dustA: 0.55 },              // 14 aswan: warm dusty asphalt
+      { k: 'asph', base: '#383b42', cracks: 3, patch: 1, man: 1, edge: '#f4f4f4', lane: 0.95 },                                           // 15 downtown
+      { k: 'cobble', base: '#8a7a62', lane: 0.5 },                                                                                         // 16 al-muizz
+      { k: 'asph', base: '#6a5c46', cracks: 3, patch: 1, man: 0, edge: '#f0e2b8', lane: 0.75, dust: '#e2c48a', dustA: 0.8, drift: true },  // 17 siwa
+      { k: 'asph', base: '#55493c', cracks: 3, patch: 1, man: 0, edge: '#ffffff', lane: 0.85, dust: '#d9b87a', dustA: 0.55 },              // 18 nubia
+      { k: 'asph', base: '#3f454e', cracks: 1, patch: 0, man: 0, edge: '#ffffff', lane: 1.0, fresh: true, salt: true },                    // 19 hurghada
+      { k: 'asph', base: '#4c4541', cracks: 4, patch: 1, man: 0, edge: '#ffd24a', lane: 0.85, dust: '#b98a68', dustA: 0.5 },               // 20 saint catherine
+      { k: 'asph', base: '#41454b', cracks: 3, patch: 2, man: 1, edge: '#f4f4f4', lane: 0.9, salt: true },                                 // 21 port said
+      { k: 'asph', base: '#3b3c44', cracks: 2, patch: 1, man: 1, edge: '#ffd24a', lane: 0.9, gold: true }                                  // 22 ramadan street
     ];
     function makeRoadTex(st) {
       return canvasTex(512, 512, function (g, w, h) {
@@ -2904,7 +2945,7 @@
         var bg = g.createLinearGradient(w - 36, 0, w, 0); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = bg; g.fillRect(w - 36, 0, 36, h);   // wall shadow
       });
     }
-    yield; var PAD_KINDS = ['pave', 'pave', 'dirt', 'dirt', 'pave', 'pave', 'pave', 'flag', 'pave', 'pave', 'flag', 'flag', 'pave', 'pave', 'pave'], padTexes = {}, padTex = null;
+    yield; var PAD_KINDS = ['pave', 'pave', 'dirt', 'dirt', 'pave', 'pave', 'pave', 'flag', 'pave', 'pave', 'flag', 'flag', 'pave', 'pave', 'pave', 'flag', 'flag', 'dirt', 'dirt', 'pave', 'dirt', 'pave', 'flag'], padTexes = {}, padTex = null;
     function padTexFor(k) { if (!padTexes[k]) { var t = makePadTex(k); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1, 220 / 3); padTexes[k] = t; } return padTexes[k]; }
     yield; padTex = padTexFor('pave'); yield; padTexFor('dirt'); yield; padTexFor('flag');      // all three while loading: none is drawn for the first time in the middle of a run
     yield; var padMat = new T.MeshLambertMaterial({ map: padTex });
@@ -3039,9 +3080,9 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     yield; RR_MAT.polygonOffset = true; yield; RR_MAT.polygonOffsetFactor = -2; yield; RR_MAT.polygonOffsetUnits = -2;
     yield; var RR_GEO = {};
     yield; [-1, 1].forEach(function (sg) { var gg = new T.PlaneGeometry(ROAD_W / 2, SEG), uv = gg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setX(u, (sg > 0 ? 0.5 : 0) + uv.getX(u) * 0.5); RR_GEO[sg] = gg; });
-    yield; var fieldMats = {}; yield; ['crop', 'wheat', 'canal', 'suez', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); });
+    yield; var fieldMats = {}; yield; ['crop', 'wheat', 'canal', 'suez', 'airport', 'desert', 'stadium', 'rail', 'sea', 'corniche', 'plaza', 'sand'].forEach(function (k) { fieldMats[k] = new T.MeshLambertMaterial({ map: fieldTex(k) }); }); fieldMats.red = new T.MeshLambertMaterial({ map: fieldMats.sea.map, color: 0xa8fff0 });      // the Red Sea: the same water, turquoise
     yield; Ent.fieldMats = fieldMats;                                       // game.js prepares every one of them behind the loading scene
-    yield; ['sea', 'corniche'].forEach(function (k) {                       // living water: rollers coming in, foam on the crests and along the shore, sun glints; deeper blue further out
+    yield; ['sea', 'corniche', 'red'].forEach(function (k) {                       // living water: rollers coming in, foam on the crests and along the shore, sun glints; deeper blue further out
       var m = fieldMats[k], calm = k === 'corniche'; m.customProgramCacheKey = function () { return 'water' + k; }; m.onBeforeCompile = function (o) {
         o.uniforms.uT = Flora.time; o.uniforms.uG = { value: groundMat.color }; o.vertexShader = 'varying vec2 vS;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = vec2(abs((modelMatrix * vec4(position, 1.0)).x) - ' + (FACE + 2.2).toFixed(2) + ', position.y);');
         o.fragmentShader = 'varying vec2 vS; uniform float uT; uniform vec3 uG;\n' + o.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float K = 6.2831853 / ' + SEG.toFixed(1) + ', a = vS.y * K, x = max(vS.x, 0.0);\n' +
@@ -3065,7 +3106,7 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     yield; suezTex.wrapS = suezTex.wrapT = T.RepeatWrapping; yield; suezTex.repeat.set(2, 5);
     yield; var suezWaterMat = new T.MeshLambertMaterial({ map: suezTex, emissive: 0x0a3a44 });
     yield; var fieldG = new T.PlaneGeometry(26, SEG + 0.04), waterG = new T.PlaneGeometry(5, SEG + 0.04), suezWaterG = new T.PlaneGeometry(15, SEG + 0.04);
-    yield; var palmProtos = [0, 1, 2].map(function (i) { return Flora.mesh(Flora.palm(i)); });
+    yield; Places.keepPlants(); yield; var palmProtos = [0, 1, 2].map(function (i) { return Flora.mesh(Flora.palm(i)); });
     yield; var SAIL_M = new T.MeshLambertMaterial({ color: 0xfdf8ea, side: T.DoubleSide, emissive: 0x3a372e }); yield; SAIL_M.userData.keep = true;
     function makeBoat(s) {                                           // a little wooden felucca moored in the canal, sail furled
       var b = new T.Group(), sh = new T.Shape(); sh.moveTo(0, 1.9); sh.quadraticCurveTo(0.62, 1.0, 0.6, -0.4); sh.quadraticCurveTo(0.56, -1.4, 0.34, -1.6); sh.lineTo(-0.34, -1.6); sh.quadraticCurveTo(-0.56, -1.4, -0.6, -0.4); sh.quadraticCurveTo(-0.62, 1.0, 0, 1.9);
@@ -3216,18 +3257,34 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     yield; var ART = { q: [], t: 0, free: false };
     function dropTex(t) { t.dispose(); var i = Ent.allTex.indexOf(t); if (i >= 0) Ent.allTex.splice(i, 1); for (i = arTexList.length - 1; i >= 0; i--) if (arTexList[i].t === t) arTexList.splice(i, 1); }
     function artPlan(cur) {
-      var nx = (cur + 1) % STAGES.length, q = ART.q = []; ART.t = 3; ART.free = true;
+      var nx = Ent.stageStep(cur, 1), q = ART.q = []; ART.t = 3; ART.free = true;
       [cur, nx].forEach(function (st) {
         STAGES[st].signs.forEach(function (_, k) { if (!signMats[st + ':' + k]) q.push(function () { return stageSign(st, k).map; }); });
         STAGES[st].streets.forEach(function (_, k) { if (!plaqueMats[st + ':' + k]) q.push(function () { return stagePlaque(st, k).map; }); });
       });
       if (nx < ROAD_STYLES.length && !roadTexes[nx]) q.push(function () { return roadTexFor(nx); });
+      if (LAY[nx]) {                                                        // its models, one in each quiet moment
+        Places.names(nx).forEach(function (k) { q.push(function () { propOf(k); }); }); q.push(function () { Places.far(nx, NPK); });
+        Places.WAY[nx][0].concat(Places.WAY[nx][1]).forEach(function (k) { q.push(function () { Ent.createObstacle(k); }); });
+      }
     }
     function artFree() {
-      var n = STAGES.length, keep = [curStage, (curStage + 1) % n, (curStage + n - 1) % n, 0], used = [];
+      var keep = [curStage, Ent.stageStep(curStage, 1), Ent.stageStep(curStage, -1), 0], used = [];
       segs.forEach(function (sd) { if (sd.sign) used.push(sd.sign.material); if (sd.plaque) used.push(sd.plaque.material); });
       [signMats, plaqueMats].forEach(function (M) { for (var k in M) if (keep.indexOf(parseInt(k, 10)) < 0 && used.indexOf(M[k]) < 0) { var m = M[k], g = shopGlow.indexOf(m); if (g >= 0) shopGlow.splice(g, 1); dropTex(m.map); m.dispose(); delete M[k]; } });
+      var sh = [farO.geometry]; segs.forEach(function (sd) { sh.push(sd.np.geometry, sd.npG.geometry, sd.npP.geometry); }); Places.free(keep, sh);
       roadTexes.forEach(function (t, i) { if (t && t !== roadTex && i && i !== keep[0] && i !== keep[1]) { dropTex(t); roadTexes[i] = null; } });
+    }
+    /* the newer places: one model per stretch of pavement, shared by them all */
+    var LAY = Places.LAY, NPK = { nb: nb, boxG: boxG, cylG: cylG, sphG: sphG, lathe: lathe, geo: Ent.vcGeo }, npNight = { value: 0 }, npGlow = new T.MeshBasicMaterial({ vertexColors: true }), NPL = { '-1': '', 1: '' };
+    function propOf(k) { return Places.prop(k, NPK); }
+    npGlow.onBeforeCompile = function (sh) { sh.uniforms.uNt = npNight; sh.uniforms.uGl = { value: new T.Color(0x34506a) }; sh.fragmentShader = 'uniform float uNt; uniform vec3 uGl;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vColor.b < 0.002) diffuseColor.rgb = mix(uGl, vec3(vColor.r, vColor.g, 0.32), uNt);'); };   // windows: glass by day, lamplight by night
+    function npDress(sd) {                                                    // returns false when an ordinary building stands here
+      var P = LAY[curStage], W = sd.s === 1 && P.r || P, k, n = 0; do { k = pick(W.v); } while (k === NPL[sd.s] && ++n < 9); NPL[sd.s] = k;
+      var p = propOf(k); sd.np.geometry = p.main; sd.np.visible = true; if (p.glow) { sd.npG.geometry = p.glow; sd.npG.visible = true; } if (p.green) { sd.npP.geometry = p.green; sd.npP.visible = true; }
+      var wet = W.sea && !Places.DRY[k]; sd.fPlane.material = wet ? (curStage === 19 ? fieldMats.red : fieldMats.sea) : fieldMats[P.ground];
+      sd.fPlane.position.y = wet ? -0.2 : 0; if (wet) sd.fPlane.position.x = sd.s * (FACE + W.sea + 12.4);
+      sd.tree.visible = sd.tree2.visible = sd.flw.visible = sd.vine.visible = false;
     }
     function artTick(dt) {
       if ((ART.t -= dt) > 0) return; ART.t = 0.35;
@@ -3927,6 +3984,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       // open countryside instead of a building: field / canal / wheat, palms, a boat or straw stacks
       var field = new T.Group(); field.visible = false; field.position.y = 0.26; grp.add(field);   // level with the sidewalk, so no kerb face is needed
       var fPlane = new T.Mesh(fieldG, fieldMats.crop); fPlane.rotation.x = -Math.PI / 2; fPlane.position.set(s * (ROAD_W / 2 + 2.4 + 13), 0.0, 0); field.add(fPlane);
+      vcMat = vcMat || new T.MeshLambertMaterial({ vertexColors: true }); var np = new T.Mesh(boxG(0.01, 0.01, 0.01), vcMat), npG = new T.Mesh(np.geometry, npGlow), npP = Flora.mesh(np.geometry); [np, npG, npP].forEach(function (m) { m.position.x = s * FACE; m.scale.x = s; m.visible = false; field.add(m); });
       var water = new T.Mesh(waterG, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(s * (FACE + 4.2), 0.02, 0); field.add(water);
       var reedA = new T.Mesh(reedG, ballMat); reedA.scale.x = s; field.add(reedA);   // mirrored for the left side
       var boat = makeBoat(s); boat.position.set(s * (FACE + 4.2), 0.02, 0); field.add(boat);
@@ -4027,7 +4085,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       var crowd = bakeCrowd(people, grp);
       var ball = new T.Mesh(ballGeo, ballMat); ball.visible = false; grp.add(ball);
       return { tarpC: tarps, tarpS: tarpS, wet: null, crowd: crowd, ball: ball, flock: null, kit: null, foot: null, kiosk: kiosk, cart: cart, people: people, grp: grp, b: b, roof: roof, gable: gable, door: door, bal: bal, awn: awn, shop: shop, verge: verge, vine: vine, tree2: tree2, tree2Kinds: tree2Kinds, tree: tree, treeKinds: treeKinds, treeW: treeW, flw: flw, flwKinds: flwKinds, bin: bin, lamp: lamp, bunt: bunt, lant: lant, stalls: stalls, roofTop: roofTop, tank: tank, dish: dish, hut: hut, mosque: mosque, police: police, gas: gas, s: s,
-        dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, light: suezLight, stack: suezStack, buoys: suezBuoys, sflag: suezFlag, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
+        np: np, npG: npG, npP: npP, dove: dove, straw: straw, rebar: rebar, sign: sign, bill: bill, billFace: billFace, plaque: plaque, field: field, fPlane: fPlane, water: water, reedA: reedA, boat: boat, suez: suez, ships: suezShips, crane: suezCrane, light: suezLight, stack: suezStack, buoys: suezBuoys, sflag: suezFlag, stacks: stacks, palms: palms, stStand: stStand, stBobs: stBobs, stPitch: stPitch, stFans: stFans, rail: rail, railRoad: rrGrp, plat: plat, pyr: pyr, sphx: sphx, nx: nx, air: air, airTower: airTower, airTerm: airTerm, airPlane: airPlane };
     }
     yield; var MOSQUE = { cool: 6, side: 1 }, POLICE = { cool: 9, side: -1 }, GAS = { cool: 22, side: 1 }, policeWall = new T.MeshLambertMaterial({ map: policeWallTex() });
     yield; var lastB = { '-1': { t: '', p: -1 }, '1': { t: '', p: -1 } };     // neighbours on the same side never share a colour (and rarely a type)
@@ -4035,17 +4093,17 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
     function dressSeg(sd) {
       var st = STAGES[curStage], rural = curStage > 0 || !!st.village, L = lastB[sd.s], r = Math.random(), pi;
       var type = r < st.house ? 'house' : r < st.house + st.shops ? 'shops' : 'apt';
-      var isField = st.fieldSide ? sd.s === st.fieldSide : st.field > 0 && Math.random() < st.field, isMosque = false, isPolice = false, isGas = false; sd.gas.visible = false;
+      var isField = st.wet && sd.s === 1 ? true : st.fieldSide ? sd.s === st.fieldSide : st.field > 0 && Math.random() < st.field, isMosque = false, isPolice = false, isGas = false; sd.gas.visible = false;
       if (!isField) {
         if (MOSQUE.cool <= 0 && sd.s === MOSQUE.side && Math.random() < 0.5) { isMosque = true; MOSQUE.cool = 14; MOSQUE.side = -MOSQUE.side; } else MOSQUE.cool--;
         if (!isMosque) { if (POLICE.cool <= 0 && sd.s === POLICE.side && Math.random() < 0.5) { isPolice = true; POLICE.cool = 22; POLICE.side = -POLICE.side; } else POLICE.cool--; }
-        if (!isMosque && !isPolice && curStage !== 7 && curStage !== 1) { if (GAS.cool <= 0 && sd.s === GAS.side && Math.random() < 0.5) { isGas = true; GAS.cool = 26; GAS.side = -GAS.side; } else GAS.cool--; }
+        if (!isMosque && !isPolice && curStage !== 7 && curStage !== 1 && curStage !== 16 && curStage !== 22) { if (GAS.cool <= 0 && sd.s === GAS.side && Math.random() < 0.5) { isGas = true; GAS.cool = 26; GAS.side = -GAS.side; } else GAS.cool--; }
         if (type === L.t && Math.random() < 0.75) type = type === 'house' ? (st.tall ? 'apt' : 'shops') : type === 'apt' ? 'shops' : 'house';
       }
       var pals = st.pals;
       do { pi = pals[(Math.random() * pals.length) | 0]; } while (pi === L.p && pals.length > 1);
       L.t = isField ? 'field' : type; L.p = pi;
-      sd.gz = null; sd.field.visible = isField; sd.railRoad.visible = st.crop === 'rail';            // the tracks run on past the houses too
+      sd.np.visible = sd.npG.visible = sd.npP.visible = false; sd.gz = null; sd.field.visible = isField; sd.railRoad.visible = st.crop === 'rail';            // the tracks run on past the houses too
       var bld = !isField;
       sd.b.visible = sd.roof.visible = bld;
       sd.sign.visible = sd.plaque.visible = sd.bill.visible = false;
@@ -4084,7 +4142,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
         });
         nxApply(sd, (kind === 'sea' || kind === 'corniche' || kind === 'plaza' || kind === 'sand') ? kind : null);
         sd.vine.visible = false; var vk = VERGE_OF[kind]; sd.verge.visible = !!vk; if (vk) { sd.verge.geometry = VERGE_G[vk]; sd.verge.position.x = sd.s * (FACE + (canal ? 0 : kind === 'airport' ? 0.9 : 0.15)); }
-        sd.tree.visible = false; sd.flw.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5; if (kind === 'desert') GZ.dress(sd);
+        sd.tree.visible = false; sd.flw.visible = false; sd.bin.visible = false; sd.lamp.visible = Math.random() < 0.5; if (LAY[curStage]) { sd.palms.forEach(function (p) { p.visible = false; }); sd.verge.visible = false; nxApply(sd, null); npDress(sd); placeLife(sd); return; } if (kind === 'desert') GZ.dress(sd);
         sd.tree2.visible = (kind === 'crop' || kind === 'wheat' || canal || stad) && Math.random() < 0.7; if (sd.tree2.visible) dressTree(sd.tree2, sd.tree2Kinds, curStage);
         placeLife(sd); return;
       }
@@ -4121,7 +4179,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       if (sd.vine.visible) { sd.vine.geometry = pick(VINES); sd.vine.position.set(sd.s * FACE, 0.1, (Math.random() < 0.5 ? -1 : 1) * rnd(5.6, 6.6)); sd.vine.rotation.y = sd.s > 0 ? Math.PI : 0; sd.vine.scale.setScalar(rnd(0.85, 1.1)); }
       sd.flw.visible = Math.random() < 0.42; if (sd.flw.visible) { var fk = (Math.random() * sd.flwKinds.length) | 0; sd.flwKinds.forEach(function (g, gi) { g.visible = gi === fk; }); sd.flw.position.z = rnd(-0.6, 0.6); }
       sd.bunt.visible = sd.s === -1 && !house && Math.random() < (st.bunt || 0.3);
-      sd.lant.visible = sd.s === -1 && curStage === 7 && Math.random() < 0.7;
+      sd.lant.visible = sd.s === -1 && (curStage === 7 || curStage === 16 || curStage === 22) && Math.random() < 0.7;
       sd.stalls.visible = !isMosque && !isPolice && ((curStage === 1 && Math.random() < 0.95) || (curStage === 7 && Math.random() < 0.3));
       sd.awn.visible = sd.shop.visible = type === 'shops' ? Math.random() < 0.95 : type === 'apt' ? Math.random() < 0.5 : false;
       if (isMosque) { sd.awn.visible = sd.shop.visible = false; sd.tank.visible = sd.dish.visible = sd.hut.visible = sd.dove.visible = sd.straw.visible = sd.rebar.visible = false; }
@@ -4137,7 +4195,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       }
     }
     function dressTree(g, kinds, st) {                                                     // desert and Upper Egypt streets are lined with palms, the rest with a mix
-      var palmy = st === 6 || st === 12 || st === 14 || st === 2 || st === 13, k = kinds.length - 1;
+      var palmy = st === 6 || st === 12 || st === 14 || st === 2 || st === 13 || (st > 16 && st < 21), k = kinds.length - 1;
       if (!(palmy && Math.random() < 0.55)) { var W = Flora.TREES, tot = 14, r, a = 0; W.forEach(function (q) { tot += q.w; }); r = Math.random() * tot; for (k = 0; k < W.length; k++) { a += W[k].w; if (r < a) break; } }
       for (var i = 0; i < kinds.length; i++) kinds[i].visible = i === k;
       var sc = k === kinds.length - 1 ? rnd(0.72, 0.9) : rnd(0.9, 1.18); g.scale.set(sc, sc * rnd(0.94, 1.08), sc); g.rotation.y = Math.random() * 6.28;
@@ -4672,6 +4730,15 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       var gnd = new T.Mesh(new T.PlaneGeometry(520, 160), tm(0xdcb878)); gnd.rotation.x = -Math.PI / 2; gnd.position.set(0, -0.08, Z); temple.add(gnd);
     })();
     yield; temple.visible = false; yield; scene.add(temple);
+    /* what stands at the end of the road in the newer places: one model, changed while it is not to be seen */
+    yield; var farM = footHaze(new T.MeshLambertMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0 }), 15), farO = new T.Mesh(new T.BufferGeometry(), farM), farK = 0, farId = 0; farM.flatShading = false;
+    farO.visible = false; farO.frustumCulled = false; scene.add(farO);
+    function farTick(dt) {
+      var want = LAY[curStage] ? curStage : 0; if (!want && !farO.visible) return;
+      if (want && want !== farId && farK < 0.02) { farId = want; farO.geometry = Places.far(want, NPK).main; farK = 0.02; }
+      farK += ((want && want === farId ? 1 : 0) - farK) * Math.min(1, dt * (want && want !== farId ? 3 : 0.7)); farO.visible = farK >= 0.01;
+      farM.opacity = farK; if (scene.fog) farM.userData.hz.value.copy(scene.fog.color); var c = 1 - 0.45 * nightNow; farM.color.setRGB(c, c, c);
+    }
     yield; return {
       segs: segs, critters: CR, LIVE: LIVE, forcePolice: function () { POLICE.cool = 0; },
       roadMat: road.material,
@@ -4693,7 +4760,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       /* the town in the rain: on = it is raining, k = how hard (0..1) */
       setRain: setRain, rain: RN,
       setNight: function (n) {
-        nightNow = n;
+        nightNow = n; npNight.value = n;
         glowWin();
         lampHalo.opacity = 0.02 + n * 0.4; Ent.coinNight(n);
         shopGlow.forEach(function (m) { m.emissive.setRGB(n * 0.95, n * 0.82, n * 0.6); });
@@ -4724,8 +4791,9 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
           var fc2 = scene.fog ? scene.fog.color : null;
           for (var ai = 0; ai < arenaMats.length; ai++) { var amx = arenaMats[ai]; amx.m.opacity = arenaK; if (fc2) amx.m.color.copy(amx.base).lerp(fc2, 0.18); }
         }
+        farTick(dt);
         waterTex.offset.y = (waterTex.offset.y + dt * 0.05) % 1;
-        if (curStage === 10 || curStage === 13) { fieldMats.sea.map.offset.y = (fieldMats.sea.map.offset.y + dt * 0.03) % 1; fieldMats.corniche.map.offset.y = fieldMats.sea.map.offset.y; }
+        if (curStage === 10 || curStage === 13 || STAGES[curStage].wet) { fieldMats.sea.map.offset.y = (fieldMats.sea.map.offset.y + dt * 0.03) % 1; fieldMats.corniche.map.offset.y = fieldMats.sea.map.offset.y; }
         if (FLY.on) {                                          // approach: from far ahead, high, descending over the right-hand side and passing overhead
           FLY.k += dt / 7.5; var u = FLY.k; flyer.position.set(FLY.x, 66 - 34 * u, -340 + 400 * u); flyer.rotation.x = 0.06; flyer.rotation.z = Math.sin(u * 3) * 0.03;
           flyGlow.material.opacity = 0.35 + nightNow * 0.65;

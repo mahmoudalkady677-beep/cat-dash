@@ -33,8 +33,9 @@
   if (!Array.isArray(save.boardC)) save.boardC = []; save.boardC = save.boardC.filter(function (e) { return e && +e.s > 0; }).slice(0, 10).map(function (e) { return { n: String(e.n || '').slice(0, 30), s: Math.floor(+e.s), d: Math.floor(+e.d) || 0, st: Math.max(0, Math.floor(+e.st) || 0), t: +e.t || 0 }; }); save.nick = typeof save.nick === 'string' ? save.nick.slice(0, 30) : ''; save.dev = typeof save.dev === 'string' && /^[a-z0-9]{16,32}$/.test(save.dev) ? save.dev : '';
   /* daily gift: g.n = days taken in this round of seven, g.last = the local day of the last one. photo album: the places reached so far */
   save.gift = save.gift && typeof save.gift === 'object' ? { n: Math.max(0, Math.min(7, Math.floor(+save.gift.n) || 0)), last: /^\d{4}-\d\d-\d\d$/.test(save.gift.last) ? save.gift.last : '' } : { n: 0, last: '' };
-  if (!Array.isArray(save.album)) { save.album = []; var far = save.boardC.reduce(function (m, e) { return Math.max(m, Math.min(14, e.st)); }, -1); for (var ai = 0; ai <= far; ai++) save.album.push(ai); }   // players from before the album keep the places they had already reached
-  save.album = save.album.filter(function (v, i, a) { return v === Math.floor(v) && v >= 0 && v < 15 && a.indexOf(v) === i; });
+  if (!Array.isArray(save.album)) { save.album = []; var far = save.boardC.reduce(function (m, e) { return Math.max(m, e.st > 14 ? 0 : e.st); }, -1); for (var ai = 0; ai <= far && ai < 15; ai++) save.album.push(ai); }   // players from before the album keep the places they had already reached
+  save.album = save.album.filter(function (v, i, a) { return v === Math.floor(v) && v >= 0 && v < Ent.STAGE_NAMES.length && a.indexOf(v) === i; });
+  if (!save.albumPaid && !save.albumOwed) { var a15 = 0; save.album.forEach(function (v) { if (v < 15) a15++; }); if (a15 === 15 && save.album.length === 15) save.albumOwed = true; }      // had found every place before the eight new ones came: the prize stays theirs to take
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ---------- renderer / scene ---------- */
@@ -115,7 +116,7 @@
      0-5 morning/day, 5-10 golden afternoon, 10-15 sunset, 15-20 neon night, then it loops back to day. The last ~35 s of a phase blend into the next. */
   var PHASE_SEC = 300, ATM_CYC = [0, 3, 1, 2];
   var atmV = 0, atmN = -1, tc1 = new T.Color(), tc2 = new T.Color();
-  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec, 0xe0d6c2, 0xcfe6ee, 0xf0d8b0, 0xf2d9a2, 0xc7e0ee, 0xf3d6a0], stTint = new T.Color(HORIZON), stK = 0;
+  var STAGE_TINT = [null, 0xf0cc98, 0xcfe4d8, 0xd8e6a8, 0xf3cf7a, 0xd6e4f2, 0xf2dcae, 0xe8c9a0, 0xbfdcec, 0xe0d6c2, 0xcfe6ee, 0xf0d8b0, 0xf2d9a2, 0xc7e0ee, 0xf3d6a0, 0xecd9b8, 0xeccb9c, 0xf5dcae, 0xf4d8a8, 0xbfe9ee, 0xecc8ac, 0xcfe0e6, 0xe9c79e], stTint = new T.Color(HORIZON), stK = 0;
   function mixC(out, a, b, k) { tc1.setHex(a); tc2.setHex(b); out.copy(tc1).lerp(tc2, k); }
   /* Night is earned and comes in waves, by coins collected in the run: from NIGHT_ON coins the sky slowly dims (day -> golden -> sunset -> night, ~30 s),
      and when the coin count reaches CYCLE it brightens back to day (~7 s). It repeats every CYCLE coins (night 500-850, day 850-1350, night 1350-1700 ...).
@@ -578,14 +579,16 @@
   }
   /* ---------- village stages: every 800 m the street turns into the next place (looping after the 5th). The scenery switches ~130 m early,
      so the new houses / fields are already in view when the banner drops. ---------- */
+  var ORD = Ent.STAGE_ORDER, ROUND = ORD.length;
+  function idAt(si) { return ORD[((si % ROUND) + ROUND) % ROUND]; }                        // which place is the si-th stretch of 800 m
   var STAGE_LEN = 800, AR_DIG = '٠١٢٣٤٥٦٧٨٩';
   function arNum(n) { return save.lang === 'en' ? String(n) : String(n).replace(/[0-9]/g, function (d) { return AR_DIG[+d]; }); }
   function stageTick() {
-    var n = Ent.STAGE_NAMES.length, ws = Math.floor((G.dist + 130) / STAGE_LEN) % n;
+    var ws = idAt(Math.floor((G.dist + 130) / STAGE_LEN));
     if (ws !== world.stage()) world.setStage(ws);
-    var si = Math.floor(G.dist / STAGE_LEN), cur = si % n;
+    var si = Math.floor(G.dist / STAGE_LEN), cur = idAt(si);
     if (cur !== G.stage) {
-      G.stage = cur; G.stageMax = Math.max(G.stageMax, cur); var newPic = albumAdd(cur);
+      G.stage = cur; for (var sk = 0; sk <= si && sk < ROUND; sk++) G.seen[ORD[sk]] = 1; G.stageMax = ORD[Math.min(si, ROUND - 1)]; var newPic = albumAdd(cur);
       var nm = Ent.STAGE_NAMES[cur], el = $('stageBan');
       if (el) { el.querySelector('small').textContent = L('المرحلة ', 'STAGE ') + arNum(si + 1) + (newPic ? L(' · صورة جديدة 📷', ' · NEW PHOTO 📷') : ''); el.querySelector('b').textContent = L(nm[0], nm[1]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
       if (newPic && si > 0) Sfx.photo(); else if (si > 0) Sfx.power();
@@ -597,7 +600,7 @@
     clearEntities(); catBack(); sayBoy.t = sayCat.t = 0; heroSay.t = 0; G.sayT = 0; G.gestT = 0;
     G.coinChain = 0; G.clockT = 0; G.nightOn = false; G.dayT0 = 0; G.nightHint = 0; G.cdT = 0; P.jumpBuf = 0; P.fastFall = false; if ($('countdown')) $('countdown').classList.add('hidden'); G.carHit = 0; G.dist = 0; G.score = 0; G.runCoins = 0; G.mult = 1; G.speedMul = 1; G.spawnGap = 6;
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.nextCrate = 120 + Math.random() * 120; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
-    G.stage = -1; G.stageMax = 0; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); bakerOff(); G.goldAt = 0; G.nextBaker = 150 + Math.random() * 100; G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
+    G.stage = -1; G.stageMax = 0; G.seen = {}; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); bakerOff(); G.goldAt = 0; G.nextBaker = 150 + Math.random() * 100; G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; HV.jumps = 0; HV.flip = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
     P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
@@ -1458,9 +1461,9 @@
     }
   }
   /* ---------- road furniture: painted words, arrows, zebra crossings with people waiting, and the green sign that names the next stage ---------- */
-  var ROADS = [], RD_Z = -99, ASPH = { 0: 1, 1: 1, 2: 1, 4: 1, 5: 1, 6: 1, 8: 1, 11: 1, 12: 1, 13: 1, 14: 1 };
+  var ROADS = [], RD_Z = -99, ASPH = { 15: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 0: 1, 1: 1, 2: 1, 4: 1, 5: 1, 6: 1, 8: 1, 11: 1, 12: 1, 13: 1, 14: 1 };
   function clearRoads() { while (ROADS.length) scene.remove(ROADS.pop().mesh); G.rdQ = []; }
-  function stageAt(d) { return Math.floor(d / STAGE_LEN) % Ent.STAGE_NAMES.length; }
+  function stageAt(d) { return idAt(Math.floor(d / STAGE_LEN)); }
   function roadFree(z, half) {                                         // nothing on a bridge, in a tunnel, under an island, on another crossing or across a wedding
     var i; for (i = 0; i < FEAT.length; i++) if (z - half < FEAT[i].z + 8 && z + half > FEAT[i].z - FEAT[i].L - 8) return false;
     for (i = 0; i < obstacles.length; i++) { var o = obstacles[i]; if (!o.dead && (o.hit.isl || o.event) && Math.abs(o.mesh.position.z - z) < o.hit.halfD + half + 8) return false; }
@@ -1479,7 +1482,7 @@
     if (TUT.on) return;
     var at = G.dist - RD_Z, left = STAGE_LEN - at % STAGE_LEN, si = Math.floor(at / STAGE_LEN);           // the green sign: one per stage, at the first clear spot from 500 m before the next one (always a true round distance)
     if (G.sgnS !== si && left <= 500 && left >= 148 && left % 50 > 48 - step && roadFree(RD_Z, 1)) {
-      G.sgnS = si; var nm = Ent.STAGE_NAMES[(si + 1) % Ent.STAGE_NAMES.length], gm = Ent.createRoad('gantry'); if (!gm.parent) { gm.userData.set(nm[0], nm[1], Math.round(left / 50) * 50); putRoad('gantry', RD_Z, 1); }
+      G.sgnS = si; var nm = Ent.STAGE_NAMES[idAt(si + 1)], gm = Ent.createRoad('gantry'); if (!gm.parent) { gm.userData.set(nm[0], nm[1], Math.round(left / 50) * 50); putRoad('gantry', RD_Z, 1); }
     }
     if (!G.rdQ.length) {
       if (G.dist < G.nextRoad) return;
@@ -1515,7 +1518,7 @@
   function moto(z) {
     var l = Math.random() < 0.5 ? -0.5 : 0.5, o = addObs('moto', l, z); if (!o.skipped) launch(o, 8 + Math.random() * 2); return o;
   }
-  var RAMSES = { 0: 1, 1: 1, 4: 1, 5: 1, 6: 1, 8: 1 };                                            // microbuses to Ramses are called only in the Cairo streets
+  var RAMSES = { 15: 1, 22: 1, 0: 1, 1: 1, 4: 1, 5: 1, 6: 1, 8: 1 };                                            // microbuses to Ramses are called only in the Cairo streets
   function updateMotos() {
     var mk = 0, mp = 0, mr = 1;
     for (var i = 0; i < obstacles.length; i++) {
@@ -1577,7 +1580,7 @@
 
   // distance (m) the runner covers in t seconds at the current speed, so row spacing scales with the speed ramp
   function sec(t) { return Math.max(16, G.speed) * t; }
-  function village(t) { return G.stage >= 2 && G.stage < 5 && t === 'taxi' ? 'tuktuk' : t; }        // out by the canal and the fields there are no taxis, only tuk-tuks
+  function village(t) { return (G.stage >= 2 && G.stage < 5 || G.stage === 17 || G.stage === 18 || G.stage === 20) && t === 'taxi' ? 'tuktuk' : t; }        // out by the canal and the fields there are no taxis, only tuk-tuks
   function trafficType() { var r = Math.random(); return village(r < 0.3 ? 'taxi' : r < 0.6 ? 'tuktuk' : r < 0.78 ? 'van' : r < 0.9 ? 'truck' : 'cart'); }
   /* a moving vehicle closes in faster than the street scrolls, so it is spawned further back: it then reaches the runner exactly when a parked obstacle at z would,
      and can never catch up with the row in front of it (that used to leave no room to recover after a jump) */
@@ -1660,7 +1663,7 @@
   }
 
   var PATTERNS = [
-    { w: function () { var at = G.dist % (STAGE_LEN * Ent.STAGE_NAMES.length); return G.dist >= G.nextWed && !(at > 2950 && at < 3950) ? 70 : 0; }, min: 450,      // (not beside the stadium: two big crowds in one picture were the heaviest moment of the whole trip, so the wedding waits a little)
+    { w: function () { var at = G.dist % (STAGE_LEN * ROUND) - ORD.indexOf(4) * STAGE_LEN; return G.dist >= G.nextWed && !(at > -250 && at < 750) ? 70 : 0; }, min: 450,      // (not beside the stadium: two big crowds in one picture were the heaviest moment of the whole trip, so the wedding waits a little)
        f: function (z) {
       var side = Math.random() < 0.5 ? -1 : 1; if (world.stationNear(side, z, 8)) side = -side; var l = shuffled().filter(function (x) { return x !== side; }); addObs('zaffa', side, z); spawnWedding(side, z); coinLine(l[0], z + 2, 8); coinArc(l[1], z - 2, 6, 1.2);
       G.nextWed = G.dist + 2000 + Math.random() * 700; return 7; } },
@@ -1668,7 +1671,7 @@
     // ---- the planted island: right or left, coins on both sides. Only twice in a run: once near the start, once in the very last stage ----
     { w: function () { return G.dist >= G.nextIsl && ASPH[world.stage()] && ASPH[stageAt(G.dist + 150)] && !roadBusy(SPAWN_Z - 14, 32) ? 45 : 0; }, min: 260, f: function (z) {
       var o = Ent.createObstacle('island'), c = z - o.hit.halfD, s = Math.random() < 0.5 ? -1 : 1; o.lane = 0; o.x = 0; if (!laneClear(o, c)) return 3; o.mesh.position.set(0, 0, c); scene.add(o.mesh); obstacles.push(o);
-      coinLine(s, z - 2, 9); coinLine(-s, z - 14, 7); if (G.dist > 700) addLow(-s, z - 9); G.nextIsl = G.dist < 9000 ? (Ent.STAGE_NAMES.length - 1) * STAGE_LEN + 150 + Math.random() * 150 : Infinity; return 36; } },
+      coinLine(s, z - 2, 9); coinLine(-s, z - 14, 7); if (G.dist > 700) addLow(-s, z - 9); G.nextIsl = G.dist < (ROUND - 2) * STAGE_LEN ? (ROUND - 1) * STAGE_LEN + 150 + Math.random() * 150 : Infinity; return 36; } },
     // ---- the delivery bike, between the lanes, behind an easy row ----
     { w: function () { return G.dist >= G.nextMoto ? 35 : 0; }, min: 170, f: function (z) {
       var o = moto(z); if (!o.skipped) G.nextMoto = G.dist + 230 + Math.random() * 200; var l = shuffled(); addLow(l[0], z - 7); coinLine(l[1], z, 8); return 8; } },
@@ -1682,8 +1685,8 @@
     { w: 15, only: [6], min: 1000, f: function (z) { var s = Math.random() < 0.5 ? -1 : 1; mountCross('camelw', s, -s, z); mountCross(aMount(), s, 0, z - 6.5); coinLine(s, z, 7); return 7; } },
     { w: 12, only: [6], min: 1000, f: function (z) { var l = shuffled(); mountWalk('horse', l[0], z); mountWalk('camelw', l[1], z - 3); coinLine(l[2], z, 7); return 6; } },
     // ---- Alexandria: lorries carrying fishing boats ----
-    { w: 28, only: [10, 13], min: 0, f: function (z) { var l = shuffled(); drive('boatcar', l[0], z, 5 + Math.random() * 3); if (G.dist > 1000 && Math.random() < 0.45) addLow(l[1], z - 1); coinLine(l[2], z, 8); return 7; } },
-    { w: 14, only: [10, 13], min: 1000, f: function (z) { var l = shuffled(); drive('boatcar', l[0], z, 6 + Math.random() * 2); drive(trafficType(), l[1], z - 3, 6 + Math.random() * 2); coinLine(l[2], z, 8); return 8; } },
+    { w: 28, only: [10, 13, 19, 21], min: 0, f: function (z) { var l = shuffled(); drive('boatcar', l[0], z, 5 + Math.random() * 3); if (G.dist > 1000 && Math.random() < 0.45) addLow(l[1], z - 1); coinLine(l[2], z, 8); return 7; } },
+    { w: 14, only: [10, 13, 19, 21], min: 1000, f: function (z) { var l = shuffled(); drive('boatcar', l[0], z, 6 + Math.random() * 2); drive(trafficType(), l[1], z - 3, 6 + Math.random() * 2); coinLine(l[2], z, 8); return 8; } },
     { w: 6, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
     { w: 4, st: 3, only: [3], min: 0, f: function (z) { var l = shuffled(); buffalo(l[0], z); addObs('hay', l[1], z - 1); coinArc(l[1], z + 3, 5, 1.3); return 3; } },
     { w: 6, st: 3, min: 0, f: function (z) { var l = shuffled(); drive('tractor', l[0], z, 5 + Math.random() * 3); coinLine(l[1], z, 8); return 4; } },
@@ -1706,6 +1709,14 @@
     { w: 5, st: 14, min: 0, f: function (z) { var l = shuffled(); drive('tuktuk', l[0], z, 9 + Math.random() * 3); addObs('licorice', l[1], z - 6); coinLine(l[2], z, 8); return 4; } },
     { w: 6, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); coinArc(l[0], z + 4, 6, 1.4); drive('taxi', l[1], z - 10, 4 + Math.random() * 2); return 3; } },
     { w: 4, st: 5, min: 0, f: function (z) { var l = shuffled(); addObs('bags', l[0], z); addObs('bags', l[1], z - 6); coinLine(l[2], z, 8); return 7; } },
+    // ---- the newer places (15-22): their own things to pass round or hop over, camels in the oasis and the mountains, carts in the old street (places.js) ----
+    { w: 20, only: [15, 16, 17, 18, 19, 21, 22], min: 0, f: function (z) { var l = shuffled(); addObs(ownBig(), l[0], z); if (G.dist > 1200 && Math.random() < 0.5) addObs(ownLow(), l[1], z - 3); coinLine(l[2], z, 8); return 4; } },
+    { w: 20, only: [15, 16, 17, 18, 19, 20, 21, 22], min: 0, f: function (z) { var l = shuffled(); addObs(ownLow(), l[0], z); coinArc(l[0], z + 4, 6, 1.4); if (G.dist > 1200 && Math.random() < 0.6) addObs(ownLow(), l[1], z - 5); return 4; } },
+    { w: 10, only: [15, 16, 17, 18, 19, 21, 22], min: 1000, f: function (z) { var l = shuffled(); addObs(ownBig(), l[0], z); addObs(ownLow(), l[1], z); addObs(ownLow(), l[2], z - sec(0.8)); coinArc(l[2], z - sec(0.8) + 4, 6, 1.3); return 6; } },
+    { w: 18, only: [17, 20], min: 0, f: function (z) { var l = shuffled(); mountWalk('camelw', l[0], z); if (Math.random() < 0.6) addObs(ownLow(), l[1], z - 2); coinLine(l[2], z, 7); return 4; } },
+    { w: 14, only: [17, 20], min: 0, f: function (z) { var s = Math.random() < 0.5 ? -1 : 1, l = Math.random() < 0.5 ? 0 : -s; mountCross('camelw', s, l, z); coinLine(s, z + 1, 7); return 3; } },
+    { w: 14, only: [20], min: 0, f: function (z) { var l = shuffled(); addObs('barrier', l[0], z); addObs('rocks', l[1], z - 1); coinLine(l[2], z, 7); return 4; } },
+    { w: 14, only: [16], min: 0, f: function (z) { var l = shuffled(); drive('karo', l[0], z, 3 + Math.random() * 2); addObs('trays', l[1], z - 3); coinLine(l[2], z, 8); return 4; } },
     // ---- warm-up set: always available ----
     { w: function () { return Math.max(0.12, 1.6 - G.dist / 200); }, min: 0, f: function (z) { var l = shuffled(); return coinLine(l[0], z, 9); } },
     { w: 4, min: 0, f: function (z) { var l = shuffled(); addLow(l[0], z); coinLine(l[1], z + 3, 8); return 3; } },
@@ -1803,9 +1814,12 @@
     var l = shuffled().filter(function (q) { return !used[q]; }); if (!l.length) return;
     if (G.stage === 6 && world.stage() === 6) mountWalk(aMount(), l[0], z); else if (Math.random() < 0.55) drive(trafficType(), l[0], z, 5 + Math.random() * 3); else addObs(Math.random() < 0.6 ? 'barrier' : 'pothole', l[0], z);
   }
+  function ownOf(k) { var W = Places.WAY[G.stage], a = W && W[k].filter(function (t) { return Places.OB[t]; }); return a && a.length ? a[(Math.random() * a.length) | 0] : k ? 'barrier' : 'cart'; }
+  function ownBig() { return ownOf(0); }
+  function ownLow() { return ownOf(1); }
   function spawnPattern() {
     var zone = railZone();
-    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (p.st === 9 || zone > 0) return p.st === 9 && zone > 0 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.stageMax >= p.st ? 0.25 : 0; return w; };
+    var wt = function (p) { var w = typeof p.w === 'function' ? p.w() : p.w; if (p.st === 9 || zone > 0) return p.st === 9 && zone > 0 ? w : 0; if (p.only && (p.only.indexOf(G.stage) < 0 || p.only.indexOf(world.stage()) < 0)) return 0; if (p.st != null && p.st !== G.stage && (G.stage > 14 || world.stage() > 14)) return 0; if (p.st != null) w *= G.stage === p.st ? 1 : G.seen[p.st] ? 0.25 : 0; return w; };
     var avail = PATTERNS.filter(function (p) { return G.dist >= p.min * 0.3 && wt(p) > 0; }), tot = 0, i;
     avail.forEach(function (p) { tot += wt(p); });
     var r = Math.random() * tot, sel = avail[0] || PATTERNS.filter(function (p) { return p.st == null; })[0];
@@ -2175,7 +2189,7 @@
     function h(i, d) { var x = Math.sin(i * 127.1 + d * 311.7) * 43758.5453; return x - Math.floor(x); }
     var rows = RIVAL_NAMES.map(function (n, i) {
       var base = 2500 * Math.pow(0.915, i) + 30, s = Math.round(base * grow * (0.93 + h(i, day) * 0.14));
-      return { n: n, s: s, d: 900 + Math.round(s * 7.5), st: Math.min(13, Math.floor(s / 180)), r: 1 };
+      return { n: n, s: s, d: 900 + Math.round(s * 7.5), st: ORD[Math.min(ROUND - 1, Math.floor((900 + s * 7.5) / STAGE_LEN))], r: 1 };
     }).sort(function (a, b) { return b.s - a.s; });
     var best = save.boardC[0], mine = best ? { n: save.nick || L('أنت', 'You'), s: best.s, d: best.d, st: best.st, me: 1 } : null;
     if (mine) { rows.push(mine); rows.sort(function (a, b) { return b.s - a.s || (a.me ? -1 : 1); }); }
@@ -2235,7 +2249,7 @@
   }
   function sideDots() {
     $('btnGift').classList.toggle('on', giftReady());
-    $('btnAlbum').classList.toggle('on', save.album.length >= 15 && !save.albumPaid);
+    $('btnAlbum').classList.toggle('on', (save.album.length >= Ent.STAGE_NAMES.length || !!save.albumOwed) && !save.albumPaid);
   }
   function paintGift() {
     var ready = giftReady(), n = ready && save.gift.n >= 7 ? 0 : save.gift.n;
@@ -2256,19 +2270,20 @@
   /* ---------- photo album: one picture for each place, kept the first time it is reached ---------- */
   function albumAdd(st) { if (save.album.indexOf(st) >= 0) return false; save.album.push(st); persist(); return true; }
   function paintAlbum() {
-    var n = save.album.length, full = n >= 15;
-    $('albMsg').textContent = full ? L('جمعت الـ 15 مكان كلهم!', 'You found all 15 places!') : L('معاك ' + n + ' من 15 · كمّلهم وخد ' + fmt(ALBUM_PRIZE) + ' عملة', n + ' of 15 · find them all for ' + fmt(ALBUM_PRIZE) + ' coins');
-    $('albGrid').innerHTML = Ent.STAGE_NAMES.map(function (nm, i) {
+    var n = save.album.length, all = Ent.STAGE_NAMES.length, full = n >= all, due = (full || save.albumOwed) && !save.albumPaid;
+    $('albMsg').textContent = full ? L('جمعت الـ ' + all + ' مكان كلهم!', 'You found all ' + all + ' places!') : L('معاك ' + n + ' من ' + all, n + ' of ' + all) + (due || save.albumPaid ? '' : L(' · كمّلهم وخد ' + fmt(ALBUM_PRIZE) + ' عملة', ' · find them all for ' + fmt(ALBUM_PRIZE) + ' coins'));
+    $('albGrid').innerHTML = ORD.map(function (i, at) {
+      var nm = Ent.STAGE_NAMES[i];
       var got = save.album.indexOf(i) >= 0;
-      return '<button class="alb' + (got ? '' : ' no') + '" data-i="' + i + '"' + (got ? '' : ' disabled') + '><span class="ph">' + (got ? '<img src="img/alb-' + i + '.webp" width="480" height="300" alt="">' : '<b>' + L('؟', '?') + '</b><small>' + fmt(i * STAGE_LEN) + L(' م', ' m') + '</small>') + '</span><span class="nm">' + L(nm[0], nm[1]) + '</span></button>';
+      return '<button class="alb' + (got ? '' : ' no') + '" data-i="' + i + '"' + (got ? '' : ' disabled') + '><span class="ph">' + (got ? '<img src="img/alb-' + i + '.webp" width="480" height="300" alt="">' : '<b>' + L('؟', '?') + '</b><small>' + fmt(at * STAGE_LEN) + L(' م', ' m') + '</small>') + '</span><span class="nm">' + L(nm[0], nm[1]) + '</span></button>';
     }).join('');
-    $('albPrize').style.display = full && !save.albumPaid ? '' : 'none'; $('albPrize').textContent = L('خد ' + fmt(ALBUM_PRIZE) + ' عملة', 'Take ' + fmt(ALBUM_PRIZE) + ' coins');
+    $('albPrize').style.display = due ? '' : 'none'; $('albPrize').textContent = L('خد ' + fmt(ALBUM_PRIZE) + ' عملة', 'Take ' + fmt(ALBUM_PRIZE) + ' coins');
     $('albBig').classList.remove('show');
   }
   btn('btnAlbum', function () { Sfx.click(); paintAlbum(); showScreen('album'); $('albGrid').scrollTop = 0; });
   btn('btnAlbumBack', function () { Sfx.click(); if ($('albBig').classList.contains('show')) { $('albBig').classList.remove('show'); return; } sideDots(); showScreen('start'); });
   btn('albBig', function () { Sfx.click(); $('albBig').classList.remove('show'); });
-  btn('albPrize', function () { if (save.albumPaid || save.album.length < 15) return; save.albumPaid = true; save.coins += ALBUM_PRIZE; persist(); Sfx.fanfare(); buzz([40, 40, 80]); $('totalCoins').textContent = fmt(save.coins); toast('+' + fmt(ALBUM_PRIZE), true); paintAlbum(); });
+  btn('albPrize', function () { if (save.albumPaid || !save.albumOwed && save.album.length < Ent.STAGE_NAMES.length) return; save.albumPaid = true; save.coins += ALBUM_PRIZE; persist(); Sfx.fanfare(); buzz([40, 40, 80]); $('totalCoins').textContent = fmt(save.coins); toast('+' + fmt(ALBUM_PRIZE), true); paintAlbum(); });
   $('albGrid').addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.alb:not(.no)'); if (!b) return; Sfx.click(); var i = +b.dataset.i, nm = Ent.STAGE_NAMES[i], big = $('albBig');
     big.querySelector('img').src = 'img/alb-' + i + '.webp'; big.querySelector('b').textContent = L(nm[0], nm[1]); big.querySelector('small').textContent = L('اضغط للرجوع', 'Tap to go back'); big.classList.add('show');
@@ -2736,13 +2751,13 @@
       for (i = 0; i < world.segs.length; i++) { var hs = world.segs[i], hz = hs.grp.position.z, up = Math.max(gh(hz), gh(hz - 5), gh(hz + 5)) > 0.9; if (up !== !!hs.high) { hs.high = up; hs.bunt.scale.setScalar(up ? 0.0001 : 1); hs.lant.scale.setScalar(up ? 0.0001 : 1); } }
     }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var oz2 = o.mesh.position.z, gy = FEAT.length ? gh(oz2) : 0; o.mesh.position.y = (o.lift || 0) + gy; o.mesh.rotation.x = FEAT.length ? -Math.atan((gh(oz2 + 0.6) - gh(oz2 - 0.6)) / 1.2) : 0; }
-    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
+    for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; var rn = RURAL_NEW[o.type]; if (rn && o.type === 'camelw' && G.stage > 14) rn = ['جمال على الطريق! 🐪', 'CAMELS ON THE ROAD! 🐪']; if (rn && !G.ruralSeen[o.type] && !o.dead && o.mesh.position.z > -58) { G.ruralSeen[o.type] = true; toast(L(rn[0], rn[1]), true); if (o.type === 'buffalo') Sfx.camel(); } }
     for (i = 0; i < obstacles.length; i++) { o = obstacles[i]; if (o.herd && !o.announced && o.mesh.position.z > -55) { o.announced = true; Sfx.camel(); Sfx.baa(0.3); setTimeout(function () { Sfx.baa(0.8); }, 380); toast(L('قطيع معدّي! 🐪🐑', 'HERD CROSSING! 🐪🐑'), true); } }
     var stSi = Math.floor(G.dist / STAGE_LEN), stIn = G.dist - stSi * STAGE_LEN;      // Cairo Stadium (stage 4): the Ahly stands as you approach, the Zamalek stands a little further on
-    var CHANT_LEN = G.chantAt && G.chantAt.len || 14.5, aAt = G.chantAt && G.chantAt['a' + Math.floor(stSi / Ent.STAGE_NAMES.length)];
-    Ent.fanClub = (stSi % Ent.STAGE_NAMES.length === 4 && aAt != null && G.t - aAt > CHANT_LEN - 130 / Math.max(16, G.speed)) || stSi % Ent.STAGE_NAMES.length === 5 ? 'zamalek' : 'ahly';   // the crowd you can see ahead matches the chant you will hear next
-    if (G.state === 'playing' && stSi % Ent.STAGE_NAMES.length === 3 && stIn > 670 || stSi % Ent.STAGE_NAMES.length === 4) {
-      var sd = stSi % Ent.STAGE_NAMES.length === 4 ? stIn : stIn - STAGE_LEN, ck = Math.floor((stSi + (stSi % Ent.STAGE_NAMES.length === 3 ? 1 : 0)) / Ent.STAGE_NAMES.length);
+    var CHANT_LEN = G.chantAt && G.chantAt.len || 14.5, aAt = G.chantAt && G.chantAt['a' + Math.floor(stSi / ROUND)];
+    Ent.fanClub = (idAt(stSi) === 4 && aAt != null && G.t - aAt > CHANT_LEN - 130 / Math.max(16, G.speed)) || idAt(stSi) === 5 ? 'zamalek' : 'ahly';   // the crowd you can see ahead matches the chant you will hear next
+    if (G.state === 'playing' && idAt(stSi) === 3 && stIn > 670 || idAt(stSi) === 4) {
+      var sd = idAt(stSi) === 4 ? stIn : stIn - STAGE_LEN, ck = Math.floor((stSi + (idAt(stSi) === 3 ? 1 : 0)) / ROUND);
       G.chantDone = G.chantDone || {};
       if (G.state === 'playing' && sd > -130 && sd < 250 && !G.chantDone['a' + ck] && stadReady(sd)) { G.chantDone['a' + ck] = 1; G.chantAt = G.chantAt || {}; G.chantAt['a' + ck] = G.t; G.chantAt.len = CHANT_LEN = Math.max(8, Math.min(14.5, 330 / Math.max(16, G.speed))); var cl = Sfx.chant('ahly', 1, CHANT_LEN); if (cl) { Voice.duck(cl, 0.12); toast(L('🔴 جمهور الأهلي: أوه أهلاوي!', '🔴 Al Ahly fans: Oh Ahlawy!'), true); } }
       if (G.state === 'playing' && sd > 0 && G.chantAt && G.chantAt['a' + ck] != null && G.t - G.chantAt['a' + ck] >= CHANT_LEN + 0.4 && !G.chantDone['z' + ck]) { G.chantDone['z' + ck] = 1; var cl = Sfx.chant('zamalek', 1, CHANT_LEN); if (cl) { Voice.duck(cl, 0.12); toast(L('⚪ جمهور الزمالك: أوه زملكاوي!', '⚪ Zamalek fans: Oh Zamalkawy!'), true); } }
@@ -2945,7 +2960,7 @@
     if (G.gestT > 0) { G.gestT = Math.max(0, G.gestT - dt); if (G.state === 'playing' && mode === 'run') { poseGesture(t, Math.min(1, G.gestT * 4, (1.6 - G.gestT) * 5)); Ent.keepPose(runner); } else G.gestT = 0; }
     if (runner.stepped && G.state === 'playing' && P.grounded) {
       var fx = P.x + (runner._step % 2 ? 0.16 : -0.16), stg = world.stage();
-      if (P.slideT <= 0 && HV.k < 0.3) Sfx.step(P.y < 0.2 && (stg === 3 || stg === 6 || stg === 12 || stg === 14));        // sand in the fields, at the pyramids, Luxor and Aswan
+      if (P.slideT <= 0 && HV.k < 0.3) Sfx.step(P.y < 0.2 && (stg === 3 || stg === 6 || stg === 12 || stg === 14 || stg === 17 || stg === 20));        // sand in the fields, at the pyramids, Luxor and Aswan
       dust.burst(fx, 0.08, 0.25, 0xcdbfa6, 2 + (G.speed > 24 ? 1 : 0), 1.1, 1.0);
     }
     if (G.state === 'playing' && P.slideT > 0 && P.grounded && Math.random() < 0.7) dust.burst(P.x, 0.08, -0.3, 0xcdbfa6, 1, 1.6, 0.8);
@@ -3170,7 +3185,7 @@
     G.dist = r.d; G.score = +r.s || 0; G.runCoins = Math.max(0, r.c | 0); G.bankedCoins = Math.min(G.runCoins, Math.max(0, r.b | 0)); G.runJumps = r.j | 0; G.meow = r.m == null ? G.meow : r.m; HV.charges = r.h | 0; G.revived = !!r.rv; G.clockT = +r.ck || 0; G.slowAt = r.k || 0; G.hits = r.hit | 0; G.stumbles = r.stu | 0; G.speed = Math.max(14, Math.min(24, +r.sp || 14));
     if (Array.isArray(r.l) && r.l.length === 4) { G.letterGot = r.l.map(Boolean); refreshLetters(); }
     ['nextPower', 'nextEvent', 'nextCrate', 'nextWed', 'nextBaker', 'nextRoad', 'nextMoto', 'nextIsl', 'nextFeat', 'nextLetter'].forEach(function (k) { G[k] = r.d + (G[k] || 100); });
-    G.scSpawn = {}; world.setStage(Math.floor((G.dist + 130) / STAGE_LEN) % Ent.STAGE_NAMES.length, true); GUARD.back = (r.n | 0) + 1; P.invuln = 3;
+    G.scSpawn = {}; world.setStage(idAt(Math.floor((G.dist + 130) / STAGE_LEN)), true); GUARD.back = (r.n | 0) + 1; P.invuln = 3;
     $('hud').classList.remove('hidden'); pause();
     var bx = $('runBack'); if (bx) { bx.querySelector('b').textContent = L('رجّعناك لمكانك! كمّل من هنا', 'You are back where you were!'); bx.lastElementChild.textContent = /^cat-dash-beta\./.test(location.hostname) ? '' : 'm' + r.d + ' ' + r.st + ' ' + String(r.why || '').slice(0, 420); bx.classList.remove('hidden'); }
   }

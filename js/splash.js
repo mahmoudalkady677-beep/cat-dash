@@ -38,12 +38,12 @@
     u.style.transform = b.style.transform = x; $('spPct').firstChild.textContent = p + '%';
   };
   window.__sp(1);
-  var SIZE = { 'lib/three.min.js': 165, 'js/flora.js': 8, 'js/heroes.js': 6, 'js/beasts.js': 550, 'js/figures.js': 4, 'js/figs-road.js': 1080, 'js/figs-life.js': 690, 'js/figs-things.js': 1180, 'js/street.js': 20, 'js/entities.js': 170, 'js/game.js': 100, 'js/boot.js': 2 };
+  var SIZE = { 'lib/three.min.js': 165, 'js/flora.js': 8, 'js/heroes.js': 6, 'js/beasts.js': 550, 'js/figures.js': 4, 'js/figs-road.js': 1080, 'js/figs-life.js': 690, 'js/figs-things.js': 1180, 'js/street.js': 20, 'js/places.js': 20, 'js/entities.js': 170, 'js/game.js': 100, 'js/boot.js': 2 };
   window.__spHoldUntil = Date.now() + 20000;
   /* Nothing is shown half-finished: the street, hero, dogs and logo are downloaded and decoded first, then they all appear together and start moving.
      The heavy game scripts start only after that. */
   var t0 = 0, prev = -1, on = false, CUES = [[1.9, 'bark']];
-  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/street.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0, down = 0, LATER = window.__later = ['js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js'], ALL = CODE.reduce(function (t, u) { return t + (SIZE[u] || 280); }, 0);
+  var CODE = ['lib/three.min.js', 'js/flora.js', 'js/heroes.js', 'js/hero-' + HID + '.js', 'js/beasts.js', 'js/figures.js', 'js/street.js', 'js/places.js', 'js/entities.js', 'js/game.js', 'js/boot.js'], got = 0, down = 0, LATER = window.__later = ['js/figs-road.js', 'js/figs-life.js', 'js/figs-things.js'], ALL = CODE.reduce(function (t, u) { return t + (SIZE[u] || 280); }, 0);
   function fetchCode() { CODE.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; l.onload = function () { down += SIZE[u] || 280; window.__sp(12 + 58 * down / ALL); }; document.head.appendChild(l); }); }   // the pictures are here: start downloading the game while they are being unpacked
   /* The game's own files have all been tried: is it running? If a file was lost on the way, or the phone refused the graphics, the menu used to appear dead, with no scene and no hero.
      Now the page is loaded again by itself (twice at most), and after that it says so and offers a button. */
