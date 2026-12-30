@@ -158,7 +158,8 @@
     if (location.hostname === 'localhost' && localStorage.getItem('newyear')) return 2027;
     return m === 11 && k === 31 ? y + 1 : m === 0 && k <= 2 ? y : 0;
   })();
-  var NYB = null, NYL = null, NYN = 0;
+  var NYB = null, NYL = null, NYN = 0, NYEN = false, nyDraw = null;
+  Ent.newYearLang = function (en) { if (NYEN === en) return; NYEN = en; if (nyDraw) nyDraw(); };       // the greeting over the street follows the player's language
   function newYearBanner() {                                                  // night-blue cloth with gold lettering and confetti
     if (NYB) return NYB;
     var cv = document.createElement('canvas'); cv.width = 640; cv.height = 112; var c = cv.getContext('2d');
@@ -166,10 +167,10 @@
       c.fillStyle = '#1b2a6b'; c.fillRect(0, 0, 640, 112); c.strokeStyle = '#ffcf4a'; c.lineWidth = 6; c.strokeRect(5, 5, 630, 102);
       var C = ['#ff5d8f', '#ffc83d', '#4aa8ff', '#7be0a0', '#ffffff'];
       for (var i = 0; i < 46; i++) { c.fillStyle = C[i % 5]; var x = 14 + (i * 137) % 612, y = i % 2 ? 14 + (i * 7) % 14 : 86 + (i * 5) % 14; c.fillRect(x, y, 7, 7); }
-      c.fillStyle = '#ffe9a8'; c.font = '900 46px Cairo, Tahoma, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText('كل سنة وانت طيب ' + NEWYEAR, 320, 58);
+      c.fillStyle = '#ffe9a8'; c.font = '900 46px Cairo, Tahoma, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = NYEN ? 'ltr' : 'rtl'; c.fillText((NYEN ? 'Happy New Year ' : 'كل سنة وانت طيب ') + NEWYEAR, 320, 58);
     }
     draw(); var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-    if (document.fonts) document.fonts.load('900 46px Cairo', 'كل سنة').then(function () { draw(); t.needsUpdate = true; });
+    nyDraw = function () { draw(); t.needsUpdate = true; }; if (document.fonts) document.fonts.load('900 46px Cairo', 'كل سنة New').then(nyDraw);
     return (NYB = new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }));
   }
   function partyLights() {                                                    // two sagging strings of coloured bulbs across the road, all one shape

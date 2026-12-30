@@ -2471,7 +2471,7 @@
   }
   btn('btnSound', toggleSound);
   /* Arabic / English: the start-screen tagline, the rescue cinematic's captions and the hero's shout */
-  function applyLang() {
+  function applyLang() { Ent.newYearLang(save.lang === 'en');
     if (window.I18N) I18N.set(save.lang);
     Sfx.voiceLang(save.lang === 'en');                                             // the hero speaks the language on the screen
     $('tagline').textContent = L('أنقذ قطتك واهرب بأقصى سرعة!', 'Rescue your cat and dash at top speed!');
