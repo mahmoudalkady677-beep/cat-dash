@@ -551,7 +551,7 @@
   }
 
   /* ---------- UI plumbing ---------- */
-  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), board: $('screen-board'), gift: $('screen-gift'), album: $('screen-album'), record: $('screen-record') };
+  var screens = { start: $('screen-start'), pause: $('screen-pause'), over: $('screen-over'), shop: $('screen-shop'), missions: $('screen-missions'), board: $('screen-board'), gift: $('screen-gift'), album: $('screen-album'), record: $('screen-record'), ad: $('screen-ad') };
   function showScreen(name) { if (name !== null) wedWarnOff(); for (var k in screens) screens[k].classList.toggle('hidden', k !== name); $('hud').classList.toggle('hidden', name !== null && name !== 'pause'); if (name === 'pause') $('hud').classList.remove('hidden'); if (name !== null && name !== 'pause') { $('letters').classList.add('hidden'); $('scooterBar').classList.add('hidden'); } }
   var toastEl = $('toast');
   function buzz(ms) { try { if (save.vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -615,7 +615,7 @@
     G.meow = meowStart(); G.meowCoins = 0; G.coinBonus = 0; G.runJumps = 0; G.bankedCoins = 0; G.nextPower = 160; G.evUsed = {}; G.chantDone = {}; G.chantAt = {}; G.scSpawn = {}; Sfx.chantStop(); G.evCount = 0; G.nextEvent = 380 + Math.random() * 260; G.nextCrate = 120 + Math.random() * 120; G.whisk = 0; G.whiskT = 0; G.whiskBest = 0; G.revived = false; G.hits = 0; G.stumbles = 0; G.t = 0; G.bubbleT = 0; G.lastMeow = -9; G.lastAnyMeow = -99; G.lastFlutter = -99;
     G.stage = -1; G.stageMax = 0; G.seen = {}; G.ruralSeen = {}; G.nextWed = 650 + Math.random() * 250; clearWeds(); clearRoads(); bakerOff(); G.goldAt = 0; G.nextBaker = 150 + Math.random() * 100; G.nextRoad = 40; G.rdN = 0; G.sgnS = -1; G.motoSaid = false; G.nextMoto = 170 + Math.random() * 60; G.nextIsl = 260 + Math.random() * 120; G.slowAt = 0; Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); G.nextFeat = 380 + Math.random() * 120; G.featN = Math.random() < 0.5 ? 0 : 1; G.featEnd = null; G.tunK = 0; G.camG = 0; G.camC = 0; if (world.stage() !== 0) world.setStage(0, true);
     wxReset(); G.letterGot = [false, false, false, false]; G.letterLive = false; G.nextLetter = 130; HV.active = false; HV.t = 0; HV.charges = 1; HV.k = 0; HV.jumps = 0; HV.flip = 0; if (HV.grp) HV.grp.visible = false; refreshLetters(); tutStop(false);
-    P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0;
+    P.lane = 0; P.x = 0; P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.invuln = 0; P.magnet = 0; P.dbl = 0; P.sneakers = 0; P.shield = false; P.shieldT = 0; P.stumbleT = 0; G.adUsed = false; ADS.pending = null;
     runner.root.rotation.set(0, 0, 0); runner.root.visible = true; runner.cat.visible = true;
     Ent.applySkin(runner.cat, skinById(curCat())); Ent.applyRunner(runner, runnerById(curRunner())); Sfx.catId = curCat();
   }
@@ -1197,7 +1197,7 @@
     runForget(); wedWarnOff();
     Sfx.sirenLoop(null); Sfx.wedLoop(0); Sfx.motoLoop(0, 0, 1); Sfx.chantStop(); Sfx.streetStop();
     // the dogs got him: they pile on, bite and shake while the boy yells and the cat meows
-    G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
+    G.dieSpeed = G.speed; G.state = 'dying'; G.deadT = 0; G.shake = 1.2; flash(true); Sfx.crash(); Sfx.bark(true); Music.stop(true); buzz([60, 40, 120]);
     G.biteT = 0.35; G.yellT = 0; G.yellK = 0; G.sadDone = false; G.dogTimer = 5; G.dogZ = Math.max(G.dogZ, 1.2);
     particles.burst(P.x, 1.0, 0, 0xffe08a, 26, 7, 3); runner.react.hurtT = 2.5;
     catToSafety();
@@ -1255,7 +1255,36 @@
     }
     if (!G.sadDone && t > 1.9) { G.sadDone = true; Sfx.gameover(); }
   }
-  function stopContinueCountdown() {}                                          // no continue / no ads: a lost run simply ends
+  function stopContinueCountdown() {}
+  /* ---------- reward ads: only inside an Android app that says it can show them (it opens the game with ?ads=1) ----------
+     The game asks by opening meowrun-ad://rewarded ; the app answers with a message: 'ad:earned' or 'ad:closed'. */
+  var ADS = { on: false, pending: null, COINS: 100, PER_DAY: 5 };
+  try { if (/[?&]ads=1(&|$)/.test(location.search)) sessionStorage.setItem('catdash.ads', '1'); ADS.on = sessionStorage.getItem('catdash.ads') === '1'; } catch (e) {}
+  function adsReady() { return ADS.on && navigator.onLine !== false; }
+  function adCoinsLeft() { var d = dayKey(new Date()); if (!save.adCoins || save.adCoins.day !== d) save.adCoins = { day: d, n: 0 }; return ADS.PER_DAY - save.adCoins.n; }
+  function adAsk(kind) { ADS.pending = kind; location.href = 'meowrun-ad://rewarded?kind=' + kind; }
+  window.addEventListener('message', function (e) {
+    if (!ADS.pending || e.source === window || (e.origin && e.origin.indexOf('android-app://com.alkady.meowrun') !== 0)) return;
+    if (e.data !== 'ad:earned' && e.data !== 'ad:closed') return;
+    var kind = ADS.pending, won = e.data === 'ad:earned'; ADS.pending = null;
+    if (kind === 'continue' && G.state === 'ad') { if (won) revive(); else endOffer(); }
+    else if (kind === 'coins' && won && adCoinsLeft() > 0) { save.adCoins.n++; save.coins += ADS.COINS; persist(); Sfx.gift(); $('totalCoins').textContent = fmt(save.coins); toast('+' + ADS.COINS + L(' كوين', ' coins'), true); sideDots(); }
+  });
+  function afterCaught() {
+    if (!adsReady() || G.adUsed || G.trial) { showOver(); return; }
+    G.state = 'ad'; G.adUsed = true; bankRun(); persist();
+    $('adTitle').textContent = L('تكمّل الجرية؟', 'Keep running?');
+    $('btnAdYes').textContent = L('▶ اتفرج على إعلان وكمّل', '▶ Watch an ad and continue');
+    $('btnAdNo').textContent = L('لا، شكرًا', 'No, thanks');
+    showScreen('ad');
+  }
+  function endOffer() { ADS.pending = null; G.state = 'dying'; showScreen(null); showOver(); }
+  function revive() {
+    for (var i = obstacles.length - 1; i >= 0; i--) if (obstacles[i].mesh.position.z > -40) { dropObs(obstacles[i]); obstacles.splice(i, 1); }      // a clear road to start again
+    catBack(); sayBoy.t = sayCat.t = 0; runner.react.hurtT = 0; runner.root.rotation.set(0, 0, 0);
+    P.y = 0; P.vy = 0; P.grounded = true; P.slideT = 0; P.wantSlide = false; P.stumbleT = 0; P.invuln = 6;      // (3 s of countdown pass before he moves)
+    G.dogTimer = 0; G.dogZ = 7.5; G.speed = G.dieSpeed; G.state = 'paused'; G.cdT = 0; resume();
+  }
   function countHeroRun() {               // one finished run with the hero = progress to his next level (trial runs do not count)
     if (G.trial || !(G.score > 0)) return;
     var id = curRunner(), before = heroLv(id); save.heroRuns = save.heroRuns || {}; save.heroRuns[id] = (save.heroRuns[id] || 0) + 1;
@@ -1998,7 +2027,7 @@
   window.addEventListener('popstate', function () {
     if (!backArmed) return; backArmed = false;
     if (G.state === 'playing') { pause(); return; }
-    var open = [['screen-legal', 'legalBack'], ['screen-name', 'nmBack'], ['screen-settings', 'setBack'], ['screen-missions', 'btnMissionsBack'], ['screen-board', 'btnBoardBack'], ['screen-gift', 'btnGiftBack'], ['screen-album', 'btnAlbumBack'], ['screen-shop', 'btnShopBack'], ['screen-over', 'btnHome']];
+    var open = [['screen-legal', 'legalBack'], ['screen-name', 'nmBack'], ['screen-settings', 'setBack'], ['screen-missions', 'btnMissionsBack'], ['screen-board', 'btnBoardBack'], ['screen-gift', 'btnGiftBack'], ['screen-album', 'btnAlbumBack'], ['screen-shop', 'btnShopBack'], ['screen-over', 'btnHome'], ['screen-ad', 'btnAdNo']];
     for (var i = 0; i < open.length; i++) if (!$(open[i][0]).classList.contains('hidden')) { $(open[i][1]).click(); return; }
     toast(L('اضغط رجوع تاني للخروج', 'Press back again to exit'), true);
   });
@@ -2264,6 +2293,7 @@
   }
   function sideDots() {
     $('btnGift').classList.toggle('on', giftReady());
+    $('btnAdCoins').classList.toggle('hidden', !(adsReady() && adCoinsLeft() > 0));
     $('btnAlbum').classList.toggle('on', (save.album.length >= Ent.STAGE_NAMES.length || !!save.albumOwed) && !save.albumPaid);
   }
   function paintGift() {
@@ -2275,6 +2305,9 @@
     $('btnGiftTake').textContent = ready ? L('خد الهدية', 'Take it') : L('رجوع', 'Back');
   }
   btn('btnGift', function () { Sfx.click(); paintGift(); showScreen('gift'); });
+  btn('btnAdCoins', function () { Sfx.click(); if (adsReady() && adCoinsLeft() > 0) adAsk('coins'); });
+  btn('btnAdYes', function () { Sfx.click(); adAsk('continue'); });
+  btn('btnAdNo', function () { Sfx.click(); endOffer(); });
   btn('btnGiftBack', function () { Sfx.click(); sideDots(); showScreen('start'); });
   btn('btnGiftTake', function () {
     if (!giftReady()) { $('btnGiftBack').click(); return; }
@@ -2952,7 +2985,7 @@
     var mode = 'run', playing = G.state === 'playing' || G.state === 'paused' || G.state === 'ad';
     if (G.state === 'intro') mode = IN.t < 1.4 && !IN.rescue ? 'stand' : 'run';               // out of the opening scene he is already running: no pause in between
     else if (G.state === 'story') mode = SC.t < SH.G + 0.1 ? 'stand' : 'run';
-    else if (G.state === 'dying' || G.state === 'over') mode = 'dead';
+    else if (G.state === 'dying' || G.state === 'over' || G.state === 'ad') mode = 'dead';
     else if (G.state === 'menu') mode = 'stand';
     else if (P.slideT > 0 && P.grounded) mode = 'slide';
     else if (!P.grounded) mode = 'jump';
@@ -3131,7 +3164,7 @@
       G.deadT += dt; G.speed = Math.max(0, G.speed - 40 * dt); P.x += (lx(P.lane) - P.x) * Math.min(1, dt * 10);
       if (G.carHit > 0) { G.carHit = Math.max(0, G.carHit - dt); P.y = Math.sin((1 - G.carHit / 0.45) * Math.PI) * 0.55; } else P.y = 0;   // knocked up and back by the car
       updateCaught(dt); updateSafeCat(dt, CLK);
-      if (G.deadT > 2.8) showOver();
+      if (G.deadT > 2.8) afterCaught();
     } else if (G.state === 'menu') G.speed = G.shop ? Math.max(0, G.speed - 30 * dt) : menuSpeed;
     else if (G.state === 'paused' || G.state === 'ad' || G.state === 'over') { if (G.state === 'paused' && G.cdT > 0) tickCountdown(dt); G.speed = 0; if (G.state === 'over') updateSafeCat(dt, CLK); }
     if (G.state === 'menu') { G.t += dt; }
