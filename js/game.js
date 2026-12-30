@@ -2403,15 +2403,17 @@
   var LEGAL = {
     privacy: {
       ar: ['سياسة الخصوصية',
-        ['المعلومات اللي بنحفظها', 'اللعبة بتحفظ تقدّمك (النقاط والعملات والشخصيات والإعدادات والسن اللي اخترته) على جهازك أنت بس، جوه المتصفح. مفيش حساب ولا إيميل ولا رقم تليفون، ومش بنجمع أي بيانات شخصية عنك.'],
+        ['المعلومات اللي بنحفظها', 'اللعبة بتحفظ تقدّمك (النقاط والعملات والشخصيات والإعدادات والسن اللي اخترته) على جهازك أنت بس، جوه المتصفح. مفيش حساب ولا إيميل ولا رقم تليفون، واحنا نفسنا مش بنجمع أي بيانات شخصية عنك.'],
         ['السن', 'بنسألك عن سنّك مرة واحدة عشان نظبط التجربة. السن بيتحفظ على جهازك ومبيتبعتش لأي سيرفر من عندنا.'],
-        ['الإعلانات والخدمات الخارجية', 'اللعبة مفيهاش أي إعلانات، ومش بنجمع معرّفات الجهاز. واللعبة مش بتتصل بأي موقع خارجي.'],
+        ['الإعلانات', 'تطبيق الأندرويد ممكن يعرض إعلانات فيديو اختيارية من Google AdMob، ومش بتشتغل إلا لو أنت اخترت تتفرج. مفيش إعلانات إجبارية، ونسخة الموقع مفيهاش إعلانات.'],
+        ['بيانات الإعلانات', 'عشان يعرض الإعلان، نظام إعلانات جوجل ممكن يجمع معرّف الإعلانات في جهازك، وعنوان الإنترنت (IP) ومنه مكانك التقريبي، وتفاعلك مع الإعلان، ومعلومات فنية عن الجهاز والأعطال، لعرض الإعلانات وقياسها ومنع الغش. تقدر تمسح المعرّف أو توقفه من إعدادات أندرويد.'],
         ['مسح البيانات', 'تقدر تمسح كل اللي اتحفظ في أي وقت من إعدادات المتصفح (مسح بيانات الموقع)، وهيرجع تقدّمك من الأول.'],
         ['الأطفال', 'اللعبة مناسبة لكل الأعمار. ننصح الأطفال بأخذ إذن ولي الأمر قبل أي شراء.']],
       en: ['Privacy Policy',
-        ['What we store', 'The game saves your progress (score, coins, characters, settings and the age you chose) only on your own device, inside your browser. There is no account, email or phone number, and we do not collect personal data about you.'],
+        ['What we store', 'The game saves your progress (score, coins, characters, settings and the age you chose) only on your own device, inside your browser. There is no account, email or phone number, and we ourselves do not collect personal data about you.'],
         ['Age', 'We ask your age once to tune the experience. It is stored on your device and is not sent to any server of ours.'],
-        ['Ads and third parties', 'The game contains no ads and collects no device identifiers. The game does not contact any outside site.'],
+        ['Ads', 'The Android app may show optional video ads from Google AdMob. They play only when you choose to watch. There are no forced ads, and the website version has no ads.'],
+        ['Ad data', "To show ads, Google's ads software may collect your device's advertising ID, IP address (which gives an approximate location), ad interactions, and device and crash information, to deliver and measure ads and prevent fraud. You can delete or turn off the advertising ID in Android settings."],
         ['Deleting your data', 'You can erase everything the game saved at any time from your browser settings (clear site data). Your progress will start over.'],
         ['Children', 'The game is suitable for all ages. Children should ask a parent before any purchase.']]
     },
