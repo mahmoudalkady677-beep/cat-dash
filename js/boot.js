@@ -27,5 +27,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   setInterval(function () { if (begun) save(); }, 20000);
   window.addEventListener('online', function () { if (begun) save(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && begun) save(); });
-  (function (reg) { if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg); })(function () { (function go() { if (document.getElementById('splash')) { setTimeout(go, 500); return; } if (!window.__streetGot && ++n < 50) { setTimeout(go, 500); return; } begun = true; save(); })(); });
+  (function (reg) { if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg); })(function () { (function go() { if (document.getElementById('splash')) { setTimeout(go, 500); return; } if (!window.__streetGot && ++n < 600) { setTimeout(go, 500); return; } begun = true; save(); })(); });
 }
