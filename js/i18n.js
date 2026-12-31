@@ -137,6 +137,8 @@
    so the channel is caught here, by the first script of the page, and kept for it. */
 window.addEventListener('message', function (e) {
   var p = e.ports && e.ports[0];
-  if (!p || e.source || !(e.origin === location.origin || !e.origin || e.origin.indexOf('android-app://com.alkady.meowrun') === 0)) return;
+  // Chrome names the app as android-app://<the game's host>/<the app's package>.
+  var app = 'android-app://' + location.hostname + '/com.alkady.meowrun';
+  if (!p || e.source || !(e.origin === location.origin || !e.origin || e.origin === app || e.origin === app + '/')) return;
   window.__adPort = p; if (window.__adHook) window.__adHook(p);
 });
