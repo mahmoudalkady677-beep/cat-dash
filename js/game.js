@@ -2342,7 +2342,7 @@
     var day = Math.floor(Date.now() / 864e5), grow = 1 + Math.min(Math.max(day - 20806, 0), 120) * 0.001;
     function h(i, d) { var x = Math.sin(i * 127.1 + d * 311.7) * 43758.5453; return x - Math.floor(x); }
     var rows = RIVAL_NAMES.map(function (n, i) {
-      var base = 2500 * Math.pow(0.915, i) + 30, s = i < 3 ? [6470, 5200, 5000][i] : Math.round(base * grow * (0.93 + h(i, day) * 0.14));      // the three on the podium keep their numbers
+      var base = 4700 * Math.pow(0.935, i - 3) + 30, s = i < 3 ? [6470, 5200, 5000][i] : Math.min(4990 - i * 10, Math.round(base * grow * (0.97 + h(i, day) * 0.06)));      // the podium keeps its numbers; fourth starts just under third and the steps go down gently
       return { n: L(n, RIVAL_EN[i]), s: s, d: 900 + Math.round(s * 7.5), st: ORD[Math.min(ROUND - 1, Math.floor((900 + s * 7.5) / STAGE_LEN))], r: 1 };
     }).sort(function (a, b) { return b.s - a.s; });
     var best = save.boardC[0], mine = best ? { n: save.nick || L('أنت', 'You'), s: best.s, d: best.d, st: best.st, me: 1 } : null;
