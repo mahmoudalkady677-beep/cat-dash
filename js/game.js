@@ -600,6 +600,7 @@
   function shareScore() {                   // "Challenge a Friend": best score + game link (share sheet, or copy to clipboard)
     var url = location.origin + location.pathname, best = Math.max(save.highCoins, Math.floor(G.runCoins || 0));
     var text = 'I collected ' + best + ' coins in one run of MeowRun: Street Escape! \uD83D\uDC31\uD83D\uDC15 Think you can beat me?';
+    if (window.MeowApp) { MeowApp.share(text + ' ' + url); return; }          // the app with the game inside it has no share sheet of its own
     if (navigator.share) { navigator.share({ title: 'MeowRun: Street Escape', text: text, url: url }).catch(function () {}); return; }
     var full = text + ' ' + url;
     function fallback() { toast('COPY THIS: ' + url, true); }

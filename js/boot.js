@@ -12,7 +12,7 @@
   setTimeout(function () { hide(1); }, 24000);
 })();
 // offline + "Add to Home Screen" support, saved once the street has arrived so it never slows the first opening (skipped inside portal iframes / file://)
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {
+if ('serviceWorker' in navigator && !/MeowRunApp/.test(navigator.userAgent) && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window.self) {
   /* Saved in two parts: first what the game needs to open and to be played, then the rest (the other heroes, their voices, the album), a little at a time.
      Whatever was cut off goes on from where it stopped: after a while, when the internet is back, and on coming back to the game. */
   var n = 0, at = 0, all = false, part = 'fill', begun = false, asked = false, kept = false, sw = navigator.serviceWorker;
