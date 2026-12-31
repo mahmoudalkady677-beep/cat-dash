@@ -1364,11 +1364,8 @@
      That app opens a message channel to the game. The game sends 'ad:show'; the app answers 'ad:earned' or 'ad:closed'.
      No channel (browser, older app, iPhone) means no ad buttons. */
   var ADS = { port: null, pending: null, COINS: 100, PER_DAY: 5 };
-  window.addEventListener('message', function (e) {
-    var p = e.ports && e.ports[0];
-    if (!p || e.source || !(e.origin === location.origin || !e.origin || e.origin.indexOf('android-app://com.alkady.meowrun') === 0)) return;
-    ADS.port = p; p.onmessage = function (m) { adReply(m.data); }; sideDots();
-  });
+  window.__adHook = function (p) { ADS.port = p; p.onmessage = function (m) { adReply(m.data); }; sideDots(); };      // i18n.js catches the channel
+  if (window.__adPort) setTimeout(function () { window.__adHook(window.__adPort); }, 0);      // it came before the game did
   function adsReady() { return !!ADS.port && navigator.onLine !== false; }
   function adCoinsLeft() { var d = dayKey(new Date()); if (!save.adCoins || save.adCoins.day !== d) save.adCoins = { day: d, n: 0 }; return ADS.PER_DAY - save.adCoins.n; }
   function adAsk(kind) { if (!ADS.port || (ADS.pending && Date.now() - ADS.at < 3000)) return; ADS.pending = kind; ADS.at = Date.now(); ADS.port.postMessage('ad:show'); }

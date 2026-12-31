@@ -132,3 +132,11 @@
   function boot() { apply(); obs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
+
+/* The Android app hands the game its ad channel once, when the page has finished loading. The game's own code may still be on its way then,
+   so the channel is caught here, by the first script of the page, and kept for it. */
+window.addEventListener('message', function (e) {
+  var p = e.ports && e.ports[0];
+  if (!p || e.source || !(e.origin === location.origin || !e.origin || e.origin.indexOf('android-app://com.alkady.meowrun') === 0)) return;
+  window.__adPort = p; if (window.__adHook) window.__adHook(p);
+});
