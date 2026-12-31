@@ -93,7 +93,7 @@
     <button id="homePrev" class="home-ar l" aria-label="Previous hero"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="homeNext" class="home-ar r" aria-label="Next hero"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="btnGift" class="home-side l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM4.500 13.500h6V21h-6zM13.500 13.500h6V21h-6z" fill="currentColor"/><path d="M12 8C8 8 6 6.500 6.500 4.500S10.500 3 12 8c1.500-5 5-5.500 5.500-3.500S16 8 12 8zM12 8v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>GIFT</span><i class="dot"></i></button>
-    <button id="btnAdCoins" class="home-side ad hidden"><b>▶</b>+100</button>
+    <button id="btnAdCoins" class="home-side ad hidden"><i class="ad-tv" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z" fill="currentColor"/></svg></i><b><i class="coin-ic"></i>+100</b><small id="adCoinsTxt"></small><em id="adLeft"></em></button>
     <button id="btnAlbum" class="home-side r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM5 7v8l4-4 3.500 3.500L16 11l3 3V7z" fill="currentColor" fill-rule="evenodd"/><circle cx="15.500" cy="9" r="1.300" fill="currentColor"/></svg><span>ALBUM</span><i class="dot"></i></button>
     <div class="home-bottom" id="homeBottom">
       <button id="homeTag" class="home-tag"><b></b><small></small></button>
@@ -197,10 +197,13 @@
     </div>
   </section>
   <section id="screen-ad" class="screen center hidden">
-    <div class="panel">
-      <h3 id="adTitle"></h3>
-      <button id="btnAdYes" class="ui-btn big go"></button>
-      <button id="btnAdNo" class="ui-btn big"></button>
+    <div class="panel adc">
+      <div class="adc-cat" aria-hidden="true"></div>
+      <h3 id="adTitle" dir="auto"></h3>
+      <p id="adSub" class="adc-sub"></p>
+      <div class="adc-run"><span><small id="adScoreL"></small><b id="adScore">0</b></span><span><small id="adCoinL"></small><b><i class="coin-ic"></i><span id="adCoin">0</span></b></span></div>
+      <button id="btnAdYes" class="adc-yes"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></i><span><b id="adYesTxt"></b><small id="adYesSub"></small></span></button>
+      <button id="btnAdNo" class="adc-no"></button>
     </div>
   </section>
 

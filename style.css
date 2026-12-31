@@ -842,7 +842,29 @@ html[dir=rtl] #app .mrow .mtxt{text-align:right}html[dir=rtl] #app .mrow small{t
 @media (orientation:landscape) and (max-height:520px){#missionList,#pauseMissions{gap:3px}}
 
 #streetWait{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,8,0,.55)}#streetWait b{background:#fffaf0;color:#5a2a0c;border-radius:18px;padding:16px 22px;font-size:19px;box-shadow:0 5px 0 #e0a83e;max-width:84vw;text-align:center}
-.home-side.ad{left:8px;top:calc(47% - 70px);background:linear-gradient(#3ec96a,#1f9a46);box-shadow:0 4px 0 #11652c;font-size:15px}.home-side.ad b{display:block;font-size:20px;line-height:1.5}#screen-ad .ui-btn{width:100%;margin-top:10px}
+/* rewarded ads: the offer after being caught, and the coin button on the home screen. Both say plainly that an ad plays. */
+.home-side.ad{left:8px;top:calc(47% - 92px);width:74px;min-width:74px;height:auto;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #ffe9a8;border-radius:20px;background:linear-gradient(165deg,#7a4fd0,#3b2386);box-shadow:0 5px 0 #221257,0 0 16px rgba(255,200,61,.55);color:#fff;overflow:visible}
+.home-side.ad.hidden{display:none}
+.home-side.ad .ad-tv{width:42px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffd45a,#ff9f1c);color:#4a2a00;animation:adGlow 1.8s ease-in-out infinite}
+.home-side.ad .ad-tv svg{width:22px;height:22px}
+.home-side.ad b{display:flex;align-items:center;gap:3px;font-size:17px;line-height:1.3;direction:ltr;color:#ffe27a}.home-side.ad b .coin-ic{width:14px;height:14px}
+.home-side.ad small{font-size:10.5px;line-height:1.2;white-space:nowrap}
+.home-side.ad em{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;background:#ff3d7a;border:2px solid #fff;font-style:normal;font-size:12px;line-height:18px;text-align:center}
+@keyframes adGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+#screen-ad .adc{position:relative;width:min(88vw,340px);margin-top:52px;padding:52px 18px 14px;gap:9px;border:3px solid #ffc83d}
+.adc-cat{position:absolute;top:-70px;left:50%;width:120px;height:120px;margin-left:-60px;border-radius:50%;border:4px solid #ffc83d;background:#3b2386 url(img/sit-cat.webp) 0 0/800% auto no-repeat;box-shadow:0 6px 0 rgba(0,0,0,.18);animation:adCat 2.4s steps(8,jump-none) infinite alternate}
+@keyframes adCat{to{background-position-x:100%}}
+#screen-ad .adc h3{margin:0}
+.adc-sub{margin:0;font-size:14px;font-weight:700;color:#7a5a3a;text-align:center;line-height:1.5}
+.adc-run{display:flex;gap:8px;width:100%}.adc-run>span{flex:1;display:flex;flex-direction:column;align-items:center;background:#fbecd0;border-radius:14px;padding:5px}
+.adc-run small{font-size:12px;color:#7a5a3a}.adc-run b{display:flex;align-items:center;gap:5px;font-size:21px;color:#5a2a0c;direction:ltr}.adc-run .coin-ic{width:16px;height:16px}
+.adc-yes{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:20px;padding:11px 10px;font:inherit;color:#fff;cursor:pointer;background:linear-gradient(#9563ea,#5a35b8);box-shadow:0 6px 0 #2f1a70,inset 0 2px 0 rgba(255,255,255,.35)}
+.adc-yes:active{transform:translateY(4px);box-shadow:0 2px 0 #2f1a70}
+.adc-yes i{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffd45a,#ff9f1c);color:#4a2a00;animation:adGlow 1.8s ease-in-out infinite}.adc-yes i svg{width:24px;height:24px}
+.adc-yes span{display:flex;flex-direction:column;line-height:1.35}.adc-yes b{font-size:18px}#app #screen-ad .adc-yes small{font-size:12px;color:#f3ecff;opacity:1;letter-spacing:0;text-shadow:none}
+.adc-no{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#8a6a4a;text-decoration:underline;padding:8px 20px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.adc-cat,.adc-yes i,.home-side.ad .ad-tv{animation:none}}
+@media (orientation:landscape) and (max-height:520px){#screen-ad .adc{margin-top:0;padding:10px 16px;gap:5px;width:min(80vw,380px)}.adc-cat,.adc-sub{display:none}}
 @media (orientation:landscape) and (max-height:520px){.home-side.ad{top:auto;bottom:calc(84px + var(--sab));left:calc(3vw + var(--sal))}}
 /* v259: in landscape the gold shop title sat on a gold sky: a dark edge keeps it readable */
 @media (orientation:landscape) and (max-height:600px){#screen-shop .shop-title{text-shadow:0 2px 0 #4a2a00,0 0 4px rgba(10,18,34,.95),0 0 12px rgba(10,18,34,.9),0 0 22px rgba(10,18,34,.8)}}

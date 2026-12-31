@@ -1379,8 +1379,12 @@
   function afterCaught() {
     if (!adsReady() || G.adUsed || G.trial) { showOver(); return; }
     G.state = 'ad'; G.adUsed = true; bankRun(); persist();
-    $('adTitle').textContent = L('تكمّل الجرية؟', 'Keep running?');
-    $('btnAdYes').textContent = L('▶ اتفرج على إعلان وكمّل', '▶ Watch an ad and continue');
+    $('adTitle').textContent = L('متقفش هنا!', 'Don’t stop now!');
+    $('adSub').textContent = L('القطة لسه محتاجاك، كمّل من نفس المكان', 'Your cat still needs you. Carry on from here');
+    $('adScoreL').textContent = L('نتيجتك', 'Your score'); $('adScore').textContent = String(Math.floor(G.score));
+    $('adCoinL').textContent = L('عملاتك', 'Your coins'); $('adCoin').textContent = String(G.runCoins);
+    $('adYesTxt').textContent = L('شاهد إعلان وكمّل', 'Watch an ad and continue');
+    $('adYesSub').textContent = L('مرة واحدة في الجرية', 'Once per run');
     $('btnAdNo').textContent = L('لا، شكرًا', 'No, thanks');
     showScreen('ad');
   }
@@ -2401,6 +2405,7 @@
   function sideDots() {
     $('btnGift').classList.toggle('on', giftReady() || nyReady());
     $('btnAdCoins').classList.toggle('hidden', !(adsReady() && adCoinsLeft() > 0));
+    if (adsReady()) { $('adCoinsTxt').textContent = L('شاهد إعلان', 'Watch ad'); $('adLeft').textContent = String(adCoinsLeft()); }
     $('btnAlbum').classList.toggle('on', (save.album.length >= Ent.STAGE_NAMES.length || !!save.albumOwed) && !save.albumPaid);
   }
   function paintGift() {
