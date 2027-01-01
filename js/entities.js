@@ -2942,9 +2942,22 @@
     yield; roadTex = roadTexFor(0);
     yield; var roadLen = 220, tile = 8;
     yield; var road = new T.Mesh(new T.PlaneGeometry(ROAD_W, roadLen, 1, roadLen), new T.MeshStandardMaterial({ map: roadTex, roughness: 0.95, metalness: 0 }));   // 1 m rows: the road can rise onto a bridge or dip into a tunnel
+    /* The road is the biggest thing on the screen and was painted with the dearest paint in the game, although it is flat: its light hardly changes from one point to the next.
+       Dry, its light is worked out at the corners of each metre (same lamps, same formula, same look) and only the picture of the tarmac at every point. Wet, it really shines: the old paint. */
+    var roadWet = road.material, roadDry = new T.MeshLambertMaterial({ map: roadTex }); roadDry.color = roadWet.color; roadDry.customProgramCacheKey = function () { return 'road'; };
+    roadDry.onBeforeCompile = function (o) {
+      o.vertexShader = 'varying vec3 vIr, vSp;\n' + o.vertexShader.replace('#include <common>', '#include <common>\n#include <lights_pars_begin>')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec3 N = normalize(transformedNormal), V = normalize(-mvPosition.xyz); float NV = clamp(dot(N, V), 0.0, 1.0), a = 0.95 * 0.95, a2 = a * a; vIr = ambientLightColor; vSp = vec3(0.0);\n' +
+          '#if NUM_HEMI_LIGHTS > 0\n for (int i = 0; i < NUM_HEMI_LIGHTS; i++) vIr += getHemisphereLightIrradiance(hemisphereLights[i], N);\n#endif\n' +
+          '#if NUM_DIR_LIGHTS > 0\n for (int i = 0; i < NUM_DIR_LIGHTS; i++) { vec3 L = directionalLights[i].direction, H = normalize(L + V); float NL = clamp(dot(N, L), 0.0, 1.0), NH = clamp(dot(N, H), 0.0, 1.0), VH = clamp(dot(V, H), 0.0, 1.0);\n' +
+          '  float q = NH * NH * (a2 - 1.0) + 1.0, D = RECIPROCAL_PI * a2 / (q * q), G = 0.5 / max(NL * sqrt(a2 + (1.0 - a2) * NV * NV) + NV * sqrt(a2 + (1.0 - a2) * NL * NL), 1e-6), f = exp2((-5.55473 * VH - 6.98316) * VH);\n' +
+          '  vec3 E = NL * directionalLights[i].color; vIr += E; vSp += E * (0.04 * (1.0 - f) + f) * D * G; }\n#endif\n}');
+      o.fragmentShader = 'varying vec3 vIr, vSp;\n' + o.fragmentShader.replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', 'reflectedLight.directDiffuse = vIr * RECIPROCAL_PI * diffuseColor.rgb + vSp;');
+    };
+    road.material = roadDry;
     yield; road.rotation.x = -Math.PI / 2; yield; road.position.set(0, 0, -roadLen / 2 + 30); yield; road.frustumCulled = false; yield; scene.add(road);
     yield; var roadBent = false;
-    function setRoadStyle(i) { var t = roadTexFor(Math.min(i, ROAD_STYLES.length - 1)); if (t !== roadTex) { t.offset.y = roadTex.offset.y; roadTex = t; road.material.map = t; road.material.needsUpdate = true; } }
+    function setRoadStyle(i) { var t = roadTexFor(Math.min(i, ROAD_STYLES.length - 1)); if (t !== roadTex) { t.offset.y = roadTex.offset.y; roadTex = t; roadDry.map = roadWet.map = t; } }
 
     /* sidewalk surfaces (u = 0 is the kerb side): small pavers with a yellow tactile strip, big flagstones, or a packed-earth footpath */
     function makePadTex(kind) {
@@ -4839,7 +4852,7 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
     }
     yield; return {
       segs: segs, critters: CR, LIVE: LIVE, forcePolice: function () { POLICE.cool = 0; },
-      roadMat: road.material,
+      roadMat: roadWet, roadDry: roadDry, wetRoad: function (on) { road.material = on ? roadWet : roadDry; },
       /* night factor 0..1: windows and shop displays light up, headlight halos fade in */
       /* village stage 0..4: segments recycled from now on are dressed for it; ground and sidewalk tints drift over a few seconds (instant = true snaps them) */
       setStage: function (i, instant) {

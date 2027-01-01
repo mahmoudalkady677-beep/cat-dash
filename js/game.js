@@ -369,14 +369,14 @@
   }
   function wxApply() {                                                                    // overlay on the time-of-day colours: storm greys, wet road, lightning flash
     var k = WX.k, f = WX.flash;
-    if (k <= 0 && f <= 0) { if (world.roadMat.roughness < 0.949) { world.roadMat.roughness = 0.95; world.roadMat.color.setScalar(1); } scene.fog.far = 100; return; }
+    if (k <= 0 && f <= 0) { if (world.roadMat.roughness < 0.949) { world.roadMat.roughness = 0.95; world.roadMat.color.setScalar(1); } world.wetRoad(false); scene.fog.far = 100; return; }
     var c = scene.fog.color; c.lerp(stormC, 0.62 * k); if (f > 0) c.lerp(whiteC, 0.6 * f);
     renderer.setClearColor(c); sky.material.uniforms.hor.value.copy(c);
     var su = sky.material.uniforms; su.top.value.lerp(stormTop, 0.7 * k); su.mid.value.lerp(stormMid, 0.65 * k);
     if (f > 0) { su.top.value.lerp(whiteC, 0.35 * f); su.mid.value.lerp(whiteC, 0.5 * f); }
     hemi.intensity = hemi.intensity * (1 - 0.14 * k) + 4.4 * f; sun.intensity *= (1 - 0.3 * k);
     scene.fog.far = 100 - 18 * k;
-    world.roadMat.roughness = 0.95 - 0.7 * k; world.roadMat.color.setScalar(1 - 0.22 * k);
+    world.wetRoad(k > 0); world.roadMat.roughness = 0.95 - 0.7 * k; world.roadMat.color.setScalar(1 - 0.22 * k);
   }
   var particles = Ent.createParticles(scene, 360);
   var dust = Ent.createParticles(scene, 140, { normal: true, size: 0.55, grav: -0.6 });
@@ -3367,9 +3367,9 @@
     GUARD.id = requestAnimationFrame(frame);
     var pn = performance.now(); if (G.state === 'playing') GUARD.longest = Math.max(GUARD.longest, pn - GUARD.last); GUARD.last = pn;
     var raw = (now - last) / 1000; last = now;
-    /* phones report the time of a picture a little early or late (Safari only in whole milliseconds): even that out, so the street glides instead of trembling. Really missed pictures are not touched. */
+    /* phones report the time of a picture a little early or late (Safari only in whole milliseconds): even that out, so the street glides instead of trembling. A phone that cannot keep up shows a picture for one beat of the screen, the next for three: evened out too, only a real stop is not. */
     var dt = Math.min(0.05, raw), sm = G.sm || (G.sm = { a: raw, debt: 0, off: 0 });
-    if (raw > 0 && Math.abs(raw - sm.a) < sm.a * 0.35) { sm.off = 0; sm.a += (raw - sm.a) * 0.06; sm.debt += raw; dt = Math.min(0.05, sm.a + (sm.debt - sm.a) * 0.08); sm.debt -= dt; }
+    if (raw > 0 && raw < 0.075 && raw > sm.a * 0.3 && raw < sm.a * 2.6) { sm.off = 0; sm.a += (raw - sm.a) * 0.06; sm.debt += raw; dt = Math.min(0.05, sm.a + (sm.debt - sm.a) * 0.08); sm.debt -= dt; }
     else if (++sm.off > 8) { sm.a = Math.max(0.004, Math.min(0.05, raw)); sm.debt = 0; sm.off = 0; }
     if (!G.manual) {
       if (G.pbSkip) G.pbSkip = false;                                   // the frame after a background pre-build is not a sign of a slow phone
@@ -3449,6 +3449,7 @@
       ['hover', 'magnet', 'sneakers', 'double', 'shield', 'tuna'].forEach(function (k, i) { try { var g = k === 'tuna' ? Ent.createTuna() : Ent.createPower(k).root; g.position.set(0, 1, -20 - i * 3); scene.add(g); tmp.push(g); } catch (e) {} });      // gifts too: the first scooter (140 m into every run) used to stop the picture for a moment
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
       Object.keys(Ent.fieldMats || {}).forEach(function (k) { var q = new T.Mesh(new T.PlaneGeometry(1, 1), Ent.fieldMats[k]); scene.add(q); tmp.push(q); });      // fields, sand and both seas
+      (function () { var q = new T.Mesh(new T.PlaneGeometry(1, 1), world.roadMat); scene.add(q); tmp.push(q); })();      // the wet road, for the first rain
       (Ent.stadiumParts || []).forEach(function (o) { if (!o.parent) { scene.add(o); tmp.push(o); } });      // no stretch of street holds the stadium yet: its paints are made ready from the originals
       scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
       renderer.compile(scene, camera);
