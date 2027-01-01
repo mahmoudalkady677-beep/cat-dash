@@ -3452,6 +3452,7 @@
       ['hover', 'magnet', 'sneakers', 'double', 'shield', 'tuna'].forEach(function (k, i) { try { var g = k === 'tuna' ? Ent.createTuna() : Ent.createPower(k).root; g.position.set(0, 1, -20 - i * 3); scene.add(g); tmp.push(g); } catch (e) {} });      // gifts too: the first scooter (140 m into every run) used to stop the picture for a moment
       ['bridge', 'tunnel'].forEach(function (k, i) { try { var f = Ent.createStructure(k); f.mesh.position.set(0, 0, -20 - i * 110); scene.add(f.mesh); tmp.push(f.mesh); } catch (e) {} });
       Object.keys(Ent.fieldMats || {}).forEach(function (k) { var q = new T.Mesh(new T.PlaneGeometry(1, 1), Ent.fieldMats[k]); scene.add(q); tmp.push(q); });      // fields, sand and both seas
+      (Ent.stadiumParts || []).forEach(function (o) { if (!o.parent) { scene.add(o); tmp.push(o); } });      // no stretch of street holds the stadium yet: its paints are made ready from the originals
       scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } });
       renderer.compile(scene, camera);
       for (var i = 0; i < hid.length; i++) hid[i].visible = false;

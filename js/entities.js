@@ -3270,6 +3270,7 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
     yield; var stackProto = makeStack();
     yield; var POLICE_P = { '-1': buildPolice(-1), '1': buildPolice(1) }, GAS_P = { '-1': buildGas(-1), '1': buildGas(1) };
     yield; LOWP = 2; var STAD_P = { '-1': { ahly: buildStadium(-1, 'ahly'), zamalek: buildStadium(-1, 'zamalek') }, '1': { ahly: buildStadium(1, 'ahly'), zamalek: buildStadium(1, 'zamalek') } }; LOWP = false;
+    var STAD_FREE = {}; Ent.stadiumParts = []; ['-1', '1'].forEach(function (q) { ['ahly', 'zamalek'].forEach(function (c) { ['stand', 'pitch', 'fans'].forEach(function (k) { Ent.stadiumParts.push(STAD_P[q][c][k]); }); }); });
     yield; Ent.lateModels = []; yield; ['-1', '1'].forEach(function (q) { ['ahly', 'zamalek'].forEach(function (c) { Object.keys(STAD_P[q][c]).forEach(function (k) { var o = STAD_P[q][c][k]; if (o && o.isObject3D && !o.parent) Ent.lateModels.push(o); }); }); });
     yield; var PLAT_P = { '-1': buildPlatform(-1), '1': buildPlatform(1) };
     yield; var PYR_MAT = new T.MeshLambertMaterial({ map: (function () { var t = canvasTex(256, 256, function (g, w, h) { g.fillStyle = '#e0c185'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { for (var x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = pick(['#e8cb92', '#d6b577', '#dfc084', '#cfae70']); g.fillRect(x + 1, y + 1, 30, 14); } g.fillStyle = 'rgba(80,50,10,.35)'; g.fillRect(0, y, w, 1.5); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; })() });
@@ -4076,7 +4077,18 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
       var verge = Flora.mesh(VERGE_G.grass); verge.scale.x = s; field.add(verge);
       var palms = [palmProtos[0].clone(), palmProtos[1].clone()]; palms.forEach(function (p) { field.add(p); });
       var stBobs = [];
-      function stad2(k) { var a = STAD_P[s].ahly[k].clone(), z = STAD_P[s].zamalek[k].clone(); a.visible = z.visible = false; field.add(a); field.add(z); [a, z].forEach(function (g) { g.children.forEach(function (c) { if (c.userData && c.userData.bob != null) stBobs.push(c); }); }); return { a: a, z: z, set: function (v, club) { a.visible = v && club !== 'zamalek'; z.visible = v && club === 'zamalek'; } }; }
+      /* The stadium is by far the biggest thing in the game (2000 objects a side). Every stretch of street used to carry its own copy of both clubs' from the first second,
+         35,000 objects for one place out of 23. Now a stretch borrows a copy when the stadium comes up and hands it back afterwards. */
+      function stad2(k) {
+        var cur = null, key = null;
+        return { set: function (v, club) {
+          var c = club === 'zamalek' ? 'zamalek' : 'ahly', want = v ? s + c + k : null; if (want === key) return;
+          if (cur) { field.remove(cur); STAD_FREE[key].push(cur); for (var i = stBobs.length; i--;) if (stBobs[i].parent === cur) stBobs.splice(i, 1); cur = null; }
+          key = want; if (!want) return;
+          cur = (STAD_FREE[want] || (STAD_FREE[want] = [])).pop() || STAD_P[s][c][k].clone(); cur.visible = true; field.add(cur);
+          cur.children.forEach(function (q) { if (q.userData && q.userData.bob != null) stBobs.push(q); });
+        } };
+      }
       var stStand = stad2('stand'), stPitch = stad2('pitch'), stFans = stad2('fans');
       var rail = new T.Group(); rail.visible = false; field.add(rail);                                  // railway beside the road: ballast, sleepers, rails, an overhead-wire mast and a signal
       var RXS = s * (FACE + 7.8);
