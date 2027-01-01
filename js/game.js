@@ -3368,36 +3368,32 @@
     var pn = performance.now(); if (G.state === 'playing') GUARD.longest = Math.max(GUARD.longest, pn - GUARD.last); GUARD.last = pn;
     var raw = (now - last) / 1000; last = now;
     /* phones report the time of a picture a little early or late (Safari only in whole milliseconds): even that out, so the street glides instead of trembling. A phone that cannot keep up shows a picture for one beat of the screen, the next for three: evened out too, only a real stop is not. */
-    var dt = Math.min(0.05, raw), sm = G.sm || (G.sm = { a: raw, debt: 0, off: 0 });
-    if (raw > 0 && raw < 0.075 && raw > sm.a * 0.3 && raw < sm.a * 2.6) { sm.off = 0; sm.a += (raw - sm.a) * 0.06; sm.debt += raw; dt = Math.min(0.05, sm.a + (sm.debt - sm.a) * 0.08); sm.debt -= dt; }
-    else if (++sm.off > 8) { sm.a = Math.max(0.004, Math.min(0.05, raw)); sm.debt = 0; sm.off = 0; }
+    var sm = G.sm || (G.sm = { a: raw, debt: 0, off: 0 }), most = sm.a > 0.042 ? 0.1 : 0.05, dt = Math.min(most, raw);      // a phone that is slow all the time gets its full time (the street used to run in slow motion under 20 pictures a second); one single stop still does not throw him forward
+    if (raw > 0 && raw < most * 1.5 && raw > sm.a * 0.3 && raw < sm.a * 2.6) { sm.off = 0; sm.a += (raw - sm.a) * 0.06; sm.debt += raw; dt = Math.min(most, sm.a + (sm.debt - sm.a) * 0.08); sm.debt -= dt; }
+    else if (++sm.off > 8) { sm.a = Math.max(0.004, Math.min(0.1, raw)); sm.debt = 0; sm.off = 0; }
     if (!G.manual) {
       if (G.pbSkip) G.pbSkip = false;                                   // the frame after a background pre-build is not a sign of a slow phone
       else G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08;
       if (G.pbSkip || raw > 0.25) G.pbSkip = false;                     // the frame after a background pre-build, or after coming back to the game, says nothing about the phone
       else { G.adT = (G.adT || 0) + raw; G.qN = (G.qN || 0) + 1; }
+      if (G.state !== 'playing') { G.adW = 4; G.adT = G.qN = 0; if (G.q && G.q.trial) { G.q.trial = 0; G.q.slow = 0; } } else if (G.adW > 0) { G.adW -= raw; G.adT = G.qN = 0; }      // only a run says how fast the phone is, and not its first seconds: judged while the menu was still building, the rule used to lock itself and leave a struggling phone with no help for minutes
       if (G.adT > 1.2) {
-        /* Sharpness is only given up when giving it up really makes the game faster. When the pace drops, one lower setting is tried and timed:
-           no clear gain (battery saver holding 30 pictures a second, a phone busy with something else) -> the full sharpness comes straight back.
-           A lower setting that did help is not for ever either: every so often the sharper one is tried again and kept if the pace holds. */
-        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.86, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.0185, 0.0185, 0.024, 0.034, 0.042];
+        /* The picture stays fully sharp on every phone that keeps about 25 pictures a second. Below that the game itself turns slow and heavy to steer, so sharpness is given up,
+           only as far as needed, and only if that really helps; it comes back once there is room again. */
+        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, upW: 10, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.86, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; });
         var setPr = function (v) { G.pr = v; renderer.setPixelRatio(v); renderer.setSize(window.innerWidth, window.innerHeight, false); };
         var at = 0; while (at < 5 && G.pr < lv[at] - 0.01) at++;
+        var low = at < 5 && lv[at + 1] < G.pr - 0.02;
         Q.wait -= G.adT; Q.up -= G.adT; G.adT = 0; G.qN = 0;
-        if (Q.trial) {
-          if (Q.trial === 1) {                                                                          // went lower: was it worth it?
-            if (qms <= 0.0178 || qms <= Q.ms * 0.85) { Q.up = Q.upW; Q.bad = 0; Q.trial = 0; }
-            else if (at - Q.from < 3 && at < 5 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) setPr(lv[at + 1]);         // not yet: one more notch before giving up
-            else { setPr(lv[Q.from]); Q.bad = Q.ms; Q.wait = Q.pause = Math.min(300, (Q.pause || 45) * 2); Q.trial = 0; }
-          }
-          else { if (qms > 0.0188 && qms > Q.ms * 1.08) { setPr(lv[Q.from]); Q.no = true; Q.upW = Math.min(180, Q.upW * 2); Q.up = Q.upW; }                                                     // went sharper: did it hold?
-            else Q.up = 5; Q.trial = 0; }
-          Q.slow = 0;
-        } else if (at < 5 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) {
-          if (++Q.slow >= 2 && Q.wait <= 0) { Q.trial = 1; Q.ms = qms; Q.from = at; setPr(lv[at + 1]); }                                                       // two slow readings in a row, not one hiccup
-        } else { Q.slow = 0; if (at > 0 && Q.up <= 0 && !(Q.no && G.state === 'playing')) { Q.trial = 2; Q.ms = qms; Q.from = at; setPr(lv[at - 1]); } }
+        if (Q.trial === 1) {                                                                            // went lower
+          if (qms > 0.036 && low && at - Q.from < 4) setPr(lv[at + 1]);                                  // still heavy: one more notch
+          else { Q.trial = 0; Q.slow = 0; if (qms > Q.ms * 0.9) { setPr(lv[Q.from]); Q.wait = Q.pause = Math.min(120, (Q.pause || 15) * 2); } else { Q.up = Q.upW; Q.pause = 0; } }      // no gain at all (battery saver, a phone busy with something else): the sharp picture comes straight back
+        } else if (Q.trial === 2) {                                                                     // went sharper: did it hold?
+          Q.trial = 0; if (qms > 0.036) { setPr(lv[Q.from]); Q.upW = Math.min(180, Q.upW * 2); } Q.up = Q.upW;
+        } else if (qms > 0.041 && low) { if (++Q.slow >= 2 && Q.wait <= 0) { Q.trial = 1; Q.ms = qms; Q.from = at; setPr(lv[at + 1]); } }
+        else { Q.slow = 0; if (at > 0 && Q.up <= 0 && qms < 0.031) { Q.trial = 2; Q.from = at; setPr(lv[at - 1]); } }
       }
-      try { step(dt); } catch (e) { guardNote((e && (e.message + ' @' + String(e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:\/\/[^\/]+\//g, ''))) || e); }      // one bad moment must not stop the whole game
+      try { if (dt > 0.05) { step(dt / 2); step(dt / 2); } else step(dt); } catch (e) { guardNote((e && (e.message + ' @' + String(e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:\/\/[^\/]+\//g, ''))) || e); }      // one bad moment must not stop the whole game
       if (!G.prebuilt && (STREET.ready || HOME.splash)) {
         if (!world) { } else if (HOME.splash && document.getElementById('splash')) {                       // the loading scene is still up (it moves on its own): build as much as possible behind it, so the screens after it never hitch
           var bt0 = performance.now(); G.pbSkip = true; while (!G.prebuilt && performance.now() - bt0 < 90) prebuildStep();
