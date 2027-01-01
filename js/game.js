@@ -3,6 +3,17 @@
   'use strict';
   var nap = function (p) { if (window.__sp) window.__sp(p); return new Promise(function (r) { setTimeout(r, 40); }); };   // let the loading screen draw between the heavy steps
   var T = THREE, Ent = window.Ent, Sfx = window.Sfx, Music = window.Music;
+  /* The sun and sky on the plain surfaces are worked out per corner instead of per dot of the screen: the street looks the same, and a mid-range phone draws it clearly faster. */
+  (function () {
+    var L = T.ShaderLib.lambert, V = L.vertexShader, F = L.fragmentShader, cut = /#include <lights_lambert_fragment>\s*#include <lights_fragment_begin>\s*#include <lights_fragment_maps>\s*#include <lights_fragment_end>/;
+    if (!cut.test(F) || V.indexOf('#include <fog_vertex>') < 0) return;
+    L.vertexShader = V.replace('#include <common>', '#include <common>\n#include <lights_pars_begin>\n#ifndef FLAT_SHADED\nvarying vec3 vLitF;\n#ifdef DOUBLE_SIDED\nvarying vec3 vLitB;\n#endif\nvec3 litBy(vec3 n) {\n vec3 c = ambientLightColor;\n' +
+      '#if NUM_HEMI_LIGHTS > 0\n#pragma unroll_loop_start\nfor ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) { c += getHemisphereLightIrradiance( hemisphereLights[ i ], n ); }\n#pragma unroll_loop_end\n#endif\n' +
+      '#if NUM_DIR_LIGHTS > 0\n#pragma unroll_loop_start\nfor ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {\nc += max( dot( n, directionalLights[ i ].direction ), 0.0 ) * directionalLights[ i ].color;\n}\n#pragma unroll_loop_end\n#endif\n return c;\n}\n#endif')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifndef FLAT_SHADED\n vec3 litN = normalize( transformedNormal );\n vLitF = litBy( litN );\n#ifdef DOUBLE_SIDED\n vLitB = litBy( - litN );\n#endif\n#endif');
+    L.fragmentShader = F.replace('#include <common>', '#include <common>\n#ifndef FLAT_SHADED\nvarying vec3 vLitF;\n#ifdef DOUBLE_SIDED\nvarying vec3 vLitB;\n#endif\n#endif')
+      .replace(cut, function (all) { return '#ifdef FLAT_SHADED\n' + all + '\n#else\n#ifdef DOUBLE_SIDED\n vec3 litC = faceDirection > 0.0 ? vLitF : vLitB;\n#else\n vec3 litC = vLitF;\n#endif\n reflectedLight.directDiffuse += litC * BRDF_Lambert( diffuseColor.rgb );\n#endif'; });
+  })();
   var LANE = Ent.LANE, SPAWN_Z = -95, GRAV = 31, JUMP_V = 12.6, JUMP_V_HI = 18.6;   // an easy, floating jump: 0.81 s in the air, 2.55 m high.   // Super Sneakers: a really high jump (about 5.5 m, over cars and trucks)
  
   var SLIDE_T = 0.7;
@@ -3376,11 +3387,14 @@
       else G.ft = (G.ft || 0.016) * 0.92 + Math.min(raw, 0.1) * 0.08;
       if (G.pbSkip || raw > 0.25) G.pbSkip = false;                     // the frame after a background pre-build, or after coming back to the game, says nothing about the phone
       else { G.adT = (G.adT || 0) + raw; G.qN = (G.qN || 0) + 1; }
+      /* Only the run itself is judged. While the menu is still building the street the phone is busy with that, a softer picture does not help, and the rule used to
+         conclude "useless here" and lock itself for a minute and a half: the whole run then stayed at full sharpness and crawled on a mid-range phone. */
+      if (G.state !== 'playing') { G.adT = G.qN = 0; if (G.q && G.q.trial) { G.q.trial = 0; G.q.slow = 0; } }
       if (G.adT > 1.2) {
         /* Sharpness is only given up when giving it up really makes the game faster. When the pace drops, one lower setting is tried and timed:
            no clear gain (battery saver holding 30 pictures a second, a phone busy with something else) -> the full sharpness comes straight back.
            A lower setting that did help is not for ever either: every so often the sharper one is tried again and kept if the pace holds. */
-        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.86, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.0185, 0.0185, 0.024, 0.034, 0.042];
+        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.86, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.0185, 0.0185, 0.029, 0.034, 0.042];
         var setPr = function (v) { G.pr = v; renderer.setPixelRatio(v); renderer.setSize(window.innerWidth, window.innerHeight, false); };
         var at = 0; while (at < 5 && G.pr < lv[at] - 0.01) at++;
         Q.wait -= G.adT; Q.up -= G.adT; G.adT = 0; G.qN = 0;
@@ -3388,7 +3402,7 @@
           if (Q.trial === 1) {                                                                          // went lower: was it worth it?
             if (qms <= 0.0178 || qms <= Q.ms * 0.85) { Q.up = Q.upW; Q.bad = 0; Q.trial = 0; }
             else if (at - Q.from < 3 && at < 5 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) setPr(lv[at + 1]);         // not yet: one more notch before giving up
-            else { setPr(lv[Q.from]); Q.bad = Q.ms; Q.wait = Q.pause = Math.min(300, (Q.pause || 45) * 2); Q.trial = 0; }
+            else { setPr(lv[Q.from]); Q.bad = Q.ms; Q.wait = Q.pause = Math.min(300, (Q.pause || 12) * 2); Q.trial = 0; }
           }
           else { if (qms > 0.0188 && qms > Q.ms * 1.08) { setPr(lv[Q.from]); Q.no = true; Q.upW = Math.min(180, Q.upW * 2); Q.up = Q.upW; }                                                     // went sharper: did it hold?
             else Q.up = 5; Q.trial = 0; }
