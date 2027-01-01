@@ -4083,9 +4083,10 @@ var fl = p.farIdx = p.farIdx || []; (g.userData.far || ix.array).forEach(functio
         var cur = null, key = null;
         return { set: function (v, club) {
           var c = club === 'zamalek' ? 'zamalek' : 'ahly', want = v ? s + c + k : null; if (want === key) return;
-          if (cur) { field.remove(cur); STAD_FREE[key].push(cur); for (var i = stBobs.length; i--;) if (stBobs[i].parent === cur) stBobs.splice(i, 1); cur = null; }
+          if (cur) { field.remove(cur); if (STAGES[curStage].crop === 'stadium') (STAD_FREE[key] || (STAD_FREE[key] = [])).push(cur); else STAD_FREE = {};      // behind him now: let the copies go
+             for (var i = stBobs.length; i--;) if (stBobs[i].parent === cur) stBobs.splice(i, 1); cur = null; }
           key = want; if (!want) return;
-          cur = (STAD_FREE[want] || (STAD_FREE[want] = [])).pop() || STAD_P[s][c][k].clone(); cur.visible = true; field.add(cur);
+          cur = (STAD_FREE[want] || []).pop() || STAD_P[s][c][k].clone(); cur.visible = true; field.add(cur);
           cur.children.forEach(function (q) { if (q.userData && q.userData.bob != null) stBobs.push(q); });
         } };
       }
