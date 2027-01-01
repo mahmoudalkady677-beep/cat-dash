@@ -333,18 +333,26 @@
 
   var made = {};
   /* several plants joined into one, so a grove costs no more to draw than one tree */
-  function plants(L) {
+  function plants(L) { var j = plantsG(L), q; do { q = j.next(); } while (!q.done); return q.value; }
+  function* plantsG(L) {
     if (!L.length) return null; var out = new T.BufferGeometry(), idx = [], n = 0, tot = 0, M = new T.Matrix4(), Q = new T.Quaternion(), U = new T.Vector3(0, 1, 0), g0 = L[0][0], k;
     L.forEach(function (q) { tot += q[0].attributes.position.count; }); for (k in g0.attributes) { var A = g0.attributes[k]; out.setAttribute(k, new T.BufferAttribute(new A.array.constructor(tot * A.itemSize), A.itemSize, A.normalized)); }
-    L.forEach(function (q) { var H = q[0], c = H.attributes.position.count, v = new T.Vector3(), j; M.compose(new T.Vector3(q[1], 0, q[2]), Q.setFromAxisAngle(U, q[4]), new T.Vector3(q[3], q[3], q[3])); for (k in out.attributes) { out.attributes[k].array.set(H.attributes[k].array, n * H.attributes[k].itemSize); }
+    for (var li = 0, done = 0; li < L.length; li++) { var q = L[li], H = q[0], c = H.attributes.position.count, v = new T.Vector3(), j; M.compose(new T.Vector3(q[1], 0, q[2]), Q.setFromAxisAngle(U, q[4]), new T.Vector3(q[3], q[3], q[3])); for (k in out.attributes) { out.attributes[k].array.set(H.attributes[k].array, n * H.attributes[k].itemSize); }
       for (j = 0; j < c; j++) { v.fromBufferAttribute(H.attributes.position, j).applyMatrix4(M); out.attributes.position.setXYZ(n + j, v.x, v.y, v.z); v.fromBufferAttribute(H.attributes.normal, j).applyQuaternion(Q); out.attributes.normal.setXYZ(n + j, v.x, v.y, v.z); }
-      if (H.index) for (j = 0; j < H.index.count; j++) idx.push(H.index.array[j] + n); else for (j = 0; j < c; j++) idx.push(j + n); n += c; });
+      if (H.index) for (j = 0; j < H.index.count; j++) idx.push(H.index.array[j] + n); else for (j = 0; j < c; j++) idx.push(j + n); n += c; if (n - done > 1500) { done = n; yield; } }
     out.setIndex(idx); out.computeBoundingSphere(); return out;
   }
   function run(fn, kit) { K = kit; g = new T.Group(); G = new T.Group(); PL = []; var r = fn(), a = K.geo(g), c = K.geo(G); g = G = null; return { main: a, glow: c, r: r, green: plants(PL) }; }
   window.Places = {
     LAY: LAY, WAY: WAY, OB: OB, DRY: DRY, FAR: FAR,
     prop: function (k, kit) { if (made[k]) return made[k]; LIT = true; try { made[k] = run(P[k], kit); } finally { LIT = false; } return made[k]; },
+    /* the same as prop, a bite at a time (each next() is one): made while he runs, it must not hold up a picture */
+    slow: function* (k, kit) {
+      if (made[k]) return; var a, c, r, g0, G0, P0;
+      K = kit; g = new T.Group(); G = new T.Group(); PL = []; LIT = true; try { r = P[k](); } finally { LIT = false; } g0 = g; G0 = G; P0 = PL; g = G = null; yield;
+      a = kit.geo(g0); yield; c = kit.geo(G0); yield; var gr = yield* plantsG(P0);
+      if (!made[k]) made[k] = { main: a, glow: c, r: r, green: gr }; else [a, c, gr].forEach(function (x) { if (x) x.dispose(); });      // (needed in the meantime: that one stays)
+    },
     far: function (id, kit) { return made['far' + id] || (made['far' + id] = run(FAR[id], kit)); },
     obst: function (k, kit) { return run(OB[k], kit); },
     /* the plants are joined into groves later on, so their shapes must stay readable after they reach the graphics chip */

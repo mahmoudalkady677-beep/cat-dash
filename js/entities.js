@@ -1729,7 +1729,7 @@
       for (var hv = 0; hv < 3; hv++) prebuildJobs.push(['ob', 'sheep', hv]);
       for (var pm = 0; pm < 3; pm++) prebuildJobs.push(['ob', 'boatcar', pm], ['ob', 'horse', pm], ['ob', 'camelw', pm]);
       prebuildJobs.push(['ob', 'camel', 0], ['xg', 1], ['xg', -1], ['ob', 'moto', 0], ['ob', 'moto', 1], ['ob', 'moto', 2], ['ob', 'island', 0]);
-      ['zebra0', 'zebra1', 'zebra2', 'gantry', 'slow', 'word', 'arrows'].forEach(function (k) { prebuildJobs.push(['rd', k]); }); prebuildJobs.push(['bk']);
+      ['zebra0', 'zebra1', 'zebra2', 'gantry', 'slow', 'word', 'arrows'].forEach(function (k) { prebuildJobs.push(['rd', k]); }); prebuildJobs.push(['bk']); prebuildJobs.push(['ob', 'train', 0], ['ob', 'train', 1], ['ob', 'train', 2], ['ob', 'loco', 0]);
       ['magnet', 'shield', 'sneakers', 'double'].forEach(function (k) { prebuildJobs.push(['pw', k]); });
     }
     while (prebuildJobs.length) {
@@ -2891,6 +2891,15 @@
       { k: 'asph', base: '#41454b', cracks: 3, patch: 2, man: 1, edge: '#f4f4f4', lane: 0.9, salt: true },                                 // 21 port said
       { k: 'asph', base: '#3b3c44', cracks: 2, patch: 1, man: 1, edge: '#ffd24a', lane: 0.9, gold: true }                                  // 22 ramadan street
     ];
+    /* thousands of specks make the grain of a road. They are painted once (behind the menu) and laid over each new road in one go: painting them again for every place made him stumble for a moment while running */
+    var GRAIN = {};
+    function grain(k) {
+      if (GRAIN[k]) return GRAIN[k];
+      var cv = GRAIN[k] = document.createElement('canvas'), n = k === 'dirt' ? 6000 : 5000, i; cv.width = cv.height = 512; var g = cv.getContext('2d');
+      for (i = 0; i < n; i++) { if (k === 'dirt') { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,235,190' : '50,35,15') + ',' + (Math.random() * 0.14).toFixed(3) + ')'; g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 4, 1 + Math.random() * 4); }
+        else { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.08).toFixed(3) + ')'; g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3); } }
+      return cv;
+    }
     function makeRoadTex(st) {
       return canvasTex(512, 512, function (g, w, h) {
         g.fillStyle = st.base; g.fillRect(0, 0, w, h);
@@ -2902,11 +2911,11 @@
           for (y = 0; y < h; y += 32) { var off = (y / 32) % 2 ? 24 : 0; for (x = -off; x < w; x += 48) { g.fillStyle = pick(['#97886f', '#85765f', '#a09177', '#8f806a']); g.fillRect(x + 1.5, y + 1.5, 45, 29); } }
           g.strokeStyle = 'rgba(40,30,20,.45)'; g.lineWidth = 2; for (y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
         } else if (st.k === 'dirt') {
-          for (i = 0; i < 6000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,235,190' : '50,35,15') + ',' + (Math.random() * 0.14).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 4); }
+          g.drawImage(grain('dirt'), 0, 0);
           [w * 0.32, w * 0.68].forEach(function (cx) { var tg = g.createLinearGradient(cx - 40, 0, cx + 40, 0); tg.addColorStop(0, 'rgba(40,28,12,0)'); tg.addColorStop(0.5, 'rgba(40,28,12,.38)'); tg.addColorStop(1, 'rgba(40,28,12,0)'); g.fillStyle = tg; g.fillRect(cx - 40, 0, 80, h); });
           for (i = 0; i < 160; i++) { g.fillStyle = pick(['#b7a27a', '#6f5c3e', '#9c8760']); g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 0, 7); g.fill(); }
         } else {
-          for (i = 0; i < 5000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * (st.fresh ? 0.05 : 0.08)).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+          g.globalAlpha = st.fresh ? 0.625 : 1; g.drawImage(grain('asph'), 0, 0); g.globalAlpha = 1;
           if (!st.fresh) {
             var lc = [w * (ROAD_W / 2 - LANE) / ROAD_W, w * 0.5, w * (ROAD_W / 2 + LANE) / ROAD_W];
             lc.forEach(function (cx) { [-0.28, 0.28].forEach(function (o) { var tg = g.createLinearGradient(cx + o * LANE / ROAD_W * w - 22, 0, cx + o * LANE / ROAD_W * w + 22, 0); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(0.5, 'rgba(0,0,0,.16)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fillRect(cx + o * LANE / ROAD_W * w - 22, 0, 44, h); }); });
@@ -3348,10 +3357,23 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
       });
       if (nx < ROAD_STYLES.length && !roadTexes[nx]) q.push(function () { return roadTexFor(nx); });
       if (LAY[nx]) {                                                        // its models, one in each quiet moment
-        Places.names(nx).forEach(function (k) { q.push(function () { propOf(k); }); }); q.push(function () { Places.far(nx, NPK); });
+        Places.names(nx).forEach(function (k) { q.push(function () { return Places.slow(k, NPK); }); }); q.push(function () { Places.far(nx, NPK); });
         Places.WAY[nx][0].concat(Places.WAY[nx][1]).forEach(function (k) { q.push(function () { Ent.createObstacle(k); }); });
       }
+      [cur, nx].forEach(function (st) {                                     // its house fronts
+        var S0 = STAGES[st]; if (LAY[st]) return;
+        S0.pals.forEach(function (pi) { (S0.tall ? [13, 18] : [13]).concat([9], st > 0 || S0.village ? [5, 6.5] : []).forEach(function (h) { if (!wallG[h + '|' + pi]) q.push(function () { wallGeo(h, pi); }); }); });
+      });
     }
+    /* behind the menu: the next thing the first two places need. false = all there */
+    Ent.artAhead = function () {
+      if (!GRAIN.dirt) { grain('dirt'); return true; }
+      if (!ART.ahead) { ART.ahead = true; artPlan(curStage); return true; }
+      if (ART.sent) { Ent.sendTex(ART.sent); ART.sent = null; return true; }
+      if (ART.job) { if (ART.job.next().done) ART.job = null; return true; }
+      if (!ART.q.length) return false;
+      var t = ART.q.shift()(); if (t && t.next) ART.job = t; else ART.sent = t; return true;
+    };
     function artFree() {
       var keep = [curStage, Ent.stageStep(curStage, 1), Ent.stageStep(curStage, -1), 0], used = [];
       segs.forEach(function (sd) { if (sd.sign) used.push(sd.sign.material); if (sd.plaque) used.push(sd.plaque.material); });
@@ -3374,8 +3396,9 @@ yield; var prismG = Street.tiles(), cornG = Street.cornice(), shopG = { '1': Str
       sd.tree.visible = sd.tree2.visible = sd.flw.visible = sd.vine.visible = false;
     }
     function artTick(dt) {
+      if (ART.job) { if (ART.job.next().done) ART.job = null; return; }     // a big model is made over several pictures, a small part in each
       if ((ART.t -= dt) > 0) return; ART.t = 0.35;
-      if (ART.q.length) { var t = ART.q.shift()(); if (Ent.sendTex) ART.sent = t; }
+      if (ART.q.length) { var t = ART.q.shift()(); if (t && t.next) ART.job = t; else if (Ent.sendTex) ART.sent = t; }
       else if (ART.free) { ART.free = false; artFree(); }
     }
     yield; var doveMat = lam(0xc8a57a), doveHole = lam(0x3a2a1e), strawMat = new T.MeshLambertMaterial({ map: hayTex() }), rebarMat = lam(0x5a4a40);

@@ -3315,7 +3315,7 @@
           if (!G.linesUp) { G.linesUp = true; var lv = [lines.obj, rain, splash], lw = lv.map(function (o) { return o.visible; }); lv.forEach(function (o) { o.visible = true; }); try { tinyDraw(); } finally { lv.forEach(function (o, i) { o.visible = lw[i]; }); } }      // speed streaks and rain are line drawings: draw them once now, not first in the middle of a run
           var sent = 0, all = Ent.allTex;
           for (var ti = G.texI || 0; ti < all.length && sent < 4; ti++) { var tx = all[ti]; if (!upDone.has(tx)) { upDone.add(tx); try { renderer.initTexture(tx); } catch (e) {} sent++; } }
-          G.texI = ti; if (ti >= all.length) { var lt = Ent.lateModels.shift(); if (lt) preUpload(lt); else G.prebuilt = true; }          // last: the stadium's stands and fans (25 MB), which used to be sent while he was running past them
+          G.texI = ti; if (ti >= all.length) { var lt = Ent.lateModels.shift(); if (lt) preUpload(lt); else if (!world || !Ent.artAhead()) G.prebuilt = true; }          // last: the stadium's stands and fans (25 MB), which used to be sent while he was running past them
         }
   }
   /* ---------- the run is never lost ----------
