@@ -79,6 +79,8 @@
       this.boneMatrices = a; this.boneTexture = t; return this;
     };
   }
+  // near things first: what they cover is then not painted at all (three.js goes by material, and painted much of the far street only to cover it again)
+  renderer.setOpaqueSort(function (a, b) { return a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.material.id - b.material.id || a.id - b.id; });
   var HORIZON = 0xf6dcb8;                       // fog colour == sky colour at the horizon
   renderer.setClearColor(HORIZON);
   var scene = new T.Scene();
@@ -3394,15 +3396,15 @@
         /* Sharpness is only given up when giving it up really makes the game faster. When the pace drops, one lower setting is tried and timed:
            no clear gain (battery saver holding 30 pictures a second, a phone busy with something else) -> the full sharpness comes straight back.
            A lower setting that did help is not for ever either: every so often the sharper one is tried again and kept if the pace holds. */
-        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.86, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.0185, 0.0185, 0.029, 0.034, 0.042];
+        var qms = G.adT / G.qN, Q = G.q || (G.q = { trial: 0, ms: 0, from: 0, wait: 0, bad: 0, upW: 15, up: 0, slow: 0 }), full = G.prMax, lv = [full, full * 0.86, full * 0.72, full * 0.55, full * 0.42, full * 0.33].map(function (v, i) { return i ? Math.min(full, Math.max(0.65, v)) : v; }), need = [0, 0.0205, 0.0205, 0.029, 0.034, 0.042];
         var setPr = function (v) { G.pr = v; renderer.setPixelRatio(v); renderer.setSize(window.innerWidth, window.innerHeight, false); };
         var at = 0; while (at < 5 && G.pr < lv[at] - 0.01) at++;
         Q.wait -= G.adT; Q.up -= G.adT; G.adT = 0; G.qN = 0;
         if (Q.trial) {
           if (Q.trial === 1) {                                                                          // went lower: was it worth it?
-            if (qms <= 0.0178 || qms <= Q.ms * 0.85) { Q.up = Q.upW; Q.bad = 0; Q.trial = 0; }
+            if (qms <= 0.0178 || qms <= Q.ms * 0.9) { Q.up = Q.upW; Q.bad = 0; Q.trial = 0; }
             else if (at - Q.from < 3 && at < 5 && qms > need[at + 1] && lv[at + 1] < G.pr - 0.02) setPr(lv[at + 1]);         // not yet: one more notch before giving up
-            else { setPr(lv[Q.from]); Q.bad = Q.ms; Q.wait = Q.pause = Math.min(300, (Q.pause || 12) * 2); Q.trial = 0; }
+            else { setPr(lv[Q.from]); Q.bad = Q.ms; Q.wait = Q.pause = Math.min(300, (Q.pause || 30) * 2); Q.trial = 0; }
           }
           else { if (qms > 0.0188 && qms > Q.ms * 1.08) { setPr(lv[Q.from]); Q.no = true; Q.upW = Math.min(180, Q.upW * 2); Q.up = Q.upW; }                                                     // went sharper: did it hold?
             else Q.up = 5; Q.trial = 0; }
